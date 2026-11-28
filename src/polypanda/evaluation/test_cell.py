@@ -38,13 +38,58 @@ the end of the run):
 
 from __future__ import annotations
 
+import hashlib
 from collections import Counter
+from pathlib import Path
 
 import numpy as np
 
 from polypanda.control.test_cell import TestCellController
 from polypanda.simulation.machine import RUNNING
 from polypanda.simulation.test_cell import TestCell, cell_config, draw_truths
+
+# --- the learned cell (docs/v4_1_targets.md, Part III) -----------------------------------------
+# The locked policies (the insertion lock and the door lock): each seed's final checkpoint, with
+# the sha256 prefixes (model, observation normalization) the locks recorded
+LEARNED_DOOR = "runs/door_v3_ppo_r3_seed{seed}@final"
+LEARNED_INSERTION = "runs/insertion_ppo_r2_seed{seed}@final"
+LOCKED = {
+    "door": {0: ("ab14febf6d0ef6e7", "5f23ca90f6cbbb8c"),
+             1: ("7d1dd5b472c3d5e6", "95bff4d11c141957"),
+             2: ("f181629723fd7e86", "05c7ce0580120be6")},
+    "insertion": {0: ("d9fec7fab3dbe8dc", "8d3c7d4f41e80a47"),
+                  1: ("e60a447db03a532f", "f0011da9541876cd"),
+                  2: ("ec6f929cfd0ff9e5", "88ffc2b963f55c03")},
+}
+SCRIPTED_CELL = {"door": "feel_v2", "insertion": "search"}     # Part III's scripted cell
+FINAL_SEEDS = (1001, 1002, 1003, 1004, 1005, 1006)            # the final shifts, run once
+
+
+def learned_cell(seed: int) -> dict[str, str]:
+    """The learned cell's actors with training seed `seed`'s locked policies: the learned door
+    (testers A, a lid, and B, a drawer; C is pneumatic) and the learned insertion."""
+    if seed not in LOCKED["door"]:
+        raise ValueError(f"no locked policies for training seed {seed}")
+    return {"door": "run:" + LEARNED_DOOR.format(seed=seed),
+            "insertion": "run:" + LEARNED_INSERTION.format(seed=seed)}
+
+
+def _sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+
+
+def skill_record(actor: str, skill: str) -> dict:
+    """What a slot ran: a script's name, or a trained run's checkpoint with the sha256 prefixes
+    of its model and normalization, and whether they are a lock's (`locked_seed`, else None)."""
+    if not actor.startswith("run:"):
+        return {"actor": actor}
+    path, _, which = actor[4:].partition("@")
+    which = which or "best"
+    run = Path(path)
+    sha = (_sha(run / f"{which}_model.zip"), _sha(run / f"{which}_vecnormalize.pkl"))
+    locked = next((s for s, v in LOCKED.get(skill, {}).items() if v == sha), None)
+    return {"actor": actor, "run": path, "checkpoint": which, "model_sha256": sha[0],
+            "vecnormalize_sha256": sha[1], "locked_seed": locked}
 
 
 def utilization(timeline: list, testers: list[str], t0: float, t1: float) -> dict[str, float]:
@@ -74,6 +119,59 @@ def first_pass(r) -> bool:
 
 def _median(xs) -> float | None:
     return round(float(np.median(xs)), 2) if len(xs) else None
+
+
+ROUTINE = ("tray swap", "rework collected")    # an operator's routine visits, not interventions
+
+
+def door_kpis(log: list[dict], blocked) -> dict:
+    """The door moves (TestCellController.door_log): how many, how many did not leave the
+    tester open (or shut and latched), per kind and command with their time and peak force;
+    slams; the hand-overs outside the door skill's trained range (control/test_cell
+    .handover_pose); the testers taken out of the shift."""
+    by: dict[str, list] = {}
+    for d in log:
+        by.setdefault(f"{d['kind']}/{d['command']}", []).append(d)
+    hand = [d["handover"] for d in log if "handover" in d]
+    return {
+        "moves": len(log), "failed": sum(not d["ok"] for d in log),
+        "slams": sum(d.get("slams", 0) for d in log),
+        "by_kind_command": {k: {"n": len(v), "failed": sum(not d["ok"] for d in v),
+                                "median_s": _median([d["s"] for d in v]),
+                                "peak_force_median": _median([d["peak_force"] for d in v
+                                                              if "peak_force" in d]),
+                                "peak_force_max": max((d["peak_force"] for d in v
+                                                       if "peak_force" in d), default=None)}
+                            for k, v in sorted(by.items())},
+        "handovers": len(hand), "handovers_outside": sum(not h["inside"] for h in hand),
+        "handover_range": {k: [min(h[k] for h in hand), max(h[k] for h in hand)]
+                           for k in ("height", "radial", "side", "yaw_deg")} if hand else None,
+        "testers_blocked": sorted(blocked),
+    }
+
+
+def insertion_kpis(inserts: list[dict]) -> dict:
+    """The insertion attempts (ModuleRecord.inserts): attempts, seats, the first try's seat
+    rate and time, time and peak nest force (the cell's watch), modules the slot let go of, and
+    for a learned insertion its own env's judgement (`skill`)."""
+    first = [i for i in inserts if i["attempt"] == 0]
+    skill = [i["skill"] for i in inserts if "skill" in i]
+    out = {"attempts": len(inserts), "seated": sum(i["seated"] for i in inserts),
+           "first_try_rate": round(float(np.mean([i["seated"] for i in first])), 4)
+           if first else None,
+           "first_try_seated_s_median": _median([i["s"] for i in first if i["seated"]]),
+           "median_s": _median([i["s"] for i in inserts]),
+           "peak_force_median": _median([i["peak_force"] for i in inserts]),
+           "peak_force_max": max((i["peak_force"] for i in inserts), default=None),
+           "released_by_slot": sum(bool(i.get("released_by_slot")) for i in inserts)}
+    if skill:
+        out["skill"] = {"success": sum(s["success"] for s in skill),
+                        "failures": dict(Counter(s["failure"] for s in skill if s["failure"])),
+                        "time_s_median": _median([s["time_s"] for s in skill]),
+                        "peak_force_median": _median([s["peak_force"] for s in skill]),
+                        "peak_force_max": max(s["peak_force"] for s in skill),
+                        "over_50n": sum(s["peak_force"] > 50.0 for s in skill)}
+    return out
 
 
 def kpis(ctl: TestCellController) -> dict:
@@ -129,13 +227,9 @@ def kpis(ctl: TestCellController) -> dict:
         "false_rejects_by_reason": dict(Counter(r.reject_reason for r in false_rejects)),
         "caught": dict(caught),
         "failures_by_stage": dict(failures), "operator": dict(operator),
-        "insertion": {"attempts": len(inserts), "seated": sum(i["seated"] for i in inserts),
-                      "first_try_rate": round(float(np.mean(
-                          [i["seated"] for i in inserts if i["attempt"] == 0])), 4)
-                      if inserts else None,
-                      "median_s": _median([i["s"] for i in inserts]),
-                      "peak_force_median": _median([i["peak_force"] for i in inserts]),
-                      "peak_force_max": max((i["peak_force"] for i in inserts), default=None)},
+        "operator_interventions": sum(v for k, v in operator.items() if k not in ROUTINE),
+        "insertion": insertion_kpis(inserts),
+        "doors": door_kpis(getattr(ctl, "door_log", []), getattr(ctl, "blocked", set())),
         "activity_mean_s": {k: round(float(np.mean(v)), 2) for k, v in sorted(times.items())},
         "activity_total_s": {k: round(float(np.sum(v)), 1) for k, v in sorted(times.items())},
         "activity_share": {k: round(float(np.sum(v)) / span, 4)
@@ -179,6 +273,7 @@ def run_shift(n: int, seed: int = 0, door="feel_v2", handover: str = "door_start
         "kpis": kpis(ctl),
         "modules": [r.as_dict() for r in ctl.records],
         "events": ctl.events,
+        "doors": ctl.door_log,
         "activities": ctl.activities,
         "timeline": ctl.timeline,
     }
