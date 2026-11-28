@@ -24,7 +24,7 @@
 - **The cell comparison** (learned cell against scripted cell on the final shifts): C1 throughput, C2 modules not tested, and C3 quality.
 - **The insertion stretch set** (`insertion_stretch_v1`: camera error σ 1.5 mm, yaw σ 1°).
 - **Time until release** (the secondary insertion measure agreed on 2026-11-26).
-- **D5, door no-forgetting** (the v4.1 door policies on v4.0's lid set beside v4.0's round 5).
+- ~~**D5, door no-forgetting**~~ now in (2026-11-27): v4.1's door on v4.0's lid set 373 / 387 / 391 against v4.0's 399 / 394 / 400; seeds 0 and 2 significantly worse, mostly on right-sliding lid opens; seed 1 slams 13 times. A door round in v4.2 should include v4.0's lids in training and a no-forgetting bar.
 
 Several candidates below lean on these numbers, so the user may want them in before choosing (open question 1).
 
