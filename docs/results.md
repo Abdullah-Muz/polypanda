@@ -472,6 +472,19 @@ The door skill now meets tester lids and **drawers** (which slide toward the rob
 - **As reliable as the feel script on lids and drawers from any hand-over, and 2.5× faster.**
 - Seed 1's 4 slams sit exactly at the 1 % bar.
 
+**No forgetting (D5, reported, no bar).** The locked v4.1 door policies on `door_dev_v1`, v4.0's own lid set with v4.0's starts, beside v4.0's round-5 policies (run once at `8618474`):
+
+| `door_dev_v1` (400 lids) | Seed 0 | Seed 1 | Seed 2 |
+|---|---|---|---|
+| v4.0, round 5 | 399 | 394 | 400 |
+| **v4.1, round 3** | **373** | **387** | **391** |
+| Paired: lids only v4.0 / only v4.1 opened or closed | 26 / 0 (p = 3×10⁻⁸) | 11 / 4 (p = 0.12) | 9 / 0 (p = 0.004) |
+| Median peak force, v4.0 → v4.1 | 31.9 → 28.9 N | 30.7 → 40.9 N | 29.8 → 25.1 N |
+| Slams, v4.1 | 1 | 13 | 0 |
+
+- **The v4.1 door forgot some of v4.0's lids.** Seeds 0 and 2 are significantly worse on v4.0's set; seed 1's drop is not significant, but it slams 13 times (v4.0's round 5: 1). The losses concentrate on **right-sliding lids opened** (seed 0: 22 of 32 plain ones against v4.0's 32; springy ones 16, 17 and 18 of 21 across the seeds, against 21).
+- Read with care: v4.0's numbers on this set are flattering, since its five development rounds were judged on it; v4.1's policies never trained on it. Still, the drop is real for two seeds, and right-sliding lid opens are the place to look in a next round.
+
 ### The cell (Part III)
 
 *Pending: the learned cell (learned door on A and B, learned insertion on A, B and C) against the scripted cell (`feel_v2` and the search) on final shifts 1001–1006, run once after the cell is locked (C1 throughput, C2 modules not tested, C3 quality, reported).*

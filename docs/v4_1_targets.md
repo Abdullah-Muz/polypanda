@@ -204,6 +204,10 @@ As v4.0's, with at most **3** development rounds on `door_dev_v2`, the policy = 
 - **D4 met:** pooled median peak force 17.5 against 21.6 N; slams 1, 4 and 0 of 400 (seed 1 at the 1 % bar).
 - All four door targets are met; v4.0's door missed its force bar (T4).
 
+### D5, no forgetting, as it came (2026-11-27, reported, no bar)
+
+The locked v4.1 door policies on `door_dev_v1` (run once at `8618474`, clean): **373, 387 and 391 of 400**, against v4.0's round 5 at 399, 394 and 400. Paired, lids only v4.0 handled / only v4.1: 26 / 0 (p = 3×10⁻⁸), 11 / 4 (p = 0.12), 9 / 0 (p = 0.004). The losses are mostly right-sliding lid opens. Median peak force 28.9, 40.9, 25.1 N (v4.0: 31.9, 30.7, 29.8 N); slams 1, 13, 0. v4.0's numbers on this set are flattering (its development set); v4.1 never trained on it. Results: `results/v4/door/runs_door_v3_ppo_r3_seed{0,1,2}_final_door_dev_v1.json`.
+
 ## Part III: the cell
 
 **Compared on the same shifts:** the **learned cell** (learned door on A and B, learned insertion on all three testers) against the **scripted cell** (`feel_v2` door, search insertion), both with the real tester kinds (lid, drawer, pneumatic), inspection on the fly, 45 s tests. **Final shifts:** seeds 1001–1006, 30 modules each (180 modules; truths drawn per seed), run once, after both skills are locked. Development shifts use seeds 1–99.
