@@ -379,7 +379,10 @@ class InsertionController(ScriptedTending):
 
     def __init__(self, line: Line) -> None:
         super().__init__(line)
-        self.on_step = None                 # the testers' cycles play no part here
+        # the testers' cycles play no part in the env's own scene; in the test cell (a live env,
+        # InsertionEnv(scene=...)) the cell sets this to its own per-step tick, so its testers,
+        # logs and force watch run on while the policy acts, as ScriptedCell.step runs them
+        self.on_step = None
         self.physics_hook = self.pre_hook = self.control_hook = None
         self.last_command: tuple[np.ndarray, np.ndarray] | None = None
 
@@ -400,6 +403,8 @@ class InsertionController(ScriptedTending):
                     self.physics_hook()
             if self.control_hook is not None:
                 self.control_hook()
+            if self.on_step is not None:
+                self.on_step()
 
 
 def _rz(angle: float) -> np.ndarray:
@@ -431,26 +436,33 @@ class InsertionEnv(gym.Env):
     metadata = {"render_modes": []}
     ACTION_SCHEMA = ACTION_SCHEMA
 
-    def __init__(self, config: InsertionConfig | None = None) -> None:
+    def __init__(self, config: InsertionConfig | None = None, scene: Line | None = None) -> None:
+        """`scene`: run in an existing scene (the test cell, simulation/test_cell.TestCell: a
+        **live** env) instead of the env's own bare one. A live env draws no episodes and is
+        never reset: each insertion starts from the scene as it is (`begin_live`), with the
+        same start (the aim), observation, action layer, sensing, watches and judgement as
+        `reset` and `step` give the env's own episodes (control/test_cell.PolicyInsertion)."""
         self.config = config or InsertionConfig()
         for t in self.config.variation.testers:
             if t not in TESTERS:
                 raise ValueError(f"testers must be some of {TESTERS}, not {t!r}")
-        self.line = build_scene()
+        self.live = scene is not None
+        self.line = scene if scene is not None else build_scene()
         self.model, self.data = self.line.model, self.line.data
         m = self.model
-        self.part = self.line.cubes[0]
         self.ctl = InsertionController(self.line)
         self.arm = self.ctl.arm
         self.dt = SUBSTEPS * m.opt.timestep
         self.spots = self.line.spots
-        self.layouts = {n: MachineLayout(m, n, s.config) for n, s in self.spots.items()}
-        self.nests = {n: NestLayout(m, n, s.config) for n, s in self.spots.items()}
-        # what touches what: the module's collision geoms; each tester's (its body and every body
-        # on it: lid or drawer, nest walls) and, for a nest standing on the bench, the bench
+        self.layouts = (None if self.live else
+                        {n: MachineLayout(m, n, s.config) for n, s in self.spots.items()})
+        self.nests = (None if self.live else
+                      {n: NestLayout(m, n, s.config) for n, s in self.spots.items()})
+        # what touches what: the module's collision geoms (`use_part`); each tester's (its body
+        # and every body on it: lid or drawer, nest walls) and, for a nest standing on the
+        # bench, the bench
         collide = (m.geom_contype > 0) | (m.geom_conaffinity > 0)
-        self._is_part = np.zeros(m.ngeom, bool)
-        self._is_part[(m.geom_bodyid == self.part.body) & collide] = True
+        self._collide = collide
         floor = m.geom("floor").id
         self._nest_geoms, self._tester_bodies = {}, {}
         for name, spot in self.spots.items():
@@ -464,11 +476,10 @@ class InsertionEnv(gym.Env):
         hand_root = m.body_rootid[m.body("hand").id]
         self._arm_bodies = {b for b in range(m.nbody) if b and m.body_rootid[b] == hand_root}
         self._fingers = {m.body("left_finger").id, m.body("right_finger").id}
-        self._robot = np.zeros(m.nbody, bool)             # the arm and the held module
-        self._robot[list(self._arm_bodies) + [self.part.body]] = True
         self._finger_qpos = [int(m.joint(f"finger_joint{k}").qposadr[0]) for k in (1, 2)]
         self._weld = m.equality("assist0").id
-        self.pool = (load_pick_pool(self.config.pick_pool) if self.config.pick_pool else None)
+        self.pool = (load_pick_pool(self.config.pick_pool)
+                     if self.config.pick_pool and not self.live else None)
         self.action_space = spaces.Box(-1.0, 1.0, shape=(5,), dtype=np.float32)
         self.observation_space = spaces.Box(-np.inf, np.inf, shape=(OBS_DIM,), dtype=np.float32)
         self.episode: dict | None = None
@@ -476,15 +487,12 @@ class InsertionEnv(gym.Env):
         self.recorder = None
         self._f6 = np.zeros(6)
         self._pyramidal = m.opt.cone == mujoco.mjtCone.mjCONE_PYRAMIDAL
-        # round 2's progress potential: the module's 4 bottom corners (its frame)
-        hx, hy, hz = self.part.half_size
-        self._corners = np.array([[sx * hx, sy * hy, -hz] for sx in (1, -1) for sy in (1, -1)])
         # round 2's compliant action layer (rest_target): the arm's servo gains, its dofs, the
         # held module's weight
         self._arm_dofs = np.asarray(self.arm.arm_qvel)
         self._kp = m.actuator_gainprm[np.asarray(self.arm.arm_actuators), 0].copy()
         self._hand = m.body("hand").id
-        self._part_weight = float(m.body_mass[self.part.body] * -m.opt.gravity[2])
+        self.use_part(self.line.cubes[0])
         self._jacp = np.zeros((3, m.nv))
         self._jacs = np.zeros((3, m.nv))
         self._jacr = np.zeros((3, m.nv))
@@ -495,6 +503,20 @@ class InsertionEnv(gym.Env):
         self.start_low = self.config.curriculum.low     # the curriculum's lowest start (m)
         self.start_high = self.config.curriculum.high   # (reverse) its highest
         self.start_height: float | None = None           # this episode's (None: the carry start)
+
+    def use_part(self, part: CubeIndices) -> None:
+        """The module the insertion handles (the env's own scene has one; the test cell
+        recycles many bodies): its collision geoms, the robot with it held, its bottom corners
+        (round 2's progress potential, in its frame) and its weight (the rest target)."""
+        m = self.model
+        self.part = part
+        self._is_part = np.zeros(m.ngeom, bool)
+        self._is_part[(m.geom_bodyid == part.body) & self._collide] = True
+        self._robot = np.zeros(m.nbody, bool)             # the arm and the held module
+        self._robot[list(self._arm_bodies) + [part.body]] = True
+        hx, hy, hz = part.half_size
+        self._corners = np.array([[sx * hx, sy * hy, -hz] for sx in (1, -1) for sy in (1, -1)])
+        self._part_weight = float(m.body_mass[part.body] * -m.opt.gravity[2])
 
     # --- the start-height curriculum (training) ---------------------------------------------
     def set_start_low(self, low: float) -> None:
@@ -622,6 +644,8 @@ class InsertionEnv(gym.Env):
                 "fingers": [float(d.qpos[a]) for a in self._finger_qpos]}
 
     def reset(self, *, seed: int | None = None, options: dict | None = None):
+        if self.live:
+            raise ValueError("a live env (in the test cell) starts with begin_live, not reset")
         super().reset(seed=seed)
         options = options or {}
         if "episode" in options:
@@ -658,8 +682,18 @@ class InsertionEnv(gym.Env):
 
     def _start(self, ep: dict) -> None:
         """The robot at the tester's stop in the carry posture facing it, the module in the hand
-        as its pick left it, the tester open; then measured by the camera and aimed (`aim`)."""
-        from polypanda.control.test_cell import aim
+        as its pick left it, the tester open (`setup`); then measured by the camera and aimed
+        (`_aim_and_begin`)."""
+        self.setup(ep)
+        self._aim_and_begin(ep["tester"], self.camera_belief(ep))
+
+    def setup(self, ep: dict) -> None:
+        """The scene of episode `ep` before the insertion's start: the robot at the tester's
+        stop in the carry posture facing it, the module in the hand as its pick left it, the
+        tester open, settled (`start.settle_steps`). The test cell's controller arrives at the
+        same state by its own moves (control/test_cell.TestCellController.serve)."""
+        if self.live:
+            raise ValueError("a live env's scene is the test cell's: it sets up no episode")
         m, d, line, ctl = self.model, self.data, self.line, self.ctl
         self._detach_hooks()
         self.tester = name = ep["tester"]
@@ -680,7 +714,6 @@ class InsertionEnv(gym.Env):
         d.qvel[:] = 0.0
         mujoco.mj_kinematics(m, d)
         rel_pos, rel_quat = np.asarray(g["rel_pos"]), np.asarray(g["rel_quat"])
-        p = self.part
         self._put_part_in_hand(g)
         m.eq_data[self._weld, :3] = 0.0
         m.eq_data[self._weld, 3:6] = rel_pos
@@ -697,10 +730,20 @@ class InsertionEnv(gym.Env):
         d.ctrl[self.arm.gripper_actuator] = GRIPPER_CLOSED
         ctl.ik_failures = 0
         ctl.step(self.config.start.settle_steps)
-        self.belief = self.camera_belief(ep)
+
+    def _aim_and_begin(self, name: str, belief: Belief) -> None:
+        """The insertion's start, shared by the env's episodes and the test cell's insertions
+        (`begin_live`): the tester `name` measured as `belief`, the insertion aimed as the
+        cell's insertion slot aims it (control/test_cell.aim: over the believed nest at the
+        carry height, the wrist turned so the module's key meets the believed slot), the hand
+        target and the believed nest frame set, and the clock and watches started."""
+        from polypanda.control.test_cell import aim
+        ctl = self.ctl
+        self.tester = name
+        self.belief = belief
         ctl.beliefs = {name: self.belief}
         ctl.last_command = None
-        self.aim_xy, self.aim_yaw = aim(ctl, p, name)
+        self.aim_xy, self.aim_yaw = aim(ctl, self.part, name)
         if ctl.last_command is None:
             raise RuntimeError("aim did not command the hand")
         self.target = ctl.last_command[0].copy()
@@ -709,6 +752,34 @@ class InsertionEnv(gym.Env):
         self.nest_origin = np.array([*self.belief.origin[:2], self.belief.config.nest_floor])
         self.nest_R = _rz(self.belief.yaw)
         self._begin()
+
+    def begin_live(self, part: CubeIndices, tester: str, belief: Belief, q_cmd, grip: float,
+                   seed: int | None = None) -> np.ndarray:
+        """A live env's insertion (in the test cell) from the scene as it is: the module
+        `part` held, the robot at tester `tester`'s stop in the carry posture facing it, the
+        tester open and measured as `belief` (the cell's camera), the arm commanded `q_cmd`
+        and the gripper `grip` (the cell's controller's). The sensors' noise is seeded by
+        `seed` (as `reset(seed=...)` seeds it). Then the same start as `reset`'s
+        (`_aim_and_begin`); returns the first observation. `end_live` hands the arm back."""
+        if not self.live:
+            raise ValueError("begin_live is for a live env (InsertionEnv(scene=...))")
+        if tester not in self.spots:
+            raise ValueError(f"unknown tester {tester!r}")
+        super().reset(seed=seed)
+        self._detach_hooks()
+        self.use_part(part)
+        self.episode = None
+        self.start_height = None
+        self.ctl.q_cmd, self.ctl.grip = np.array(q_cmd, dtype=float).copy(), float(grip)
+        self.ctl.ik_failures = 0
+        self._aim_and_begin(tester, belief)
+        return self.observation()
+
+    def end_live(self) -> None:
+        """After a live insertion: the env's watches off (the arm's command and the grip are
+        the cell's to take: ctl.q_cmd, ctl.grip)."""
+        self._detach_hooks()
+        self._reflex_on = False
 
     def _begin(self) -> None:
         """The episode's clock, counters and watches start here."""
