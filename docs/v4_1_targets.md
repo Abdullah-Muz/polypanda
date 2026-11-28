@@ -134,6 +134,11 @@ On `insertion_final_v1` (600 episodes), every job run once, none crashed:
 - The time until release (the secondary measure agreed on 2026-11-26) is not in the evaluator's rows; it will be computed from the runs and reported separately.
 - As agreed, every insertion result states that the learned skill runs on its own compliant controller (Part I, round 2), the frozen search on its 20 Hz force regulation of the module's force.
 
+### The stretch set and the time until release, as they came (2026-11-27, reported, no bar)
+
+- **`insertion_stretch_v1`** (run once at `b199538`, clean; the camera's error drawn twice as wide as in training, σ 1.5 mm clipped at 4 mm): learned 383, 391 and 355 of 400 (95.8, 97.8, 88.8 %), none over 50 N; search 274 (68.5 %; 250 within 30 s); straight-down 110 (273 over 50 N). Every learned failure is a timeout after the module was lifted back up, none seated; they rise with the camera's error (seeds 0/1/2: 0/0/0 of 91 nests under 1 mm, 11/5/27 of 47 at 3–5 mm). Results: `results/v4/insertion/*_insertion_stretch_v1.json`.
+- **Time until release** on `insertion_dev_v1` (`scripts/time_to_release.py`; results in `results/v4/insertion/time_to_release/`): learned medians 2.85, 2.9 and 2.75 s against the search's 5.375 s; on the 987 pairs both complete, pooled 2.8 against 5.35 s, 47.7 % less time. I3 was set on the full time, retract included, and its miss stands.
+
 ## Part II: the door on testers
 
 ### Changes from v4.0

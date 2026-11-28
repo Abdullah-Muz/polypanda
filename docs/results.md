@@ -407,7 +407,38 @@ The search seated less than 85 % on development, so the pre-committed rule chang
 - **It presses a little harder at the median** (15.3 against 12.7 N, I4 missed) but never spikes: its largest peak in 1,800 episodes is 35.7 N, under the 50 N limit.
 - The learned skill runs on its own compliant controller (above); the search on its 20 Hz force regulation of the module's force. The fingers have no give (a rigid grasp assist, kept from v4.0). Clearances below 0.25 mm are not claimed.
 
-*Time until release (`insertion_dev_v1`) and the stretch set (`insertion_stretch_v1`, run once, no bar): pending; added when they have run.*
+**Time until release** (the secondary measure agreed on 2026-11-26, no bar; `scripts/time_to_release.py` on `insertion_dev_v1`, the development set, because the final set runs once): the simulated time from the episode's start to the moment the module leaves the hand, so without the shared release-and-retract.
+
+| `insertion_dev_v1` | Learned seed 0 | Seed 1 | Seed 2 | Search |
+|---|---|---|---|---|
+| Median time until release (successes) | 2.85 s | 2.9 s | 2.75 s | 5.375 s |
+| Median full time, retract included | 6.3 s | 6.35 s | 6.25 s | 8.725 s |
+| Paired, on episodes both complete | 2.85 against 5.35 s (329 pairs), 46.7 % less | 2.9 against 5.375 s (330), 46.0 % less | 2.75 against 5.35 s (328), 48.6 % less | |
+
+Pooled over the 987 pairs, the learned skill lets go after a median **2.8 s against the search's 5.35 s: 47.7 % less time.** The release-and-retract that both share takes about 3.4 s of every success, so the policy's own part of the insertion is under half the search's. I3's bar was set on the full time, so its miss stands; this is reported beside it, as agreed.
+
+**The stretch set** (`insertion_stretch_v1`, 400 nests, run once at `b199538`, no bar): the same nests and clearances as the final set, but the camera's error on the nest is drawn twice as wide (σ 1.5 mm per axis, clipped at 4 mm, against 0.8 and 3 mm in training and the final set; yaw 1°, clipped at 3°).
+
+| `insertion_stretch_v1` | Learned seed 0 | Seed 1 | Seed 2 | Search | Straight-down |
+|---|---|---|---|---|---|
+| Seated and released | 383 (95.8 %) | 391 (97.8 %) | 355 (88.8 %) | 274 (68.5 %; 250 within 30 s) | 110 (27.5 %) |
+| Median time to success | 6.4 s | 6.5 s | 6.35 s | 13.7 s | 6.3 s |
+| Median / max peak nest force | 16.7 / 43.6 N | 16.0 / 32.5 N | 15.4 / 40.8 N | 13.2 / 28.8 N | 78.0 / 232.1 N |
+| Over the 50 N limit | 0 | 0 | 0 | 0 | 273 |
+
+Failures by the camera's error on the nest:
+
+| Camera error | Learned seed 0 | Seed 1 | Seed 2 | Search |
+|---|---|---|---|---|
+| under 1 mm (91 nests) | 0 | 0 | 0 | 25 |
+| 1–2 mm (151) | 0 | 0 | 3 | 40 |
+| 2–3 mm (111) | 6 | 4 | 15 | 36 |
+| 3–5 mm (47; beyond anything in training) | 11 | 5 | 27 | 25 |
+
+- **The learned skill degrades only where the camera is further off than anything it trained on.** Under 2 mm it failed 3 of 726 seed-nests; from 3 mm up, 43 of 141. Every learned failure is the same: the policy does not find the hole and lifts the module back up, holding it until the budget runs out (none seated, none damaged). The three seeds mostly fail on different nests (1 nest fails for all three), so where each seed gives up differs.
+- **The search fails across the whole range**, worst on the drawer tester (67 of its 126 failures), and slows down (median 13.7 s); it damages nothing.
+- **Straight-down** damages 273 of 400 nests.
+- The learned skill's largest peak force rose to 43.6 N (still under 50 N); its median stayed near the final set's.
 
 ### The door on testers
 
