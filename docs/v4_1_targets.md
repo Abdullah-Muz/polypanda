@@ -220,6 +220,24 @@ The locked v4.1 door policies on `door_dev_v1` (run once at `8618474`, clean): *
 
 C2 is the cell-level form of the insertion's job: every module that will not seat goes to rework untested. The all-straight-down cell is reported beside both, as the naive reference.
 
+### The learned cell, as built, and its development shifts (2026-11-27)
+
+- **The learned insertion in the cell** (`control/test_cell.PolicyInsertion`): the cell runs the insertion environment itself, live on the cell's own scene (`InsertionEnv(cfg, scene=cell)`), with the run's own environment config as evaluated; the policy acts deterministically. From the same start it gives bit-identical observations, actions, outcome and final state to the environment's own episode (`tests/test_cell_learned.py`). Where the cell's start differs from the environment's (a real conveyor pick, nominal testers at 0.3 mm clearance, the cell's camera error, the aim's time counted) is written in [insertion_env.md](insertion_env.md) and holds for both cells.
+- **The learned door in the cell:** the same hand-over as `feel_v2`'s; every hand-over in the development shifts fell inside the door policy's trained wide-start range.
+- **Development shifts** (seeds 1–3, 30 modules, `results/v4/test_cell/v41_cell_dev/`): scripted 48.1, 48.6 and 50.7 judged modules per hour (pooled 49.1); learned seed 0 61.2, 58.7 and 61.2 (pooled 60.4); learned seeds 1 and 2 on shift 1: 60.3 and 61.8. No module untested in either cell; no door move failed.
+- **Door forces in the cell, found in development:** the learned door pushes much harder than `feel_v2` at the cell's hand-overs, and differently per seed (median peak per move kind up to 59 N lid opens and 93 N drawer closes for seed 0, 86 N lid closes and 127 N drawer opens for seed 1, 54 N drawer opens for seed 2; `feel_v2` 3–16 N; maxima up to 162 N). The cell hands over from the same few poses every time, so each seed's habit there repeats. **The user decided (2026-11-27) to leave the hand-over unchanged** (a change would help some seeds and not others, untried, and would tune the cell after its development result) **and to report the door forces per seed and per move kind under C3.**
+- **Rendering:** two development shifts under the X server died at once on an X error; the cameras now render offscreen with EGL, checked bit-identical to X (4 of 4 images, and a whole scripted shift's records).
+
+### The cell lock (2026-11-27, approved by the user)
+
+- **The cells,** all on seeds 1001–1006, 30 modules each, the planned testers (A lid, B drawer, C pneumatic), 45 s tests, `MUJOCO_GL=egl`, through `scripts/final_cell_v41.sh --all-policy-seeds --with-straight-down` at this commit (it refuses a dirty tree and existing results; `run_test_cell.py --final-shift` re-checks every locked policy's sha256):
+  - **scripted:** `--door feel_v2 --insertion search`;
+  - **learned, seed 0, 1 and 2,** each on all six shifts: `--learned S`, the locked door (`runs/door_v3_ppo_r3_seedS`, final) and the locked insertion (`runs/insertion_ppo_r2_seedS`, final), hashes as in the two locks above;
+  - **straight-down** (reported, the naive reference): `--door feel_v2 --insertion straight_down`.
+- **How C1 and C2 are read:** **each training seed's learned cell is judged separately** against the same scripted shifts (the project's rule: every seed judged on its own), pooled over the six shifts. All three seeds were chosen to run, so that no single seed is picked after the development results.
+- **C3** is reported per seed, with the door's peak forces per move kind (lid and drawer, open and close) beside `feel_v2`'s.
+- Run once. A crashed cell only is rerun (`--resume-after-crash`), never one with a result.
+
 ## Not targets
 
 - Picking, scanning, inspection and scheduling stay scripted; their numbers are reported in C3.
