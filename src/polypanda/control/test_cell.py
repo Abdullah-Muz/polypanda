@@ -48,7 +48,13 @@ tester whose door fails twice in a row is taken out of the shift (blocked).
   SearchInsertion on main) goes in through `NestInsertion`, which aims it (`aim`: the believed
   nest, the wrist turned so the key meets the slot) and, at a drawer, whose nest stands on its
   tray, presents it heights from the nest's floor (`_NestFrame`: the frozen search is written for
-  nests on the bench). `make_insertion` names them.
+  nests on the bench). **The learned insertion** is `PolicyInsertion` ("run:<path>[@final]"): the
+  trained policy acting through a live InsertionEnv on the cell's own scene, so its start, its
+  observation and its action layer are the env's own code (docs/insertion_env.md, "In the test
+  cell"). `make_insertion` names them.
+Every door move is logged (`door_log`: tester, command, the controller's check of the outcome,
+the actor's record; for an EnvDoor the hand-over in the door skill's wide-start terms,
+`handover_pose`).
 **Reaching into a tester.** The hand (about 200 x 65 mm) passes a lid's opening lengthwise, its
 fingers closing along the tester's x, but reaches into a drawer with them closing across it
 (MachineConfig.hand_axis): lengthwise it would reach over the drawer's front plate and into the
@@ -289,14 +295,93 @@ class NestInsertion:
         return out
 
 
-INSERTIONS = ("straight_down", "search")
+class PolicyInsertion:
+    """**The learned insertion** in the insertion slot: a trained insertion policy
+    ("run:<path>[@final]"; without "@", the final checkpoint, as the insertion lock names it:
+    docs/v4_1_targets.md) acting on the cell's own simulation, deterministically (the action's
+    mean), through a **live** InsertionEnv on the cell's scene (environments/insertion.py:
+    InsertionEnv(scene=cell)). The env's own code gives the policy exactly what it was trained
+    and evaluated with: its start (`_aim_and_begin`: control/test_cell.aim with the cell's
+    camera belief, as the env's episodes start), its observation (insertion-v1-42d, the wrist
+    sensor's noise included, seeded per insertion from the controller's `skill_rng`), its action
+    layer (the run's env config as evaluated, evaluation/insertion.policy_env_config: the
+    compliant axis-split layer with its reflex and slow zone, the release interlock at the
+    threshold 0.0, release-and-retract), its nest-force watch and its judgement, to success,
+    failure (damage above 50 N, released unseated) or the 30 s budget. Meanwhile the rest of the
+    cell runs on (the env's controller ticks the cell: `ctl._tick`, as ctl.step does). Then the
+    slot's contract: the arm's command and grip go back to the controller; a module still held
+    (the budget ran out, or the damage limit stopped the policy) is let go where it is and the
+    hand rises to the carry height, as NestInsertion does for the scripts. The record's "skill"
+    holds the env's own judgement (success, failure, steps, time, peak nest force)."""
+
+    def __init__(self, run: str, act: Callable | None = None, config=None) -> None:
+        """`act`, `config`: the policy (obs -> action) and env config to use instead of the
+        run's (tests)."""
+        spec = run[4:] if run.startswith("run:") else run
+        path, _, which = spec.partition("@")
+        self.spec = f"{path}@{which or 'final'}"
+        self.name = f"run:{self.spec}"
+        self._act, self._config, self._env = act, config, None
+        self.trace: list | None = None      # a list: every step's (observation, action)
+
+    def env(self, ctl: TestCellController):
+        """The live env on the controller's cell (built on first use, and for a new cell)."""
+        if self._env is None or self._env.line is not ctl.cell:
+            from polypanda.environments.insertion import InsertionEnv
+            from polypanda.evaluation.insertion import policy_env_config
+            if self._config is None:
+                self._config = policy_env_config(self.spec.partition("@")[0])
+            if self._act is None:
+                from polypanda.evaluation.policies import load_run_policy
+                self._act = load_run_policy(self.spec, deterministic=True)
+            self._env = InsertionEnv(self._config, scene=ctl.cell)
+        return self._env
+
+    def insert(self, ctl: TestCellController, part: CubeIndices, tester: str) -> dict:
+        env = self.env(ctl)
+        env.ctl.on_step = ctl._tick          # the rest of the cell runs on meanwhile
+        info: dict = {}
+        try:
+            obs = env.begin_live(part, tester, ctl.beliefs[tester], ctl.q_cmd, ctl.grip,
+                                 seed=int(ctl.skill_rng.integers(2**31)))
+            while True:
+                a = self._act(obs)
+                if self.trace is not None:
+                    self.trace.append((obs.copy(), np.array(a, dtype=float)))
+                obs, _, terminated, truncated, info = env.step(a)
+                if terminated or truncated:
+                    break
+            out = info.get("outcome") or env.outcome()
+        finally:
+            env.end_live()
+            env.ctl.on_step = None
+            ctl.q_cmd, ctl.grip = env.ctl.q_cmd.copy(), env.ctl.grip
+            ctl.ik_failures += env.ctl.ik_failures
+        st = info.get("stats", env.stats)
+        rec = {"skill": {"success": bool(out["success"]), "failure": out["failure"],
+                         "seated": bool(out["seated"]), "released": bool(out["released"]),
+                         "steps": int(out["steps"]), "time_s": out["time_s"],
+                         "peak_force": round(float(st["peak_force"]), 2),
+                         "reflexes": int(st.get("reflexes", 0)),
+                         "release_blocked": int(st.get("release_blocked", 0))}}
+        if ctl.cell.attached(part):            # the slot's contract (as NestInsertion's)
+            rec["released_by_slot"] = True
+            ctl.cell.detach(part)
+            ctl.grip = GRIPPER_OPEN
+            ctl.step(ctl.config.grip_steps)
+        tcp = ctl.d.site_xpos[ctl.arm.tcp_site]
+        if tcp[2] < ctl.config.carry_height - 0.01:
+            ctl.vertical(tcp[:2].copy(), ctl.config.carry_height, env.target_yaw)
+        return rec
+
+
+INSERTIONS = ("straight_down", "search", "run:<path>[@final]")
 
 
 def make_insertion(insertion: str | InsertionActor | None = None) -> InsertionActor:
     """An insertion actor from its name, or the actor itself (None: the placeholder).
     "straight_down": the placeholder; "search": control/scripted_insertion.py's SearchInsertion
-    behind NestInsertion (that module is written on main; until it is merged here the name is
-    refused). The learned insertion goes in as an actor (or a PoseInsertion in NestInsertion)."""
+    behind NestInsertion; "run:<path>[@final]": the learned insertion (`PolicyInsertion`)."""
     if insertion is None or insertion == "straight_down":
         return StraightDown()
     if not isinstance(insertion, str):
@@ -308,6 +393,8 @@ def make_insertion(insertion: str | InsertionActor | None = None) -> InsertionAc
             raise NotImplementedError("the search insertion (control/scripted_insertion.py) "
                                       "is not on this branch yet") from exc
         return NestInsertion(SearchInsertion(), "search")
+    if insertion.startswith("run:"):
+        return PolicyInsertion(insertion)
     raise ValueError(f"unknown insertion {insertion!r} (one of {INSERTIONS}, or an actor)")
 
 
@@ -364,6 +451,7 @@ class EnvDoor:
         env, act, reset = self._env(ctl, tester)
         if self.handover == "door_start":
             ctl.lower_to_door_start(tester)
+        handover = handover_pose(ctl, tester)
         view = StationView(env, np.radians(ctl.cell.spots[tester].angle), origin=ctl.base_xy())
         obs, _ = env.reset(seed=int(ctl.rng.integers(2**31)),
                            options={"continue": True, "command": command})
@@ -383,7 +471,31 @@ class EnvDoor:
         st = info.get("stats", {})
         return {"steps": steps, "success": bool(info.get("is_success", False)),
                 "failure": info.get("failure"),
-                "peak_force": round(float(st.get("peak_force", 0.0)), 2)}
+                "peak_force": round(float(st.get("peak_force", 0.0)), 2),
+                "slams": int(st.get("slams", 0)), "handover": handover}
+
+
+WIDE_START = {"height": (0.03, 0.35), "radial": (-0.08, 0.20), "side": (-0.08, 0.08),
+              "yaw_deg": (-90.0, 90.0)}    # the door's trained hand-overs (DoorStartConfig.wide)
+
+
+def handover_pose(ctl: TestCellController, tester: str) -> dict:
+    """Where the cell hands the door over to its actor, in the door skill's own wide-start
+    terms (environments/door.DoorEnv._draw_wide_start, docs/door_env.md): the TCP's height
+    over the true handle bar's centre, its offset from the carry point over the station (the
+    station's radial, + away from the robot, and across it), and the wrist's yaw from the carry
+    posture's (deg); `inside` whether all four are in the trained ranges (WIDE_START)."""
+    spot = ctl.cell.spots[tester]
+    a = np.radians(spot.angle)
+    u, v = np.array([np.cos(a), np.sin(a)]), np.array([-np.sin(a), np.cos(a)])
+    tcp = ctl.d.site_xpos[ctl.arm.tcp_site]
+    rel = tcp[:2] - (ctl.base_xy() + ctl.cell.config.radius * u)
+    R = ctl.d.site_xmat[ctl.arm.tcp_site].reshape(3, 3)
+    yaw = (closing_yaw(R) - ctl.carry_yaw(a) + np.pi) % (2 * np.pi) - np.pi
+    out = {"height": float(tcp[2] - ctl.cell.machines[tester].handle_xyz()[2]),
+           "radial": float(rel @ u), "side": float(rel @ v), "yaw_deg": float(np.degrees(yaw))}
+    inside = all(lo - 1e-9 <= out[k] <= hi + 1e-9 for k, (lo, hi) in WIDE_START.items())
+    return {k: round(x, 4) for k, x in out.items()} | {"inside": bool(inside)}
 
 
 def make_door(door: str | DoorActor, handover: str = "door_start") -> DoorActor:
@@ -476,6 +588,9 @@ class TestCellController(ScriptedTending):
         self.imaging = imaging
         self.rng = np.random.default_rng([seed, 3])         # the controller's sensing errors
         self.image_rng = np.random.default_rng([seed, 5])   # the cameras' noise
+        # a learned skill's own sensors' noise (PolicyInsertion's wrist sensor), apart from the
+        # camera's stream so the scripted and learned cells measure their testers alike
+        self.skill_rng = np.random.default_rng([seed, 7])
         self.log = log or (lambda msg: None)
         self._watch: tuple | None = None
         self._reset_logs()
@@ -486,6 +601,7 @@ class TestCellController(ScriptedTending):
         self.activities: list[dict] = []
         self.records: list[ModuleRecord] = []
         self.events: list[dict] = []
+        self.door_log: list[dict] = []     # every door move: its tester, command, outcome
         self._shown: dict[str, tuple] = {}
         self.ready_since: dict[str, float] = {}
         self.blocked: set[str] = set()
@@ -579,9 +695,16 @@ class TestCellController(ScriptedTending):
     def door_move(self, name: str, command: str) -> dict:
         """One move of tester `name`'s door, at its stop, facing it: a lid or a drawer by the
         door actor (the slot), a pneumatic lid by its signal."""
+        t0 = self.now
         if self.cell.spots[name].kind == "pneumatic":
-            return self.signal(name, command)
-        return self.door.move(self, name, command) or {}
+            out = self.signal(name, command)
+        else:
+            out = self.door.move(self, name, command) or {}
+        ok = self.opened(name) if command == "open" else self.cell.machines[name].latched
+        self.door_log.append({"t": round(t0, 2), "s": round(self.now - t0, 2), "tester": name,
+                              "kind": self.cell.spots[name].kind, "command": command,
+                              "ok": bool(ok), **out})
+        return out
 
     def signal(self, name: str, command: str) -> dict:
         """A pneumatic tester (track B's Machine.request_open / request_close): signal it and
