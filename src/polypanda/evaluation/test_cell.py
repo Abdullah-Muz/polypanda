@@ -174,6 +174,23 @@ def insertion_kpis(inserts: list[dict]) -> dict:
     return out
 
 
+def unload_kpis(unloads: list[dict]) -> dict:
+    """The unloads out of a tester's nest (ModuleRecord.unloads, v4.2's force watch): how many,
+    the pull, the peak nest force (2 ms physics steps; the cell's 50 ms sample beside it) and
+    how many passed 30 N and the 50 N damage limit, the module's tilt in the hand at the end,
+    and the time."""
+    forces = [u["peak_force"] for u in unloads]
+    return {"unloads": len(unloads), "pull": sorted({u["pull"] for u in unloads}),
+            "held": sum(u["held"] for u in unloads),
+            "peak_force_median": _median(forces), "peak_force_max": max(forces, default=None),
+            "peak_force_50ms_max": max((u["peak_force_50ms"] for u in unloads), default=None),
+            "over_30n": sum(f > 30.0 for f in forces), "over_50n": sum(f > 50.0 for f in forces),
+            "tilt_deg_median": _median([u["tilt_deg"] for u in unloads]),
+            "tilt_deg_max": max((u["tilt_deg"] for u in unloads), default=None),
+            "cocked_over_2deg": sum(u["tilt_deg"] > 2.0 for u in unloads),
+            "median_s": _median([u["s"] for u in unloads])}
+
+
 def kpis(ctl: TestCellController) -> dict:
     recs = ctl.records
     t0, t1 = ctl.t_start, ctl.t_end
@@ -229,6 +246,7 @@ def kpis(ctl: TestCellController) -> dict:
         "failures_by_stage": dict(failures), "operator": dict(operator),
         "operator_interventions": sum(v for k, v in operator.items() if k not in ROUTINE),
         "insertion": insertion_kpis(inserts),
+        "unload": unload_kpis([u for r in recs for u in r.unloads]),
         "doors": door_kpis(getattr(ctl, "door_log", []), getattr(ctl, "blocked", set())),
         "activity_mean_s": {k: round(float(np.mean(v)), 2) for k, v in sorted(times.items())},
         "activity_total_s": {k: round(float(np.sum(v)), 1) for k, v in sorted(times.items())},
@@ -246,24 +264,26 @@ def run_shift(n: int, seed: int = 0, door="feel_v2", handover: str = "door_start
               nest_belief: str = "camera", cycle_s: float = 45.0, fail_rate: float = 0.05,
               defect_rate: float = 0.03, residue_rate: float = 0.04, truths=None,
               insertion=None, dressing: bool = True, theme: str = "electronics",
-              max_time: float | None = None, log=None, **cell) -> dict:
+              max_time: float | None = None, log=None, unload: str = "script", **cell) -> dict:
     """One shift of `n` modules (or the given `truths`), seeded by `seed`. `door` and
     `insertion` fill the controller's actor slots (a door actor's name or the actor; an
-    insertion actor, default the straight-down placeholder). `cell`: further TestCellConfig
+    insertion actor, default the straight-down placeholder). `unload`: the unload's pull
+    ("script", v4.1's, or "compliant": control/extraction.py). `cell`: further TestCellConfig
     fields (e.g. `testers`)."""
     cell_cfg = cell_config(cycle_s=cycle_s, dressing=dressing, theme=theme, **cell)
     built = TestCell.build(cell_cfg)
     truths = (truths if truths is not None
               else draw_truths(n, seed, fail_rate, defect_rate, residue_rate))
     ctl = TestCellController(built, door=door, handover=handover, insertion=insertion,
-                             nest_belief=nest_belief, seed=seed, log=log)
+                             nest_belief=nest_belief, seed=seed, log=log, unload=unload)
     try:
         ctl.run_shift(truths, seed=seed, max_time=max_time)
     finally:
         built.close()
     return {
         "config": {"n": len(truths), "seed": seed, "door": ctl.door.name, "handover": handover,
-                   "insertion": ctl.insertion.name, "nest_belief": nest_belief,
+                   "insertion": ctl.insertion.name, "unload": ctl.pull,
+                   "nest_belief": nest_belief,
                    "cycle_s": cycle_s, "fail_rate": fail_rate, "defect_rate": defect_rate,
                    "residue_rate": residue_rate, "theme": theme, "dressing": dressing,
                    "testers": {s.name: {"stop": s.stop, "angle": s.angle, "kind": s.kind,
