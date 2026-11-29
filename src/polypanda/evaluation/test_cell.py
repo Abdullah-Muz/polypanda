@@ -381,7 +381,7 @@ def run_shift(n: int, seed: int = 0, door="feel_v2", handover: str = "door_start
               insertion=None, dressing: bool = True, theme: str = "electronics",
               max_time: float | None = None, log=None, unload="script",
               slots: dict | None = None, speed_limit=None, check_contracts: bool = False,
-              **cell) -> dict:
+              sensing: str = "truth", place=None, **cell) -> dict:
     """One shift of `n` modules (or the given `truths`), seeded by `seed`. `door` and
     `insertion` fill the controller's actor slots (a door actor's name or the actor; an
     insertion actor, default the straight-down placeholder). `unload`: the unload slot (its
@@ -389,8 +389,10 @@ def run_shift(n: int, seed: int = 0, door="feel_v2", handover: str = "door_start
     an actor); `slots`: v4.2's other slots, {"pick", "present", "place": None or "script"
     (today's scripts), "run:<path>[@final]" or an actor} (control/cell_actors.py).
     `speed_limit`: the shared speed limits (None: off; "proposed"; a dict or a control/speed_limit
-    .SpeedLimitConfig). `check_contracts`: record the slots' contract checks. `cell`: further
-    TestCellConfig fields (e.g. `testers`)."""
+    .SpeedLimitConfig). `check_contracts`: record the slots' contract checks. `sensing`
+    ("truth", v4.1's, or "realistic": control/sensing.py) and `place` (a control/tray_place
+    .TrayPlaceConfig, None: the plain place): v4.2's options of the controller. `cell`: further
+    TestCellConfig fields (e.g. `testers`, `tray_walls`, `grasp_torquescale`)."""
     from dataclasses import asdict
     limit = speed_limit_config(speed_limit)
     cell_cfg = cell_config(cycle_s=cycle_s, dressing=dressing, theme=theme, **cell)
@@ -400,7 +402,8 @@ def run_shift(n: int, seed: int = 0, door="feel_v2", handover: str = "door_start
     ctl = TestCellController(built, door=door, handover=handover, insertion=insertion,
                              nest_belief=nest_belief, seed=seed, log=log, unload=unload,
                              slots=slots, speed_limit=limit,
-                             check_contracts=check_contracts)
+                             check_contracts=check_contracts,
+                             sensing=sensing, place=place)
     try:
         ctl.run_shift(truths, seed=seed, max_time=max_time)
     finally:
@@ -419,7 +422,13 @@ def run_shift(n: int, seed: int = 0, door="feel_v2", handover: str = "door_start
                    # v4.2's slots and speed limits, named only when set (a v4.1 shift's config
                    # is unchanged)
                    **({"slots": named} if any(v != "script" for v in named.values()) else {}),
-                   **({"speed_limit": asdict(limit)} if limit is not None else {})},
+                   **({"speed_limit": asdict(limit)} if limit is not None else {}),
+                   **({"sensing": sensing} if sensing != "truth" else {}),
+                   **({"place": dict(ctl.place_config.__dict__)} if place is not None else {}),
+                   **({"grasp_torquescale": cell_cfg.grasp_torquescale}
+                      if cell_cfg.grasp_torquescale != 1.0 else {}),
+                   **({"tray_walls": True, "tray_clearance": cell_cfg.tray_clearance}
+                      if cell_cfg.tray_walls else {})},
         "kpis": kpis(ctl),
         "modules": [r.as_dict() for r in ctl.records],
         "events": ctl.events,

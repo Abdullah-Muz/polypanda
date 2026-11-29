@@ -250,6 +250,10 @@ class TestCellConfig:
                                        # floor (a polymer tray on a polymer housing, ~0.3-0.5;
                                        # MuJoCo's default 1.0 would make a 45-degree lead-in
                                        # hold a module rather than guide it)
+    # v4.2: the grasp assist's rotational weight for every grasp in the cell
+    # (WorkcellConfig.grasp_torquescale; docs/v4_2_baselines.md). 1: v4.1's (the default);
+    # 5: the stiffer grasp of the user's decision 5 (docs/v4_2_plan.md)
+    grasp_torquescale: float = 1.0
     rail: RailConfig = field(default_factory=lambda: RailConfig(low=-0.95, high=0.1))
     bench_extension: tuple[float, float] = (-1.55, -0.85)   # m of x, drawn
     n_bodies: int = 20             # part bodies in the model (recycled through a shift)
@@ -292,7 +296,8 @@ class TestCellConfig:
         return TRAY_FLOOR
 
     def line_config(self) -> LineConfig:
-        cell = WorkcellConfig(tower_angles=(), n_cubes=self.n_bodies, dressing=self.dressing)
+        cell = WorkcellConfig(tower_angles=(), n_cubes=self.n_bodies, dressing=self.dressing,
+                              grasp_torquescale=self.grasp_torquescale)
         return LineConfig(cell=cell, rail=self.rail, machines=self.testers, keyed_parts=True,
                           part_contact="stiff", theme=self.theme)
 

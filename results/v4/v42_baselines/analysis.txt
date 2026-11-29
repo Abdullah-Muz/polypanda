@@ -1,0 +1,66 @@
+
+## Unload (ts5): 300 compliant pulls, camera-aimed
+- out and held: 300/300 = 100.0 % (98.7-100.0) (held 300)
+- jammed (weld stretched > 2 mm in the nest): 0/300 = 0.0 % (0.0-1.3)
+- cocked > 2 deg in the nest: 0/300 = 0.0 % (0.0-1.3)
+- peak nest force (2 ms) median/p90/max: 9.2 / 18.0 / 32.1 N; > 30 N 7/300 = 2.3 % (1.1-4.7); > 50 N 0/300 = 0.0 % (0.0-1.3)
+- at 50 ms: max 6.2 N
+
+| tester | n | in hand (vs hand axis) after 1 s, median / max | module to vertical, median / max | hand's own tilt, median | cocked > 2 deg in the hand | time median |
+|---|---|---|---|---|---|---|
+| TA | 101 | 0.14 / 1.04 deg | 0.72 / 1.14 deg | 0.77 deg | 0/101 = 0.0 % (0.0-3.7) | 7.70 s |
+| TB | 107 | 0.75 / 0.92 deg | 1.08 / 1.43 deg | 0.77 deg | 0/107 = 0.0 % (0.0-3.5) | 9.90 s |
+| TC | 92 | 0.14 / 0.78 deg | 0.72 / 1.19 deg | 0.77 deg | 0/92 = 0.0 % (0.0-4.0) | 7.70 s |
+- unload time median/p90/max: 7.70 / 10.00 / 10.10 s
+
+## Place at 1 mm per side (300 places, paired)
+
+| | fixed | guard | retry | both |
+|---|---|---|---|---|
+| seated | 291/300 = 97.0 % (94.4-98.4) | 296/300 = 98.7 % (96.6-99.5) | 300/300 = 100.0 % (98.7-100.0) | 300/300 = 100.0 % (98.7-100.0) |
+| jammed | 9/300 = 3.0 % (1.6-5.6) | 4/300 = 1.3 % (0.5-3.4) | 0/300 = 0.0 % (0.0-1.3) | 0/300 = 0.0 % (0.0-1.3) |
+| tipped | 0/300 = 0.0 % (0.0-1.3) | 0/300 = 0.0 % (0.0-1.3) | 0/300 = 0.0 % (0.0-1.3) | 0/300 = 0.0 % (0.0-1.3) |
+| neighbour | 0/300 = 0.0 % (0.0-1.3) | 0/300 = 0.0 % (0.0-1.3) | 0/300 = 0.0 % (0.0-1.3) | 0/300 = 0.0 % (0.0-1.3) |
+| off | 0/300 = 0.0 % (0.0-1.3) | 0/300 = 0.0 % (0.0-1.3) | 0/300 = 0.0 % (0.0-1.3) | 0/300 = 0.0 % (0.0-1.3) |
+| retries used (0/1/2) | 300/0/0 | 300/0/0 | 292/8/0 | 293/7/0 |
+| descents stopped on a wall | 0/300 = 0.0 % (0.0-1.3) | 42/300 = 14.0 % (10.5-18.4) | 0/300 = 0.0 % (0.0-1.3) | 41/300 = 13.7 % (10.2-18.0) |
+| tray force (2 ms) median/p90/max N | 28.5 / 38.3 / 52.0 | 10.2 / 15.5 / 28.3 | 29.5 / 39.0 / 58.9 | 10.2 / 15.9 / 44.9 |
+| tray force > 50 N | 2/300 = 0.7 % (0.2-2.4) | 0/300 = 0.0 % (0.0-1.3) | 3/300 = 1.0 % (0.3-2.9) | 0/300 = 0.0 % (0.0-1.3) |
+| time median/p90/max s | 6.90 / 6.95 / 6.95 | 7.50 / 7.95 / 9.90 | 7.15 / 7.20 / 11.70 | 7.80 / 8.20 / 14.35 |
+| against fixed (paired) | - | 8 gained, 3 lost (McNemar p = 0.23) | 9 gained, 0 lost (McNemar p = 0.0039) | 9 gained, 0 lost (McNemar p = 0.0039) |
+
+## The stiffer grasp: torquescale 1 against 5 (the same unload episodes)
+- TA (48): in hand median/max 0.29/0.75 -> 0.13/0.93 deg; cocked > 2 deg 0 -> 0; peak force median/max 8.0/28.8 -> 9.3/29.0 N; jams 0 -> 0; time median 7.70 -> 7.70 s
+- TB (54): in hand median/max 2.75/3.10 -> 0.73/0.89 deg; cocked > 2 deg 54 -> 0; peak force median/max 7.2/31.0 -> 7.3/31.0 N; jams 0 -> 0; time median 9.90 -> 9.90 s
+- TC (48): in hand median/max 0.24/0.75 -> 0.17/0.78 deg; cocked > 2 deg 0 -> 0; peak force median/max 8.3/28.2 -> 9.8/32.1 N; jams 0 -> 0; time median 7.70 -> 7.70 s
+
+- the camera pick, torquescale 1 against 5, 40 picks: the module's place in the hand at the carry posture differs by median/max 0.0051/0.0110 mm; its tilt median/max 3.558/3.697 -> 1.059/1.081 deg
+- the insertion (search, from the camera pick's grasp), torquescale 1 against 5: 74/100 = 74.0 % (64.6-81.6) -> 84/100 = 84.0 % (75.6-89.9); 5 lost, 15 gained (McNemar p = 0.041)
+- the insertion (search, from the truth pick's grasp), torquescale 1 against 5: 75/100 = 75.0 % (65.7-82.5) -> 81/100 = 81.0 % (72.2-87.5); 7 lost, 13 gained (McNemar p = 0.26)
+- the insertion (policy, from the camera pick's grasp), torquescale 1 against 5: 99/100 = 99.0 % (94.6-99.8) -> 99/100 = 99.0 % (94.6-99.8); 1 lost, 1 gained (McNemar p = 1)
+- the insertion (policy, from the truth pick's grasp), torquescale 1 against 5: 100/100 = 100.0 % (96.3-100.0) -> 100/100 = 100.0 % (96.3-100.0); 0 lost, 0 gained (McNemar p = 1)
+
+## The yaw-fixed place at 1 mm: what moved it from v4_2_trays.md's 87 %
+
+| weld, in-hand belief | seated | jammed | against the baseline (paired) | by tester A / B / C |
+|---|---|---|---|---|
+| stiff weld, centred belief (the baseline) | 291/300 = 97.0 % (94.4-98.4) | 9/300 = 3.0 % (1.6-5.6) | baseline seats 0 more, 0 fewer (McNemar p = 1) | 98/101 / 104/107 / 89/92 |
+| v4.1 weld, centred belief | 126/150 = 84.0 % (77.3-89.0) | 24/150 = 16.0 % (11.0-22.7) | baseline seats 23 more, 1 fewer (McNemar p = 3e-06) | 37/48 / 48/54 / 41/48 |
+| stiff weld, probes' belief | 148/150 = 98.7 % (95.3-99.6) | 2/150 = 1.3 % (0.4-4.7) | baseline seats 2 more, 2 fewer (McNemar p = 1) | 47/48 / 53/54 / 48/48 |
+| v4.1 weld, probes' belief (as v4_2_trays.md) | 125/150 = 83.3 % (76.6-88.4) | 25/150 = 16.7 % (11.6-23.4) | baseline seats 24 more, 1 fewer (McNemar p = 1.5e-06) | 38/48 / 45/54 / 42/48 |
+
+## Pick (200 keyed picks off the belt, camera-aimed)
+- held: 200/200 = 100.0 % (98.1-100.0) (truth-aimed: 200/200 = 100.0 % (98.1-100.0))
+- right way round (rib within 45 deg of the truth pick's): 200/200 = 100.0 % (98.1-100.0); largest rib difference 0.30 deg
+- the module in the hand against the truth pick's, median/p90/max: 0.58 / 1.40 / 2.05 mm (along the pads; across them |offset| max 0.010 mm)
+- the cell's belief of it against the truth, median/p90/max: 1.07 / 1.66 / 2.22 mm
+- pick time median: 9.50 s
+
+## The insertion from the pick's grasps (paired)
+- search: from the camera pick's grasp 84/100 = 84.0 % (75.6-89.9); from the truth pick's 81/100 = 81.0 % (72.2-87.5); 3 lost, 6 gained (McNemar p = 0.51); time median 11.27 s; peak force median/max 13.7/24.8 N; failures {'not_seated': 16}
+- policy: from the camera pick's grasp 99/100 = 99.0 % (94.6-99.8); from the truth pick's 100/100 = 100.0 % (96.3-100.0); 1 lost, 0 gained (McNemar p = 1); time median 6.50 s; peak force median/max 18.7/32.3 N; failures {'not_released': 1}
+- learned vs search on the same 100 camera grasps: learned wins 16, search wins 1 (McNemar p = 0.00027)
+
+## Presentation (100, after the compliant camera-aimed unload)
+- realistic: label seen 100/100 = 100.0 % (96.3-100.0) (clean image 100/100); front under a finger 0; time median/p90/max 6.65 / 6.65 / 6.65 s; label speed at the capture median/max 3.7/3.8 mm/s
+- truth: label seen 100/100 = 100.0 % (96.3-100.0) (clean image 100/100); front under a finger 0; time median/p90/max 6.65 / 6.65 / 6.65 s; label speed at the capture median/max 3.7/3.8 mm/s

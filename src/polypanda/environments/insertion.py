@@ -726,7 +726,7 @@ class InsertionEnv(gym.Env):
         m.eq_data[self._weld, :3] = 0.0
         m.eq_data[self._weld, 3:6] = rel_pos
         m.eq_data[self._weld, 6:10] = rel_quat
-        m.eq_data[self._weld, 10] = 1.0
+        m.eq_data[self._weld, 10] = line.config.grasp_torquescale   # (as Workcell.attach)
         d.eq_active[self._weld] = 1
         mujoco.mj_forward(m, d)
         for mach in line.machines.values():
