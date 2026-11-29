@@ -1096,9 +1096,9 @@ class TestCellController(ScriptedTending):
         v4.2: out of a tester's nest the unload is the **unload slot's** job (`self.unloader`,
         control/cell_actors.UnloadActor; the default the script with `self.pull`): every unload
         of a nest comes through here (take_out, take_back, an insertion's unjam, a module that
-        would not seat, the regrip after an unload). The actor's record joins the unload's. With realistic
-        `sensing` the grasp is aimed at the camera's estimate of the module (`seen`), given to
-        the unload slot."""
+        would not seat, the regrip after an unload). The actor's record joins the unload's.
+        With realistic `sensing` the grasp is aimed at the camera's estimate of the module
+        (`seen`), given to the unload slot."""
         if seen is None:
             seen = self.seen(cube)
         if name is None:
