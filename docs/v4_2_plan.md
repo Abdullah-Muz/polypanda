@@ -41,7 +41,7 @@ Judging the barcode and the defects in the image stays vision code: that is imag
 |---|---|---|---|
 | **Unload** | jams in 93–95 % of pulls even with the exact pose; cocks every module about 8°; nest over 50 N in 3–4 % (unseen by the cell) | a compliant pull: 0 jams in 150, at most 9.1 N, about 0.75 s slower | **small:** time and force against the compliant pull; plus the drawer, where the module leaves cocked 3–6° in the hand |
 | **Pick** | 200/200 held, right way round, but 0.6 mm median (2.3 mm max) off-centre in the fingers, against the ±0.03 mm the insertion trained on; insertion then drops (search 90 → 82 %, learned 98 → 95 %, 60 paired, indicative) | the same pick, camera-aimed | **downstream:** a pick that centres the module for the insertion |
-| **Sort into a tray pocket** | a script bug turns every module 8–14°; fixed, with real walls: misses 59 % at 1 mm, 22 % at 2 mm and 3 % at 3 mm per side | the yaw-fixed place, compliant, with a force stop | **clear, if the pockets are 1–2 mm per side** (the same physics as the insertion) |
+| **Sort into a tray pocket** | a script bug turns every module 8–14° (with real 2 mm pockets: 72 % seated); fixed, into **real pockets** (phase 1, [v4_2_trays.md](v4_2_trays.md)): 87 % seated at 1 mm per side, 95 % at 1.5 mm, 97 % at 2 mm, 100 % at 3 mm; every miss rests leaning on a wall's top | the yaw-fixed place, to be strengthened first (a guarded descent that re-centres, and a lift-and-retry) | **at 1 mm per side, about 10 points** against the yaw-fixed place, before strengthening |
 | **Present to the camera** | 100/100 labels seen, even with 40° of yaw error; the hand is nearly still at the capture | one computed pose per face | **none on reliability;** only time, under a capture speed limit |
 
 ## 3. The cell, as v4.2 changes it (for every actor, scripted and learned)
@@ -57,12 +57,13 @@ Every change is a configuration option, off by default, so v4.1's results stay r
    The insertion has had this since v4.1.
 2. **The same speed limits** for scripts and policies, so a speed win comes from better decisions, not faster motion.
 3. **Fair baselines:**
-   - the **compliant scripted unload** (in progress: branch `v42-unload`);
-   - the **yaw-fixed place** into **real tray pockets** (in progress: branch `v42-trays`, which also looks up a realistic pocket spec);
+   - the **compliant scripted unload** (done in phase 1, [v4_2_unload.md](v4_2_unload.md): 0 jams in 150, at most 9 N, +0.75 s), with a **2 ms force watch** on every unload;
+   - the **yaw-fixed place** into **real tray pockets** (done in phase 1, [v4_2_trays.md](v4_2_trays.md)), **strengthened** before it is measured as the baseline: a guarded descent that backs off and re-centres on meeting a wall, and a lift-and-retry for a module left leaning;
    - for the pick, the cell's keyed pick, camera-aimed;
    - for the presentation, the cell's computed presentation pose.
 4. **Force watches** on every contact job at the 2 ms physics step: the unload, the place, and the insertion as now. This means no cell can damage a nest or tray unseen, as the v4.1 unload did.
-5. **Real tray pockets** with walls, at the clearance chosen from the spec and the measured miss rates (decided before the targets).
+5. **Real tray pockets** with walls: 1 mm per side with a 1.5 mm lead-in (decision 4).
+6. **A stiffer grasp assist in rotation** (torque scale 5, decision 5), so no actor meets the v4.1 weld's rotational give.
 
 ## 4. The four skills
 
@@ -86,11 +87,11 @@ Each skill is trained with PPO in its own environment and run in the cell live o
 
 ### 4.3 Unload: extraction from the tight nest (third)
 
-- **Task:** grasp the seated module from the camera estimate and pull it out of the nest, without jamming, cocking or overloading it, and leave it straight in the hand. That last part matters on the drawer, where the probe measured a 3–6° cock.
+- **Task:** grasp the seated module from the camera estimate and pull it out of the nest, without jamming, cocking or overloading it, and leave it straight in the hand. (The drawer's 3–6° cock found by the probes is a simulator artifact, the grasp assist's weak hold in rotation, and is removed for every actor by the stiffer grasp of section 3; it is not room for RL.)
 - **Starting point:** the insertion's environment in reverse: its scene, nests, per-episode variation, camera belief, compliant action layer, force watch and sets. The start is the module seated and released (the insertion's end state); it needs a "close the gripper" action. Expect to need the insertion's curriculum from the start: pure PPO hovered in v4.1's first insertion round.
 - **Fair baseline:** the compliant scripted pull. It already clears 150/150 at ≤ 9.1 N.
 - **Measures:** clear; peak nest force (2 ms); tilt in the nest and in the hand; time.
-- **Honest expectation:** a near-tie on success. Wins can come only on time and force, and on the drawer's cocked grasp (unless the unload branch fixes that in the script, in which case the script keeps that win).
+- **Honest expectation:** a near-tie on success. Wins can come only on time (the compliant pull takes 0.75 s more than today's) and force (it peaks at about 9 N).
 
 ### 4.4 Present to the vision camera (fourth)
 
@@ -134,7 +135,7 @@ The door and the insertion are v4.1's locked policies. The insertion is retraine
 2. **Chained skills move each other's starts.** A learned pick changes the insertion's grasps, and a learned unload changes what the presentation and the sort start from. Mitigation: hand-off pools from the cell's real states, and the insertion re-check in section 4.2.
 3. **Pure PPO stalling on contact tasks,** as in v4.1's insertion round 1. Mitigation: start from the insertion's proven recipe (curriculum, compliant layer, keypoint progress).
 4. **Simulation artefacts that a policy can exploit:**
-   - the rigid grasp weld (no slip in the fingers);
+   - the grasp assist (a weld: no slip in the fingers, and, at its v4.1 setting, weak in rotation; v4.2 stiffens it, section 3);
    - no motion blur;
    - contacts at sub-millimetre clearances.
 
@@ -157,3 +158,5 @@ The door and the insertion are v4.1's locked policies. The insertion is retraine
 2. **The insertion re-check:** if the insertion's success drops on realistic grasps, it is retrained once on a realistic grasp pool, counted inside the pick's 3 rounds; the locked v4.1 insertion stays the reference.
 3. **The conveyor:** today's indexed belt (it stops at the pick point). A belt that keeps moving is a candidate for later.
 4. **The tray clearance:** 2 mm per side, unless the realistic tray spec found in phase 1 says otherwise; confirmed before the targets.
+   - **Updated by the user on 2026-11-29, after phase 1's tray work:** the realistic spec for a formed tray is about **1 mm per side with a 1.5 mm lead-in**, and it is the only clearance measured with a real gap for a learned place (the yaw-fixed script seats 87 % there, 97 % at 2 mm). **1 mm per side is used**, and the scripted place is **strengthened first** (a guarded, re-centring descent and a lift-and-retry), so the comparison is with the best script an integrator would write.
+5. **The grasp assist is stiffened in rotation (torque scale 5) for every actor in v4.2** (user, 2026-11-29). At v4.1's setting the module swings 3–4° in the fingers when lifted across the drawer, even off a bare bench: a simulator artifact a policy could "beat" for a hollow win. Off by default, so v4.1 reproduces; it changes the insertion's grasp conditions, which the insertion re-check of decision 2 covers.
