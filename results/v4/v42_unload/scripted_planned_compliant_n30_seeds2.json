@@ -1,0 +1,6665 @@
+{
+ "args": {
+  "n": 30,
+  "seeds": [
+   2
+  ],
+  "door": "feel_v2",
+  "insertion": "search",
+  "learned": null,
+  "testers": "planned",
+  "handover": "door_start",
+  "nest_belief": "camera",
+  "cycle_s": 45.0,
+  "no_dressing": false,
+  "unload": "compliant",
+  "jobs": 1,
+  "out": "results/v4/v42_unload/scripted_planned_compliant_n30_seeds2.json",
+  "runner": "in-process (scratch ul_shift.py: run_test_cell._shift without a pool)"
+ },
+ "git": {
+  "commit": "e5409ce8103f47e6fcf3eb62c6c9795214b4384e",
+  "dirty": true
+ },
+ "skills": {
+  "door": {
+   "actor": "feel_v2"
+  },
+  "insertion": {
+   "actor": "search"
+  }
+ },
+ "wall_s": 830.0,
+ "summary": {
+  "modules": 30,
+  "taken": 30,
+  "sorted": 30,
+  "tested": 30,
+  "not_tested": 0,
+  "not_sorted": 0,
+  "sort_correct": 29,
+  "escapes": 0,
+  "false_rejects": 1,
+  "shift_s": 2253.3,
+  "modules_per_hour": 47.9,
+  "handled_per_hour": 47.9,
+  "not_tested_rate": 0.0,
+  "not_tested_by_reason": {},
+  "not_tested_truth": {},
+  "utilization_mean": 0.1999,
+  "first_pass_yield": 0.9,
+  "test_yield": 0.9667,
+  "sort_correct_rate": 0.9667,
+  "insertion_first_try_rate": 0.9333,
+  "insertion_peak_force_max": 11.9,
+  "insertion": {
+   "attempts": 32,
+   "seated": 30,
+   "first_try_rate": 0.9333,
+   "first_try_seated_s_median": 11.02,
+   "median_s": 11.25,
+   "peak_force_median": 7.25,
+   "peak_force_max": 11.9,
+   "released_by_slot": 0
+  },
+  "unload": {
+   "unloads": 32,
+   "pull": [
+    "compliant"
+   ],
+   "held": 32,
+   "peak_force_median": 7.35,
+   "peak_force_max": 14.0,
+   "peak_force_50ms_max": 8.5,
+   "over_30n": 0,
+   "over_50n": 0,
+   "tilt_deg_median": 0.12,
+   "tilt_deg_max": 4.58,
+   "cocked_over_2deg": 11,
+   "median_s": 7.7
+  },
+  "doors": {
+   "moves": 53,
+   "failed": 0,
+   "slams": 0,
+   "by_kind_command": {
+    "drawer/close": {
+     "n": 10,
+     "failed": 0,
+     "median_s": 7.5,
+     "peak_force_median": 2.77,
+     "peak_force_max": 17.29
+    },
+    "drawer/open": {
+     "n": 11,
+     "failed": 0,
+     "median_s": 7.6,
+     "peak_force_median": 19.21,
+     "peak_force_max": 26.41
+    },
+    "lid/close": {
+     "n": 10,
+     "failed": 0,
+     "median_s": 9.4,
+     "peak_force_median": 11.45,
+     "peak_force_max": 19.83
+    },
+    "lid/open": {
+     "n": 11,
+     "failed": 0,
+     "median_s": 9.6,
+     "peak_force_median": 7.75,
+     "peak_force_max": 13.23
+    },
+    "pneumatic/close": {
+     "n": 10,
+     "failed": 0,
+     "median_s": 1.5,
+     "peak_force_median": null,
+     "peak_force_max": null
+    },
+    "pneumatic/open": {
+     "n": 1,
+     "failed": 0,
+     "median_s": 1.45,
+     "peak_force_median": null,
+     "peak_force_max": null
+    }
+   },
+   "handovers": 42,
+   "handovers_outside": 0,
+   "handover_range": {
+    "height": [
+     0.0998,
+     0.1509
+    ],
+    "radial": [
+     -0.0039,
+     0.1089
+    ],
+    "side": [
+     -0.0048,
+     0.0055
+    ],
+    "yaw_deg": [
+     -17.4892,
+     16.8929
+    ]
+   },
+   "testers_blocked": []
+  },
+  "activity_total_s": {
+   "close": 184.0,
+   "drive": 224.3,
+   "fetch": 399.6,
+   "insert": 490.9,
+   "open": 189.0,
+   "sort": 298.4,
+   "unjam": 19.0,
+   "unload": 255.0,
+   "vision": 189.5
+  },
+  "activity_share": {
+   "close": 0.0817,
+   "drive": 0.0995,
+   "fetch": 0.1773,
+   "insert": 0.2179,
+   "open": 0.0839,
+   "sort": 0.1324,
+   "unjam": 0.0084,
+   "unload": 0.1132,
+   "vision": 0.0841
+  },
+  "vision_s_per_inspection": 6.32,
+  "failures_by_stage": {
+   "insert": 2
+  },
+  "operator": {
+   "tray swap": 3
+  },
+  "operator_interventions": 0,
+  "false_rejects_by_reason": {
+   "vision": 1
+  },
+  "caught": {
+   "test_fail": 1
+  }
+ },
+ "shifts": [
+  {
+   "config": {
+    "n": 30,
+    "seed": 2,
+    "door": "feel_v2",
+    "handover": "door_start",
+    "insertion": "search",
+    "unload": "compliant",
+    "nest_belief": "camera",
+    "cycle_s": 45.0,
+    "fail_rate": 0.05,
+    "defect_rate": 0.03,
+    "residue_rate": 0.04,
+    "theme": "electronics",
+    "dressing": true,
+    "testers": {
+     "TA": {
+      "stop": -0.9,
+      "angle": -90.0,
+      "kind": "lid",
+      "planned": "lid",
+      "stand_in": false,
+      "clearance": 0.0003
+     },
+     "TB": {
+      "stop": -0.45,
+      "angle": -90.0,
+      "kind": "drawer",
+      "planned": "drawer",
+      "stand_in": false,
+      "clearance": 0.0003
+     },
+     "TC": {
+      "stop": 0.0,
+      "angle": -90.0,
+      "kind": "pneumatic",
+      "planned": "pneumatic",
+      "stand_in": false,
+      "clearance": 0.0003
+     }
+    }
+   },
+   "kpis": {
+    "modules": 30,
+    "taken": 30,
+    "sorted": 30,
+    "tested": 30,
+    "not_tested": 0,
+    "not_tested_by_reason": {},
+    "not_tested_truth": {},
+    "not_tested_rate": 0.0,
+    "not_sorted": 0,
+    "shift_s": 2253.3,
+    "timed_out": false,
+    "modules_per_hour": 47.9,
+    "handled_per_hour": 47.9,
+    "seconds_per_module": 75.1,
+    "utilization": {
+     "TA": 0.1999,
+     "TB": 0.1999,
+     "TC": 0.1999
+    },
+    "utilization_mean": 0.1999,
+    "first_pass_yield": 0.9,
+    "test_yield": 0.9667,
+    "sort_correct": 29,
+    "sort_correct_rate": 0.9667,
+    "confusion": {
+     "good->pass_tray": 28,
+     "bad->fail_bin": 1,
+     "good->fail_bin": 1
+    },
+    "escapes": 0,
+    "escaped": [],
+    "false_rejects": 1,
+    "false_rejects_by_reason": {
+     "vision": 1
+    },
+    "caught": {
+     "test_fail": 1
+    },
+    "failures_by_stage": {
+     "insert": 2
+    },
+    "operator": {
+     "tray swap": 3
+    },
+    "operator_interventions": 0,
+    "insertion": {
+     "attempts": 32,
+     "seated": 30,
+     "first_try_rate": 0.9333,
+     "first_try_seated_s_median": 11.02,
+     "median_s": 11.25,
+     "peak_force_median": 7.25,
+     "peak_force_max": 11.9,
+     "released_by_slot": 0
+    },
+    "unload": {
+     "unloads": 32,
+     "pull": [
+      "compliant"
+     ],
+     "held": 32,
+     "peak_force_median": 7.35,
+     "peak_force_max": 14.0,
+     "peak_force_50ms_max": 8.5,
+     "over_30n": 0,
+     "over_50n": 0,
+     "tilt_deg_median": 0.12,
+     "tilt_deg_max": 4.58,
+     "cocked_over_2deg": 11,
+     "median_s": 7.7
+    },
+    "doors": {
+     "moves": 53,
+     "failed": 0,
+     "slams": 0,
+     "by_kind_command": {
+      "drawer/close": {
+       "n": 10,
+       "failed": 0,
+       "median_s": 7.5,
+       "peak_force_median": 2.77,
+       "peak_force_max": 17.29
+      },
+      "drawer/open": {
+       "n": 11,
+       "failed": 0,
+       "median_s": 7.6,
+       "peak_force_median": 19.21,
+       "peak_force_max": 26.41
+      },
+      "lid/close": {
+       "n": 10,
+       "failed": 0,
+       "median_s": 9.4,
+       "peak_force_median": 11.45,
+       "peak_force_max": 19.83
+      },
+      "lid/open": {
+       "n": 11,
+       "failed": 0,
+       "median_s": 9.6,
+       "peak_force_median": 7.75,
+       "peak_force_max": 13.23
+      },
+      "pneumatic/close": {
+       "n": 10,
+       "failed": 0,
+       "median_s": 1.5,
+       "peak_force_median": null,
+       "peak_force_max": null
+      },
+      "pneumatic/open": {
+       "n": 1,
+       "failed": 0,
+       "median_s": 1.45,
+       "peak_force_median": null,
+       "peak_force_max": null
+      }
+     },
+     "handovers": 42,
+     "handovers_outside": 0,
+     "handover_range": {
+      "height": [
+       0.0998,
+       0.1509
+      ],
+      "radial": [
+       -0.0039,
+       0.1089
+      ],
+      "side": [
+       -0.0048,
+       0.0055
+      ],
+      "yaw_deg": [
+       -17.4892,
+       16.8929
+      ]
+     },
+     "testers_blocked": []
+    },
+    "activity_mean_s": {
+     "close": 6.13,
+     "drive": 3.56,
+     "fetch": 13.32,
+     "insert": 15.34,
+     "open": 8.22,
+     "sort": 9.95,
+     "unjam": 9.5,
+     "unload": 8.5,
+     "vision": 6.32
+    },
+    "activity_total_s": {
+     "close": 184.0,
+     "drive": 224.3,
+     "fetch": 399.6,
+     "insert": 490.9,
+     "open": 189.0,
+     "sort": 298.4,
+     "unjam": 19.0,
+     "unload": 255.0,
+     "vision": 189.5
+    },
+    "activity_share": {
+     "close": 0.0817,
+     "drive": 0.0995,
+     "fetch": 0.1773,
+     "insert": 0.2179,
+     "open": 0.0839,
+     "sort": 0.1324,
+     "unjam": 0.0084,
+     "unload": 0.1132,
+     "vision": 0.0841
+    },
+    "lead_time_median_s": 210.97,
+    "tray_swaps": 3,
+    "bin_emptied": 0,
+    "rework_collected": 0,
+    "ik_failures": 0
+   },
+   "modules": [
+    {
+     "index": 0,
+     "serial": "M0002-0000",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1845,
+      "red": 0.0179,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TA",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 11.5,
+       "peak_force": 9.8,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 1.33,
+       "tries": 3,
+       "yaw_correction_deg": -2.16,
+       "peak_force_n": 11.88,
+       "time_s": 11.250000000013749
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TA",
+       "pull": "compliant",
+       "t": 208.55,
+       "s": 7.7,
+       "peak_force": 5.2,
+       "peak_force_50ms": 0.4,
+       "held": true,
+       "tilt_deg": 0.02,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -1.57137618359602
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 90.0,
+      "white": 0.207,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 20.7,
+     "t_test_start": 57.2,
+     "t_sorted": 232.6,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 1,
+     "serial": "M0002-0001",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1528,
+      "red": 0.0152,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TB",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": false,
+       "s": 34.85,
+       "peak_force": 7.3,
+       "method": "search",
+       "searched": true,
+       "dropped_in": false,
+       "spiral_turns": 4.45,
+       "tries": 19,
+       "yaw_correction_deg": 0.0,
+       "peak_force_n": 12.29,
+       "time_s": 33.29999999992239
+      },
+      {
+       "attempt": 1,
+       "seated": true,
+       "s": 26.5,
+       "peak_force": 9.0,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 4.17,
+       "tries": 8,
+       "yaw_correction_deg": 2.16,
+       "peak_force_n": 11.43,
+       "time_s": 25.00000000011937
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TB",
+       "pull": "compliant",
+       "t": 120.85,
+       "s": 11.45,
+       "peak_force": 14.0,
+       "peak_force_50ms": 6.2,
+       "held": true,
+       "tilt_deg": 4.58,
+       "compliant": {
+        "steps": 14,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -0.0042974736405499096
+       }
+      },
+      {
+       "tester": "TB",
+       "pull": "compliant",
+       "t": 279.55,
+       "s": 10.1,
+       "peak_force": 2.8,
+       "peak_force_50ms": 2.4,
+       "held": true,
+       "tilt_deg": 3.02,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -0.00264954232693871
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 89.9,
+      "white": 0.2321,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [
+      "insert"
+     ],
+     "t_taken": 71.45,
+     "t_test_start": 166.4,
+     "t_sorted": 304.95,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 2,
+     "serial": "M0002-0002",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1607,
+      "red": 0.0172,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TC",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 8.35,
+       "peak_force": 0.8,
+       "method": "search",
+       "searched": false,
+       "dropped_in": true,
+       "spiral_turns": 0.0,
+       "tries": 0,
+       "yaw_correction_deg": 0.0,
+       "peak_force_n": 2.02,
+       "time_s": 8.100000000038676
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TC",
+       "pull": "compliant",
+       "t": 341.8,
+       "s": 7.7,
+       "peak_force": 7.9,
+       "peak_force_50ms": 2.3,
+       "held": true,
+       "tilt_deg": 0.21,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -1.579612269505258
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 90.0,
+      "white": 0.2183,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 173.5,
+     "t_test_start": 197.1,
+     "t_sorted": 365.8,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 3,
+     "serial": "M0002-0003",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1634,
+      "red": 0.0132,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TA",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 9.7,
+       "peak_force": 7.2,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 1.07,
+       "tries": 2,
+       "yaw_correction_deg": 0.0,
+       "peak_force_n": 9.3,
+       "time_s": 9.450000000045122
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TA",
+       "pull": "compliant",
+       "t": 405.1,
+       "s": 7.7,
+       "peak_force": 0.2,
+       "peak_force_50ms": 0.2,
+       "held": true,
+       "tilt_deg": 0.03,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -1.5707729943947746
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 90.0,
+      "white": 0.2361,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 235.7,
+     "t_test_start": 270.4,
+     "t_sorted": 429.15,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 4,
+     "serial": "M0002-0004",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1898,
+      "red": 0.0159,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TB",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 9.8,
+       "peak_force": 8.5,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 0.0,
+       "tries": 1,
+       "yaw_correction_deg": -0.0,
+       "peak_force_n": 8.47,
+       "time_s": 8.250000000039392
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TB",
+       "pull": "compliant",
+       "t": 483.6,
+       "s": 10.1,
+       "peak_force": 0.2,
+       "peak_force_50ms": 0.2,
+       "held": true,
+       "tilt_deg": 3.11,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -0.0020346953898355757
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 89.9,
+      "white": 0.209,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 308.25,
+     "t_test_start": 340.3,
+     "t_sorted": 509.05,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 5,
+     "serial": "M0002-0005",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1468,
+      "red": 0.006,
+      "label": true,
+      "mark": false
+     },
+     "tester": "TC",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 8.6,
+       "peak_force": 4.8,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 0.0,
+       "tries": 1,
+       "yaw_correction_deg": 2.16,
+       "peak_force_n": 7.59,
+       "time_s": 8.35000000003987
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TC",
+       "pull": "compliant",
+       "t": 548.7,
+       "s": 7.7,
+       "peak_force": 7.7,
+       "peak_force_50ms": 0.4,
+       "held": true,
+       "tilt_deg": 0.14,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -1.5740293728557884
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 90.0,
+      "white": 0.207,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 369.3,
+     "t_test_start": 393.05,
+     "t_sorted": 572.8,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 6,
+     "serial": "M0002-0006",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1468,
+      "red": 0.0139,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TA",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 16.4,
+       "peak_force": 5.8,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 2.98,
+       "tries": 3,
+       "yaw_correction_deg": 2.16,
+       "peak_force_n": 9.26,
+       "time_s": 16.150000000077114
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TA",
+       "pull": "compliant",
+       "t": 627.25,
+       "s": 7.7,
+       "peak_force": 7.8,
+       "peak_force_50ms": 1.1,
+       "held": true,
+       "tilt_deg": 0.11,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -1.5686409578971698
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 90.0,
+      "white": 0.205,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 432.85,
+     "t_test_start": 474.5,
+     "t_sorted": 651.35,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 7,
+     "serial": "M0002-0007",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1515,
+      "red": 0.0159,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TB",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 12.85,
+       "peak_force": 5.2,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 1.75,
+       "tries": 2,
+       "yaw_correction_deg": 2.16,
+       "peak_force_n": 9.67,
+       "time_s": 11.29999999973279
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TB",
+       "pull": "compliant",
+       "t": 702.45,
+       "s": 10.1,
+       "peak_force": 2.6,
+       "peak_force_50ms": 0.2,
+       "held": true,
+       "tilt_deg": 3.1,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -0.002302755230442304
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 89.9,
+      "white": 0.2097,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 512.2,
+     "t_test_start": 547.2,
+     "t_sorted": 727.9,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 8,
+     "serial": "M0002-0008",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1839,
+      "red": 0.0119,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TC",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 24.3,
+       "peak_force": 8.3,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 3.89,
+       "tries": 8,
+       "yaw_correction_deg": -2.16,
+       "peak_force_n": 10.7,
+       "time_s": 24.049999999431293
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TC",
+       "pull": "compliant",
+       "t": 787.15,
+       "s": 7.7,
+       "peak_force": 7.4,
+       "peak_force_50ms": 0.6,
+       "held": true,
+       "tilt_deg": 0.04,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -1.566988608050336
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 90.0,
+      "white": 0.2209,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 576.1,
+     "t_test_start": 615.85,
+     "t_sorted": 811.2,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 9,
+     "serial": "M0002-0009",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1468,
+      "red": 0.0146,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TA",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 13.4,
+       "peak_force": 11.9,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 2.07,
+       "tries": 3,
+       "yaw_correction_deg": 2.16,
+       "peak_force_n": 13.07,
+       "time_s": 13.149999999689044
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TA",
+       "pull": "compliant",
+       "t": 849.95,
+       "s": 7.7,
+       "peak_force": 7.8,
+       "peak_force_50ms": 0.2,
+       "held": true,
+       "tilt_deg": 0.04,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -1.5702008755866246
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 90.0,
+      "white": 0.205,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 654.8,
+     "t_test_start": 693.25,
+     "t_sorted": 873.95,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 10,
+     "serial": "M0002-0010",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1475,
+      "red": 0.0112,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TB",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 31.9,
+       "peak_force": 7.2,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 4.22,
+       "tries": 15,
+       "yaw_correction_deg": 0.0,
+       "peak_force_n": 14.15,
+       "time_s": 30.349999999282318
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TB",
+       "pull": "compliant",
+       "t": 961.35,
+       "s": 10.1,
+       "peak_force": 2.7,
+       "peak_force_50ms": 2.4,
+       "held": true,
+       "tilt_deg": 3.03,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -3.1396515793368667
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": -89.9,
+      "white": 0.1845,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 731.55,
+     "t_test_start": 785.65,
+     "t_sorted": 986.75,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 11,
+     "serial": "M0002-0011",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1495,
+      "red": 0.0119,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TC",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 8.5,
+       "peak_force": 3.3,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 0.0,
+       "tries": 1,
+       "yaw_correction_deg": -0.0,
+       "peak_force_n": 7.14,
+       "time_s": 8.249999999804913
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TC",
+       "pull": "compliant",
+       "t": 1023.85,
+       "s": 7.7,
+       "peak_force": 7.7,
+       "peak_force_50ms": 1.2,
+       "held": true,
+       "tilt_deg": 0.01,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -1.565008501811161
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 90.0,
+      "white": 0.2361,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 814.3,
+     "t_test_start": 837.95,
+     "t_sorted": 1047.9,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 12,
+     "serial": "M0002-0012",
+     "good": false,
+     "electrical_pass": false,
+     "defect": null,
+     "electrical_defect": "rf_out_of_spec",
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1534,
+      "red": 0.0152,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TA",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": false,
+       "s": 33.65,
+       "peak_force": 11.4,
+       "method": "search",
+       "searched": true,
+       "dropped_in": false,
+       "spiral_turns": 5.25,
+       "tries": 10,
+       "yaw_correction_deg": 0.0,
+       "peak_force_n": 10.94,
+       "time_s": 33.399999999210195
+      },
+      {
+       "attempt": 1,
+       "seated": true,
+       "s": 8.9,
+       "peak_force": 6.6,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 0.0,
+       "tries": 1,
+       "yaw_correction_deg": -2.16,
+       "peak_force_n": 10.79,
+       "time_s": 8.649999999795455
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TA",
+       "pull": "compliant",
+       "t": 926.3,
+       "s": 7.55,
+       "peak_force": 9.9,
+       "peak_force_50ms": 8.5,
+       "held": true,
+       "tilt_deg": 0.5,
+       "compliant": {
+        "steps": 14,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -1.5670983211079395
+       }
+      },
+      {
+       "tester": "TA",
+       "pull": "compliant",
+       "t": 1089.55,
+       "s": 7.7,
+       "peak_force": 5.2,
+       "peak_force_50ms": 0.9,
+       "held": true,
+       "tilt_deg": 0.04,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -1.5708665673490652
+       }
+      }
+     ],
+     "test_result": "fail",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 90.0,
+      "white": 0.2163,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "fail",
+     "reject_reason": "test_fail",
+     "rework_reason": null,
+     "sorted_to": "fail_bin",
+     "failures": [
+      "insert"
+     ],
+     "t_taken": 877.25,
+     "t_test_start": 952.2,
+     "t_sorted": 1117.35,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 13,
+     "serial": "M0002-0013",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1858,
+      "red": 0.0126,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TB",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 9.75,
+       "peak_force": 8.3,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 0.0,
+       "tries": 1,
+       "yaw_correction_deg": 0.0,
+       "peak_force_n": 8.08,
+       "time_s": 8.199999999806096
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TB",
+       "pull": "compliant",
+       "t": 1167.4,
+       "s": 10.1,
+       "peak_force": 4.7,
+       "peak_force_50ms": 0.2,
+       "held": true,
+       "tilt_deg": 3.1,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -3.1342062851515076
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": -89.9,
+      "white": 0.2216,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 990.25,
+     "t_test_start": 1022.35,
+     "t_sorted": 1192.85,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 14,
+     "serial": "M0002-0014",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.168,
+      "red": 0.0165,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TC",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 11.2,
+       "peak_force": 6.8,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 1.67,
+       "tries": 2,
+       "yaw_correction_deg": 0.0,
+       "peak_force_n": 7.03,
+       "time_s": 10.949999999741067
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TC",
+       "pull": "compliant",
+       "t": 1251.55,
+       "s": 7.7,
+       "peak_force": 7.3,
+       "peak_force_50ms": 0.4,
+       "held": true,
+       "tilt_deg": 0.09,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -1.5706474655719056
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 90.0,
+      "white": 0.2354,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 1051.6,
+     "t_test_start": 1078.05,
+     "t_sorted": 1275.65,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 15,
+     "serial": "M0002-0015",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1812,
+      "red": 0.0159,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TA",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 8.5,
+       "peak_force": 3.3,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 0.0,
+       "tries": 1,
+       "yaw_correction_deg": -0.0,
+       "peak_force_n": 5.17,
+       "time_s": 8.249999999804913
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TA",
+       "pull": "compliant",
+       "t": 1313.95,
+       "s": 7.7,
+       "peak_force": 7.7,
+       "peak_force_50ms": 1.0,
+       "held": true,
+       "tilt_deg": 0.08,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -1.576990240342764
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 90.0,
+      "white": 0.205,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 1124.65,
+     "t_test_start": 1158.3,
+     "t_sorted": 1338.05,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 16,
+     "serial": "M0002-0016",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1481,
+      "red": 0.0139,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TB",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 31.75,
+       "peak_force": 8.6,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 4.18,
+       "tries": 15,
+       "yaw_correction_deg": -2.16,
+       "peak_force_n": 13.3,
+       "time_s": 30.199999999285865
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TB",
+       "pull": "compliant",
+       "t": 1389.65,
+       "s": 10.1,
+       "peak_force": 2.6,
+       "peak_force_50ms": 0.2,
+       "held": true,
+       "tilt_deg": 3.12,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -3.14141032073736
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": -89.9,
+      "white": 0.2216,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 1196.0,
+     "t_test_start": 1250.05,
+     "t_sorted": 1415.1,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 17,
+     "serial": "M0002-0017",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1448,
+      "red": 0.0146,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TC",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 8.45,
+       "peak_force": 4.1,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 0.0,
+       "tries": 1,
+       "yaw_correction_deg": -0.0,
+       "peak_force_n": 6.22,
+       "time_s": 8.199999999806096
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TC",
+       "pull": "compliant",
+       "t": 1472.15,
+       "s": 7.7,
+       "peak_force": 7.6,
+       "peak_force_50ms": 0.8,
+       "held": true,
+       "tilt_deg": 0.06,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -1.5702108957332501
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 90.0,
+      "white": 0.2063,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 1278.95,
+     "t_test_start": 1302.45,
+     "t_sorted": 1496.2,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 18,
+     "serial": "M0002-0018",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1634,
+      "red": 0.0026,
+      "label": true,
+      "mark": false
+     },
+     "tester": "TA",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 13.9,
+       "peak_force": 8.8,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 2.14,
+       "tries": 4,
+       "yaw_correction_deg": -0.0,
+       "peak_force_n": 11.16,
+       "time_s": 13.64999999967722
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TA",
+       "pull": "compliant",
+       "t": 1537.0,
+       "s": 7.7,
+       "peak_force": 7.7,
+       "peak_force_50ms": 1.2,
+       "held": true,
+       "tilt_deg": 0.07,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -1.575803275189663
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 90.0,
+      "white": 0.2288,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 1341.5,
+     "t_test_start": 1380.45,
+     "t_sorted": 1561.0,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 19,
+     "serial": "M0002-0019",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1508,
+      "red": 0.0159,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TB",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 29.75,
+       "peak_force": 9.6,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 4.24,
+       "tries": 12,
+       "yaw_correction_deg": 0.0,
+       "peak_force_n": 11.04,
+       "time_s": 28.19999999933316
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TB",
+       "pull": "compliant",
+       "t": 1606.9,
+       "s": 10.1,
+       "peak_force": 2.7,
+       "peak_force_50ms": 2.4,
+       "held": true,
+       "tilt_deg": 3.05,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -3.138279414727622
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": -89.9,
+      "white": 0.1852,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 1418.75,
+     "t_test_start": 1470.65,
+     "t_sorted": 1632.3,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 20,
+     "serial": "M0002-0020",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1845,
+      "red": 0.0165,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TC",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 10.85,
+       "peak_force": 9.3,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 1.38,
+       "tries": 3,
+       "yaw_correction_deg": 0.0,
+       "peak_force_n": 10.32,
+       "time_s": 10.599999999749343
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TC",
+       "pull": "compliant",
+       "t": 1684.15,
+       "s": 7.7,
+       "peak_force": 7.5,
+       "peak_force_50ms": 0.2,
+       "held": true,
+       "tilt_deg": 0.08,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -1.5700833293447902
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 90.0,
+      "white": 0.2063,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 1499.3,
+     "t_test_start": 1525.5,
+     "t_sorted": 1708.2,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 21,
+     "serial": "M0002-0021",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1839,
+      "red": 0.0132,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TA",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 8.65,
+       "peak_force": 4.8,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 0.0,
+       "tries": 1,
+       "yaw_correction_deg": 2.16,
+       "peak_force_n": 7.6,
+       "time_s": 8.399999999801366
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TA",
+       "pull": "compliant",
+       "t": 1747.85,
+       "s": 7.7,
+       "peak_force": 7.2,
+       "peak_force_50ms": 0.2,
+       "held": true,
+       "tilt_deg": 0.01,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -1.5725839613176205
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 90.0,
+      "white": 0.2354,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 1564.3,
+     "t_test_start": 1597.8,
+     "t_sorted": 1771.9,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 22,
+     "serial": "M0002-0022",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1905,
+      "red": 0.0132,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TB",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 24.5,
+       "peak_force": 8.8,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 3.18,
+       "tries": 12,
+       "yaw_correction_deg": 2.16,
+       "peak_force_n": 14.52,
+       "time_s": 22.949999999457305
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TB",
+       "pull": "compliant",
+       "t": 1817.6,
+       "s": 10.1,
+       "peak_force": 2.4,
+       "peak_force_50ms": 2.4,
+       "held": true,
+       "tilt_deg": 3.12,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -0.0005321142848385542
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 89.9,
+      "white": 0.2037,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 1635.8,
+     "t_test_start": 1682.65,
+     "t_sorted": 1843.1,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 23,
+     "serial": "M0002-0023",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.949,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1832,
+      "red": 0.0384,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TC",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 8.65,
+       "peak_force": 4.3,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 0.0,
+       "tries": 1,
+       "yaw_correction_deg": 2.16,
+       "peak_force_n": 7.84,
+       "time_s": 8.399999999801366
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TC",
+       "pull": "compliant",
+       "t": 1881.35,
+       "s": 7.7,
+       "peak_force": 7.5,
+       "peak_force_50ms": 0.5,
+       "held": true,
+       "tilt_deg": 0.15,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -1.5762479590813896
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": true,
+      "front_held": false,
+      "wrist_turn_deg": 90.0,
+      "white": 0.2354,
+      "red": 0.0238,
+      "label": true,
+      "mark": true
+     },
+     "verdict": "fail",
+     "reject_reason": "vision",
+     "rework_reason": null,
+     "sorted_to": "fail_bin",
+     "failures": [],
+     "t_taken": 1711.9,
+     "t_test_start": 1735.9,
+     "t_sorted": 1909.15,
+     "judged": true,
+     "correct": false
+    },
+    {
+     "index": 24,
+     "serial": "M0002-0024",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1581,
+      "red": 0.0159,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TA",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 8.7,
+       "peak_force": 7.1,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 0.0,
+       "tries": 1,
+       "yaw_correction_deg": 2.16,
+       "peak_force_n": 9.76,
+       "time_s": 8.449999999800184
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TA",
+       "pull": "compliant",
+       "t": 1952.6,
+       "s": 7.7,
+       "peak_force": 7.5,
+       "peak_force_50ms": 0.4,
+       "held": true,
+       "tilt_deg": 0.02,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -1.5738741905216573
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 90.0,
+      "white": 0.2083,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 1775.05,
+     "t_test_start": 1808.55,
+     "t_sorted": 1976.7,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 25,
+     "serial": "M0002-0025",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1852,
+      "red": 0.0146,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TB",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 11.3,
+       "peak_force": 10.4,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 1.03,
+       "tries": 2,
+       "yaw_correction_deg": -2.16,
+       "peak_force_n": 12.71,
+       "time_s": 9.749999999769443
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TB",
+       "pull": "compliant",
+       "t": 2031.0,
+       "s": 10.1,
+       "peak_force": 2.4,
+       "peak_force_50ms": 2.4,
+       "held": true,
+       "tilt_deg": 3.1,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -0.0014195179754337192
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 89.9,
+      "white": 0.2037,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 1846.4,
+     "t_test_start": 1879.85,
+     "t_sorted": 2056.45,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 26,
+     "serial": "M0002-0026",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1581,
+      "red": 0.0146,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TC",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 8.7,
+       "peak_force": 5.8,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 0.0,
+       "tries": 1,
+       "yaw_correction_deg": 2.16,
+       "peak_force_n": 7.82,
+       "time_s": 8.449999999800184
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TC",
+       "pull": "compliant",
+       "t": 2095.95,
+       "s": 7.7,
+       "peak_force": 7.5,
+       "peak_force_50ms": 0.2,
+       "held": true,
+       "tilt_deg": 0.12,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -1.5730914207352453
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 90.0,
+      "white": 0.2315,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 1916.45,
+     "t_test_start": 1940.5,
+     "t_sorted": 2120.0,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 27,
+     "serial": "M0002-0027",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1753,
+      "red": 0.0172,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TA",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 16.6,
+       "peak_force": 8.9,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 3.14,
+       "tries": 2,
+       "yaw_correction_deg": 2.16,
+       "peak_force_n": 11.76,
+       "time_s": 16.349999999613374
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TA",
+       "pull": "compliant",
+       "t": 2158.55,
+       "s": 7.7,
+       "peak_force": 8.0,
+       "peak_force_50ms": 2.4,
+       "held": true,
+       "tilt_deg": 0.13,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -1.5691068689308898
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 90.0,
+      "white": 0.205,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 1980.15,
+     "t_test_start": 2021.85,
+     "t_sorted": 2182.55,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 28,
+     "serial": "M0002-0028",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.17,
+      "red": 0.0132,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TB",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 12.1,
+       "peak_force": 7.4,
+       "method": "search",
+       "searched": true,
+       "dropped_in": true,
+       "spiral_turns": 1.03,
+       "tries": 3,
+       "yaw_correction_deg": 2.16,
+       "peak_force_n": 10.44,
+       "time_s": 10.549999999750526
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TB",
+       "pull": "compliant",
+       "t": 2196.45,
+       "s": 10.1,
+       "peak_force": 0.2,
+       "peak_force_50ms": 0.2,
+       "held": true,
+       "tilt_deg": 3.11,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -0.0030156668688294764
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 89.9,
+      "white": 0.2149,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 2060.1,
+     "t_test_start": 2094.45,
+     "t_sorted": 2221.85,
+     "judged": true,
+     "correct": true
+    },
+    {
+     "index": 29,
+     "serial": "M0002-0029",
+     "good": true,
+     "electrical_pass": true,
+     "defect": null,
+     "electrical_defect": null,
+     "severity": 1.0,
+     "residue": 0.0,
+     "scan": {
+      "read": true,
+      "tries": 1,
+      "white": 0.1508,
+      "red": 0.0165,
+      "label": true,
+      "mark": true
+     },
+     "tester": "TC",
+     "inserts": [
+      {
+       "attempt": 0,
+       "seated": true,
+       "s": 8.35,
+       "peak_force": 0.0,
+       "method": "search",
+       "searched": false,
+       "dropped_in": true,
+       "spiral_turns": 0.0,
+       "tries": 0,
+       "yaw_correction_deg": 0.0,
+       "peak_force_n": 0.0,
+       "time_s": 8.09999999980846
+      }
+     ],
+     "unloads": [
+      {
+       "tester": "TC",
+       "pull": "compliant",
+       "t": 2229.25,
+       "s": 7.7,
+       "peak_force": 6.1,
+       "peak_force_50ms": 0.2,
+       "held": true,
+       "tilt_deg": 0.1,
+       "compliant": {
+        "steps": 16,
+        "held_steps": 0,
+        "timed_out": false,
+        "yaw": -1.5711270418869223
+       }
+      }
+     ],
+     "test_result": "pass",
+     "vision": {
+      "defect": false,
+      "front_held": false,
+      "wrist_turn_deg": 90.0,
+      "white": 0.2063,
+      "red": 0.0,
+      "label": true,
+      "mark": false
+     },
+     "verdict": "pass",
+     "reject_reason": null,
+     "rework_reason": null,
+     "sorted_to": "pass_tray",
+     "failures": [],
+     "t_taken": 2123.1,
+     "t_test_start": 2146.5,
+     "t_sorted": 2253.3,
+     "judged": true,
+     "correct": true
+    }
+   ],
+   "events": [
+    {
+     "t": 120.85,
+     "stage": "insert",
+     "module": 1,
+     "attempt": 0
+    },
+    {
+     "t": 727.9,
+     "stage": "operator",
+     "why": "tray swap",
+     "module": null
+    },
+    {
+     "t": 926.3,
+     "stage": "insert",
+     "module": 12,
+     "attempt": 0
+    },
+    {
+     "t": 1415.1,
+     "stage": "operator",
+     "why": "tray swap",
+     "module": null
+    },
+    {
+     "t": 2056.45,
+     "stage": "operator",
+     "why": "tray swap",
+     "module": null
+    }
+   ],
+   "doors": [
+    {
+     "t": 4.7,
+     "s": 9.65,
+     "tester": "TA",
+     "kind": "lid",
+     "command": "open",
+     "ok": true,
+     "steps": 139,
+     "success": true,
+     "failure": null,
+     "peak_force": 6.83,
+     "slams": 0,
+     "handover": {
+      "height": 0.1001,
+      "radial": -0.0024,
+      "side": 0.0005,
+      "yaw_deg": 0.0771,
+      "inside": true
+     }
+    },
+    {
+     "t": 47.8,
+     "s": 9.3,
+     "tester": "TA",
+     "kind": "lid",
+     "command": "close",
+     "ok": true,
+     "steps": 138,
+     "success": true,
+     "failure": null,
+     "peak_force": 12.23,
+     "slams": 0,
+     "handover": {
+      "height": 0.0998,
+      "radial": -0.001,
+      "side": 0.0004,
+      "yaw_deg": -0.094,
+      "inside": true
+     }
+    },
+    {
+     "t": 58.7,
+     "s": 7.6,
+     "tester": "TB",
+     "kind": "drawer",
+     "command": "open",
+     "ok": true,
+     "steps": 116,
+     "success": true,
+     "failure": null,
+     "peak_force": 19.21,
+     "slams": 0,
+     "handover": {
+      "height": 0.1504,
+      "radial": 0.1075,
+      "side": 0.0002,
+      "yaw_deg": 0.0269,
+      "inside": true
+     }
+    },
+    {
+     "t": 158.8,
+     "s": 7.5,
+     "tester": "TB",
+     "kind": "drawer",
+     "command": "close",
+     "ok": true,
+     "steps": 117,
+     "success": true,
+     "failure": null,
+     "peak_force": 3.31,
+     "slams": 0,
+     "handover": {
+      "height": 0.1507,
+      "radial": -0.0015,
+      "side": 0.0055,
+      "yaw_deg": 16.8929,
+      "inside": true
+     }
+    },
+    {
+     "t": 167.9,
+     "s": 1.45,
+     "tester": "TC",
+     "kind": "pneumatic",
+     "command": "open",
+     "ok": true,
+     "signal": "open",
+     "success": true
+    },
+    {
+     "t": 195.5,
+     "s": 1.5,
+     "tester": "TC",
+     "kind": "pneumatic",
+     "command": "close",
+     "ok": true,
+     "signal": "close",
+     "success": true
+    },
+    {
+     "t": 199.45,
+     "s": 9.1,
+     "tester": "TA",
+     "kind": "lid",
+     "command": "open",
+     "ok": true,
+     "steps": 139,
+     "success": true,
+     "failure": null,
+     "peak_force": 9.27,
+     "slams": 0,
+     "handover": {
+      "height": 0.1001,
+      "radial": -0.0018,
+      "side": 0.001,
+      "yaw_deg": 0.2269,
+      "inside": true
+     }
+    },
+    {
+     "t": 260.9,
+     "s": 9.4,
+     "tester": "TA",
+     "kind": "lid",
+     "command": "close",
+     "ok": true,
+     "steps": 138,
+     "success": true,
+     "failure": null,
+     "peak_force": 10.37,
+     "slams": 0,
+     "handover": {
+      "height": 0.0998,
+      "radial": -0.0018,
+      "side": -0.0007,
+      "yaw_deg": -0.0227,
+      "inside": true
+     }
+    },
+    {
+     "t": 271.9,
+     "s": 7.65,
+     "tester": "TB",
+     "kind": "drawer",
+     "command": "open",
+     "ok": true,
+     "steps": 117,
+     "success": true,
+     "failure": null,
+     "peak_force": 26.41,
+     "slams": 0,
+     "handover": {
+      "height": 0.1504,
+      "radial": 0.1071,
+      "side": -0.0002,
+      "yaw_deg": 0.0509,
+      "inside": true
+     }
+    },
+    {
+     "t": 332.7,
+     "s": 7.5,
+     "tester": "TB",
+     "kind": "drawer",
+     "command": "close",
+     "ok": true,
+     "steps": 117,
+     "success": true,
+     "failure": null,
+     "peak_force": 3.58,
+     "slams": 0,
+     "handover": {
+      "height": 0.1508,
+      "radial": -0.0023,
+      "side": -0.0046,
+      "yaw_deg": -16.8682,
+      "inside": true
+     }
+    },
+    {
+     "t": 391.45,
+     "s": 1.5,
+     "tester": "TC",
+     "kind": "pneumatic",
+     "command": "close",
+     "ok": true,
+     "signal": "close",
+     "success": true
+    },
+    {
+     "t": 395.4,
+     "s": 9.7,
+     "tester": "TA",
+     "kind": "lid",
+     "command": "open",
+     "ok": true,
+     "steps": 139,
+     "success": true,
+     "failure": null,
+     "peak_force": 8.44,
+     "slams": 0,
+     "handover": {
+      "height": 0.1002,
+      "radial": -0.0039,
+      "side": -0.0003,
+      "yaw_deg": 0.0745,
+      "inside": true
+     }
+    },
+    {
+     "t": 464.95,
+     "s": 9.45,
+     "tester": "TA",
+     "kind": "lid",
+     "command": "close",
+     "ok": true,
+     "steps": 140,
+     "success": true,
+     "failure": null,
+     "peak_force": 19.6,
+     "slams": 0,
+     "handover": {
+      "height": 0.0998,
+      "radial": -0.0024,
+      "side": -0.0023,
+      "yaw_deg": -0.1683,
+      "inside": true
+     }
+    },
+    {
+     "t": 476.0,
+     "s": 7.6,
+     "tester": "TB",
+     "kind": "drawer",
+     "command": "open",
+     "ok": true,
+     "steps": 116,
+     "success": true,
+     "failure": null,
+     "peak_force": 9.76,
+     "slams": 0,
+     "handover": {
+      "height": 0.1504,
+      "radial": 0.1065,
+      "side": 0.0005,
+      "yaw_deg": 0.0546,
+      "inside": true
+     }
+    },
+    {
+     "t": 539.6,
+     "s": 7.5,
+     "tester": "TB",
+     "kind": "drawer",
+     "command": "close",
+     "ok": true,
+     "steps": 116,
+     "success": true,
+     "failure": null,
+     "peak_force": 2.53,
+     "slams": 0,
+     "handover": {
+      "height": 0.1509,
+      "radial": -0.0036,
+      "side": -0.0039,
+      "yaw_deg": -15.6492,
+      "inside": true
+     }
+    },
+    {
+     "t": 614.25,
+     "s": 1.5,
+     "tester": "TC",
+     "kind": "pneumatic",
+     "command": "close",
+     "ok": true,
+     "signal": "close",
+     "success": true
+    },
+    {
+     "t": 618.2,
+     "s": 9.05,
+     "tester": "TA",
+     "kind": "lid",
+     "command": "open",
+     "ok": true,
+     "steps": 138,
+     "success": true,
+     "failure": null,
+     "peak_force": 12.49,
+     "slams": 0,
+     "handover": {
+      "height": 0.1001,
+      "radial": -0.0029,
+      "side": 0.0002,
+      "yaw_deg": -0.0838,
+      "inside": true
+     }
+    },
+    {
+     "t": 683.7,
+     "s": 9.45,
+     "tester": "TA",
+     "kind": "lid",
+     "command": "close",
+     "ok": true,
+     "steps": 139,
+     "success": true,
+     "failure": null,
+     "peak_force": 12.38,
+     "slams": 0,
+     "handover": {
+      "height": 0.0998,
+      "radial": -0.0012,
+      "side": -0.0007,
+      "yaw_deg": 0.1253,
+      "inside": true
+     }
+    },
+    {
+     "t": 694.75,
+     "s": 7.7,
+     "tester": "TB",
+     "kind": "drawer",
+     "command": "open",
+     "ok": true,
+     "steps": 118,
+     "success": true,
+     "failure": null,
+     "peak_force": 20.86,
+     "slams": 0,
+     "handover": {
+      "height": 0.1504,
+      "radial": 0.1077,
+      "side": 0.0012,
+      "yaw_deg": 0.1954,
+      "inside": true
+     }
+    },
+    {
+     "t": 778.0,
+     "s": 7.55,
+     "tester": "TB",
+     "kind": "drawer",
+     "command": "close",
+     "ok": true,
+     "steps": 117,
+     "success": true,
+     "failure": null,
+     "peak_force": 3.13,
+     "slams": 0,
+     "handover": {
+      "height": 0.1508,
+      "radial": -0.0011,
+      "side": -0.0047,
+      "yaw_deg": -16.9085,
+      "inside": true
+     }
+    },
+    {
+     "t": 836.35,
+     "s": 1.5,
+     "tester": "TC",
+     "kind": "pneumatic",
+     "command": "close",
+     "ok": true,
+     "signal": "close",
+     "success": true
+    },
+    {
+     "t": 840.3,
+     "s": 9.65,
+     "tester": "TA",
+     "kind": "lid",
+     "command": "open",
+     "ok": true,
+     "steps": 139,
+     "success": true,
+     "failure": null,
+     "peak_force": 11.38,
+     "slams": 0,
+     "handover": {
+      "height": 0.1001,
+      "radial": -0.0018,
+      "side": -0.0011,
+      "yaw_deg": 0.0189,
+      "inside": true
+     }
+    },
+    {
+     "t": 942.75,
+     "s": 9.35,
+     "tester": "TA",
+     "kind": "lid",
+     "command": "close",
+     "ok": true,
+     "steps": 139,
+     "success": true,
+     "failure": null,
+     "peak_force": 10.66,
+     "slams": 0,
+     "handover": {
+      "height": 0.0998,
+      "radial": -0.0013,
+      "side": 0.0002,
+      "yaw_deg": -0.0776,
+      "inside": true
+     }
+    },
+    {
+     "t": 953.7,
+     "s": 7.65,
+     "tester": "TB",
+     "kind": "drawer",
+     "command": "open",
+     "ok": true,
+     "steps": 117,
+     "success": true,
+     "failure": null,
+     "peak_force": 21.9,
+     "slams": 0,
+     "handover": {
+      "height": 0.1504,
+      "radial": 0.1083,
+      "side": -0.0006,
+      "yaw_deg": -0.05,
+      "inside": true
+     }
+    },
+    {
+     "t": 1014.75,
+     "s": 7.5,
+     "tester": "TB",
+     "kind": "drawer",
+     "command": "close",
+     "ok": true,
+     "steps": 116,
+     "success": true,
+     "failure": null,
+     "peak_force": 3.02,
+     "slams": 0,
+     "handover": {
+      "height": 0.1508,
+      "radial": -0.0023,
+      "side": -0.0034,
+      "yaw_deg": -16.2574,
+      "inside": true
+     }
+    },
+    {
+     "t": 1076.45,
+     "s": 1.5,
+     "tester": "TC",
+     "kind": "pneumatic",
+     "command": "close",
+     "ok": true,
+     "signal": "close",
+     "success": true
+    },
+    {
+     "t": 1080.4,
+     "s": 9.15,
+     "tester": "TA",
+     "kind": "lid",
+     "command": "open",
+     "ok": true,
+     "steps": 140,
+     "success": true,
+     "failure": null,
+     "peak_force": 7.75,
+     "slams": 0,
+     "handover": {
+      "height": 0.1001,
+      "radial": -0.003,
+      "side": -0.0009,
+      "yaw_deg": 0.0398,
+      "inside": true
+     }
+    },
+    {
+     "t": 1148.75,
+     "s": 9.45,
+     "tester": "TA",
+     "kind": "lid",
+     "command": "close",
+     "ok": true,
+     "steps": 139,
+     "success": true,
+     "failure": null,
+     "peak_force": 8.29,
+     "slams": 0,
+     "handover": {
+      "height": 0.0998,
+      "radial": -0.0026,
+      "side": -0.0001,
+      "yaw_deg": 0.0001,
+      "inside": true
+     }
+    },
+    {
+     "t": 1159.8,
+     "s": 7.6,
+     "tester": "TB",
+     "kind": "drawer",
+     "command": "open",
+     "ok": true,
+     "steps": 116,
+     "success": true,
+     "failure": null,
+     "peak_force": 23.37,
+     "slams": 0,
+     "handover": {
+      "height": 0.1504,
+      "radial": 0.1065,
+      "side": 0.001,
+      "yaw_deg": 0.18,
+      "inside": true
+     }
+    },
+    {
+     "t": 1242.4,
+     "s": 7.55,
+     "tester": "TB",
+     "kind": "drawer",
+     "command": "close",
+     "ok": true,
+     "steps": 117,
+     "success": true,
+     "failure": null,
+     "peak_force": 17.29,
+     "slams": 0,
+     "handover": {
+      "height": 0.1508,
+      "radial": -0.0015,
+      "side": -0.0041,
+      "yaw_deg": -17.4407,
+      "inside": true
+     }
+    },
+    {
+     "t": 1300.85,
+     "s": 1.5,
+     "tester": "TC",
+     "kind": "pneumatic",
+     "command": "close",
+     "ok": true,
+     "signal": "close",
+     "success": true
+    },
+    {
+     "t": 1304.8,
+     "s": 9.15,
+     "tester": "TA",
+     "kind": "lid",
+     "command": "open",
+     "ok": true,
+     "steps": 139,
+     "success": true,
+     "failure": null,
+     "peak_force": 6.86,
+     "slams": 0,
+     "handover": {
+      "height": 0.1002,
+      "radial": -0.0036,
+      "side": 0.0005,
+      "yaw_deg": -0.0917,
+      "inside": true
+     }
+    },
+    {
+     "t": 1370.9,
+     "s": 9.45,
+     "tester": "TA",
+     "kind": "lid",
+     "command": "close",
+     "ok": true,
+     "steps": 140,
+     "success": true,
+     "failure": null,
+     "peak_force": 17.4,
+     "slams": 0,
+     "handover": {
+      "height": 0.0998,
+      "radial": -0.001,
+      "side": -0.001,
+      "yaw_deg": -0.1347,
+      "inside": true
+     }
+    },
+    {
+     "t": 1381.95,
+     "s": 7.7,
+     "tester": "TB",
+     "kind": "drawer",
+     "command": "open",
+     "ok": true,
+     "steps": 118,
+     "success": true,
+     "failure": null,
+     "peak_force": 6.79,
+     "slams": 0,
+     "handover": {
+      "height": 0.1504,
+      "radial": 0.1089,
+      "side": -0.0005,
+      "yaw_deg": -0.0392,
+      "inside": true
+     }
+    },
+    {
+     "t": 1463.05,
+     "s": 7.5,
+     "tester": "TB",
+     "kind": "drawer",
+     "command": "close",
+     "ok": true,
+     "steps": 116,
+     "success": true,
+     "failure": null,
+     "peak_force": 2.35,
+     "slams": 0,
+     "handover": {
+      "height": 0.1508,
+      "radial": -0.0008,
+      "side": -0.0042,
+      "yaw_deg": -16.7194,
+      "inside": true
+     }
+    },
+    {
+     "t": 1523.9,
+     "s": 1.5,
+     "tester": "TC",
+     "kind": "pneumatic",
+     "command": "close",
+     "ok": true,
+     "signal": "close",
+     "success": true
+    },
+    {
+     "t": 1527.85,
+     "s": 9.15,
+     "tester": "TA",
+     "kind": "lid",
+     "command": "open",
+     "ok": true,
+     "steps": 139,
+     "success": true,
+     "failure": null,
+     "peak_force": 7.11,
+     "slams": 0,
+     "handover": {
+      "height": 0.1001,
+      "radial": -0.0032,
+      "side": 0.0011,
+      "yaw_deg": 0.3185,
+      "inside": true
+     }
+    },
+    {
+     "t": 1588.35,
+     "s": 9.35,
+     "tester": "TA",
+     "kind": "lid",
+     "command": "close",
+     "ok": true,
+     "steps": 139,
+     "success": true,
+     "failure": null,
+     "peak_force": 8.17,
+     "slams": 0,
+     "handover": {
+      "height": 0.0998,
+      "radial": -0.0028,
+      "side": -0.0003,
+      "yaw_deg": 0.0581,
+      "inside": true
+     }
+    },
+    {
+     "t": 1599.3,
+     "s": 7.6,
+     "tester": "TB",
+     "kind": "drawer",
+     "command": "open",
+     "ok": true,
+     "steps": 116,
+     "success": true,
+     "failure": null,
+     "peak_force": 7.57,
+     "slams": 0,
+     "handover": {
+      "height": 0.1504,
+      "radial": 0.1067,
+      "side": -0.0001,
+      "yaw_deg": 0.0048,
+      "inside": true
+     }
+    },
+    {
+     "t": 1675.05,
+     "s": 7.5,
+     "tester": "TB",
+     "kind": "drawer",
+     "command": "close",
+     "ok": true,
+     "steps": 116,
+     "success": true,
+     "failure": null,
+     "peak_force": 2.44,
+     "slams": 0,
+     "handover": {
+      "height": 0.1508,
+      "radial": -0.0017,
+      "side": -0.0043,
+      "yaw_deg": -16.0061,
+      "inside": true
+     }
+    },
+    {
+     "t": 1734.3,
+     "s": 1.5,
+     "tester": "TC",
+     "kind": "pneumatic",
+     "command": "close",
+     "ok": true,
+     "signal": "close",
+     "success": true
+    },
+    {
+     "t": 1738.25,
+     "s": 9.6,
+     "tester": "TA",
+     "kind": "lid",
+     "command": "open",
+     "ok": true,
+     "steps": 138,
+     "success": true,
+     "failure": null,
+     "peak_force": 6.23,
+     "slams": 0,
+     "handover": {
+      "height": 0.1001,
+      "radial": -0.0021,
+      "side": 0.0005,
+      "yaw_deg": 0.152,
+      "inside": true
+     }
+    },
+    {
+     "t": 1799.15,
+     "s": 9.3,
+     "tester": "TA",
+     "kind": "lid",
+     "command": "close",
+     "ok": true,
+     "steps": 138,
+     "success": true,
+     "failure": null,
+     "peak_force": 19.83,
+     "slams": 0,
+     "handover": {
+      "height": 0.0998,
+      "radial": -0.0021,
+      "side": 0.0002,
+      "yaw_deg": 0.1338,
+      "inside": true
+     }
+    },
+    {
+     "t": 1810.05,
+     "s": 7.55,
+     "tester": "TB",
+     "kind": "drawer",
+     "command": "open",
+     "ok": true,
+     "steps": 116,
+     "success": true,
+     "failure": null,
+     "peak_force": 14.26,
+     "slams": 0,
+     "handover": {
+      "height": 0.1504,
+      "radial": 0.1058,
+      "side": 0.0003,
+      "yaw_deg": 0.0359,
+      "inside": true
+     }
+    },
+    {
+     "t": 1872.25,
+     "s": 7.5,
+     "tester": "TB",
+     "kind": "drawer",
+     "command": "close",
+     "ok": true,
+     "steps": 116,
+     "success": true,
+     "failure": null,
+     "peak_force": 2.36,
+     "slams": 0,
+     "handover": {
+      "height": 0.1509,
+      "radial": -0.0037,
+      "side": -0.0048,
+      "yaw_deg": -17.4892,
+      "inside": true
+     }
+    },
+    {
+     "t": 1938.9,
+     "s": 1.5,
+     "tester": "TC",
+     "kind": "pneumatic",
+     "command": "close",
+     "ok": true,
+     "signal": "close",
+     "success": true
+    },
+    {
+     "t": 1942.85,
+     "s": 9.75,
+     "tester": "TA",
+     "kind": "lid",
+     "command": "open",
+     "ok": true,
+     "steps": 140,
+     "success": true,
+     "failure": null,
+     "peak_force": 13.23,
+     "slams": 0,
+     "handover": {
+      "height": 0.1001,
+      "radial": -0.0026,
+      "side": -0.0007,
+      "yaw_deg": 0.0396,
+      "inside": true
+     }
+    },
+    {
+     "t": 2012.35,
+     "s": 9.4,
+     "tester": "TA",
+     "kind": "lid",
+     "command": "close",
+     "ok": true,
+     "steps": 138,
+     "success": true,
+     "failure": null,
+     "peak_force": 7.15,
+     "slams": 0,
+     "handover": {
+      "height": 0.0998,
+      "radial": -0.0004,
+      "side": -0.0015,
+      "yaw_deg": -0.058,
+      "inside": true
+     }
+    },
+    {
+     "t": 2023.35,
+     "s": 7.65,
+     "tester": "TB",
+     "kind": "drawer",
+     "command": "open",
+     "ok": true,
+     "steps": 116,
+     "success": true,
+     "failure": null,
+     "peak_force": 26.17,
+     "slams": 0,
+     "handover": {
+      "height": 0.1504,
+      "radial": 0.1064,
+      "side": 0.0004,
+      "yaw_deg": 0.1131,
+      "inside": true
+     }
+    },
+    {
+     "t": 2086.85,
+     "s": 7.5,
+     "tester": "TB",
+     "kind": "drawer",
+     "command": "close",
+     "ok": true,
+     "steps": 116,
+     "success": true,
+     "failure": null,
+     "peak_force": 2.0,
+     "slams": 0,
+     "handover": {
+      "height": 0.1509,
+      "radial": -0.0029,
+      "side": -0.0043,
+      "yaw_deg": -15.9322,
+      "inside": true
+     }
+    },
+    {
+     "t": 2144.9,
+     "s": 1.5,
+     "tester": "TC",
+     "kind": "pneumatic",
+     "command": "close",
+     "ok": true,
+     "signal": "close",
+     "success": true
+    },
+    {
+     "t": 2148.85,
+     "s": 9.7,
+     "tester": "TA",
+     "kind": "lid",
+     "command": "open",
+     "ok": true,
+     "steps": 140,
+     "success": true,
+     "failure": null,
+     "peak_force": 7.32,
+     "slams": 0,
+     "handover": {
+      "height": 0.1001,
+      "radial": -0.0018,
+      "side": -0.0004,
+      "yaw_deg": -0.0335,
+      "inside": true
+     }
+    },
+    {
+     "t": 2188.9,
+     "s": 7.55,
+     "tester": "TB",
+     "kind": "drawer",
+     "command": "open",
+     "ok": true,
+     "steps": 115,
+     "success": true,
+     "failure": null,
+     "peak_force": 5.72,
+     "slams": 0,
+     "handover": {
+      "height": 0.1504,
+      "radial": 0.1064,
+      "side": 0.0003,
+      "yaw_deg": 0.0395,
+      "inside": true
+     }
+    }
+   ],
+   "activities": [
+    {
+     "t0": 0.65,
+     "t1": 4.7,
+     "what": "drive",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 4.7,
+     "t1": 14.35,
+     "what": "open",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 14.35,
+     "t1": 30.3,
+     "what": "fetch",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 30.3,
+     "t1": 36.3,
+     "what": "drive",
+     "tester": "TA",
+     "module": 0
+    },
+    {
+     "t0": 36.3,
+     "t1": 47.8,
+     "what": "insert",
+     "tester": "TA",
+     "module": 0
+    },
+    {
+     "t0": 47.8,
+     "t1": 57.1,
+     "what": "close",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 57.2,
+     "t1": 58.7,
+     "what": "drive",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 58.7,
+     "t1": 66.3,
+     "what": "open",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 66.3,
+     "t1": 80.85,
+     "what": "fetch",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 80.85,
+     "t1": 86.0,
+     "what": "drive",
+     "tester": "TB",
+     "module": 1
+    },
+    {
+     "t0": 86.0,
+     "t1": 120.85,
+     "what": "insert",
+     "tester": "TB",
+     "module": 1
+    },
+    {
+     "t0": 120.85,
+     "t1": 132.3,
+     "what": "unjam",
+     "tester": "TB",
+     "module": 1
+    },
+    {
+     "t0": 132.3,
+     "t1": 158.8,
+     "what": "insert",
+     "tester": "TB",
+     "module": 1
+    },
+    {
+     "t0": 158.8,
+     "t1": 166.3,
+     "what": "close",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 166.4,
+     "t1": 167.9,
+     "what": "drive",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 167.9,
+     "t1": 169.35,
+     "what": "open",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 169.35,
+     "t1": 183.0,
+     "what": "fetch",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 183.0,
+     "t1": 187.15,
+     "what": "drive",
+     "tester": "TC",
+     "module": 2
+    },
+    {
+     "t0": 187.15,
+     "t1": 195.5,
+     "what": "insert",
+     "tester": "TC",
+     "module": 2
+    },
+    {
+     "t0": 195.5,
+     "t1": 197.0,
+     "what": "close",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 197.1,
+     "t1": 199.45,
+     "what": "drive",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 199.45,
+     "t1": 208.55,
+     "what": "open",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 208.55,
+     "t1": 216.25,
+     "what": "unload",
+     "tester": "TA",
+     "module": 0
+    },
+    {
+     "t0": 216.25,
+     "t1": 222.9,
+     "what": "vision",
+     "tester": null,
+     "module": 0
+    },
+    {
+     "t0": 222.9,
+     "t1": 232.6,
+     "what": "sort",
+     "tester": null,
+     "module": 0
+    },
+    {
+     "t0": 232.6,
+     "t1": 245.2,
+     "what": "fetch",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 245.2,
+     "t1": 251.2,
+     "what": "drive",
+     "tester": "TA",
+     "module": 3
+    },
+    {
+     "t0": 251.2,
+     "t1": 260.9,
+     "what": "insert",
+     "tester": "TA",
+     "module": 3
+    },
+    {
+     "t0": 260.9,
+     "t1": 270.3,
+     "what": "close",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 270.4,
+     "t1": 271.9,
+     "what": "drive",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 271.9,
+     "t1": 279.55,
+     "what": "open",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 279.55,
+     "t1": 289.65,
+     "what": "unload",
+     "tester": "TB",
+     "module": 1
+    },
+    {
+     "t0": 289.65,
+     "t1": 295.3,
+     "what": "vision",
+     "tester": null,
+     "module": 1
+    },
+    {
+     "t0": 295.3,
+     "t1": 304.95,
+     "what": "sort",
+     "tester": null,
+     "module": 1
+    },
+    {
+     "t0": 304.95,
+     "t1": 317.75,
+     "what": "fetch",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 317.75,
+     "t1": 322.9,
+     "what": "drive",
+     "tester": "TB",
+     "module": 4
+    },
+    {
+     "t0": 322.9,
+     "t1": 332.7,
+     "what": "insert",
+     "tester": "TB",
+     "module": 4
+    },
+    {
+     "t0": 332.7,
+     "t1": 340.2,
+     "what": "close",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 340.3,
+     "t1": 341.8,
+     "what": "drive",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 341.8,
+     "t1": 349.5,
+     "what": "unload",
+     "tester": "TC",
+     "module": 2
+    },
+    {
+     "t0": 349.5,
+     "t1": 356.15,
+     "what": "vision",
+     "tester": null,
+     "module": 2
+    },
+    {
+     "t0": 356.15,
+     "t1": 365.8,
+     "what": "sort",
+     "tester": null,
+     "module": 2
+    },
+    {
+     "t0": 365.8,
+     "t1": 378.7,
+     "what": "fetch",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 378.7,
+     "t1": 382.85,
+     "what": "drive",
+     "tester": "TC",
+     "module": 5
+    },
+    {
+     "t0": 382.85,
+     "t1": 391.45,
+     "what": "insert",
+     "tester": "TC",
+     "module": 5
+    },
+    {
+     "t0": 391.45,
+     "t1": 392.95,
+     "what": "close",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 393.05,
+     "t1": 395.4,
+     "what": "drive",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 395.4,
+     "t1": 405.1,
+     "what": "open",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 405.1,
+     "t1": 412.8,
+     "what": "unload",
+     "tester": "TA",
+     "module": 3
+    },
+    {
+     "t0": 412.8,
+     "t1": 419.45,
+     "what": "vision",
+     "tester": null,
+     "module": 3
+    },
+    {
+     "t0": 419.45,
+     "t1": 429.15,
+     "what": "sort",
+     "tester": null,
+     "module": 3
+    },
+    {
+     "t0": 429.15,
+     "t1": 442.55,
+     "what": "fetch",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 442.55,
+     "t1": 448.55,
+     "what": "drive",
+     "tester": "TA",
+     "module": 6
+    },
+    {
+     "t0": 448.55,
+     "t1": 464.95,
+     "what": "insert",
+     "tester": "TA",
+     "module": 6
+    },
+    {
+     "t0": 464.95,
+     "t1": 474.4,
+     "what": "close",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 474.5,
+     "t1": 476.0,
+     "what": "drive",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 476.0,
+     "t1": 483.6,
+     "what": "open",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 483.6,
+     "t1": 493.7,
+     "what": "unload",
+     "tester": "TB",
+     "module": 4
+    },
+    {
+     "t0": 493.7,
+     "t1": 499.35,
+     "what": "vision",
+     "tester": null,
+     "module": 4
+    },
+    {
+     "t0": 499.35,
+     "t1": 509.05,
+     "what": "sort",
+     "tester": null,
+     "module": 4
+    },
+    {
+     "t0": 509.05,
+     "t1": 521.6,
+     "what": "fetch",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 521.6,
+     "t1": 526.75,
+     "what": "drive",
+     "tester": "TB",
+     "module": 7
+    },
+    {
+     "t0": 526.75,
+     "t1": 539.6,
+     "what": "insert",
+     "tester": "TB",
+     "module": 7
+    },
+    {
+     "t0": 539.6,
+     "t1": 547.1,
+     "what": "close",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 547.2,
+     "t1": 548.7,
+     "what": "drive",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 548.7,
+     "t1": 556.4,
+     "what": "unload",
+     "tester": "TC",
+     "module": 5
+    },
+    {
+     "t0": 556.4,
+     "t1": 563.05,
+     "what": "vision",
+     "tester": null,
+     "module": 5
+    },
+    {
+     "t0": 563.05,
+     "t1": 572.8,
+     "what": "sort",
+     "tester": null,
+     "module": 5
+    },
+    {
+     "t0": 572.8,
+     "t1": 585.8,
+     "what": "fetch",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 585.8,
+     "t1": 589.95,
+     "what": "drive",
+     "tester": "TC",
+     "module": 8
+    },
+    {
+     "t0": 589.95,
+     "t1": 614.25,
+     "what": "insert",
+     "tester": "TC",
+     "module": 8
+    },
+    {
+     "t0": 614.25,
+     "t1": 615.75,
+     "what": "close",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 615.85,
+     "t1": 618.2,
+     "what": "drive",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 618.2,
+     "t1": 627.25,
+     "what": "open",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 627.25,
+     "t1": 634.95,
+     "what": "unload",
+     "tester": "TA",
+     "module": 6
+    },
+    {
+     "t0": 634.95,
+     "t1": 641.6,
+     "what": "vision",
+     "tester": null,
+     "module": 6
+    },
+    {
+     "t0": 641.6,
+     "t1": 651.35,
+     "what": "sort",
+     "tester": null,
+     "module": 6
+    },
+    {
+     "t0": 651.35,
+     "t1": 664.3,
+     "what": "fetch",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 664.3,
+     "t1": 670.3,
+     "what": "drive",
+     "tester": "TA",
+     "module": 9
+    },
+    {
+     "t0": 670.3,
+     "t1": 683.7,
+     "what": "insert",
+     "tester": "TA",
+     "module": 9
+    },
+    {
+     "t0": 683.7,
+     "t1": 693.15,
+     "what": "close",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 693.25,
+     "t1": 694.75,
+     "what": "drive",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 694.75,
+     "t1": 702.45,
+     "what": "open",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 702.45,
+     "t1": 712.55,
+     "what": "unload",
+     "tester": "TB",
+     "module": 7
+    },
+    {
+     "t0": 712.55,
+     "t1": 718.2,
+     "what": "vision",
+     "tester": null,
+     "module": 7
+    },
+    {
+     "t0": 718.2,
+     "t1": 727.9,
+     "what": "sort",
+     "tester": null,
+     "module": 7
+    },
+    {
+     "t0": 727.9,
+     "t1": 740.95,
+     "what": "fetch",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 740.95,
+     "t1": 746.1,
+     "what": "drive",
+     "tester": "TB",
+     "module": 10
+    },
+    {
+     "t0": 746.1,
+     "t1": 778.0,
+     "what": "insert",
+     "tester": "TB",
+     "module": 10
+    },
+    {
+     "t0": 778.0,
+     "t1": 785.55,
+     "what": "close",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 785.65,
+     "t1": 787.15,
+     "what": "drive",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 787.15,
+     "t1": 794.85,
+     "what": "unload",
+     "tester": "TC",
+     "module": 8
+    },
+    {
+     "t0": 794.85,
+     "t1": 801.5,
+     "what": "vision",
+     "tester": null,
+     "module": 8
+    },
+    {
+     "t0": 801.5,
+     "t1": 811.2,
+     "what": "sort",
+     "tester": null,
+     "module": 8
+    },
+    {
+     "t0": 811.2,
+     "t1": 823.7,
+     "what": "fetch",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 823.7,
+     "t1": 827.85,
+     "what": "drive",
+     "tester": "TC",
+     "module": 11
+    },
+    {
+     "t0": 827.85,
+     "t1": 836.35,
+     "what": "insert",
+     "tester": "TC",
+     "module": 11
+    },
+    {
+     "t0": 836.35,
+     "t1": 837.85,
+     "what": "close",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 837.95,
+     "t1": 840.3,
+     "what": "drive",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 840.3,
+     "t1": 849.95,
+     "what": "open",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 849.95,
+     "t1": 857.65,
+     "what": "unload",
+     "tester": "TA",
+     "module": 9
+    },
+    {
+     "t0": 857.65,
+     "t1": 864.3,
+     "what": "vision",
+     "tester": null,
+     "module": 9
+    },
+    {
+     "t0": 864.3,
+     "t1": 873.95,
+     "what": "sort",
+     "tester": null,
+     "module": 9
+    },
+    {
+     "t0": 873.95,
+     "t1": 886.65,
+     "what": "fetch",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 886.65,
+     "t1": 892.65,
+     "what": "drive",
+     "tester": "TA",
+     "module": 12
+    },
+    {
+     "t0": 892.65,
+     "t1": 926.3,
+     "what": "insert",
+     "tester": "TA",
+     "module": 12
+    },
+    {
+     "t0": 926.3,
+     "t1": 933.85,
+     "what": "unjam",
+     "tester": "TA",
+     "module": 12
+    },
+    {
+     "t0": 933.85,
+     "t1": 942.75,
+     "what": "insert",
+     "tester": "TA",
+     "module": 12
+    },
+    {
+     "t0": 942.75,
+     "t1": 952.1,
+     "what": "close",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 952.2,
+     "t1": 953.7,
+     "what": "drive",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 953.7,
+     "t1": 961.35,
+     "what": "open",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 961.35,
+     "t1": 971.45,
+     "what": "unload",
+     "tester": "TB",
+     "module": 10
+    },
+    {
+     "t0": 971.45,
+     "t1": 977.1,
+     "what": "vision",
+     "tester": null,
+     "module": 10
+    },
+    {
+     "t0": 977.1,
+     "t1": 986.75,
+     "what": "sort",
+     "tester": null,
+     "module": 10
+    },
+    {
+     "t0": 986.75,
+     "t1": 999.85,
+     "what": "fetch",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 999.85,
+     "t1": 1005.0,
+     "what": "drive",
+     "tester": "TB",
+     "module": 13
+    },
+    {
+     "t0": 1005.0,
+     "t1": 1014.75,
+     "what": "insert",
+     "tester": "TB",
+     "module": 13
+    },
+    {
+     "t0": 1014.75,
+     "t1": 1022.25,
+     "what": "close",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 1022.35,
+     "t1": 1023.85,
+     "what": "drive",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 1023.85,
+     "t1": 1031.55,
+     "what": "unload",
+     "tester": "TC",
+     "module": 11
+    },
+    {
+     "t0": 1031.55,
+     "t1": 1038.2,
+     "what": "vision",
+     "tester": null,
+     "module": 11
+    },
+    {
+     "t0": 1038.2,
+     "t1": 1047.9,
+     "what": "sort",
+     "tester": null,
+     "module": 11
+    },
+    {
+     "t0": 1047.9,
+     "t1": 1061.1,
+     "what": "fetch",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 1061.1,
+     "t1": 1065.25,
+     "what": "drive",
+     "tester": "TC",
+     "module": 14
+    },
+    {
+     "t0": 1065.25,
+     "t1": 1076.45,
+     "what": "insert",
+     "tester": "TC",
+     "module": 14
+    },
+    {
+     "t0": 1076.45,
+     "t1": 1077.95,
+     "what": "close",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 1078.05,
+     "t1": 1080.4,
+     "what": "drive",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 1080.4,
+     "t1": 1089.55,
+     "what": "open",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 1089.55,
+     "t1": 1097.25,
+     "what": "unload",
+     "tester": "TA",
+     "module": 12
+    },
+    {
+     "t0": 1097.25,
+     "t1": 1103.9,
+     "what": "vision",
+     "tester": null,
+     "module": 12
+    },
+    {
+     "t0": 1103.9,
+     "t1": 1117.35,
+     "what": "sort",
+     "tester": null,
+     "module": 12
+    },
+    {
+     "t0": 1117.35,
+     "t1": 1134.25,
+     "what": "fetch",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 1134.25,
+     "t1": 1140.25,
+     "what": "drive",
+     "tester": "TA",
+     "module": 15
+    },
+    {
+     "t0": 1140.25,
+     "t1": 1148.75,
+     "what": "insert",
+     "tester": "TA",
+     "module": 15
+    },
+    {
+     "t0": 1148.75,
+     "t1": 1158.2,
+     "what": "close",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 1158.3,
+     "t1": 1159.8,
+     "what": "drive",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 1159.8,
+     "t1": 1167.4,
+     "what": "open",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 1167.4,
+     "t1": 1177.5,
+     "what": "unload",
+     "tester": "TB",
+     "module": 13
+    },
+    {
+     "t0": 1177.5,
+     "t1": 1183.15,
+     "what": "vision",
+     "tester": null,
+     "module": 13
+    },
+    {
+     "t0": 1183.15,
+     "t1": 1192.85,
+     "what": "sort",
+     "tester": null,
+     "module": 13
+    },
+    {
+     "t0": 1192.85,
+     "t1": 1205.5,
+     "what": "fetch",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 1205.5,
+     "t1": 1210.65,
+     "what": "drive",
+     "tester": "TB",
+     "module": 16
+    },
+    {
+     "t0": 1210.65,
+     "t1": 1242.4,
+     "what": "insert",
+     "tester": "TB",
+     "module": 16
+    },
+    {
+     "t0": 1242.4,
+     "t1": 1249.95,
+     "what": "close",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 1250.05,
+     "t1": 1251.55,
+     "what": "drive",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 1251.55,
+     "t1": 1259.25,
+     "what": "unload",
+     "tester": "TC",
+     "module": 14
+    },
+    {
+     "t0": 1259.25,
+     "t1": 1265.9,
+     "what": "vision",
+     "tester": null,
+     "module": 14
+    },
+    {
+     "t0": 1265.9,
+     "t1": 1275.65,
+     "what": "sort",
+     "tester": null,
+     "module": 14
+    },
+    {
+     "t0": 1275.65,
+     "t1": 1288.25,
+     "what": "fetch",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 1288.25,
+     "t1": 1292.4,
+     "what": "drive",
+     "tester": "TC",
+     "module": 17
+    },
+    {
+     "t0": 1292.4,
+     "t1": 1300.85,
+     "what": "insert",
+     "tester": "TC",
+     "module": 17
+    },
+    {
+     "t0": 1300.85,
+     "t1": 1302.35,
+     "what": "close",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 1302.45,
+     "t1": 1304.8,
+     "what": "drive",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 1304.8,
+     "t1": 1313.95,
+     "what": "open",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 1313.95,
+     "t1": 1321.65,
+     "what": "unload",
+     "tester": "TA",
+     "module": 15
+    },
+    {
+     "t0": 1321.65,
+     "t1": 1328.3,
+     "what": "vision",
+     "tester": null,
+     "module": 15
+    },
+    {
+     "t0": 1328.3,
+     "t1": 1338.05,
+     "what": "sort",
+     "tester": null,
+     "module": 15
+    },
+    {
+     "t0": 1338.05,
+     "t1": 1351.0,
+     "what": "fetch",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 1351.0,
+     "t1": 1357.0,
+     "what": "drive",
+     "tester": "TA",
+     "module": 18
+    },
+    {
+     "t0": 1357.0,
+     "t1": 1370.9,
+     "what": "insert",
+     "tester": "TA",
+     "module": 18
+    },
+    {
+     "t0": 1370.9,
+     "t1": 1380.35,
+     "what": "close",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 1380.45,
+     "t1": 1381.95,
+     "what": "drive",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 1381.95,
+     "t1": 1389.65,
+     "what": "open",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 1389.65,
+     "t1": 1399.75,
+     "what": "unload",
+     "tester": "TB",
+     "module": 16
+    },
+    {
+     "t0": 1399.75,
+     "t1": 1405.4,
+     "what": "vision",
+     "tester": null,
+     "module": 16
+    },
+    {
+     "t0": 1405.4,
+     "t1": 1415.1,
+     "what": "sort",
+     "tester": null,
+     "module": 16
+    },
+    {
+     "t0": 1415.1,
+     "t1": 1428.15,
+     "what": "fetch",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 1428.15,
+     "t1": 1433.3,
+     "what": "drive",
+     "tester": "TB",
+     "module": 19
+    },
+    {
+     "t0": 1433.3,
+     "t1": 1463.05,
+     "what": "insert",
+     "tester": "TB",
+     "module": 19
+    },
+    {
+     "t0": 1463.05,
+     "t1": 1470.55,
+     "what": "close",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 1470.65,
+     "t1": 1472.15,
+     "what": "drive",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 1472.15,
+     "t1": 1479.85,
+     "what": "unload",
+     "tester": "TC",
+     "module": 17
+    },
+    {
+     "t0": 1479.85,
+     "t1": 1486.5,
+     "what": "vision",
+     "tester": null,
+     "module": 17
+    },
+    {
+     "t0": 1486.5,
+     "t1": 1496.2,
+     "what": "sort",
+     "tester": null,
+     "module": 17
+    },
+    {
+     "t0": 1496.2,
+     "t1": 1508.9,
+     "what": "fetch",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 1508.9,
+     "t1": 1513.05,
+     "what": "drive",
+     "tester": "TC",
+     "module": 20
+    },
+    {
+     "t0": 1513.05,
+     "t1": 1523.9,
+     "what": "insert",
+     "tester": "TC",
+     "module": 20
+    },
+    {
+     "t0": 1523.9,
+     "t1": 1525.4,
+     "what": "close",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 1525.5,
+     "t1": 1527.85,
+     "what": "drive",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 1527.85,
+     "t1": 1537.0,
+     "what": "open",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 1537.0,
+     "t1": 1544.7,
+     "what": "unload",
+     "tester": "TA",
+     "module": 18
+    },
+    {
+     "t0": 1544.7,
+     "t1": 1551.35,
+     "what": "vision",
+     "tester": null,
+     "module": 18
+    },
+    {
+     "t0": 1551.35,
+     "t1": 1561.0,
+     "what": "sort",
+     "tester": null,
+     "module": 18
+    },
+    {
+     "t0": 1561.0,
+     "t1": 1573.7,
+     "what": "fetch",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 1573.7,
+     "t1": 1579.7,
+     "what": "drive",
+     "tester": "TA",
+     "module": 21
+    },
+    {
+     "t0": 1579.7,
+     "t1": 1588.35,
+     "what": "insert",
+     "tester": "TA",
+     "module": 21
+    },
+    {
+     "t0": 1588.35,
+     "t1": 1597.7,
+     "what": "close",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 1597.8,
+     "t1": 1599.3,
+     "what": "drive",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 1599.3,
+     "t1": 1606.9,
+     "what": "open",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 1606.9,
+     "t1": 1617.0,
+     "what": "unload",
+     "tester": "TB",
+     "module": 19
+    },
+    {
+     "t0": 1617.0,
+     "t1": 1622.65,
+     "what": "vision",
+     "tester": null,
+     "module": 19
+    },
+    {
+     "t0": 1622.65,
+     "t1": 1632.3,
+     "what": "sort",
+     "tester": null,
+     "module": 19
+    },
+    {
+     "t0": 1632.3,
+     "t1": 1645.4,
+     "what": "fetch",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 1645.4,
+     "t1": 1650.55,
+     "what": "drive",
+     "tester": "TB",
+     "module": 22
+    },
+    {
+     "t0": 1650.55,
+     "t1": 1675.05,
+     "what": "insert",
+     "tester": "TB",
+     "module": 22
+    },
+    {
+     "t0": 1675.05,
+     "t1": 1682.55,
+     "what": "close",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 1682.65,
+     "t1": 1684.15,
+     "what": "drive",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 1684.15,
+     "t1": 1691.85,
+     "what": "unload",
+     "tester": "TC",
+     "module": 20
+    },
+    {
+     "t0": 1691.85,
+     "t1": 1698.5,
+     "what": "vision",
+     "tester": null,
+     "module": 20
+    },
+    {
+     "t0": 1698.5,
+     "t1": 1708.2,
+     "what": "sort",
+     "tester": null,
+     "module": 20
+    },
+    {
+     "t0": 1708.2,
+     "t1": 1721.5,
+     "what": "fetch",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 1721.5,
+     "t1": 1725.65,
+     "what": "drive",
+     "tester": "TC",
+     "module": 23
+    },
+    {
+     "t0": 1725.65,
+     "t1": 1734.3,
+     "what": "insert",
+     "tester": "TC",
+     "module": 23
+    },
+    {
+     "t0": 1734.3,
+     "t1": 1735.8,
+     "what": "close",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 1735.9,
+     "t1": 1738.25,
+     "what": "drive",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 1738.25,
+     "t1": 1747.85,
+     "what": "open",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 1747.85,
+     "t1": 1755.55,
+     "what": "unload",
+     "tester": "TA",
+     "module": 21
+    },
+    {
+     "t0": 1755.55,
+     "t1": 1762.2,
+     "what": "vision",
+     "tester": null,
+     "module": 21
+    },
+    {
+     "t0": 1762.2,
+     "t1": 1771.9,
+     "what": "sort",
+     "tester": null,
+     "module": 21
+    },
+    {
+     "t0": 1771.9,
+     "t1": 1784.45,
+     "what": "fetch",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 1784.45,
+     "t1": 1790.45,
+     "what": "drive",
+     "tester": "TA",
+     "module": 24
+    },
+    {
+     "t0": 1790.45,
+     "t1": 1799.15,
+     "what": "insert",
+     "tester": "TA",
+     "module": 24
+    },
+    {
+     "t0": 1799.15,
+     "t1": 1808.45,
+     "what": "close",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 1808.55,
+     "t1": 1810.05,
+     "what": "drive",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 1810.05,
+     "t1": 1817.6,
+     "what": "open",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 1817.6,
+     "t1": 1827.7,
+     "what": "unload",
+     "tester": "TB",
+     "module": 22
+    },
+    {
+     "t0": 1827.7,
+     "t1": 1833.35,
+     "what": "vision",
+     "tester": null,
+     "module": 22
+    },
+    {
+     "t0": 1833.35,
+     "t1": 1843.1,
+     "what": "sort",
+     "tester": null,
+     "module": 22
+    },
+    {
+     "t0": 1843.1,
+     "t1": 1855.8,
+     "what": "fetch",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 1855.8,
+     "t1": 1860.95,
+     "what": "drive",
+     "tester": "TB",
+     "module": 25
+    },
+    {
+     "t0": 1860.95,
+     "t1": 1872.25,
+     "what": "insert",
+     "tester": "TB",
+     "module": 25
+    },
+    {
+     "t0": 1872.25,
+     "t1": 1879.75,
+     "what": "close",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 1879.85,
+     "t1": 1881.35,
+     "what": "drive",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 1881.35,
+     "t1": 1889.05,
+     "what": "unload",
+     "tester": "TC",
+     "module": 23
+    },
+    {
+     "t0": 1889.05,
+     "t1": 1895.7,
+     "what": "vision",
+     "tester": null,
+     "module": 23
+    },
+    {
+     "t0": 1895.7,
+     "t1": 1909.15,
+     "what": "sort",
+     "tester": null,
+     "module": 23
+    },
+    {
+     "t0": 1909.15,
+     "t1": 1926.05,
+     "what": "fetch",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 1926.05,
+     "t1": 1930.2,
+     "what": "drive",
+     "tester": "TC",
+     "module": 26
+    },
+    {
+     "t0": 1930.2,
+     "t1": 1938.9,
+     "what": "insert",
+     "tester": "TC",
+     "module": 26
+    },
+    {
+     "t0": 1938.9,
+     "t1": 1940.4,
+     "what": "close",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 1940.5,
+     "t1": 1942.85,
+     "what": "drive",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 1942.85,
+     "t1": 1952.6,
+     "what": "open",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 1952.6,
+     "t1": 1960.3,
+     "what": "unload",
+     "tester": "TA",
+     "module": 24
+    },
+    {
+     "t0": 1960.3,
+     "t1": 1966.95,
+     "what": "vision",
+     "tester": null,
+     "module": 24
+    },
+    {
+     "t0": 1966.95,
+     "t1": 1976.7,
+     "what": "sort",
+     "tester": null,
+     "module": 24
+    },
+    {
+     "t0": 1976.7,
+     "t1": 1989.75,
+     "what": "fetch",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 1989.75,
+     "t1": 1995.75,
+     "what": "drive",
+     "tester": "TA",
+     "module": 27
+    },
+    {
+     "t0": 1995.75,
+     "t1": 2012.35,
+     "what": "insert",
+     "tester": "TA",
+     "module": 27
+    },
+    {
+     "t0": 2012.35,
+     "t1": 2021.75,
+     "what": "close",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 2021.85,
+     "t1": 2023.35,
+     "what": "drive",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 2023.35,
+     "t1": 2031.0,
+     "what": "open",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 2031.0,
+     "t1": 2041.1,
+     "what": "unload",
+     "tester": "TB",
+     "module": 25
+    },
+    {
+     "t0": 2041.1,
+     "t1": 2046.75,
+     "what": "vision",
+     "tester": null,
+     "module": 25
+    },
+    {
+     "t0": 2046.75,
+     "t1": 2056.45,
+     "what": "sort",
+     "tester": null,
+     "module": 25
+    },
+    {
+     "t0": 2056.45,
+     "t1": 2069.6,
+     "what": "fetch",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 2069.6,
+     "t1": 2074.75,
+     "what": "drive",
+     "tester": "TB",
+     "module": 28
+    },
+    {
+     "t0": 2074.75,
+     "t1": 2086.85,
+     "what": "insert",
+     "tester": "TB",
+     "module": 28
+    },
+    {
+     "t0": 2086.85,
+     "t1": 2094.35,
+     "what": "close",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 2094.45,
+     "t1": 2095.95,
+     "what": "drive",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 2095.95,
+     "t1": 2103.65,
+     "what": "unload",
+     "tester": "TC",
+     "module": 26
+    },
+    {
+     "t0": 2103.65,
+     "t1": 2110.3,
+     "what": "vision",
+     "tester": null,
+     "module": 26
+    },
+    {
+     "t0": 2110.3,
+     "t1": 2120.0,
+     "what": "sort",
+     "tester": null,
+     "module": 26
+    },
+    {
+     "t0": 2120.0,
+     "t1": 2132.4,
+     "what": "fetch",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 2132.4,
+     "t1": 2136.55,
+     "what": "drive",
+     "tester": "TC",
+     "module": 29
+    },
+    {
+     "t0": 2136.55,
+     "t1": 2144.9,
+     "what": "insert",
+     "tester": "TC",
+     "module": 29
+    },
+    {
+     "t0": 2144.9,
+     "t1": 2146.4,
+     "what": "close",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 2146.5,
+     "t1": 2148.85,
+     "what": "drive",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 2148.85,
+     "t1": 2158.55,
+     "what": "open",
+     "tester": "TA",
+     "module": null
+    },
+    {
+     "t0": 2158.55,
+     "t1": 2166.25,
+     "what": "unload",
+     "tester": "TA",
+     "module": 27
+    },
+    {
+     "t0": 2166.25,
+     "t1": 2172.9,
+     "what": "vision",
+     "tester": null,
+     "module": 27
+    },
+    {
+     "t0": 2172.9,
+     "t1": 2182.55,
+     "what": "sort",
+     "tester": null,
+     "module": 27
+    },
+    {
+     "t0": 2182.55,
+     "t1": 2188.9,
+     "what": "drive",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 2188.9,
+     "t1": 2196.45,
+     "what": "open",
+     "tester": "TB",
+     "module": null
+    },
+    {
+     "t0": 2196.45,
+     "t1": 2206.55,
+     "what": "unload",
+     "tester": "TB",
+     "module": 28
+    },
+    {
+     "t0": 2206.55,
+     "t1": 2212.2,
+     "what": "vision",
+     "tester": null,
+     "module": 28
+    },
+    {
+     "t0": 2212.2,
+     "t1": 2221.85,
+     "what": "sort",
+     "tester": null,
+     "module": 28
+    },
+    {
+     "t0": 2221.85,
+     "t1": 2229.25,
+     "what": "drive",
+     "tester": "TC",
+     "module": null
+    },
+    {
+     "t0": 2229.25,
+     "t1": 2236.95,
+     "what": "unload",
+     "tester": "TC",
+     "module": 29
+    },
+    {
+     "t0": 2236.95,
+     "t1": 2243.6,
+     "what": "vision",
+     "tester": null,
+     "module": 29
+    },
+    {
+     "t0": 2243.6,
+     "t1": 2253.3,
+     "what": "sort",
+     "tester": null,
+     "module": 29
+    }
+   ],
+   "timeline": [
+    [
+     0.0,
+     "TA",
+     "empty",
+     false
+    ],
+    [
+     0.0,
+     "TB",
+     "empty",
+     false
+    ],
+    [
+     0.0,
+     "TC",
+     "empty",
+     false
+    ],
+    [
+     8.4,
+     "TA",
+     "empty",
+     true
+    ],
+    [
+     44.3,
+     "TA",
+     "loaded",
+     true
+    ],
+    [
+     53.5,
+     "TA",
+     "loaded",
+     false
+    ],
+    [
+     53.65,
+     "TA",
+     "running",
+     false
+    ],
+    [
+     61.35,
+     "TB",
+     "empty",
+     true
+    ],
+    [
+     98.7,
+     "TA",
+     "done",
+     false
+    ],
+    [
+     155.4,
+     "TB",
+     "loaded",
+     true
+    ],
+    [
+     163.4,
+     "TB",
+     "loaded",
+     false
+    ],
+    [
+     163.55,
+     "TB",
+     "running",
+     false
+    ],
+    [
+     168.05,
+     "TC",
+     "empty",
+     true
+    ],
+    [
+     192.0,
+     "TC",
+     "loaded",
+     true
+    ],
+    [
+     196.9,
+     "TC",
+     "loaded",
+     false
+    ],
+    [
+     197.0,
+     "TC",
+     "running",
+     false
+    ],
+    [
+     203.15,
+     "TA",
+     "done",
+     true
+    ],
+    [
+     208.55,
+     "TB",
+     "done",
+     false
+    ],
+    [
+     213.8,
+     "TA",
+     "empty",
+     true
+    ],
+    [
+     242.0,
+     "TC",
+     "done",
+     false
+    ],
+    [
+     242.15,
+     "TC",
+     "done",
+     true
+    ],
+    [
+     257.4,
+     "TA",
+     "loaded",
+     true
+    ],
+    [
+     266.6,
+     "TA",
+     "loaded",
+     false
+    ],
+    [
+     266.75,
+     "TA",
+     "running",
+     false
+    ],
+    [
+     274.55,
+     "TB",
+     "done",
+     true
+    ],
+    [
+     286.0,
+     "TB",
+     "empty",
+     true
+    ],
+    [
+     311.75,
+     "TA",
+     "done",
+     false
+    ],
+    [
+     329.3,
+     "TB",
+     "loaded",
+     true
+    ],
+    [
+     337.25,
+     "TB",
+     "loaded",
+     false
+    ],
+    [
+     337.45,
+     "TB",
+     "running",
+     false
+    ],
+    [
+     347.05,
+     "TC",
+     "empty",
+     true
+    ],
+    [
+     382.45,
+     "TB",
+     "done",
+     false
+    ],
+    [
+     387.95,
+     "TC",
+     "loaded",
+     true
+    ],
+    [
+     392.85,
+     "TC",
+     "loaded",
+     false
+    ],
+    [
+     392.95,
+     "TC",
+     "running",
+     false
+    ],
+    [
+     399.1,
+     "TA",
+     "done",
+     true
+    ],
+    [
+     410.35,
+     "TA",
+     "empty",
+     true
+    ],
+    [
+     437.95,
+     "TC",
+     "done",
+     false
+    ],
+    [
+     438.1,
+     "TC",
+     "done",
+     true
+    ],
+    [
+     461.45,
+     "TA",
+     "loaded",
+     true
+    ],
+    [
+     470.65,
+     "TA",
+     "loaded",
+     false
+    ],
+    [
+     470.85,
+     "TA",
+     "running",
+     false
+    ],
+    [
+     478.65,
+     "TB",
+     "done",
+     true
+    ],
+    [
+     490.05,
+     "TB",
+     "empty",
+     true
+    ],
+    [
+     515.85,
+     "TA",
+     "done",
+     false
+    ],
+    [
+     536.25,
+     "TB",
+     "loaded",
+     true
+    ],
+    [
+     544.15,
+     "TB",
+     "loaded",
+     false
+    ],
+    [
+     544.3,
+     "TB",
+     "running",
+     false
+    ],
+    [
+     553.95,
+     "TC",
+     "empty",
+     true
+    ],
+    [
+     589.35,
+     "TB",
+     "done",
+     false
+    ],
+    [
+     610.75,
+     "TC",
+     "loaded",
+     true
+    ],
+    [
+     615.65,
+     "TC",
+     "loaded",
+     false
+    ],
+    [
+     615.75,
+     "TC",
+     "running",
+     false
+    ],
+    [
+     621.9,
+     "TA",
+     "done",
+     true
+    ],
+    [
+     632.5,
+     "TA",
+     "empty",
+     true
+    ],
+    [
+     660.8,
+     "TC",
+     "done",
+     false
+    ],
+    [
+     660.95,
+     "TC",
+     "done",
+     true
+    ],
+    [
+     680.2,
+     "TA",
+     "loaded",
+     true
+    ],
+    [
+     689.45,
+     "TA",
+     "loaded",
+     false
+    ],
+    [
+     689.6,
+     "TA",
+     "running",
+     false
+    ],
+    [
+     697.45,
+     "TB",
+     "done",
+     true
+    ],
+    [
+     708.9,
+     "TB",
+     "empty",
+     true
+    ],
+    [
+     734.65,
+     "TA",
+     "done",
+     false
+    ],
+    [
+     774.6,
+     "TB",
+     "loaded",
+     true
+    ],
+    [
+     782.6,
+     "TB",
+     "loaded",
+     false
+    ],
+    [
+     782.75,
+     "TB",
+     "running",
+     false
+    ],
+    [
+     792.4,
+     "TC",
+     "empty",
+     true
+    ],
+    [
+     827.8,
+     "TB",
+     "done",
+     false
+    ],
+    [
+     832.85,
+     "TC",
+     "loaded",
+     true
+    ],
+    [
+     837.75,
+     "TC",
+     "loaded",
+     false
+    ],
+    [
+     837.85,
+     "TC",
+     "running",
+     false
+    ],
+    [
+     844.0,
+     "TA",
+     "done",
+     true
+    ],
+    [
+     855.2,
+     "TA",
+     "empty",
+     true
+    ],
+    [
+     882.9,
+     "TC",
+     "done",
+     false
+    ],
+    [
+     883.05,
+     "TC",
+     "done",
+     true
+    ],
+    [
+     939.25,
+     "TA",
+     "loaded",
+     true
+    ],
+    [
+     948.45,
+     "TA",
+     "loaded",
+     false
+    ],
+    [
+     948.6,
+     "TA",
+     "running",
+     false
+    ],
+    [
+     956.35,
+     "TB",
+     "done",
+     true
+    ],
+    [
+     967.8,
+     "TB",
+     "empty",
+     true
+    ],
+    [
+     993.65,
+     "TA",
+     "done",
+     false
+    ],
+    [
+     1011.35,
+     "TB",
+     "loaded",
+     true
+    ],
+    [
+     1019.3,
+     "TB",
+     "loaded",
+     false
+    ],
+    [
+     1019.45,
+     "TB",
+     "running",
+     false
+    ],
+    [
+     1029.1,
+     "TC",
+     "empty",
+     true
+    ],
+    [
+     1064.5,
+     "TB",
+     "done",
+     false
+    ],
+    [
+     1072.95,
+     "TC",
+     "loaded",
+     true
+    ],
+    [
+     1077.85,
+     "TC",
+     "loaded",
+     false
+    ],
+    [
+     1077.95,
+     "TC",
+     "running",
+     false
+    ],
+    [
+     1084.15,
+     "TA",
+     "done",
+     true
+    ],
+    [
+     1094.8,
+     "TA",
+     "empty",
+     true
+    ],
+    [
+     1123.0,
+     "TC",
+     "done",
+     false
+    ],
+    [
+     1123.15,
+     "TC",
+     "done",
+     true
+    ],
+    [
+     1145.25,
+     "TA",
+     "loaded",
+     true
+    ],
+    [
+     1154.45,
+     "TA",
+     "loaded",
+     false
+    ],
+    [
+     1154.6,
+     "TA",
+     "running",
+     false
+    ],
+    [
+     1162.4,
+     "TB",
+     "done",
+     true
+    ],
+    [
+     1173.85,
+     "TB",
+     "empty",
+     true
+    ],
+    [
+     1199.65,
+     "TA",
+     "done",
+     false
+    ],
+    [
+     1239.0,
+     "TB",
+     "loaded",
+     true
+    ],
+    [
+     1247.0,
+     "TB",
+     "loaded",
+     false
+    ],
+    [
+     1247.15,
+     "TB",
+     "running",
+     false
+    ],
+    [
+     1256.8,
+     "TC",
+     "empty",
+     true
+    ],
+    [
+     1292.2,
+     "TB",
+     "done",
+     false
+    ],
+    [
+     1297.35,
+     "TC",
+     "loaded",
+     true
+    ],
+    [
+     1302.25,
+     "TC",
+     "loaded",
+     false
+    ],
+    [
+     1302.35,
+     "TC",
+     "running",
+     false
+    ],
+    [
+     1308.5,
+     "TA",
+     "done",
+     true
+    ],
+    [
+     1319.2,
+     "TA",
+     "empty",
+     true
+    ],
+    [
+     1347.4,
+     "TC",
+     "done",
+     false
+    ],
+    [
+     1347.55,
+     "TC",
+     "done",
+     true
+    ],
+    [
+     1367.4,
+     "TA",
+     "loaded",
+     true
+    ],
+    [
+     1376.65,
+     "TA",
+     "loaded",
+     false
+    ],
+    [
+     1376.8,
+     "TA",
+     "running",
+     false
+    ],
+    [
+     1384.65,
+     "TB",
+     "done",
+     true
+    ],
+    [
+     1396.1,
+     "TB",
+     "empty",
+     true
+    ],
+    [
+     1421.85,
+     "TA",
+     "done",
+     false
+    ],
+    [
+     1459.65,
+     "TB",
+     "loaded",
+     true
+    ],
+    [
+     1467.6,
+     "TB",
+     "loaded",
+     false
+    ],
+    [
+     1467.75,
+     "TB",
+     "running",
+     false
+    ],
+    [
+     1477.4,
+     "TC",
+     "empty",
+     true
+    ],
+    [
+     1512.8,
+     "TB",
+     "done",
+     false
+    ],
+    [
+     1520.4,
+     "TC",
+     "loaded",
+     true
+    ],
+    [
+     1525.3,
+     "TC",
+     "loaded",
+     false
+    ],
+    [
+     1525.4,
+     "TC",
+     "running",
+     false
+    ],
+    [
+     1531.55,
+     "TA",
+     "done",
+     true
+    ],
+    [
+     1542.25,
+     "TA",
+     "empty",
+     true
+    ],
+    [
+     1570.45,
+     "TC",
+     "done",
+     false
+    ],
+    [
+     1570.6,
+     "TC",
+     "done",
+     true
+    ],
+    [
+     1584.85,
+     "TA",
+     "loaded",
+     true
+    ],
+    [
+     1594.05,
+     "TA",
+     "loaded",
+     false
+    ],
+    [
+     1594.2,
+     "TA",
+     "running",
+     false
+    ],
+    [
+     1601.95,
+     "TB",
+     "done",
+     true
+    ],
+    [
+     1613.35,
+     "TB",
+     "empty",
+     true
+    ],
+    [
+     1639.25,
+     "TA",
+     "done",
+     false
+    ],
+    [
+     1671.65,
+     "TB",
+     "loaded",
+     true
+    ],
+    [
+     1679.6,
+     "TB",
+     "loaded",
+     false
+    ],
+    [
+     1679.75,
+     "TB",
+     "running",
+     false
+    ],
+    [
+     1689.4,
+     "TC",
+     "empty",
+     true
+    ],
+    [
+     1724.8,
+     "TB",
+     "done",
+     false
+    ],
+    [
+     1730.8,
+     "TC",
+     "loaded",
+     true
+    ],
+    [
+     1735.7,
+     "TC",
+     "loaded",
+     false
+    ],
+    [
+     1735.8,
+     "TC",
+     "running",
+     false
+    ],
+    [
+     1741.95,
+     "TA",
+     "done",
+     true
+    ],
+    [
+     1753.1,
+     "TA",
+     "empty",
+     true
+    ],
+    [
+     1780.85,
+     "TC",
+     "done",
+     false
+    ],
+    [
+     1781.0,
+     "TC",
+     "done",
+     true
+    ],
+    [
+     1795.65,
+     "TA",
+     "loaded",
+     true
+    ],
+    [
+     1804.8,
+     "TA",
+     "loaded",
+     false
+    ],
+    [
+     1805.0,
+     "TA",
+     "running",
+     false
+    ],
+    [
+     1812.7,
+     "TB",
+     "done",
+     true
+    ],
+    [
+     1824.05,
+     "TB",
+     "empty",
+     true
+    ],
+    [
+     1850.05,
+     "TA",
+     "done",
+     false
+    ],
+    [
+     1868.85,
+     "TB",
+     "loaded",
+     true
+    ],
+    [
+     1876.8,
+     "TB",
+     "loaded",
+     false
+    ],
+    [
+     1876.95,
+     "TB",
+     "running",
+     false
+    ],
+    [
+     1886.6,
+     "TC",
+     "empty",
+     true
+    ],
+    [
+     1922.0,
+     "TB",
+     "done",
+     false
+    ],
+    [
+     1935.4,
+     "TC",
+     "loaded",
+     true
+    ],
+    [
+     1940.3,
+     "TC",
+     "loaded",
+     false
+    ],
+    [
+     1940.4,
+     "TC",
+     "running",
+     false
+    ],
+    [
+     1946.55,
+     "TA",
+     "done",
+     true
+    ],
+    [
+     1957.85,
+     "TA",
+     "empty",
+     true
+    ],
+    [
+     1985.45,
+     "TC",
+     "done",
+     false
+    ],
+    [
+     1985.6,
+     "TC",
+     "done",
+     true
+    ],
+    [
+     2008.85,
+     "TA",
+     "loaded",
+     true
+    ],
+    [
+     2018.05,
+     "TA",
+     "loaded",
+     false
+    ],
+    [
+     2018.2,
+     "TA",
+     "running",
+     false
+    ],
+    [
+     2025.95,
+     "TB",
+     "done",
+     true
+    ],
+    [
+     2037.45,
+     "TB",
+     "empty",
+     true
+    ],
+    [
+     2063.25,
+     "TA",
+     "done",
+     false
+    ],
+    [
+     2083.45,
+     "TB",
+     "loaded",
+     true
+    ],
+    [
+     2091.4,
+     "TB",
+     "loaded",
+     false
+    ],
+    [
+     2091.55,
+     "TB",
+     "running",
+     false
+    ],
+    [
+     2101.2,
+     "TC",
+     "empty",
+     true
+    ],
+    [
+     2136.6,
+     "TB",
+     "done",
+     false
+    ],
+    [
+     2141.4,
+     "TC",
+     "loaded",
+     true
+    ],
+    [
+     2146.3,
+     "TC",
+     "loaded",
+     false
+    ],
+    [
+     2146.4,
+     "TC",
+     "running",
+     false
+    ],
+    [
+     2152.6,
+     "TA",
+     "done",
+     true
+    ],
+    [
+     2163.8,
+     "TA",
+     "empty",
+     true
+    ],
+    [
+     2191.45,
+     "TC",
+     "done",
+     false
+    ],
+    [
+     2191.5,
+     "TB",
+     "done",
+     true
+    ],
+    [
+     2191.6,
+     "TC",
+     "done",
+     true
+    ],
+    [
+     2202.9,
+     "TB",
+     "empty",
+     true
+    ],
+    [
+     2234.5,
+     "TC",
+     "empty",
+     true
+    ]
+   ],
+   "wall_s": 830.0
+  }
+ ]
+}

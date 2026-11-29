@@ -1,0 +1,249 @@
+{
+ "what": "bench lift at TB's stop (no tester), the cell's pick moves",
+ "weld_solref": [
+  0.02,
+  1.0
+ ],
+ "part_mass_kg": 0.09696,
+ "part_inertia": [
+  4.271161029702969e-05,
+  4.218570955007962e-05,
+  2.6141900746950063e-05
+ ],
+ "rows": {
+  "radial (as at a lid)": {
+   "held": true,
+   "closing_axis_world": [
+    0.913,
+    -0.407,
+    -0.013
+   ],
+   "weld_error_top_deg": [
+    -0.033,
+    -0.279,
+    0.002
+   ],
+   "weld_error_1s_deg": [
+    0.002,
+    -0.244,
+    -0.0
+   ]
+  },
+  "across (as at the drawer)": {
+   "held": true,
+   "closing_axis_world": [
+    0.411,
+    0.912,
+    0.001
+   ],
+   "weld_error_top_deg": [
+    0.003,
+    -3.952,
+    0.001
+   ],
+   "weld_error_1s_deg": [
+    -0.0,
+    -3.426,
+    0.0
+   ]
+  },
+  "across, turned the other way": {
+   "held": true,
+   "closing_axis_world": [
+    -0.409,
+    -0.913,
+    -0.001
+   ],
+   "weld_error_top_deg": [
+    -0.001,
+    3.935,
+    0.0
+   ],
+   "weld_error_1s_deg": [
+    0.0,
+    3.411,
+    0.0
+   ]
+  },
+  "across, rise at 0.025 m/s": {
+   "held": true,
+   "closing_axis_world": [
+    0.411,
+    0.912,
+    0.001
+   ],
+   "weld_error_top_deg": [
+    -0.0,
+    -0.025,
+    0.0
+   ],
+   "weld_error_1s_deg": [
+    -0.0,
+    -0.022,
+    0.0
+   ]
+  },
+  "across, rise at 0.05 m/s": {
+   "held": true,
+   "closing_axis_world": [
+    0.411,
+    0.912,
+    0.001
+   ],
+   "weld_error_top_deg": [
+    0.0,
+    -2.815,
+    0.0
+   ],
+   "weld_error_1s_deg": [
+    -0.0,
+    -2.385,
+    0.0
+   ]
+  },
+  "across, rise at 0.075 m/s": {
+   "held": true,
+   "closing_axis_world": [
+    0.411,
+    0.912,
+    0.001
+   ],
+   "weld_error_top_deg": [
+    0.001,
+    -3.647,
+    0.0
+   ],
+   "weld_error_1s_deg": [
+    -0.0,
+    -3.129,
+    0.0
+   ]
+  },
+  "across, elliptic friction cones": {
+   "held": true,
+   "closing_axis_world": [
+    0.411,
+    0.912,
+    0.001
+   ],
+   "weld_error_top_deg": [
+    0.005,
+    -4.367,
+    0.002
+   ],
+   "weld_error_1s_deg": [
+    -0.005,
+    -4.185,
+    0.0
+   ]
+  },
+  "across, no torsional friction (condim 3)": {
+   "held": true,
+   "closing_axis_world": [
+    0.411,
+    0.912,
+    0.001
+   ],
+   "weld_error_top_deg": [
+    0.004,
+    -2.088,
+    -0.0
+   ],
+   "weld_error_1s_deg": [
+    -0.001,
+    -0.667,
+    0.0
+   ]
+  },
+  "across, weld solref 0.005 (stiffer)": {
+   "held": true,
+   "closing_axis_world": [
+    0.411,
+    0.912,
+    0.001
+   ],
+   "weld_error_top_deg": [
+    0.002,
+    -0.393,
+    0.0
+   ],
+   "weld_error_1s_deg": [
+    -0.0,
+    -0.04,
+    0.0
+   ]
+  },
+  "across, weld torquescale 5": {
+   "held": true,
+   "closing_axis_world": [
+    0.411,
+    0.912,
+    0.001
+   ],
+   "weld_error_top_deg": [
+    0.002,
+    -0.263,
+    -0.0
+   ],
+   "weld_error_1s_deg": [
+    -0.0,
+    -0.019,
+    0.0
+   ]
+  },
+  "radial, weld torquescale 5": {
+   "held": true,
+   "closing_axis_world": [
+    0.913,
+    -0.407,
+    -0.013
+   ],
+   "weld_error_top_deg": [
+    -0.031,
+    -0.016,
+    0.001
+   ],
+   "weld_error_1s_deg": [
+    0.001,
+    -0.003,
+    -0.0
+   ]
+  },
+  "across, weld torquescale 20": {
+   "held": true,
+   "closing_axis_world": [
+    0.411,
+    0.912,
+    0.001
+   ],
+   "weld_error_top_deg": [
+    0.002,
+    -0.031,
+    -0.001
+   ],
+   "weld_error_1s_deg": [
+    -0.0,
+    -0.0,
+    0.0
+   ]
+  },
+  "radial, weld torquescale 20": {
+   "held": true,
+   "closing_axis_world": [
+    0.913,
+    -0.407,
+    -0.013
+   ],
+   "weld_error_top_deg": [
+    -0.025,
+    -0.001,
+    0.001
+   ],
+   "weld_error_1s_deg": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  }
+ }
+}
