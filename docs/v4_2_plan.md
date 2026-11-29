@@ -1,6 +1,6 @@
 # v4.2 plan: the robot's remaining jobs in the test cell, learned
 
-*Drafted on 2026-11-29 for the user's approval, after the v4.1 release. It builds on three pieces of evidence gathered first:*
+*Approved by the user on 2026-11-29, with the four decisions of section 9 as recommended. Drafted the same day, after the v4.1 release. It builds on three pieces of evidence gathered first:*
 - *a survey of the code (what each job does today, and what can be reused);*
 - *research into industry practice and the literature for each job (`research_v4_2_rl_cell.md`, kept with the project brief, not in the repo);*
 - *feasibility probes that measured today's scripts under realistic sensing ([v4_2_probes.md](v4_2_probes.md)).*
@@ -151,9 +151,9 @@ The door and the insertion are v4.1's locked policies. The insertion is retraine
 - **The all-RL cell** against the scripted cell on fresh held-out shifts.
 - **The full-process video:** one module through the whole cell, every robot step learned, then a sped-up shift beside the scripted cell.
 
-## 9. Decisions for the user
+## 9. Decisions (user, 2026-11-29)
 
-1. **Approve this plan,** with its order: sort, pick, unload, present.
-2. **The insertion re-check:** if the insertion's success drops on realistic grasps, retrain it once on a realistic grasp pool, counted inside the pick's rounds (recommended), or leave the v4.1 insertion as it is and report the drop.
-3. **The conveyor:** keep today's indexed belt, which stops at the pick point (recommended for v4.2: the pick is judged by the insertion it leads to). The alternative is a belt that keeps moving (more realistic, more work; a candidate for later).
-4. **The tray clearance:** chosen once the tray agent reports the spec and the miss rates (expected 1–2 mm per side).
+1. **The plan is approved,** with its order: sort, pick, unload, present.
+2. **The insertion re-check:** if the insertion's success drops on realistic grasps, it is retrained once on a realistic grasp pool, counted inside the pick's 3 rounds; the locked v4.1 insertion stays the reference.
+3. **The conveyor:** today's indexed belt (it stops at the pick point). A belt that keeps moving is a candidate for later.
+4. **The tray clearance:** 2 mm per side, unless the realistic tray spec found in phase 1 says otherwise; confirmed before the targets.
