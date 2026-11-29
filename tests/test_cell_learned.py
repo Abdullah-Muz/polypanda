@@ -176,6 +176,18 @@ def test_a_locked_run_is_recorded_as_its_lock():
     assert skill_record("run:" + str(RUN) + "@best", "insertion")["locked_seed"] is None
 
 
+def _shift(*args, **kwargs):
+    """run_shift, skipped where MuJoCo cannot render offscreen (no OpenGL context, as on CI's
+    headless runners): a shift images every module at the scanner and the vision camera (as in
+    tests/test_test_cell.py)."""
+    try:
+        return run_shift(*args, **kwargs)
+    except Exception as exc:  # noqa: BLE001
+        if "renderer" in repr(exc).lower() or "gl" in repr(exc).lower():
+            pytest.skip(f"no offscreen renderer: {exc}")
+        raise
+
+
 def test_the_learned_insertion_seats_in_a_shift_and_the_cell_runs_on(cfg):
     """One module through the planned cell with the stand-in policy in the insertion slot
     (the nest's true pose, so the stand-in's straight push seats it): seated at the first try,
@@ -183,7 +195,7 @@ def test_the_learned_insertion_seats_in_a_shift_and_the_cell_runs_on(cfg):
     actor = PolicyInsertion("run:standin", act=standin, config=cfg)
     # (a test of 12 s: a shorter one ends, and unlatches the lid, before the door actor has
     # handed back after closing it; tests/test_test_cell.py)
-    out = run_shift(1, seed=0, truths=[ModuleTruth("one", True)], cycle_s=12.0,
+    out = _shift(1, seed=0, truths=[ModuleTruth("one", True)], cycle_s=12.0,
                     nest_belief="true", insertion=actor, dressing=False,
                     testers=planned_testers(12.0))
     ins = out["modules"][0]["inserts"]
