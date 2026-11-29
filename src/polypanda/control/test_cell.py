@@ -575,11 +575,17 @@ class TestCellController(ScriptedTending):
                  nest_belief: str = "camera", seed: int = 0, insert_attempts: int = 2,
                  door_attempts: int = 2, imaging: ImagingNoise = NOISE,
                  config: CellControllerConfig | None = None,
-                 log: Callable[[str], None] | None = None) -> None:
+                 log: Callable[[str], None] | None = None,
+                 square_place: bool | None = None) -> None:
+        """`square_place`: set a module into a tray turned square to the tray's axes (v4.2's
+        place, `squared_yaw`) rather than v4.1's (turned by the pocket's bearing from the
+        base); None: on exactly when the trays have physical pockets (`tray_walls`)."""
         if nest_belief not in ("camera", "true"):
             raise ValueError("nest_belief must be 'camera' or 'true'")
         super().__init__(cell, config)
         self.cell: TestCell = cell
+        self.square_place = (cell.cell_config.tray_walls if square_place is None
+                             else bool(square_place))
         self.on_step = self._tick
         self.door: DoorActor = make_door(door, handover)
         self.nest_belief = nest_belief
@@ -818,16 +824,31 @@ class TestCellController(ScriptedTending):
                 return True
         return False
 
-    def place_at(self, part, xy) -> None:
+    def place_at(self, part, xy, square_to: float | None = None, floor: float = 0.0) -> None:
         """Set a held part down at `xy` on the bench (not necessarily on the station circle):
         over it at the carry height first, then the cell's place, then back to the carry
-        posture."""
+        posture. The hand keeps the carry posture's closing direction towards `xy`, which
+        turns the part by xy's bearing from the base (v4.1); with `square_to` given (rad), it
+        turns the part's sides square to that direction instead (`squared_yaw`). `floor`: the
+        height of what the part stands on."""
         yaw = self.carry_yaw(self.angle_of(xy))
+        if square_to is not None:
+            yaw = self.squared_yaw(part, square_to, yaw)
         self.swing_to(self.angle_of(xy))
         self.move_joints(self._solve([xy[0], xy[1], self.config.carry_height],
                                      top_down_quat(yaw), self.q_cmd))
-        self.place(part, xy, 0)
+        self.place(part, xy, 0, None if square_to is None else yaw, floor)
         self.to_carry()
+
+    def squared_yaw(self, part, square_to: float, near: float) -> float:
+        """The hand's closing direction (rad) nearest `near` that turns the held part's sides
+        square to `square_to` (a tray's axes): how the part sits in the hand is the cell's own
+        knowledge, as in `present`. (v4.1's place kept the carry posture's direction towards
+        the pocket, which turned every module by the pocket's bearing from the robot's base:
+        4.8-14 deg on the PASS tray, invisible on a drawn tray, a miss against real walls.)"""
+        R = self.d.site_xmat[self.arm.tcp_site].reshape(3, 3)
+        rel = cube_yaw(self.d, part) - closing_yaw(R)        # the part's faces from the fingers'
+        return near + ((square_to - (near + rel) + np.pi / 4) % (np.pi / 2) - np.pi / 4)
 
     def regrip(self, part, rec: ModuleRecord | None, stage: str,
                tester: str | None = None) -> bool:
@@ -939,7 +960,14 @@ class TestCellController(ScriptedTending):
                     self.collect(which)
                     pocket = cell.free_pocket(which)
                 self.drive_to(station.stop)
-                self.place_at(part, cell.tray(which)[pocket])
+                if self.square_place or cfg.tray_walls:
+                    self.place_at(part, cell.tray(which)[pocket],
+                                  np.radians(station.angle) if self.square_place else None,
+                                  cfg.tray_floor_top if cfg.tray_walls else 0.0)
+                else:                                   # (v4.1, unchanged)
+                    self.place_at(part, cell.tray(which)[pocket])
+                if cfg.tray_walls:
+                    self.step(self.settle_steps)        # in or on its pocket, at rest
                 ok = cell.pocket_of(part, which=which) == pocket
         rec.t_sorted = round(self.now, 2)
         if ok:
