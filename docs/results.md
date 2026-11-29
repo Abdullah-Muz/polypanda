@@ -487,4 +487,33 @@ The door skill now meets tester lids and **drawers** (which slide toward the rob
 
 ### The cell (Part III)
 
-*Pending: the learned cell (learned door on A and B, learned insertion on A, B and C) against the scripted cell (`feel_v2` and the search) on final shifts 1001–1006, run once after the cell is locked (C1 throughput, C2 modules not tested, C3 quality, reported).*
+The learned cell (learned door on testers A and B, learned insertion on A, B and C) against the scripted cell (`feel_v2` door, search insertion), on the same six final shifts (seeds 1001–1006, 30 modules each, the same hidden truths and testers), run once at `07aec4f` after the cell lock was pushed. Each training seed's learned cell is judged on its own against the same scripted shifts; the all-straight-down cell is the naive reference. Scored by `scripts/v41_cell_report.py`, committed before any final result existed and pushed after the scripted cell had finished but before any learned cell had; nobody looked at a final result before the push, and the script was not changed. Its integrity checks all passed (one commit, a clean tree, the same shifts and truths in every cell, the locked policies' hashes); the cameras rendered offscreen with EGL, as the launcher's log records.
+
+**How the learned skills run in the cell.** The cell runs the insertion environment itself, live on the cell's scene, with the run's own settings; from the same start it gives bit-identical observations, actions and outcomes to the environment's own episode. The door is handed over exactly as `feel_v2` is; every hand-over fell inside the door policy's trained range. **Development shifts** (seeds 1–3) had given scripted 49.1 and learned seed 0 60.4 judged modules per hour, and shown the learned door's high forces at the cell's hand-overs; the user kept the hand-over unchanged and asked for the forces to be reported per seed.
+
+| Final shifts 1001–1006 (180 modules per cell) | Scripted | Learned seed 0 | Seed 1 | Seed 2 | Straight-down |
+|---|---|---|---|---|---|
+| **Judged modules per hour, pooled (C1)** | 47.7 | **55.4** (+16 %) | **60.4** (+27 %) | **60.0** (+26 %) | 42.0 |
+| Shifts above the scripted cell (descriptive) | | 5 of 6 | 6 of 6 | 6 of 6 | |
+| **Modules not tested, REWORK (C2)** | 4 | **0** | **0** | **1** | 31 |
+| Escapes / false rejects (all from the scripted vision check) | 0 / 8 | 0 / 6 | 0 / 8 | 0 / 7 | 0 / 4 |
+| Sorted correctly against the hidden truth (of judged) | 95.4 % | 96.6 % | 95.6 % | 96.0 % | 97.1 % |
+| Insertion seated first try (median time) | 93.8 % (11.75 s) | 99.4 % (7.0 s) | 100 % (6.75 s) | 98.3 % (6.7 s) | 65.7 % (7.1 s) |
+| Nest force median / max (the cell's reading) | 7.3 / 154.4 N | 10.6 / 25.9 N | 9.0 / 16.8 N | 10.4 / 22.1 N | 27.2 / 314.3 N |
+| Operator interventions (besides tray swaps) | 1 | 2 | 0 | 3 | 13 |
+| Tester utilization | 19.7 % | 23.4 % | 24.9 % | 24.9 % | 17.3 % |
+| Door moves failed / slams | 0 / 0 | **10** / 0 | 0 / **13** | 0 / 1 | 0 / 0 |
+
+**Door peak force per move kind in the cell:**
+
+| Door peak force, median / max | `feel_v2` (scripted cell) | Learned seed 0 | Seed 1 | Seed 2 |
+|---|---|---|---|---|
+| Lid open | 13.1 / 19.2 N | **65.2 / 308.1 N** | 45.8 / 73.5 N | 15.8 / 40.5 N |
+| Lid close | 14.9 / 20.3 N | 26.1 / 145.2 N | **75.7 / 102.5 N** | 21.8 / 112.3 N |
+| Drawer open | 15.3 / 94.6 N | 16.9 / 113.6 N | **120.0 / 155.4 N** | 45.8 / 109.0 N |
+| Drawer close | 2.8 / 3.8 N | **86.1 / 226.6 N** | 9.9 / 12.1 N | 10.6 / 13.5 N |
+
+- **C1 and C2 are met by every seed.** With the two learned skills in place of the scripts, the cell judged 16–27 % more modules per hour on six held-out shifts and left fewer modules untested (0, 0 and 1 against 4). Most of the gain is the insertion: 7 s against the search's 11.75 s, and almost always first time; the door's moves are quicker too.
+- **No escapes in any cell.** Every false reject (6–8 per cell, the same few good modules in every cell) comes from the scripted vision check, not from a learned skill.
+- **The learned door is far rougher than the script in the cell.** The cell hands it over from the same few poses every time, and each seed repeats its own habit there: seed 0 opens lids at a median 65 N (max 308 N) and closes drawers at 86 N (max 227 N), seed 1 opens drawers at 120 N and slams 13 times, seed 2 is the gentlest. `feel_v2` stays at 3–15 N. Found in development and, by the user's decision, reported rather than fixed by changing the hand-over.
+- **Seed 0 had one bad shift.** On shift 1004 its door failed 10 moves (8 lid opens, 2 drawer opens); tester A was taken out of the shift after two failures in a row, and that shift judged 39.9 modules per hour. Seed 0 still beat the scripted cell overall (55.4 against 47.7).

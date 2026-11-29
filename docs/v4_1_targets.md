@@ -238,6 +238,27 @@ C2 is the cell-level form of the insertion's job: every module that will not sea
 - **C3** is reported per seed, with the door's peak forces per move kind (lid and drawer, open and close) beside `feel_v2`'s.
 - Run once. A crashed cell only is rerun (`--resume-after-crash`), never one with a result.
 
+### The final cell shifts, as they came (2026-11-28, run once at `07aec4f`, clean)
+
+Run by `scripts/final_cell_v41.sh --all-policy-seeds --with-straight-down` (EGL), every cell once, none crashed; scored by `scripts/v41_cell_report.py` (committed before any final result, pushed after the scripted cell's and before any learned cell's; unchanged). All integrity checks passed. Results: `results/v4/test_cell/v41_cell_final/`, the report `results/v4/test_cell/v41_cell_final_report.md` (and `.json`).
+
+| Final shifts 1001–1006 (180 modules per cell) | Scripted | Learned seed 0 | Seed 1 | Seed 2 | Straight-down |
+|---|---|---|---|---|---|
+| **Judged modules per hour, pooled (C1)** | 47.7 | **55.4** (+16 %) | **60.4** (+27 %) | **60.0** (+26 %) | 42.0 |
+| Shifts above the scripted cell (descriptive) | | 5 of 6 | 6 of 6 | 6 of 6 | |
+| **Modules not tested, REWORK (C2)** | 4 | **0** | **0** | **1** | 31 |
+| Escapes / false rejects (all from the scripted vision check) | 0 / 8 | 0 / 6 | 0 / 8 | 0 / 7 | 0 / 4 |
+| Sorted correctly against the hidden truth (of judged) | 95.4 % | 96.6 % | 95.6 % | 96.0 % | 97.1 % |
+| Insertion seated first try (median time) | 93.8 % (11.75 s) | 99.4 % (7.0 s) | 100 % (6.75 s) | 98.3 % (6.7 s) | 65.7 % (7.1 s) |
+| Nest force median / max (the cell's reading) | 7.3 / 154.4 N | 10.6 / 25.9 N | 9.0 / 16.8 N | 10.4 / 22.1 N | 27.2 / 314.3 N |
+| Operator interventions (besides tray swaps) | 1 | 2 | 0 | 3 | 13 |
+| Tester utilization | 19.7 % | 23.4 % | 24.9 % | 24.9 % | 17.3 % |
+| Door moves failed / slams | 0 / 0 | **10** / 0 | 0 / **13** | 0 / 1 | 0 / 0 |
+
+- **C1 met by every seed:** pooled 55.4, 60.4 and 60.0 against the scripted cell's 47.7 judged modules per hour.
+- **C2 met by every seed:** 0, 0 and 1 modules not tested against 4.
+- **C3, reported:** no escapes in any cell; false rejects 6–8 per cell, all from the scripted vision check. The learned door's peak forces in the cell (median / max): seed 0 lid opens 65.2 / 308.1 N and drawer closes 86.1 / 226.6 N; seed 1 drawer opens 120.0 / 155.4 N, lid closes 75.7 / 102.5 N, 13 slams; seed 2 drawer opens 45.8 / 109.0 N; `feel_v2` 2.8–15.3 N medians. Seed 0's door failed 10 moves, all on shift 1004 (tester A blocked for the rest of it; 39.9 judged per hour on that shift).
+
 ## Not targets
 
 - Picking, scanning, inspection and scheduling stay scripted; their numbers are reported in C3.
