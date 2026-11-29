@@ -1,9 +1,14 @@
 """v4.2 probe 1 diagnostic: the drawer (TB) module's tilt in the hand after the unload, re-measured after 1 s of settling."""
-import sys, numpy as np
+import sys
+
+import numpy as np
+
 sys.path.insert(0, "/home/fwdev/projects/polypanda_probes/probes")
 import pr_extract as P
 from pr_common import tilt_deg
+
 from polypanda.environments.insertion import InsertionConfig, InsertionEnv
+
 env = InsertionEnv(InsertionConfig(pick_pool=P.POOL))
 d = env.data; hand = env.model.body("hand").id
 n = 0

@@ -52,3 +52,7 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "NPY"]
+
+[tool.ruff.lint.per-file-ignores]
+# one-off measurement scripts (docs/v4_2_probes.md), kept as they ran: style rules only
+"probes/*" = ["E501", "E701", "E702", "B023"]

@@ -39,8 +39,16 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
 from pr_common import (  # noqa: E402
-    GRIPPER_CLOSED, GRIPPER_OPEN, camera_error, dump, tilt_deg, to_carry_at, true_pose, unload_yaw,
-    weld_rel)
+    GRIPPER_CLOSED,
+    GRIPPER_OPEN,
+    camera_error,
+    dump,
+    tilt_deg,
+    to_carry_at,
+    true_pose,
+    unload_yaw,
+    weld_rel,
+)
 
 from polypanda.control.ik import top_down_quat  # noqa: E402
 from polypanda.control.scripted_cell import CUBE_HEIGHT  # noqa: E402

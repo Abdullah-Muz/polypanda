@@ -40,8 +40,7 @@ from polypanda.control.ik import closing_yaw  # noqa: E402
 from polypanda.control.test_cell import TestCellController  # noqa: E402
 from polypanda.environments.insertion import InsertionConfig, InsertionEnv, _rz  # noqa: E402
 from polypanda.perception.inspection import ImagingNoise, inspect  # noqa: E402
-from polypanda.simulation.test_cell import (  # noqa: E402
-    FRONT_UP, TestCell, cell_config, planned_testers)
+from polypanda.simulation.test_cell import FRONT_UP, TestCell, cell_config, planned_testers  # noqa: E402
 
 
 def mat_quat(R) -> np.ndarray:

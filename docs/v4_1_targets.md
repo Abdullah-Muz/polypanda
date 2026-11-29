@@ -259,6 +259,8 @@ Run by `scripts/final_cell_v41.sh --all-policy-seeds --with-straight-down` (EGL)
 - **C2 met by every seed:** 0, 0 and 1 modules not tested against 4.
 - **C3, reported:** no escapes in any cell; false rejects 6–8 per cell, all from the scripted vision check. The learned door's peak forces in the cell (median / max): seed 0 lid opens 65.2 / 308.1 N and drawer closes 86.1 / 226.6 N; seed 1 drawer opens 120.0 / 155.4 N, lid closes 75.7 / 102.5 N, 13 slams; seed 2 drawer opens 45.8 / 109.0 N; `feel_v2` 2.8–15.3 N medians. Seed 0's door failed 10 moves, all on shift 1004 (tester A blocked for the rest of it; 39.9 judged per hour on that shift).
 
+*Found after the release (2026-11-28, the v4.2 feasibility probes, [v4_2_probes.md](v4_2_probes.md)): the cell's scripted unload, used by every cell here, scripted and learned alike, pulls the module out of the nest jammed: in a probe of 150 unloads from the insertion environment's nests it cocked every module about 8°, pushed the nest past 30 N in 40 % of pulls and past the 50 N damage limit in 3–4 %, with the exact pose as with the camera estimate. The cell did not see it: it samples force every 50 ms and watches none during the unload. No result or verdict here changes (the unload is the same code in every cell, and every module still came out), but the cell's nest forces above cover the insertion only. A scripted compliant pull removes the jam (0 of 150, at most 9 N); it is v4.2's baseline for a learned extraction.*
+
 ## Not targets
 
 - Picking, scanning, inspection and scheduling stay scripted; their numbers are reported in C3.

@@ -1,9 +1,14 @@
 """v4.2 probe 1 diagnostic: the scripted pull traced control step by step (episodes 0 and 1, truth aim)."""
-import sys, numpy as np
+import sys
+
+import numpy as np
+
 sys.path.insert(0, "/home/fwdev/projects/polypanda_probes/probes")
 import pr_extract as P
 from pr_common import tilt_deg
+
 from polypanda.environments.insertion import InsertionConfig, InsertionEnv
+
 env = InsertionEnv(InsertionConfig(pick_pool=P.POOL))
 for i in (0, 1):
     ep = env.draw_episode(np.random.default_rng([P.SEED, i, 0]))

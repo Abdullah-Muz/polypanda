@@ -130,7 +130,7 @@ def picks(path: Path) -> None:
     print(f"- wrong key face (rib off by > 45 deg in the hand): {rate(wrong, len(rib))}; "
           f"rib difference median / max {np.median(np.abs(rib)):.3f} / "
           f"{np.max(np.abs(rib)):.3f} deg")
-    print(f"- the truth pick's own spread (|rel_pos - mean| per tester, p90 mm): " + ", ".join(
+    print("- the truth pick's own spread (|rel_pos - mean| per tester, p90 mm): " + ", ".join(
         f"{t} {np.percentile(np.linalg.norm(np.array([r['truth']['grasp']['rel_pos'] for r in rows if r['episode']['tester'] == t and r['truth']['grasp']]) - np.mean([r['truth']['grasp']['rel_pos'] for r in rows if r['episode']['tester'] == t and r['truth']['grasp']], axis=0), axis=1) * 1000, 90):.3f}"
         for t in ("TA", "TB", "TC")))
 
