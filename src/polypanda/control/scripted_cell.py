@@ -425,13 +425,19 @@ class ScriptedCell:
         q[0] += a
         self.move_joints(q, rate=1.0)
 
-    def place(self, cube: CubeIndices, xy, level: int) -> None:
+    def place(self, cube: CubeIndices, xy, level: int, yaw: float | None = None,
+              floor: float = 0.0) -> None:
         """From the carry posture over a station: lower the cube's centre onto (xy) at `level`,
-        release, and rise back to the carry posture."""
+        release, and rise back to the carry posture. The hand's closing direction is `yaw`
+        (default: the carry posture's towards `xy`, which turns the cube by xy's bearing from
+        the base); `floor`: the height of what the cube stands on (default the bench)."""
         rest = CUBE_HEIGHT * (level + 0.5)
+        if floor:
+            rest += floor
         tcp = self.d.site_xpos[self.arm.tcp_site]
         offset = tcp[2] - self.d.xpos[cube.body][2]   # cube centre below the TCP
-        yaw = self.carry_yaw(self.angle_of(xy))
+        if yaw is None:
+            yaw = self.carry_yaw(self.angle_of(xy))
         self.vertical(xy, rest + self.config.release_clearance + offset, yaw, track=cube.body)
         self.cell.detach(cube)  # the release itself is physical
         self.grip = GRIPPER_OPEN

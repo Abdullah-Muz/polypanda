@@ -100,6 +100,7 @@ import mujoco
 import numpy as np
 
 from polypanda.perception.camera import CameraSetup, add_camera
+from polypanda.simulation.contacts import contact
 from polypanda.simulation.line import Line, LineConfig, MachineSpot, build_line_spec
 from polypanda.simulation.machine import MachineConfig, tight_nest
 from polypanda.simulation.rail import RailConfig, RailIndices
@@ -135,6 +136,11 @@ PRESENT_Z = 0.315                 # m: a held module's centre in the carry postu
 FRONT_UP = 0.010                  # m: the label's layout sits this far above the front's centre
 FRONT_AIM = 0.0085                # m above the front's centre: the middle of that layout (from
                                   # the label's top to a mark's bottom), where cameras aim
+MODULE_HALF = 0.02                # m: half a module's 40 x 40 mm footprint
+TRAY_FLOOR = 0.0005               # m: the trays' floor, over the bench
+POCKET_UPRIGHT = 3.0              # deg: a module in a physical pocket stands within this of upright
+POCKET_ON_FLOOR = 0.001           # m: ... its bottom within this of the floor
+POCKET_SLACK = 0.0005             # m: ... its centre within the clearance plus this (contacts give)
 
 
 def built_kinds() -> tuple[str, ...]:
@@ -227,6 +233,23 @@ class TestCellConfig:
     tray_pitch: tuple[float, float] = (0.10, 0.075)     # m: radial, tangential
     rework_rows: int = 2           # the REWORK tray, laid out as the PASS tray
     rework_cols: int = 2
+    # v4.2: physical pockets (docs/v4_2_trays.md). Off by default: v4.1's trays are drawn only
+    # and the modules stand on the bench through them (v4.1's results are reproduced bit for
+    # bit). On: every pocket of both trays gets collision walls around a module, a 45-degree
+    # lead-in at their top and a relief in the middle of each wall for the keyed rib (any of
+    # the four ways round fits), and the tray's floor collides; "in a pocket" is then physical
+    # (pocket_holding: on the floor, upright, inside the walls)
+    tray_walls: bool = False
+    tray_clearance: float = 0.001      # m per side, module body to wall (at the wall's foot)
+    tray_chamfer: float = 0.0015       # m, the 45-degree lead-in at the walls' top (a formed
+                                       # tray's rim radius and draft; 0: square-edged walls)
+    tray_wall_height: float = 0.008    # m over the bench: the drawn dividers' height, under the
+                                       # open fingers (19 mm and more up when a module is set down)
+    tray_wall: float = 0.004           # m, each wall's thickness
+    tray_friction: float = 0.4         # sliding friction of a module on the pocket's walls and
+                                       # floor (a polymer tray on a polymer housing, ~0.3-0.5;
+                                       # MuJoCo's default 1.0 would make a 45-degree lead-in
+                                       # hold a module rather than guide it)
     rail: RailConfig = field(default_factory=lambda: RailConfig(low=-0.95, high=0.1))
     bench_extension: tuple[float, float] = (-1.55, -0.85)   # m of x, drawn
     n_bodies: int = 20             # part bodies in the model (recycled through a shift)
@@ -248,6 +271,25 @@ class TestCellConfig:
             if t.kind not in built_kinds():
                 raise NotImplementedError(
                     f"tester {t.name}: kind {t.kind!r} is not built on this branch yet")
+        if self.tray_walls:
+            self._check_pockets()
+
+    def _check_pockets(self) -> None:
+        if self.tray_clearance < 0.00025:
+            raise ValueError("stiff contacts resolve clearances of 0.25 mm and wider (Phase 0)")
+        if not 0.0 <= self.tray_chamfer <= min(self.tray_wall, self.tray_wall_height - 0.002):
+            raise ValueError("the chamfer must fit in the wall's thickness and leave 2 mm of "
+                             "straight wall")
+        if 2 * (MODULE_HALF + self.tray_clearance + self.tray_wall) > min(self.tray_pitch):
+            raise ValueError("the pockets' walls overlap their neighbours'")
+        if pocket_relief(self) >= MODULE_HALF + self.tray_clearance:
+            raise ValueError("the rib's relief is wider than the pocket's side")
+
+    @property
+    def tray_floor_top(self) -> float:
+        """The tray floor's top over the bench (m): a module in a pocket stands on it (with
+        physical pockets; drawn, the module stands on the bench under it)."""
+        return TRAY_FLOOR
 
     def line_config(self) -> LineConfig:
         cell = WorkcellConfig(tower_angles=(), n_cubes=self.n_bodies, dressing=self.dressing)
@@ -283,6 +325,44 @@ class TestCellConfig:
         pos = target + self.camera_distance * (np.cos(e) * out + np.array([0.0, 0.0, np.sin(e)]))
         return CameraSetup(name, tuple(pos), tuple(target), self.camera_fovy, self.camera_px,
                            self.camera_px)
+
+
+# --- physical pockets (v4.2; TestCellConfig.tray_walls) -------------------------------------------
+def pocket_relief(cfg: TestCellConfig) -> float:
+    """Half the width of the gap in the middle of each pocket wall that takes a keyed module's
+    rib (m): the rib's half width, plus the clearance and the chamfer (a module coming down on
+    the lead-in is still guided by its body, not caught by its rib), plus 0.5 mm."""
+    return cfg.line_config().rib.width / 2 + cfg.tray_clearance + cfg.tray_chamfer + 0.0005
+
+
+def tray_frame(cfg: TestCellConfig, which: str, pocket: int) -> tuple[np.ndarray, np.ndarray]:
+    """A pocket's centre on the tray's floor (x, y, z) and the tray's axes as columns (radial,
+    tangential, up), world frame."""
+    station = cfg.tray if which == "pass" else cfg.rework
+    a = np.radians(station.angle)
+    R = np.array([[np.cos(a), -np.sin(a), 0.0], [np.sin(a), np.cos(a), 0.0], [0.0, 0.0, 1.0]])
+    xy = cfg.tray_pockets(which)[pocket]
+    return np.array([xy[0], xy[1], cfg.tray_floor_top]), R
+
+
+def pocket_holding(cfg: TestCellConfig, which: str, pos, R, half_height: float) -> int | None:
+    """The physical pocket of the PASS (or "rework") tray a module stands in, or None: its
+    bottom on the pocket's floor (within POCKET_ON_FLOOR), upright within POCKET_UPRIGHT
+    degrees, and its centre inside the walls (within the clearance, plus POCKET_SLACK, of the
+    pocket's centre along each of the tray's axes). `pos`, `R`: the module's centre and
+    rotation; `half_height`: half its height."""
+    R = np.asarray(R).reshape(3, 3)
+    if R[2, 2] < np.cos(np.radians(POCKET_UPRIGHT)):
+        return None
+    if abs(pos[2] - (cfg.tray_floor_top + half_height)) > POCKET_ON_FLOOR:
+        return None
+    reach = cfg.tray_clearance + POCKET_SLACK
+    for i in range(len(cfg.tray_pockets(which))):
+        origin, Rt = tray_frame(cfg, which, i)
+        local = Rt.T @ (np.asarray(pos) - origin)
+        if abs(local[0]) <= reach and abs(local[1]) <= reach:
+            return i
+    return None
 
 
 # --- hidden truth ---------------------------------------------------------------------------
@@ -409,14 +489,24 @@ def _add_bench_extension(spec: mujoco.MjSpec, cfg: TestCellConfig) -> None:
 def _add_tray(spec: mujoco.MjSpec, cfg: TestCellConfig, which: str = "pass") -> None:
     """The PASS (or REWORK) tray: an ESD tray with a grid of pockets, drawn (no collision: the
     modules stand on the bench through it, its floor 0.5 mm high). Its dividers are 8 mm tall,
-    below the open fingers (19 mm and more above the bench when a module is set down)."""
+    below the open fingers (19 mm and more above the bench when a module is set down).
+    With `cfg.tray_walls` (v4.2) its floor collides and every pocket gets walls
+    (`_add_pocket_walls`); the drawing stays as it is."""
     station, rows, cols = ((cfg.tray, cfg.tray_rows, cfg.tray_cols) if which == "pass"
                            else (cfg.rework, cfg.rework_rows, cfg.rework_cols))
     c, a = cfg.xy(station), np.radians(station.angle)
     body = spec.worldbody.add_body(name=f"{which}_tray", pos=[*c, 0.0], quat=_yaw_quat(a))
     pr, pc = cfg.tray_pitch
     hr, hc = rows * pr / 2 + 0.01, cols * pc / 2 + 0.01
-    _vis(body, [hr, hc, 0.00025], [0, 0, 0.00025], [0.16, 0.2, 0.26, 1.0], f"{which}_tray_floor")
+    floor = _vis(body, [hr, hc, TRAY_FLOOR / 2], [0, 0, TRAY_FLOOR / 2], [0.16, 0.2, 0.26, 1.0],
+                 f"{which}_tray_floor")
+    if cfg.tray_walls:
+        floor.contype = floor.conaffinity = 1
+        for k, v in _pocket_contact(cfg).items():
+            setattr(floor, k, v)
+        for i, xy in enumerate(cfg.tray_pockets(which)):
+            local = np.array([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]]) @ (xy - c)
+            _add_pocket_walls(body, f"{which}_pocket{i}", local, cfg)
     for r in range(rows + 1):
         _vis(body, [0.003, hc, 0.004], [-hr + 0.01 + r * pr, 0, 0.004], [0.2, 0.26, 0.34, 1.0])
     for k in range(cols + 1):
@@ -428,6 +518,50 @@ def _add_tray(spec: mujoco.MjSpec, cfg: TestCellConfig, which: str = "pass") -> 
         mat = _text(spec, f"{which}_sign", [text], (255, 255, 255), bg)
         _vis(body, [0.02, 0.07, 0.025], [hr + 0.05, 0, 0.12], [1, 1, 1, 1], material=mat)
         _vis(body, [0.006, 0.006, 0.05], [hr + 0.05, 0, 0.05], [0.75, 0.77, 0.8, 1.0])
+
+
+def _pocket_contact(cfg: TestCellConfig) -> dict:
+    """A pocket's contacts: stiff, as the module's, with the tray's own friction (its geoms'
+    priority makes MuJoCo use their friction, not the larger of the two)."""
+    return {**contact("stiff"), "friction": [cfg.tray_friction, 0.005, 0.0001], "priority": 1}
+
+
+def _add_pocket_walls(tray, name: str, centre, cfg: TestCellConfig) -> None:
+    """One physical pocket on `tray` (a body in the tray's frame) at `centre` (x, y in that
+    frame): four walls `tray_wall` thick and `tray_wall_height` tall standing `tray_clearance`
+    off a module's sides, each with a 45-degree lead-in `tray_chamfer` wide at its top (as the
+    testers' nests: a straight part, a sloped slab, a block behind the slab) and split in the
+    middle by the rib's relief (`pocket_relief`), so a keyed module fits any of the four ways
+    round. Stiff contacts, as the module's; drawn in the dividers' colour."""
+    a = MODULE_HALF + cfg.tray_clearance            # the walls' inner faces
+    w, h, ch = cfg.tray_wall, cfg.tray_wall_height, cfg.tray_chamfer
+    s = pocket_relief(cfg)
+    straight = h - ch
+    half_y = (a + w - s) / 2                         # each piece, from the relief to the corner
+    extra = {**_pocket_contact(cfg), "rgba": [0.2, 0.26, 0.34, 1.0]}
+    box = mujoco.mjtGeom.mjGEOM_BOX
+    theta, t = np.pi / 4, 0.001                     # the lead-in's slope; its slab's half
+    length = ch / np.sin(theta)                      # thickness
+    along = np.array([np.cos(theta), 0.0, np.sin(theta)])
+    normal = np.array([-np.sin(theta), 0.0, np.cos(theta)])
+    lead = np.array([a, 0.0, straight]) + along * length / 2 - normal * t
+    lead_quat = [np.cos(theta / 2), 0.0, -np.sin(theta / 2), 0.0]
+    for k in range(4):
+        side = tray.add_body(name=f"{name}_side{k}", pos=[centre[0], centre[1], 0.0],
+                             quat=[np.cos(k * np.pi / 4), 0.0, 0.0, np.sin(k * np.pi / 4)])
+        for tag, sign in (("a", 1.0), ("b", -1.0)):
+            y = sign * (s + half_y)
+            side.add_geom(name=f"{name}_wall{k}{tag}", type=box,
+                          size=[w / 2, half_y, straight / 2], pos=[a + w / 2, y, straight / 2],
+                          **extra)
+            if ch > 0.0:
+                side.add_geom(name=f"{name}_lead{k}{tag}", type=box,
+                              size=[length / 2, half_y, t], pos=[lead[0], y, lead[2]],
+                              quat=lead_quat, **extra)
+                if w > ch:
+                    side.add_geom(name=f"{name}_top{k}{tag}", type=box,
+                                  size=[(w - ch) / 2, half_y, ch / 2],
+                                  pos=[a + ch + (w - ch) / 2, y, straight + ch / 2], **extra)
 
 
 def _restyle_fail_bin(spec: mujoco.MjSpec, cfg: TestCellConfig) -> None:
@@ -611,7 +745,10 @@ class TestCell(Line):
     def pocket_of(self, part: CubeIndices, tol: float = 0.012, which: str = "pass"
                   ) -> int | None:
         """The PASS (or "rework") tray pocket a part stands in (upright, on the bench, centred
-        within `tol`), or None."""
+        within `tol`), or None. With physical pockets (`tray_walls`), the physical rule
+        instead (`in_pocket`; `tol` is not used)."""
+        if self.cell_config.tray_walls:
+            return self.in_pocket(part, which)
         p = self.data.xpos[part.body]
         up = self.data.xmat[part.body].reshape(3, 3)[2, 2]
         if up < 0.99 or abs(p[2] - part.half_size[2]) > 0.003:
@@ -621,8 +758,22 @@ class TestCell(Line):
                 return i
         return None
 
+    def in_pocket(self, part: CubeIndices, which: str = "pass") -> int | None:
+        """The physical pocket a part stands in (`pocket_holding`: on its floor, upright within
+        3 degrees, inside its walls), or None."""
+        return pocket_holding(self.cell_config, which, self.data.xpos[part.body],
+                              self.data.xmat[part.body], part.half_size[2])
+
     def free_pocket(self, which: str = "pass") -> int | None:
-        taken = {self.pocket_of(c, which=which) for c in self.cubes}
+        if self.cell_config.tray_walls:
+            # a pocket is taken by any part in or on it (one stuck on its walls too), not only
+            # by one standing in it
+            near = min(self.cell_config.tray_pitch) / 2
+            taken = {i for i, xy in enumerate(self.tray(which)) for c in self.cubes
+                     if np.linalg.norm(self.data.xpos[c.body][:2] - xy) < near
+                     and self.data.xpos[c.body][2] < 0.1}
+        else:
+            taken = {self.pocket_of(c, which=which) for c in self.cubes}
         return next((i for i in range(len(self.tray(which))) if i not in taken), None)
 
     # --- the shift's modules ----------------------------------------------------------------

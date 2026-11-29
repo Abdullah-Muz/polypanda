@@ -105,6 +105,8 @@ Landing offsets are taken on the flat bench. "Miss" means the module's footprint
 - Building physical pockets and their stiff contacts is real work (survey: about 1 day).
 - The headroom depends on the pocket clearance chosen. The clearance should be fixed from a real ESD tray's spec *before* the baseline is measured, not tuned to make room for RL.
 
+*Follow-up (2026-11-29, [v4_2_trays.md](v4_2_trays.md)): the pockets now have walls, the yaw fix is in, and the place has been measured against them. With a realistic 1.5 mm lead-in, the fixed scripted place misses 12.7 % at 1 mm and 2.7 % at 2 mm, far fewer than the flat-bench estimate above.*
+
 ## 4. Presentation with the camera estimate (probes/pr_present.py)
 
 100 samples. Each is a real camera-aimed, scripted-pull unload from probe 1's episodes, so the module's actual pose in the hand includes the pull's cocking (median 1.7°, max 7.5°). The module was then presented in the dressed test cell (planned testers; MUJOCO_GL=egl), from the tester's stop in the carry posture: `present`'s moves (drive to the vision stop, one joint move, 0.2 s settle), the image through the cell's imaging noise, and `inspect`.
