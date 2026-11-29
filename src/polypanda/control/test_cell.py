@@ -85,6 +85,7 @@ from typing import Protocol
 import mujoco
 import numpy as np
 
+from polypanda.control.extraction import PULLS, CompliantPullConfig, NestForceWatch
 from polypanda.control.ik import closing_yaw, top_down_quat
 from polypanda.control.scripted_cell import CUBE_HEIGHT, CellControllerConfig
 from polypanda.control.scripted_tending import Belief, ScriptedTending, true_belief
@@ -525,6 +526,7 @@ class ModuleRecord:
     scan: dict | None = None
     tester: str | None = None
     inserts: list = field(default_factory=list)
+    unloads: list = field(default_factory=list)   # v4.2: every unload's force watch (unload)
     test_result: str | None = None
     vision: dict | None = None
     verdict: str | None = None    # "pass", "fail" or "not_tested": the controller's decision
@@ -575,10 +577,19 @@ class TestCellController(ScriptedTending):
                  nest_belief: str = "camera", seed: int = 0, insert_attempts: int = 2,
                  door_attempts: int = 2, imaging: ImagingNoise = NOISE,
                  config: CellControllerConfig | None = None,
-                 log: Callable[[str], None] | None = None) -> None:
+                 log: Callable[[str], None] | None = None, unload: str = "script",
+                 pull_config: CompliantPullConfig | None = None) -> None:
+        """`unload`: the unload's pull (control/extraction.PULLS): "script", v4.1's (the
+        default), or "compliant" (with `pull_config`, default CompliantPullConfig())."""
         if nest_belief not in ("camera", "true"):
             raise ValueError("nest_belief must be 'camera' or 'true'")
+        if unload not in PULLS:
+            raise ValueError(f"unload must be one of {PULLS}, not {unload!r}")
         super().__init__(cell, config)
+        self.pull = unload
+        if pull_config is not None:
+            self.pull_config = pull_config
+        self._unload_watch: NestForceWatch | None = None
         self.cell: TestCell = cell
         self.on_step = self._tick
         self.door: DoorActor = make_door(door, handover)
@@ -628,6 +639,8 @@ class TestCellController(ScriptedTending):
         self._record_states()
         if self._watch is not None:
             self._peak = max(self._peak, self._contact_force(*self._watch))
+        if self._unload_watch is not None:
+            self._unload_watch.control()
 
     def _record_states(self) -> None:
         for name, m in self.cell.machines.items():
@@ -841,6 +854,39 @@ class TestCellController(ScriptedTending):
         self.to_carry()
         self.unload(part, tester)
         return self.cell.attached(part)
+
+    def unload(self, cube: CubeIndices, name: str | None = None, pull: str | None = None,
+               seen: tuple | None = None) -> None:
+        """ScriptedTending.unload (the pull: `self.pull`, v4.1's "script" unless set), and out
+        of a tester's nest (`name` given) with the **nest-force watch** (control/extraction
+        .NestForceWatch: the nest force every 2 ms physics step, and at the cell's 50 ms control
+        steps beside it). It only measures; what it saw goes into the module's record
+        (`ModuleRecord.unloads`): the tester, the pull, when and how long, the peak nest force (2
+        ms; and at 50 ms), whether the module is held, its tilt in the hand at the end (deg: its
+        vertical against the hand's), and for a compliant pull its record."""
+        if name is None:
+            super().unload(cube, name, pull, seen)
+            return
+        watch = NestForceWatch(self.cell, cube, name)
+        t0 = self.now
+        self.physics_hook, self._unload_watch = watch.physics, watch
+        try:
+            super().unload(cube, name, pull, seen)
+        finally:
+            self.physics_hook = self._unload_watch = None
+        k = self.cell.module_of(cube) if cube in self.cell.cubes else None
+        if k is None or k >= len(self.records):
+            return
+        hand = self.m.body("hand").id
+        up = self.d.xmat[cube.body].reshape(3, 3)[:, 2]
+        down = -self.d.xmat[hand].reshape(3, 3)[:, 2]
+        tilt = float(np.degrees(np.arccos(np.clip(abs(up @ down), -1.0, 1.0))))
+        self.records[k].unloads.append({
+            "tester": name, "pull": self.pull if pull is None else pull, "t": round(t0, 2),
+            "s": round(self.now - t0, 2), "peak_force": round(watch.peak, 1),
+            "peak_force_50ms": round(watch.peak_ctl, 1), "held": bool(self.cell.attached(cube)),
+            "tilt_deg": round(tilt, 2),
+            **({"compliant": self.last_pull} if self.last_pull is not None else {})})
 
     def operator_clears(self, part, rec: ModuleRecord | None, why: str) -> None:
         """A part the robot cannot handle any more is taken away by an operator (counted; the

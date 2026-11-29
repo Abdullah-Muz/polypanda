@@ -93,12 +93,22 @@ class ScriptedCell:
         self.carry = self._carry_posture()
 
     # --- primitives -----------------------------------------------------------------------
+    # v4.2: called after every 2 ms physics step when set (a force watch: control/extraction.py
+    # NestForceWatch). It must only measure: the physics are stepped the same either way
+    # (mj_step 25 times is mj_step(nstep=25))
+    physics_hook: Callable[[], None] | None = None
+
     def step(self, n: int = 1) -> None:
         for _ in range(n):
             self.d.ctrl[self.arm.arm_actuators] = self.q_cmd
             self.d.ctrl[self.arm.gripper_actuator] = self.grip
             self.cell.conveyor.update()
-            mujoco.mj_step(self.m, self.d, nstep=25)
+            if self.physics_hook is None:
+                mujoco.mj_step(self.m, self.d, nstep=25)
+            else:
+                for _ in range(25):
+                    mujoco.mj_step(self.m, self.d)
+                    self.physics_hook()
             if self.on_step:
                 self.on_step()
 

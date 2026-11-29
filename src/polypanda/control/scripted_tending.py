@@ -20,7 +20,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from polypanda.control.ik import top_down_quat
+from polypanda.control.extraction import PULLS, CompliantPullConfig, compliant_pull
+from polypanda.control.ik import grasp_closing_yaw, top_down_quat
 from polypanda.control.scripted_cell import CUBE_HEIGHT, CellControllerConfig, ScriptedCell
 from polypanda.environments.grasp import GRIPPER_CLOSED, GRIPPER_OPEN
 from polypanda.simulation.line import Line
@@ -68,6 +69,11 @@ class ScriptedTending(ScriptedCell):
     wrist_margin: float = 0.05        # rad kept clear of joint 7's limits when turning a part
     regrasp_angle: float = -30.0      # deg: where a keyed part is set down to be regrasped (the
                                       # raw part's spot at a machine's stop, free once picked)
+    # v4.2: the unload's pull out of the nest (control/extraction.py): "script" (v4.1's straight
+    # vertical move, the default) or "compliant"; the compliant pull's parameters
+    pull: str = "script"
+    pull_config: CompliantPullConfig = CompliantPullConfig()
+    last_pull: dict | None = None     # the last compliant pull's record
 
     def __init__(self, line: Line, config: CellControllerConfig | None = None,
                  beliefs: dict[str, Belief] | None = None) -> None:
@@ -260,38 +266,59 @@ class ScriptedTending(ScriptedCell):
         self.to_carry()
         self.pick_for(cube, name)
 
-    def unload(self, cube: CubeIndices, name: str | None = None) -> None:
-        """Take the part out of the pocket (the cell's pick: the fingers close above the rim).
-        With the machine `name` given and a drawer, the fingers close along the drawer's y
-        (`hand_axis`; the cell's pick would close them radially, the hand reaching over the
-        drawer's front plate and into the box)."""
-        b = self.beliefs.get(name) if name is not None else None
-        if b is None or b.config.kind != "drawer":
-            self.pick(cube)
-            return
-        # of the part's four face pairs, the grasps that close across the drawer, the wrist
-        # turned within joint 7's range (as pick_for turns it: an IK left to find a far turn on
-        # its own swings the whole arm round, measured sweeping the conveyor); the least turn
-        c = self.d.xpos[cube.body].copy()
+    def unload(self, cube: CubeIndices, name: str | None = None, pull: str | None = None,
+               seen: tuple | None = None) -> None:
+        """Take the part out of the pocket: the cell's pick (from the carry posture over it,
+        the hand's yaw matched to the part's faces, down to its centre, grip, the weld), the
+        **pull** out of the nest up to the carry height, and the wrist back to the carry yaw (the
+        part turns with it). With the machine `name` given and a drawer, the fingers close along
+        the drawer's y (`hand_axis`; the cell's pick would close them radially, the hand reaching
+        over the drawer's front plate and into the box).
+
+        `pull` (control/extraction.PULLS; None: `self.pull`, "script" unless set): "script",
+        v4.1's straight vertical move up, unchanged; "compliant", the compliant pull
+        (extraction.compliant_pull with `self.pull_config`; its record in `self.last_pull`) out
+        of machine `name`'s nest (without a machine, or with the grip not held: the vertical).
+        `seen`: where the part is believed to be, as (centre (x, y, z), its faces' yaw in rad),
+        e.g. a camera's estimate; None: its pose read from the simulator, as v4.1's cell does."""
+        pull = self.pull if pull is None else pull
+        if pull not in PULLS:
+            raise ValueError(f"pull must be one of {PULLS}, not {pull!r}")
+        self.last_pull = None
+        if seen is None:
+            c, faces = self.d.xpos[cube.body].copy(), cube_yaw(self.d, cube)
+        else:
+            c, faces = np.array(seen[0], dtype=float), float(seen[1])
         angle = self.angle_of(c)
         carry = self.carry_yaw(angle)
-        faces = cube_yaw(self.d, cube)
-        turns = [t for k in range(4) for t in self._wrist_turns(
-            faces + k * np.pi / 2 - carry, self.q_cmd[6], carry, self.hand_axis(b))]
-        if not turns:
-            self.pick(cube)
-            return
-        turn = min(turns, key=abs)
-        yaw = carry + turn
+        yaw, turn = grasp_closing_yaw(faces, carry), None        # the cell's pick
+        b = self.beliefs.get(name) if name is not None else None
+        if b is not None and b.config.kind == "drawer":
+            # of the part's four face pairs, the grasps that close across the drawer, the wrist
+            # turned within joint 7's range (as pick_for turns it: an IK left to find a far turn
+            # on its own swings the whole arm round, measured sweeping the conveyor); the least
+            # turn (none: the cell's pick)
+            turns = [t for k in range(4) for t in self._wrist_turns(
+                faces + k * np.pi / 2 - carry, self.q_cmd[6], carry, self.hand_axis(b))]
+            if turns:
+                turn = min(turns, key=abs)
+                yaw = carry + turn
         z_carry = self.config.carry_height
         seed = self.q_cmd.copy()
-        seed[6] -= turn
+        if turn is not None:
+            seed[6] -= turn
         self.move_joints(self._solve([c[0], c[1], z_carry], top_down_quat(yaw), seed))
         self.vertical(c[:2], c[2], yaw)
         self.grip = GRIPPER_CLOSED
         self.step(self.config.grip_steps)
         self.cell.attach(cube)
-        self.vertical(c[:2], z_carry, yaw)
+        if pull == "compliant" and name is not None and self.cell.attached(cube):
+            depth = (b.config.pocket_depth if b is not None
+                     else MachineConfig().pocket_depth)
+            self.last_pull = compliant_pull(self, cube, yaw, depth + self.pull_config.margin,
+                                            self.pull_config)
+        else:
+            self.vertical(c[:2], z_carry, yaw)
         q = self.carry.copy()
         q[0] += angle
         self.move_joints(q, rate=1.0)  # wrist back to the carry yaw (the part turns with it)

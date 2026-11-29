@@ -15,6 +15,10 @@ Part III (docs/v4_1_targets.md) compares two cells on the same shifts, on the pl
 Every result records what each slot ran (a script, or a run's checkpoint with its sha256
 prefixes and whether it is a lock's: evaluation/test_cell.skill_record).
 
+`--unload compliant` (v4.2) runs the cell's unload with the compliant pull (control/extraction.py;
+the default "script" is v4.1's, unchanged); every unload's nest-force watch is recorded either way
+(each module's "unloads", the KPIs' "unload").
+
 Development shifts use seeds 1-99. **The final shifts** (seeds 1001-1006, run once) need
 `--final-shift`, which refuses a dirty tree, other seeds, an existing result, and a learned
 policy that is not its lock's.
@@ -54,7 +58,7 @@ def _shift(args: dict) -> dict:
 
 def pooled(shifts: list[dict]) -> dict:
     """The shifts' KPIs pooled: counts summed, rates over the sums."""
-    from polypanda.evaluation.test_cell import door_kpis, insertion_kpis
+    from polypanda.evaluation.test_cell import door_kpis, insertion_kpis, unload_kpis
     k = [s["kpis"] for s in shifts]
     span = sum(x["shift_s"] for x in k)
     total = {f: sum(x[f] for x in k) for f in ("modules", "taken", "sorted", "tested",
@@ -89,6 +93,7 @@ def pooled(shifts: list[dict]) -> dict:
         "insertion_first_try_rate": insertion_kpis(inserts)["first_try_rate"],
         "insertion_peak_force_max": max((i["peak_force"] for i in inserts), default=None),
         "insertion": insertion_kpis(inserts),
+        "unload": unload_kpis([u for m in mods for u in m.get("unloads", [])]),
         "doors": doors,
         "activity_total_s": {a: round(v, 1) for a, v in sorted(activity.items())},
         "activity_share": {a: round(v / span, 4) for a, v in sorted(activity.items())},
@@ -120,6 +125,9 @@ def main() -> None:
     p.add_argument("--testers", choices=("stand_in", "planned"), default="stand_in",
                    help="stand_in: three lid testers (B, C standing in); planned: lid, drawer, "
                         "pneumatic")
+    p.add_argument("--unload", choices=("script", "compliant"), default="script",
+                   help="the unload's pull out of the nest: script (v4.1's) or compliant "
+                        "(control/extraction.py)")
     p.add_argument("--handover", choices=("carry", "door_start"), default="door_start")
     p.add_argument("--nest-belief", choices=("camera", "true"), default="camera")
     p.add_argument("--cycle-s", type=float, default=45.0, help="each test's duration (s)")
@@ -165,7 +173,7 @@ def main() -> None:
     jobs = [{"n": args.n, "seed": s, "door": args.door, "insertion": args.insertion,
              "handover": args.handover, "testers": args.testers,
              "nest_belief": args.nest_belief, "cycle_s": args.cycle_s,
-             "dressing": not args.no_dressing} for s in args.seeds]
+             "dressing": not args.no_dressing, "unload": args.unload} for s in args.seeds]
     if args.learned is not None:
         name = f"learned_seed{args.learned}"
     else:
@@ -174,6 +182,7 @@ def main() -> None:
     seeds = "-".join(str(s) for s in args.seeds)
     out = args.out or (Path("results/v4/test_cell")
                        / f"{name}{'_planned' if args.testers == 'planned' else ''}"
+                         f"{'_compliant' if args.unload == 'compliant' else ''}"
                          f"_n{args.n}_seeds{seeds}.json")
     if out.exists() and not args.force:            # results record the code they came from
         p.error(f"{out} exists (--out another file, or --force)")
