@@ -119,6 +119,14 @@ The learned grasp was trained once, on a plain table in front of the robot. It r
 
 ## What I learned
 
+**In v4.0 and v4.1** ([v4_1_insertion_r1_rca.md](docs/v4_1_insertion_r1_rca.md), [v4_1_targets.md](docs/v4_1_targets.md)):
+
+1. **If every clumsy try scores worse than doing nothing, PPO learns to do nothing.** In the first insertion round every seed learned to hold the module above the nest and never touch it. Hovering was not the best outcome, but each unskilled way of touching the nest scored far below it, and random motion never reached the nest. Round 2 changed the setup, not the task, and still used no demonstrations: starts near the nest that move up as the policy succeeds, a compliant layer so a clumsy touch is not damage, a release that counts only near the nest floor, and a reward for progress toward the seated pose. Then PPO learned it.
+2. **A clone copies the moves, not the timing.** Cloned from the feel script, the door copied its actions closely but never let go of the handle: the script times its release by internal counters the policy cannot see. A mixed teacher (each seed's own v4.0 policy where it succeeds, the script only where it fails), then PPO, fixed it.
+3. **Read what a label means, not what it says.** The evaluator's `not_released` meant "the hand never let go", seated or not. I read it as "seated but not released" and wrote that into the results; A closer look at the stretch-set failures showed none had been seated; the correction stands in the targets doc beside the struck-out sentence. Separately, an independent fact-check of the drafts caught several other errors.
+4. **The full system shows habits the test sets hide.** The door met all its targets on 400 drawn hand-overs, its force bar included. The cell hands it over from the same few poses every time, and there each seed repeated its own habit, pushing far harder than the feel script.
+5. **A miss stays a miss, even when the cause is outside the policy.** The shared release-and-retract takes about 3.4 s of every insertion, which put the 40 % time bar nearly out of reach. The bar was kept and the miss reported (27.6 %), with the fairer measure beside it: the learned insertion lets go in 47.7 % less time than the search.
+
 **In v3.1** ([recovery.md](docs/recovery.md#what-i-learned-v31)):
 
 1. **Removing a mechanism is not the same as winning orders.** The clear rule took the clutter away from the towers, and failed places fell by 40 %. But failed places were mostly retried anyway, and clearing cost time, so completed orders did not move.
@@ -277,9 +285,20 @@ uv run pytest                            # test suite
 scripts/fetch_models.sh                  # trained policies from the GitHub Release (checksummed)
 ```
 
+`scripts/fetch_models.sh` on `main` downloads the v4.0 release's policies (every run from v1.0 to v4.0). v4.1's locked policies (`runs/insertion_ppo_r2_seed{0,1,2}`, `runs/door_v3_ppo_r3_seed{0,1,2}`) are not in it: they come with the v4.1 release, and the script's switch to it is prepared on branch `v41-release-prep`, not yet merged. The v4.1 commands below that name a `run:` need them.
+
 Watch it (opens the MuJoCo viewer):
 
 ```bash
+uv run python scripts/view_test_cell.py                  # v4.1: the test cell runs a shift, scripted
+uv run python scripts/view_test_cell.py --door run:runs/door_v3_ppo_r3_seed0@final --speed 2
+    # the same cell with the learned door on testers A and B (the viewer's insertion is a script:
+    # --insertion search or straight_down); --static only shows the cell
+uv run python scripts/view_insertion.py --actor search   # v4.1: one insertion in slow motion, the
+    # search on the viewer's default development episode; --actor straight_down damages this nest
+    # (--index picks another episode). The viewer runs
+    # the insertion env's default setup, not the learned policy's own controller, so to see the
+    # learned insertion as it was evaluated, record the video below
 uv run python scripts/view_workcell.py --recover --jitter --pick run:runs/grasp_anypose6_seed1 \
     --place run:runs/place_stack_v3_seed1 --standup run:runs/standup_round12_seed1
     # v3: press K to knock the next tower, and watch the cell rebuild it (--auto-knock: one per order)
@@ -298,6 +317,20 @@ uv run python scripts/demo_pickplace.py --grasp run:runs/grasp_v2yaw_seed1   # p
 Reproduce a headline number:
 
 ```bash
+uv run python scripts/evaluate_insertion.py --policy run:runs/insertion_ppo_r2_seed0 \
+    --set eval_sets/insertion_dev_v1.json    # v4.1 insertion, one seed, its final checkpoint,
+    # deterministic; --policy search or straight_down for the scripts on the same episodes
+uv run python scripts/evaluate_door.py --policy run:runs/door_v3_ppo_r3_seed0@final \
+    --set eval_sets/door_dev_v2.json         # v4.1 door, one seed; --policy feel_v2 or camera
+    # (the one-shot sets, insertion_final_v1, insertion_stretch_v1 and door_final_v2, were run once
+    # after a lock; evaluate_insertion.py refuses them without --one-shot)
+uv run python scripts/time_to_release.py run:runs/insertion_ppo_r2_seed0 3   # v4.1: time until
+    # the module is let go, without the shared retract, on insertion_dev_v1 (3 parallel jobs;
+    # the search: time_to_release.py search 3)
+MUJOCO_GL=egl uv run python scripts/run_test_cell.py --n 30 --seeds 1 2 3 --testers planned \
+    --learned 0 --jobs 3                     # v4.1: the learned cell (seed 0's locked door and
+    # insertion) on development shifts 1-3; the scripted cell: --door feel_v2 --insertion search
+    # in place of --learned 0 (an existing result file is kept: --out another file, or --force)
 uv run python scripts/evaluate_cell.py --mixed --recover \
     --disturbances eval_sets/disturbance_suite_v2.json --seed 20261203 --n 200 \
     --pick run:runs/grasp_anypose6_seed1 --place run:runs/place_stack_v3_seed1 \
@@ -318,17 +351,43 @@ uv run python scripts/train.py --config configs/place_stack_v3_cartesian_ppo.yam
 
 Every result file in [`results/`](results/) records the git commit (and whether the tree was clean), package versions and the evaluation set's digest.
 
+v4.1's final cell, its scoring and its video:
+
+```bash
+bash -l scripts/final_cell_v41.sh --all-policy-seeds --with-straight-down
+    # the record of how the final shifts (1001-1006) were run, once, from the clean cell-lock
+    # commit with MUJOCO_GL=egl: the scripted cell, the learned cell of each seed and
+    # straight-down. Not for rerunning: it refuses once results exist, and it is written for the
+    # author's machine (its repository path and memory checks); --dry-run checks its guards and
+    # prints the plan, running nothing
+uv run python scripts/v41_cell_report.py   # scores the final shifts (C1, C2, C3) as fixed before
+    # their results existed; on the pushed branch v41-cell-report, to be merged into main
+PYTHONPATH=scripts uv run --group media python scripts/record_v41_short.py \
+    --out media/v41_short --gif              # the v4.1 short video: one insertion three ways
+    # (the learned one in its own environment, as evaluated) and the learned door on a drawer
+```
+
 ## How it is built
 
 | Layer | Contents |
 |---|---|
 | Simulation | MuJoCo 3.16; Panda from [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) at a pinned commit, never modified (scenes are composed in memory with `MjSpec`) |
-| Control | position servos at 20 Hz; actions are joint increments or hand motions turned into joint targets by damped least-squares IK |
+| Control | position servos at 20 Hz; actions are joint increments or hand motions turned into joint targets by damped least-squares IK; v4.1's learned insertion adds its own compliant action layer with a 500 Hz contact reflex |
 | Environments | Gymnasium envs per skill with versioned observation and action schemas, verified success predicates and gated finger actuation |
-| Learning | Stable-Baselines3 PPO (and SAC for comparison) on CPU PyTorch; YAML configs; best checkpoint selected on a separate validation stream; warm starts with function-preserving input renormalization; a 5-network turn chooser trained on the stand-up policy's outcomes |
+| Learning | Stable-Baselines3 PPO (and SAC for comparison) on CPU PyTorch; YAML configs; best checkpoint selected on a separate validation stream; warm starts with function-preserving input renormalization; a 5-network turn chooser trained on the stand-up policy's outcomes; behaviour cloning before PPO for the door (v4.0 and v4.1) |
 | Supervision | finite-state machine for pick-and-place; greedy planner, station frames and scripted moves for the cell; a cell observer, closed-loop recovery, spares, and a symbolic cell calibrated on 18,000 logged skill attempts for the learned recovery planner |
 | Evaluation | versioned held-out sets from dedicated random streams; Wilson intervals; exact McNemar tests; per-stage failure labels; a replay tool that logs and films any evaluation order |
 | Engineering | `uv.lock`; Ruff; pytest; GitHub Actions CI; run metadata with git commit and schema checks on load |
+
+| v4.1 module (in `src/polypanda/`) | What it is |
+|---|---|
+| [environments/insertion.py](src/polypanda/environments/insertion.py) | `InsertionEnv`, the learned insertion's environment: seat a held keyed module in a tight test nest, with its episodes, observation, compliant action layer and reward ([insertion_env.md](docs/insertion_env.md)) |
+| [control/scripted_insertion.py](src/polypanda/control/scripted_insertion.py) | the two frozen insertion baselines: straight-down and the force-guided search |
+| [control/test_cell.py](src/polypanda/control/test_cell.py) | the test cell's controller: pick, scan, drive, open, load, close, unload, inspect on the fly and sort, which tester to serve next, and the slots where a scripted or learned door and insertion plug in |
+| [simulation/test_cell.py](src/polypanda/simulation/test_cell.py) | the test cell's scene: the rail, the three testers, the conveyor, the barcode scanner, the vision station, the PASS tray, the FAIL bin and the REWORK tray |
+| [evaluation/insertion.py](src/polypanda/evaluation/insertion.py) | runs the scripts and the policies on the insertion sets' episodes |
+| [evaluation/test_cell.py](src/polypanda/evaluation/test_cell.py) | one shift of the cell and its KPIs (judged modules per hour, modules not tested, sort correctness, tester utilization), and the learned cell's locked policies |
+| [perception/inspection.py](src/polypanda/perception/inspection.py) | the barcode scan and the visual inspection: fixed colour thresholds on small, noisy rendered images |
 
 | Docs | |
 |---|---|
@@ -351,12 +410,29 @@ Every result file in [`results/`](results/) records the git commit (and whether 
 
 ## Limitations
 
-- **Simulation only.** No sim-to-real claim is made; the policies have never controlled hardware, and none uses vision. Observations include the cube's position relative to the hand.
-- **Cubes only.** 4 × 4 × 6 cm cubes, the Panda's standard parallel gripper, an open table or the cell's fixed stations.
-- **The cell is partly scripted.** Grasping, placing and standing cubes up are learned there. The rescue, replace or clear decision is a hand-written rule in v3.1, because the learned planner of v3.0 did not beat it in physics. Routing, the recovery order, moves between stations and rejection are scripted. The grasp assist means cell results do not measure grip retention.
-- **v3's own misses.** In v3.0, both new skills fell just short of their targets; v3.1 retrained them to 97.8 % and 90.0 %. Recovery decisions are still not learned: the v3.0 planner beat the hand-written rules only in the symbolic cell, and v3.1's clear rule did not beat the best rule in physics. Orders with no knock complete 95–96 %, short of the 99 % bar. One of three seeds (seed 0) is clearly weaker in the cell: its grasp knocks over rotated upright cubes, in v3.0 and in v3.1. v3.2's grasp round fixed its belt picks, not its floor picks near −45°.
-- **Simulator effects set the ceiling.** The gripper holds weakly in the simulator, and slightly offset stacks creep over minutes of simulated time. Every learned failure in the cell traced so far ends in that creep.
-- **The scripted baselines are still ahead.** They reach 100 % in pick-and-place and in the cell; the learned skills come close but do not match them everywhere.
+**The whole project**
+
+- **Simulation only.** Nothing here has run on a real robot, and no sim-to-real claim is made.
+- **No policy reads images.** The cube skills observe the cube's position relative to the hand. The door and the insertion observe a simulated camera *estimate* (the true pose plus a drawn error, about 1 mm) and the forces on the hand.
+- **A rigid grasp.** A verified grip is welded to the hand while carrying, for learned and scripted skills alike ([why](docs/workcell.md#grasp-assist-a-disclosed-simplification)). Cell results therefore do not measure grip retention. In v4.1 the module cannot give in the fingers as it would on hardware, so jams in the nest are harsher than real.
+- **A narrow world.** 4 × 4 × 6 cm cubes in v1–v3; in v4.1 one keyed 40 × 40 × 60 mm module and three tester kinds (a lid, a drawer, a pneumatic one); the Panda's standard parallel gripper and fixed stations throughout.
+- **The cells are mostly scripted.** In the v3 cell, grasping, placing and standing cubes up are learned; the rescue, replace or clear decision is a hand-written rule (v3.0's learned planner did not beat it in physics), and routing, the recovery order, moves between stations and rejection are scripted. In the v4.1 test cell only the door and the insertion are learned: picking, driving, scanning, inspection, sorting and scheduling are scripts.
+- **Simulator effects set ceilings.** The gripper holds weakly in the simulator, and slightly offset stacks creep over minutes of simulated time: every learned failure traced in the v3 cell ends in that creep. Insertion clearances below 0.25 mm per side are not claimed: v4.1's Phase 0 found the simulator's contacts trustworthy only from 0.25 mm ([v4_1_plan.md](docs/v4_1_plan.md#3-phase-0-result-tight-nests-in-this-simulator-2026-11-24)).
+- **Each baseline is one script.** In v1–v3 the scripted baselines stay ahead (100 % in pick-and-place and in the cell). From v4.0 the learned door is level with a feel-based script and faster, and the v4.1 insertion seats more modules than the force-guided search. Each comparison is against scripts written for this project, not against an industrial controller.
+
+**v3 and v4.0**
+
+- **v3's own misses.** v3.0's two new skills fell just short of their targets (v3.1's retraining met them). Recovery decisions are still not learned: the v3.0 planner beat the hand-written rules only in the symbolic cell, and v3.1's clear rule did not beat the best rule in physics. Orders with no knock miss the 99 % bar. Seed 0's grasp is weaker in the cell: v3.2's round fixed its belt picks, not its floor picks near −45°.
+- **v4.0's door** missed its force bar (30.9 against 25.6 N), and in the line it depended on where it was handed over (63–74 % of machines running from the line's first hand-over).
+
+**v4.1**
+
+- **The learned insertion missed its time and force bars.** It takes 27.6 % less time than the search, against a 40 % bar (I3; most of the gap is the release-and-retract both share, about 3.4 s of every insertion, but the miss stands). Its median peak force on the nest is 15.3 N against the search's 12.7 N (I4). It also runs on its own compliant controller while the search uses 20 Hz force regulation, so the two differ in more than the policy's choices.
+- **Where the insertion fails.** Every learned failure is a timeout: when the camera's estimate of the nest is far off, the policy does not find the hole and lifts the module back up. These failures grow once the camera's error goes beyond the training range: on the stretch set, with the error drawn twice as wide, no seed failed on the 91 nests under 1 mm, but 11, 5 and 27 of the 47 nests at 3–5 mm failed (seeds 0, 1, 2; seed 2 seats 88.8 % of the whole stretch set).
+- **The retrained door forgot some of v4.0's lids** (D5, reported): 373 / 387 / 391 of v4.0's 400 lids against v4.0's 399 / 394 / 400, mostly right-sliding lid opens.
+- **In the cell, the learned door pushes far harder than the feel script.** The cell hands over from the same few poses every time, so each seed repeats its own habit there: median peaks per kind of move up to 127 N and single moves up to 162 N, against 3–16 N for `feel_v2`, varying by seed. Found in development and reported, not fixed: the hand-over was left unchanged, and the forces are reported per seed with the cell's result (TODO(cell)).
+- **The cell's sensing is simple.** Its camera estimate of each tester's nest and handle is the true pose plus a drawn error, not a measurement from an image. The barcode scan and the inspection are scripted colour thresholds on small, noisy rendered images: a seen label stands for a good read (the bars are not decoded), small defect marks can be missed (escapes) and large flux residue can read as a defect (false rejects), by design ([inspection.py](src/polypanda/perception/inspection.py)). How often in the final shifts: TODO(cell).
+- **The cell's result is not in yet.** The learned cell against the scripted cell on the six final shifts: TODO(cell).
 
 ## Roadmap
 
@@ -370,8 +446,8 @@ Every result file in [`results/`](results/) records the git commit (and whether 
 | 10 | Recovery from knocks: closed loop, lying-cube grasp, stand-up, learned recovery, symbolic cell, learned recovery planner | Done (v3.0); recovery targets met, two skill targets and the planner target missed ([recovery](docs/recovery.md)) |
 | 11 | v3.1: another round for the two new skills (fresh one-shot sets, randomized cube size, real hand-off starts); a clutter-aware symbolic cell and a clearing rule | Done (v3.1); both skill targets met, the recovery target and the D0 bar missed ([recovery](docs/recovery.md#v31-milestone-11-new-skills-and-clearing-clutter)) |
 | v3.2 | A grasp round aimed at the cell's knock-overs, with cell-like pick checks per seed; a final cell run on a new suite of 200 orders | Done (v3.2). Grasp target not met; `grasp_anypose9` adopted for the cell post hoc. Cell target met (91.5 against 85.7 %); the no-knock bar missed without spares by one order ([v3.2 targets](docs/v3_2_targets.md)) |
-| v4.0 (Milestone 13) | Machine tending on a rail line: a learned door-and-load skill for machines it has not seen (v4.0), a second operation with a flip and a quality station were planned next, then set aside for the v4.1 test cell | v4.0 done: the rail line, the machine and the learned door. One-shot: 99.6 % on 400 unseen machines, 3.6× faster than the feel script; T1–T3 met, T4 missed on force. In the line's cycle (T5b) level with the feel script, 13 s faster per machine ([results](docs/results.md#v40-a-learned-door-for-machines-it-has-not-seen), [v4 targets](docs/v4_targets.md)). Next: the door's start-pose and force weaknesses; then the second machine and flip, and the quality station ([v4 plan](docs/v4_plan.md)) |
-| v4.1 | An electronics test cell: three testers (lid, drawer, pneumatic), barcode scan, inspection on the fly, sorting; a learned precision insertion (pure RL) and the door on lids and drawers from any hand-over | In progress. Insertion one-shot 99.7 % against the search's 80.5 % (I1, I2, I3 success met; I3 time and I4 force missed); door one-shot 98.3 % against `feel_v2`'s 98.5 %, 2.5× faster, gentler (D1–D4 met). The learned-against-scripted cell run is next ([v4.1 targets](docs/v4_1_targets.md)) |
+| v4.0 (Milestone 13) | Machine tending on a rail line: a learned door-and-load skill for machines it has not seen (v4.0), a second operation with a flip and a quality station were planned next, then set aside for the v4.1 test cell | v4.0 done: the rail line, the machine and the learned door. One-shot: 99.6 % on 400 unseen machines, 3.6× faster than the feel script; T1–T3 met, T4 missed on force. In the line's cycle (T5b) level with the feel script, 13 s faster per machine ([results](docs/results.md#v40-a-learned-door-for-machines-it-has-not-seen), [v4 targets](docs/v4_targets.md)). v4.1 then trained the door from wide hand-overs and met its force bar on its own test set ([v4.1 targets](docs/v4_1_targets.md)); the second machine with a flip and the quality station were set aside for the v4.1 test cell |
+| v4.1 | An electronics test cell: three testers (lid, drawer, pneumatic), barcode scan, inspection on the fly, sorting; a learned precision insertion (pure RL) and the door on lids and drawers from any hand-over | In progress. Insertion one-shot 99.7 % against the search's 80.5 % (I1, I2, I3 success met; I3 time and I4 force missed); door one-shot 98.3 % against `feel_v2`'s 98.5 %, 2.5× faster, gentler (D1–D4 met; D5, reported: some of v4.0's lids forgotten). The final cell shifts, learned against scripted, are running: TODO(cell) ([v4.1 targets](docs/v4_1_targets.md)) |
 | Later | A symbolic cell where a failed skill costs time; cube positions from a camera | Proposed ([v3.2 candidates](docs/v3_2_candidates.md)) |
 
 ## Acknowledgements and references

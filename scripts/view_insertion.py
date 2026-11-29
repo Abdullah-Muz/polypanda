@@ -4,7 +4,7 @@ Usage:
   uv run python scripts/view_insertion.py                                  # straight-down's worst
   uv run python scripts/view_insertion.py --actor search --index 285       # the search, same nest
   uv run python scripts/view_insertion.py --actor random                   # untrained exploration
-  uv run python scripts/view_insertion.py --actor run:runs/insertion_ppo_r1_seed0@best
+  uv run python scripts/view_insertion.py --actor run:runs/insertion_ppo_r2_seed1  # locked policy
 Actors: straight_down, search (the frozen scripts, control/scripted_insertion.py), random (an
 untrained PPO policy's exploration: Gaussian noise of round 1's initial std), hold, or a trained
 run (run:<dir>[@best|@final]). The episode is `--index` of `--set` (development set by default:
@@ -23,7 +23,7 @@ import mujoco.viewer
 import numpy as np
 
 from polypanda.environments.insertion import InsertionEnv
-from polypanda.evaluation.insertion import NOISE_SEED, run_policy, run_script
+from polypanda.evaluation.insertion import NOISE_SEED, policy_env_config, run_policy, run_script
 from polypanda.visualization.viewer import fast_rendering
 
 
@@ -43,12 +43,14 @@ def main() -> None:
         p.error("one-shot sets are not for viewing; use a development set")
     ep = json.loads(args.set.read_text())["episodes"][args.index]
 
-    env = InsertionEnv()
+    # a trained run is shown in its own environment as evaluation defines it (its env_config, e.g.
+    # round 2's compliant action layer and release interlock), not the default environment
+    spec = args.actor[4:] if args.actor.startswith("run:") else None
+    env = InsertionEnv(policy_env_config(spec.split("@")[0])) if spec else InsertionEnv()
     fast_rendering(env.model)
     act = None
-    if args.actor.startswith("run:"):
+    if spec:
         from polypanda.evaluation.policies import load_run_policy
-        spec = args.actor[4:]
         act = load_run_policy(spec if "@" in spec else f"{spec}@final")
     elif args.actor == "random":
         rng = np.random.default_rng(args.index)
