@@ -1,0 +1,27 @@
+# The test cell's lock table: the locked policy of each learned slot (evaluation/test_cell.py
+# reads it; docs/v4_2_actors.md, "Locks and the final-shift guard").
+#
+# Per skill (a slot of control/test_cell.py or control/cell_actors.py): `run`, the locked run
+# with `{seed}` for the training seed and its checkpoint; `doc`, where the lock was recorded;
+# `seeds`, each training seed's sha256 prefixes (16 hex digits) of the checkpoint's model and
+# observation normalization, as the lock recorded them. A final shift refuses a learned slot
+# whose checkpoint is not its lock's (scripts/run_test_cell.py --final-shift).
+#
+# v4.1's two locks (docs/v4_1_targets.md, Part III). v4.2's skills (pick, unload, present,
+# place) join here as each is locked (docs/v4_2_targets.md), in the same form.
+
+door:
+  run: "runs/door_v3_ppo_r3_seed{seed}@final"
+  doc: "docs/v4_1_targets.md, ### The door lock"
+  seeds:
+    0: ["ab14febf6d0ef6e7", "5f23ca90f6cbbb8c"]
+    1: ["7d1dd5b472c3d5e6", "95bff4d11c141957"]
+    2: ["f181629723fd7e86", "05c7ce0580120be6"]
+
+insertion:
+  run: "runs/insertion_ppo_r2_seed{seed}@final"
+  doc: "docs/v4_1_targets.md, ### The insertion lock"
+  seeds:
+    0: ["d9fec7fab3dbe8dc", "8d3c7d4f41e80a47"]
+    1: ["e60a447db03a532f", "f0011da9541876cd"]
+    2: ["ec6f929cfd0ff9e5", "88ffc2b963f55c03"]

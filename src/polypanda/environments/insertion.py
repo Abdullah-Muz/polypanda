@@ -384,6 +384,11 @@ class InsertionController(ScriptedTending):
         # logs and force watch run on while the policy acts, as ScriptedCell.step runs them
         self.on_step = None
         self.physics_hook = self.pre_hook = self.control_hook = None
+        # v4.2 (a live env in the test cell, control/cell_actors.LiveActor): the cell's own
+        # physics hook (its 2 ms force watch) after the env's; and the cell's speed governor
+        # (control/speed_limit.py) on the arm's command. Both None in the env's own scene.
+        self.on_physics = None
+        self.governor = None
         self.last_command: tuple[np.ndarray, np.ndarray] | None = None
 
     def _solve(self, pos, quat, seed) -> np.ndarray:
@@ -394,13 +399,16 @@ class InsertionController(ScriptedTending):
         for _ in range(n):
             if self.pre_hook is not None:
                 self.pre_hook()
-            self.d.ctrl[self.arm.arm_actuators] = self.q_cmd
+            self.d.ctrl[self.arm.arm_actuators] = (self.q_cmd if self.governor is None
+                                                   else self.governor(self.q_cmd))
             self.d.ctrl[self.arm.gripper_actuator] = self.grip
             self.cell.conveyor.update()
             for _ in range(SUBSTEPS):
                 mujoco.mj_step(self.m, self.d)
                 if self.physics_hook is not None:
                     self.physics_hook()
+                if self.on_physics is not None:
+                    self.on_physics()
             if self.control_hook is not None:
                 self.control_hook()
             if self.on_step is not None:

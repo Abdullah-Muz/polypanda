@@ -48,30 +48,77 @@ from polypanda.control.test_cell import TestCellController
 from polypanda.simulation.machine import RUNNING
 from polypanda.simulation.test_cell import TestCell, cell_config, draw_truths
 
-# --- the learned cell (docs/v4_1_targets.md, Part III) -----------------------------------------
-# The locked policies (the insertion lock and the door lock): each seed's final checkpoint, with
-# the sha256 prefixes (model, observation normalization) the locks recorded
-LEARNED_DOOR = "runs/door_v3_ppo_r3_seed{seed}@final"
-LEARNED_INSERTION = "runs/insertion_ppo_r2_seed{seed}@final"
-LOCKED = {
-    "door": {0: ("ab14febf6d0ef6e7", "5f23ca90f6cbbb8c"),
-             1: ("7d1dd5b472c3d5e6", "95bff4d11c141957"),
-             2: ("f181629723fd7e86", "05c7ce0580120be6")},
-    "insertion": {0: ("d9fec7fab3dbe8dc", "8d3c7d4f41e80a47"),
-                  1: ("e60a447db03a532f", "f0011da9541876cd"),
-                  2: ("ec6f929cfd0ff9e5", "88ffc2b963f55c03")},
-}
-SCRIPTED_CELL = {"door": "feel_v2", "insertion": "search"}     # Part III's scripted cell
+# --- the learned cell (docs/v4_1_targets.md, Part III; docs/v4_2_actors.md) ----------------------
+# The lock table (configs/cell_locks.yaml): per skill, its locked run ({seed}: the training seed,
+# its final checkpoint) and the sha256 prefixes (model, observation normalization) the lock
+# recorded for each seed. v4.1's locks are the door's and the insertion's; v4.2's skills join the
+# table as each is locked.
+LOCKS_FILE = Path(__file__).resolve().parents[3] / "configs" / "cell_locks.yaml"
+
+
+def load_locks(path: Path = LOCKS_FILE) -> dict[str, dict]:
+    """The lock table: {skill: {"run": template, "doc": ..., "seeds": {seed: (model, norm)}}}."""
+    import yaml
+    data = yaml.safe_load(Path(path).read_text())
+    return {skill: {"run": str(v["run"]), "doc": v.get("doc"),
+                    "seeds": {int(s): (str(h[0]), str(h[1])) for s, h in v["seeds"].items()}}
+            for skill, v in data.items()}
+
+
+LOCK_TABLE = load_locks()
+LOCKED = {skill: v["seeds"] for skill, v in LOCK_TABLE.items()}     # (v4.1's name for it)
+LEARNED_DOOR = LOCK_TABLE["door"]["run"]
+LEARNED_INSERTION = LOCK_TABLE["insertion"]["run"]
+# Part III's scripted cell (v4.1: the door and the insertion); v4.2's slots, their scripts (the
+# fair baselines' settings are fixed with v4.2's targets: docs/v4_2_plan.md section 3)
+SCRIPTED_CELL = {"door": "feel_v2", "insertion": "search", "pick": "script",
+                 "unload": "script", "present": "script", "place": "script"}
 FINAL_SEEDS = (1001, 1002, 1003, 1004, 1005, 1006)            # the final shifts, run once
 
 
-def learned_cell(seed: int) -> dict[str, str]:
-    """The learned cell's actors with training seed `seed`'s locked policies: the learned door
-    (testers A, a lid, and B, a drawer; C is pneumatic) and the learned insertion."""
-    if seed not in LOCKED["door"]:
+def learned_cell(seed: int | None = None, skills=None, script=(),
+                 seeds: dict[str, int] | None = None) -> dict[str, str]:
+    """The learned cell's actors: each skill's locked policy (the lock table) of training seed
+    `seed`, for every skill with a lock for that seed (v4.1: the learned door, on testers A, a
+    lid, and B, a drawer, C being pneumatic, and the learned insertion), or for `skills` only;
+    or per skill, `seeds` ({skill: training seed}). `script`: skills swapped back to the
+    scripted cell's actor (SCRIPTED_CELL), e.g. a leave-one-out cell."""
+    if seeds is None:
+        if seed is None:
+            raise ValueError("a training seed, or a seed per skill")
+        if skills is None:
+            skills = [s for s, v in LOCK_TABLE.items() if seed in v["seeds"]]
+        seeds = {s: seed for s in skills}
+    if not seeds:
         raise ValueError(f"no locked policies for training seed {seed}")
-    return {"door": "run:" + LEARNED_DOOR.format(seed=seed),
-            "insertion": "run:" + LEARNED_INSERTION.format(seed=seed)}
+    out = {}
+    for skill, s in seeds.items():
+        if skill not in LOCK_TABLE or s not in LOCK_TABLE[skill]["seeds"]:
+            raise ValueError(f"no locked {skill} policy for training seed {s}")
+        out[skill] = "run:" + LOCK_TABLE[skill]["run"].format(seed=s)
+    for skill in script:
+        if skill not in out:
+            raise ValueError(f"{skill} is not a learned slot of this cell")
+        out[skill] = SCRIPTED_CELL[skill]
+    return out
+
+
+def parse_learned(spec: str) -> dict[str, int]:
+    """`--learned` (scripts/run_test_cell.py): "S" (every skill locked for training seed S) or
+    "skill=S,skill=S" (a seed per skill), as {skill: seed}."""
+    spec = str(spec).strip()
+    if "=" not in spec:
+        seed = int(spec)
+        out = {s: seed for s, v in LOCK_TABLE.items() if seed in v["seeds"]}
+        if not out:
+            raise ValueError(f"no locked policies for training seed {seed}")
+        return out
+    out = {}
+    for item in spec.split(","):
+        skill, _, s = item.partition("=")
+        out[skill.strip()] = int(s)
+    learned_cell(seeds=out)                 # (checks every one has a lock)
+    return out
 
 
 def _sha(path: Path) -> str:
@@ -80,7 +127,8 @@ def _sha(path: Path) -> str:
 
 def skill_record(actor: str, skill: str) -> dict:
     """What a slot ran: a script's name, or a trained run's checkpoint with the sha256 prefixes
-    of its model and normalization, and whether they are a lock's (`locked_seed`, else None)."""
+    of its model and normalization, and whether they are a lock's (`locked_seed`, else None:
+    checked against the lock table's entry for `skill`)."""
     if not actor.startswith("run:"):
         return {"actor": actor}
     path, _, which = actor[4:].partition("@")
@@ -90,6 +138,21 @@ def skill_record(actor: str, skill: str) -> dict:
     locked = next((s for s, v in LOCKED.get(skill, {}).items() if v == sha), None)
     return {"actor": actor, "run": path, "checkpoint": which, "model_sha256": sha[0],
             "vecnormalize_sha256": sha[1], "locked_seed": locked}
+
+
+def lock_problems(skills: dict[str, dict]) -> list[str]:
+    """The final-shift guard's lock check: for every slot that runs a trained policy (its
+    skill_record), why it may not run a final shift (no lock in the table for its skill, or a
+    checkpoint that is not its lock's). Empty: every learned slot runs its lock."""
+    out = []
+    for slot, rec in skills.items():
+        if "run" not in rec:
+            continue
+        if slot not in LOCK_TABLE:
+            out.append(f"the {slot} slot has no lock in {LOCKS_FILE.name}")
+        elif rec["locked_seed"] is None:
+            out.append(f"the {slot} run {rec['actor']} is not its lock's checkpoint")
+    return out
 
 
 def utilization(timeline: list, testers: list[str], t0: float, t1: float) -> dict[str, float]:
@@ -191,6 +254,46 @@ def unload_kpis(unloads: list[dict]) -> dict:
             "median_s": _median([u["s"] for u in unloads])}
 
 
+def job_summary(jobs: list[dict], ok: str, force: str | None = None) -> dict:
+    """One skill's jobs: how many, how many came out right (`ok`, the job's own outcome key),
+    their time (median and total, s), the force where it is watched (`force`), and for a learned
+    actor its env's own judgement (`skill`: successes and failures)."""
+    s = [j["s"] for j in jobs if j.get("s") is not None]
+    out = {"n": len(jobs), "ok": sum(bool(j.get(ok)) for j in jobs),
+           "ok_rate": round(sum(bool(j.get(ok)) for j in jobs) / len(jobs), 4) if jobs else None,
+           "median_s": _median(s), "total_s": round(float(np.sum(s)), 1)}
+    if force is not None:
+        f = [j[force] for j in jobs if j.get(force) is not None]
+        out |= {"peak_force_median": _median(f), "peak_force_max": max(f, default=None)}
+    skill = [j["skill"] for j in jobs if "skill" in j]
+    if skill:
+        out["skill"] = {"success": sum(bool(k["success"]) for k in skill),
+                        "failures": dict(Counter(k["failure"] for k in skill if k["failure"]))}
+    return out
+
+
+def skill_kpis(modules: list[dict], doors: list[dict]) -> dict:
+    """v4.2: every job by slot (docs/v4_2_actors.md), so cells compare skill by skill: the door
+    moves (ok: the tester open, or shut and latched), the picks (held; the module's offset in
+    the hand, mm), the insertion attempts (seated; the cell's nest-force watch), the unloads
+    (held; the 2 ms nest-force watch), the presentations (the label seen, the hand's speed at
+    the image), and the places (landed where they were put). `modules`: ModuleRecord dicts."""
+    jobs = {k: [j for m in modules for j in m.get(k, [])]
+            for k in ("picks", "inserts", "unloads", "presents", "places")}
+    offsets = [p["offset_mm"] for p in jobs["picks"] if p.get("offset_mm") is not None]
+    speeds = [p["capture_speed"] for p in jobs["presents"]]
+    return {
+        "door": job_summary(doors, "ok", "peak_force"),
+        "pick": job_summary(jobs["picks"], "held") | {
+            "offset_mm_median": _median(offsets), "offset_mm_max": max(offsets, default=None)},
+        "insertion": job_summary(jobs["inserts"], "seated", "peak_force"),
+        "unload": job_summary(jobs["unloads"], "held", "peak_force"),
+        "present": job_summary(jobs["presents"], "label_seen") | {
+            "capture_speed_max": max(speeds, default=None)},
+        "place": job_summary(jobs["places"], "ok"),
+    }
+
+
 def kpis(ctl: TestCellController) -> dict:
     recs = ctl.records
     t0, t1 = ctl.t_start, ctl.t_end
@@ -257,39 +360,66 @@ def kpis(ctl: TestCellController) -> dict:
         "tray_swaps": ctl.tray_swaps, "bin_emptied": ctl.bin_emptied,
         "rework_collected": ctl.rework_collected,
         "ik_failures": ctl.ik_failures,
-    }
+        "skills": skill_kpis([r.as_dict() for r in recs], getattr(ctl, "door_log", [])),
+    } | ({"speed_governor": ctl.governor.stats()}
+         if getattr(ctl, "governor", None) is not None else {})
+
+
+def speed_limit_config(limit):
+    """A SpeedLimitConfig from None (off), "proposed", a dict of its fields, or itself."""
+    from polypanda.control.speed_limit import SpeedLimitConfig
+    if limit is None or isinstance(limit, SpeedLimitConfig):
+        return limit
+    if limit == "proposed":
+        return SpeedLimitConfig.proposed()
+    return SpeedLimitConfig(**dict(limit))
 
 
 def run_shift(n: int, seed: int = 0, door="feel_v2", handover: str = "door_start",
               nest_belief: str = "camera", cycle_s: float = 45.0, fail_rate: float = 0.05,
               defect_rate: float = 0.03, residue_rate: float = 0.04, truths=None,
               insertion=None, dressing: bool = True, theme: str = "electronics",
-              max_time: float | None = None, log=None, unload: str = "script", **cell) -> dict:
+              max_time: float | None = None, log=None, unload="script",
+              slots: dict | None = None, speed_limit=None, check_contracts: bool = False,
+              **cell) -> dict:
     """One shift of `n` modules (or the given `truths`), seeded by `seed`. `door` and
     `insertion` fill the controller's actor slots (a door actor's name or the actor; an
-    insertion actor, default the straight-down placeholder). `unload`: the unload's pull
-    ("script", v4.1's, or "compliant": control/extraction.py). `cell`: further TestCellConfig
-    fields (e.g. `testers`)."""
+    insertion actor, default the straight-down placeholder). `unload`: the unload slot (its
+    pull, "script", v4.1's, or "compliant": control/extraction.py; or "run:<path>[@final]", or
+    an actor); `slots`: v4.2's other slots, {"pick", "present", "place": None or "script"
+    (today's scripts), "run:<path>[@final]" or an actor} (control/cell_actors.py).
+    `speed_limit`: the shared speed limits (None: off; "proposed"; a dict or a control/speed_limit
+    .SpeedLimitConfig). `check_contracts`: record the slots' contract checks. `cell`: further
+    TestCellConfig fields (e.g. `testers`)."""
+    from dataclasses import asdict
+    limit = speed_limit_config(speed_limit)
     cell_cfg = cell_config(cycle_s=cycle_s, dressing=dressing, theme=theme, **cell)
     built = TestCell.build(cell_cfg)
     truths = (truths if truths is not None
               else draw_truths(n, seed, fail_rate, defect_rate, residue_rate))
     ctl = TestCellController(built, door=door, handover=handover, insertion=insertion,
-                             nest_belief=nest_belief, seed=seed, log=log, unload=unload)
+                             nest_belief=nest_belief, seed=seed, log=log, unload=unload,
+                             slots=slots, speed_limit=limit,
+                             check_contracts=check_contracts)
     try:
         ctl.run_shift(truths, seed=seed, max_time=max_time)
     finally:
         built.close()
+    named = {s: ctl.slot_actor(s).name for s in ("pick", "present", "place")}
     return {
         "config": {"n": len(truths), "seed": seed, "door": ctl.door.name, "handover": handover,
-                   "insertion": ctl.insertion.name, "unload": ctl.pull,
+                   "insertion": ctl.insertion.name, "unload": ctl.unloader.name,
                    "nest_belief": nest_belief,
                    "cycle_s": cycle_s, "fail_rate": fail_rate, "defect_rate": defect_rate,
                    "residue_rate": residue_rate, "theme": theme, "dressing": dressing,
                    "testers": {s.name: {"stop": s.stop, "angle": s.angle, "kind": s.kind,
                                         "planned": s.planned_kind, "stand_in": s.stand_in,
                                         "clearance": s.config.clearance}
-                               for s in cell_cfg.testers}},
+                               for s in cell_cfg.testers},
+                   # v4.2's slots and speed limits, named only when set (a v4.1 shift's config
+                   # is unchanged)
+                   **({"slots": named} if any(v != "script" for v in named.values()) else {}),
+                   **({"speed_limit": asdict(limit)} if limit is not None else {})},
         "kpis": kpis(ctl),
         "modules": [r.as_dict() for r in ctl.records],
         "events": ctl.events,

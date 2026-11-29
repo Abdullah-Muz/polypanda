@@ -97,10 +97,30 @@ class ScriptedCell:
     # NestForceWatch). It must only measure: the physics are stepped the same either way
     # (mj_step 25 times is mj_step(nstep=25))
     physics_hook: Callable[[], None] | None = None
+    # v4.2: the cell's shared speed limits (control/speed_limit.py; None: off, v4.1's motion):
+    # the scripted moves' profiles are stretched to keep them (`_limited`), and the governor, when
+    # set, limits what reaches the servos each control step, for every actor
+    speed_limit = None
+    governor = None
+
+    def _limited(self, n: int, distance: float, rail: bool = False,
+                 low: float = float("inf")) -> int:
+        """A scripted move's `n` control steps, stretched (with a speed limit set) to the fewest
+        that keep its cosine profile over `distance` (m: the hand's, or the rail's) within the
+        limit; `low`: the lowest the hand goes on it (m: the reach zone's limit below its
+        height)."""
+        lim = self.speed_limit
+        if lim is None:
+            return n
+        from polypanda.control.speed_limit import cosine_steps
+        speed, accel = ((lim.rail_speed, lim.rail_accel) if rail
+                        else (lim.hand_speed_at(low), lim.hand_accel))
+        return max(n, cosine_steps(distance, speed, accel, self.dt))
 
     def step(self, n: int = 1) -> None:
         for _ in range(n):
-            self.d.ctrl[self.arm.arm_actuators] = self.q_cmd
+            self.d.ctrl[self.arm.arm_actuators] = (self.q_cmd if self.governor is None
+                                                   else self.governor(self.q_cmd))
             self.d.ctrl[self.arm.gripper_actuator] = self.grip
             self.cell.conveyor.update()
             if self.physics_hook is None:
@@ -158,6 +178,10 @@ class ScriptedCell:
         """Joint-space move with a smooth (cosine) profile; rate (rad/s) on the largest joint."""
         q0 = self.q_cmd.copy()
         n = max(5, int(np.abs(q_goal - q0).max() / rate / self.dt))
+        if self.speed_limit is not None:
+            from polypanda.control.speed_limit import hand_path
+            length, low = hand_path(self.ik, q0, q_goal)
+            n = self._limited(n, length, low=low)
         for k in range(1, n + 1):
             self.q_cmd = q0 + (q_goal - q0) * (1 - np.cos(np.pi * k / n)) / 2
             self.step()
@@ -172,7 +196,8 @@ class ScriptedCell:
         if not lo <= position <= hi:
             raise ValueError(f"rail position {position} outside {lo}..{hi}")
         s0 = float(self.d.ctrl[self.rail.actuator])
-        n = max(5, int(abs(position - s0) / speed / self.dt))
+        n = self._limited(max(5, int(abs(position - s0) / speed / self.dt)), position - s0,
+                          rail=True)
         for k in range(1, n + 1):
             self.d.ctrl[self.rail.actuator] = s0 + (position - s0) * (1 - np.cos(np.pi * k / n)) / 2
             self.step()
@@ -204,7 +229,8 @@ class ScriptedCell:
         tcp = self.d.site_xpos[self.arm.tcp_site]
         z0 = float(tcp[2])
         if z_to >= z0:
-            n = max(5, int((z_to - z0) / cfg.vertical_speed / self.dt))
+            n = self._limited(max(5, int((z_to - z0) / cfg.vertical_speed / self.dt)),
+                              z_to - z0, low=z0)
             for k in range(1, n + 1):
                 z = z0 + (z_to - z0) * (1 - np.cos(np.pi * k / n)) / 2
                 self.q_cmd = self._solve([xy[0], xy[1], z], quat, self.q_cmd)
@@ -219,7 +245,8 @@ class ScriptedCell:
                 p[:2] = self.d.xpos[track][:2]
             return p
 
-        n = max(5, int(abs(z_to - z0) / cfg.vertical_speed / self.dt))
+        n = self._limited(max(5, int(abs(z_to - z0) / cfg.vertical_speed / self.dt)),
+                          z_to - z0, low=z_to)
         for k in range(1, n + 1):
             z = z0 + (z_to - z0) * (1 - np.cos(np.pi * k / n)) / 2
             target = np.array([xy[0], xy[1], z])
@@ -328,7 +355,8 @@ class ScriptedCell:
         """Straight move of the hand from `start` to `end` with a fixed orientation `quat`."""
         start, end = np.asarray(start, dtype=float), np.asarray(end, dtype=float)
         speed = speed or self.config.vertical_speed
-        n = max(5, int(np.linalg.norm(end - start) / speed / self.dt))
+        n = self._limited(max(5, int(np.linalg.norm(end - start) / speed / self.dt)),
+                          float(np.linalg.norm(end - start)), low=min(start[2], end[2]))
         for k in range(1, n + 1):
             s = (1 - np.cos(np.pi * k / n)) / 2
             self.q_cmd = self._solve(start + (end - start) * s, quat, self.q_cmd)

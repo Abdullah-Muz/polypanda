@@ -52,6 +52,13 @@ tester whose door fails twice in a row is taken out of the shift (blocked).
   trained policy acting through a live InsertionEnv on the cell's own scene, so its start, its
   observation and its action layer are the env's own code (docs/insertion_env.md, "In the test
   cell"). `make_insertion` names them.
+- v4.2's four (control/cell_actors.py, docs/v4_2_actors.md): the **pick** (`pick`: off the
+  conveyor, keyed), the **unload** (`unload`: out of a tester's nest; every unload of a nest
+  goes through it), the **presentation** (`present`: to the vision camera) and the **place**
+  (`place`: the sort into a tray pocket or the FAIL bin). Each defaults to today's script, takes
+  "run:<path>[@final]" for a learned skill (a `LiveActor`, as PolicyInsertion now is), or an
+  actor; each job is recorded per slot (ModuleRecord.picks, unloads, presents, places, with
+  `inserts`). The shared speed limits (control/speed_limit.py, `speed_limit`) bind every actor.
 Every door move is logged (`door_log`: tester, command, the controller's check of the outcome,
 the actor's record; for an EnvDoor the hand-over in the door skill's wide-start terms,
 `handover_pose`).
@@ -85,6 +92,15 @@ from typing import Protocol
 import mujoco
 import numpy as np
 
+from polypanda.control.cell_actors import (
+    NEW_SLOTS,
+    SKILL_STREAMS,
+    LiveActor,
+    check_contract,
+    hand_speed,
+    make_slot,
+    offset_in_hand,
+)
 from polypanda.control.extraction import PULLS, CompliantPullConfig, NestForceWatch
 from polypanda.control.ik import closing_yaw, top_down_quat
 from polypanda.control.scripted_cell import CUBE_HEIGHT, CellControllerConfig
@@ -296,7 +312,7 @@ class NestInsertion:
         return out
 
 
-class PolicyInsertion:
+class PolicyInsertion(LiveActor):
     """**The learned insertion** in the insertion slot: a trained insertion policy
     ("run:<path>[@final]"; without "@", the final checkpoint, as the insertion lock names it:
     docs/v4_1_targets.md) acting on the cell's own simulation, deterministically (the action's
@@ -313,52 +329,27 @@ class PolicyInsertion:
     slot's contract: the arm's command and grip go back to the controller; a module still held
     (the budget ran out, or the damage limit stopped the policy) is let go where it is and the
     hand rises to the carry height, as NestInsertion does for the scripts. The record's "skill"
-    holds the env's own judgement (success, failure, steps, time, peak nest force)."""
+    holds the env's own judgement (success, failure, steps, time, peak nest force).
 
-    def __init__(self, run: str, act: Callable | None = None, config=None) -> None:
-        """`act`, `config`: the policy (obs -> action) and env config to use instead of the
-        run's (tests)."""
-        spec = run[4:] if run.startswith("run:") else run
-        path, _, which = spec.partition("@")
-        self.spec = f"{path}@{which or 'final'}"
-        self.name = f"run:{self.spec}"
-        self._act, self._config, self._env = act, config, None
-        self.trace: list | None = None      # a list: every step's (observation, action)
+    v4.2: a `LiveActor` (control/cell_actors.py), the generic learned actor of every slot, which
+    runs the episode (`LiveActor.run`); this class says what is the insertion's own: its env
+    config (evaluation/insertion.policy_env_config: the run's, checked against the targets'
+    task), its env (InsertionEnv), its hand-over (`begin`) and its record and hand-back."""
+    skill, task = "insertion", "insertion"
 
-    def env(self, ctl: TestCellController):
-        """The live env on the controller's cell (built on first use, and for a new cell)."""
-        if self._env is None or self._env.line is not ctl.cell:
-            from polypanda.environments.insertion import InsertionEnv
-            from polypanda.evaluation.insertion import policy_env_config
-            if self._config is None:
-                self._config = policy_env_config(self.spec.partition("@")[0])
-            if self._act is None:
-                from polypanda.evaluation.policies import load_run_policy
-                self._act = load_run_policy(self.spec, deterministic=True)
-            self._env = InsertionEnv(self._config, scene=ctl.cell)
-        return self._env
+    def env_config(self):
+        from polypanda.evaluation.insertion import policy_env_config
+        return policy_env_config(self.run_dir)
+
+    def env_cls(self) -> type:
+        from polypanda.environments.insertion import InsertionEnv
+        return InsertionEnv
+
+    def begin(self, env, ctl, seed: int, part: CubeIndices, tester: str) -> np.ndarray:
+        return env.begin_live(part, tester, ctl.beliefs[tester], ctl.q_cmd, ctl.grip, seed=seed)
 
     def insert(self, ctl: TestCellController, part: CubeIndices, tester: str) -> dict:
-        env = self.env(ctl)
-        env.ctl.on_step = ctl._tick          # the rest of the cell runs on meanwhile
-        info: dict = {}
-        try:
-            obs = env.begin_live(part, tester, ctl.beliefs[tester], ctl.q_cmd, ctl.grip,
-                                 seed=int(ctl.skill_rng.integers(2**31)))
-            while True:
-                a = self._act(obs)
-                if self.trace is not None:
-                    self.trace.append((obs.copy(), np.array(a, dtype=float)))
-                obs, _, terminated, truncated, info = env.step(a)
-                if terminated or truncated:
-                    break
-            out = info.get("outcome") or env.outcome()
-        finally:
-            env.end_live()
-            env.ctl.on_step = None
-            ctl.q_cmd, ctl.grip = env.ctl.q_cmd.copy(), env.ctl.grip
-            ctl.ik_failures += env.ctl.ik_failures
-        st = info.get("stats", env.stats)
+        out, st, env = self.run(ctl, part=part, tester=tester)
         rec = {"skill": {"success": bool(out["success"]), "failure": out["failure"],
                          "seated": bool(out["seated"]), "released": bool(out["released"]),
                          "steps": int(out["steps"]), "time_s": out["time_s"],
@@ -447,6 +438,23 @@ class EnvDoor:
         self._envs[tester] = out
         return out
 
+    @staticmethod
+    def _govern(env, ctl) -> bool:
+        """With the cell's speed governor set (control/speed_limit.py), the door env's action
+        adapter writes the arm's command through it for this move. Returns whether it does."""
+        gov = getattr(ctl, "governor", None)
+        if gov is None:
+            return False
+        apply, arm = env.adapter.apply, ctl.arm.arm_actuators
+
+        def governed(data, action):
+            q = apply(data, action)
+            data.ctrl[arm] = gov(data.ctrl[arm].copy())
+            return q
+
+        env.adapter.apply = governed
+        return True
+
     def move(self, ctl: TestCellController, tester: str, command: str) -> dict:
         from polypanda.supervisor.stations import StationView
         env, act, reset = self._env(ctl, tester)
@@ -459,12 +467,17 @@ class EnvDoor:
         obs = view.observe(obs)
         reset()
         info, steps = {}, 0
-        while steps < env.config.horizon:
-            obs, _, terminated, truncated, info = view.step(act(obs))
-            ctl.tick(exclude=tester)          # the rest of the cell runs on meanwhile
-            steps += 1
-            if terminated or truncated:
-                break
+        governed = self._govern(env, ctl)    # (v4.2: the cell's speed limit, when set)
+        try:
+            while steps < env.config.horizon:
+                obs, _, terminated, truncated, info = view.step(act(obs))
+                ctl.tick(exclude=tester)      # the rest of the cell runs on meanwhile
+                steps += 1
+                if terminated or truncated:
+                    break
+        finally:
+            if governed:
+                del env.adapter.apply
         ctl.q_cmd = env.adapter.q_cmd.copy()  # the cell takes over from where the hand is
         ctl.grip = GRIPPER_OPEN
         ctl.to_carry()
@@ -527,6 +540,11 @@ class ModuleRecord:
     tester: str | None = None
     inserts: list = field(default_factory=list)
     unloads: list = field(default_factory=list)   # v4.2: every unload's force watch (unload)
+    # v4.2, every job's record by slot (with `inserts` and `unloads`): when, how long, its
+    # outcome, and a learned actor's own judgement ("skill"; docs/v4_2_actors.md)
+    picks: list = field(default_factory=list)     # each try: held, the offset in the hand
+    presents: list = field(default_factory=list)  # the presentation: the hand's capture speed
+    places: list = field(default_factory=list)    # the sort's place: where, landed there
     test_result: str | None = None
     vision: dict | None = None
     verdict: str | None = None    # "pass", "fail" or "not_tested": the controller's decision
@@ -577,20 +595,44 @@ class TestCellController(ScriptedTending):
                  nest_belief: str = "camera", seed: int = 0, insert_attempts: int = 2,
                  door_attempts: int = 2, imaging: ImagingNoise = NOISE,
                  config: CellControllerConfig | None = None,
-                 log: Callable[[str], None] | None = None, unload: str = "script",
+                 log: Callable[[str], None] | None = None, unload="script",
                  pull_config: CompliantPullConfig | None = None,
-                 square_place: bool | None = None) -> None:
-        """`unload`: the unload's pull (control/extraction.PULLS): "script", v4.1's (the
-        default), or "compliant" (with `pull_config`, default CompliantPullConfig()).
+                 square_place: bool | None = None, slots: dict | None = None,
+                 speed_limit=None, check_contracts: bool = False) -> None:
+        """`unload`: the unload slot (control/cell_actors.UnloadActor): a scripted pull
+        (control/extraction.PULLS): "script", v4.1's (the default), or "compliant" (with
+        `pull_config`, default CompliantPullConfig()); or a learned unload "run:<path>[@final]",
+        or an actor. `slots`: v4.2's other slots, {"pick", "present", "place" (and "unload",
+        instead of `unload`): an actor's name or the actor} (control/cell_actors.py; missing,
+        None or "script": today's scripts; "run:<path>[@final]": a learned skill).
         `square_place`: set a module into a tray turned square to the tray's axes (v4.2's
         place, `squared_yaw`) rather than v4.1's (turned by the pocket's bearing from the
-        base); None: on exactly when the trays have physical pockets (`tray_walls`)."""
+        base); None: on exactly when the trays have physical pockets (`tray_walls`).
+        `speed_limit`: the shared speed limits for every actor (control/speed_limit
+        .SpeedLimitConfig; None: off, v4.1's motion). `check_contracts`: check every new slot's
+        contract before and after each job (control/cell_actors.CONTRACTS) and record what
+        fails in its record ("contract"; it only reads the simulation)."""
         if nest_belief not in ("camera", "true"):
             raise ValueError("nest_belief must be 'camera' or 'true'")
-        if unload not in PULLS:
-            raise ValueError(f"unload must be one of {PULLS}, not {unload!r}")
+        slots = dict(slots or {})
+        if set(slots) - set(NEW_SLOTS):
+            raise ValueError(f"slots must be some of {NEW_SLOTS}, not {sorted(slots)}")
+        unload = slots.pop("unload", unload)
+        if isinstance(unload, str) and unload not in PULLS and not unload.startswith("run:"):
+            raise ValueError(f"unload must be one of {PULLS}, \"run:<path>\" or an actor, not "
+                             f"{unload!r}")
         super().__init__(cell, config)
-        self.pull = unload
+        self.pull = unload if isinstance(unload, str) and unload in PULLS else "script"
+        self.unloader = make_slot("unload", unload)
+        self.picker = make_slot("pick", slots.get("pick"))
+        self.presenter = make_slot("present", slots.get("present"))
+        self.placer = make_slot("place", slots.get("place"))
+        self.check_contracts = check_contracts
+        if speed_limit is not None:
+            from polypanda.control.speed_limit import SpeedGovernor
+            self.speed_limit = speed_limit
+            if speed_limit.hand_speed is not None or speed_limit.hand_accel is not None:
+                self.governor = SpeedGovernor(speed_limit, self.ik, self.dt)
         if pull_config is not None:
             self.pull_config = pull_config
         self._unload_watch: NestForceWatch | None = None
@@ -608,6 +650,7 @@ class TestCellController(ScriptedTending):
         # a learned skill's own sensors' noise (PolicyInsertion's wrist sensor), apart from the
         # camera's stream so the scripted and learned cells measure their testers alike
         self.skill_rng = np.random.default_rng([seed, 7])
+        self._seed, self._skill_rngs = seed, {}
         self.log = log or (lambda msg: None)
         self._watch: tuple | None = None
         self._reset_logs()
@@ -690,6 +733,46 @@ class TestCellController(ScriptedTending):
     def record_of(self, part) -> ModuleRecord | None:
         k = self.cell.module_of(part)
         return None if k is None else self.records[k]
+
+    # --- v4.2: the slots ------------------------------------------------------------------------
+    def skill_stream(self, skill: str) -> np.random.Generator:
+        """A learned skill's own random stream (its env's sensors' noise): the insertion's is
+        v4.1's `skill_rng`; each new skill has its own (control/cell_actors.SKILL_STREAMS), so
+        that one learned skill never moves another's noise (leave-one-out cells)."""
+        if skill == "insertion":
+            return self.skill_rng
+        if skill not in self._skill_rngs:
+            self._skill_rngs[skill] = np.random.default_rng([self._seed, 7, SKILL_STREAMS[skill]])
+        return self._skill_rngs[skill]
+
+    def slot_actor(self, slot: str):
+        return {"door": self.door, "insertion": self.insertion, "pick": self.picker,
+                "unload": self.unloader, "present": self.presenter, "place": self.placer}[slot]
+
+    def run_slot(self, slot: str, **job) -> dict:
+        """A new slot's job (`slot` one of control/cell_actors.NEW_SLOTS) by its actor, with
+        `job` its arguments; returns the actor's record, and with `check_contracts` the
+        contract's checks that failed before and after ("contract")."""
+        if slot not in NEW_SLOTS:
+            raise ValueError(f"not a v4.2 slot: {slot!r}")
+        before = check_contract(slot, "before", self, job) if self.check_contracts else None
+        out = dict(getattr(self.slot_actor(slot), slot)(self, **job) or {})
+        if self.check_contracts:
+            out["contract"] = {"before": before,
+                               "after": check_contract(slot, "after", self, job)}
+        return out
+
+    def pick_job(self, part, rec: ModuleRecord, tester: str | None, again: bool = False) -> None:
+        """Pick `part` off the conveyor (or, `again`, where the first try left it) through the
+        pick slot, for tester `tester` (None: an unreadable module), and record it
+        (ModuleRecord.picks: the try, when, how long, held, the module's offset in the hand)."""
+        t0 = self.now
+        out = self.run_slot("pick", part=part, tester=tester, again=again)
+        held = self.cell.attached(part)
+        rec.picks.append({"try": int(again), "for": tester, "t": round(t0, 2),
+                          "s": round(self.now - t0, 2), "held": bool(held),
+                          "offset_mm": round(offset_in_hand(self, part), 2) if held else None,
+                          **out})
 
     # --- moving between stations --------------------------------------------------------------
     def go_station(self, station: Station) -> None:
@@ -873,7 +956,10 @@ class TestCellController(ScriptedTending):
         self.grip = GRIPPER_OPEN
         self.step(self.config.grip_steps)
         self.to_carry()
-        self.unload(part, tester)
+        if tester is None and rec is not None:
+            self.pick_job(part, rec, None, again=True)     # the pick slot's second try
+        else:
+            self.unload(part, tester)
         return self.cell.attached(part)
 
     def unload(self, cube: CubeIndices, name: str | None = None, pull: str | None = None,
@@ -884,15 +970,21 @@ class TestCellController(ScriptedTending):
         steps beside it). It only measures; what it saw goes into the module's record
         (`ModuleRecord.unloads`): the tester, the pull, when and how long, the peak nest force (2
         ms; and at 50 ms), whether the module is held, its tilt in the hand at the end (deg: its
-        vertical against the hand's), and for a compliant pull its record."""
+        vertical against the hand's), and for a compliant pull its record.
+
+        v4.2: out of a tester's nest the unload is the **unload slot's** job (`self.unloader`,
+        control/cell_actors.UnloadActor; the default the script with `self.pull`): every unload
+        of a nest comes through here (take_out, take_back, an insertion's unjam, a module that
+        would not seat, the regrip after an unload). The actor's record joins the unload's."""
         if name is None:
             super().unload(cube, name, pull, seen)
             return
         watch = NestForceWatch(self.cell, cube, name)
         t0 = self.now
         self.physics_hook, self._unload_watch = watch.physics, watch
+        self.last_pull = None
         try:
-            super().unload(cube, name, pull, seen)
+            out = self.run_slot("unload", part=cube, tester=name, pull=pull, seen=seen)
         finally:
             self.physics_hook = self._unload_watch = None
         k = self.cell.module_of(cube) if cube in self.cell.cubes else None
@@ -903,11 +995,12 @@ class TestCellController(ScriptedTending):
         down = -self.d.xmat[hand].reshape(3, 3)[:, 2]
         tilt = float(np.degrees(np.arccos(np.clip(abs(up @ down), -1.0, 1.0))))
         self.records[k].unloads.append({
-            "tester": name, "pull": self.pull if pull is None else pull, "t": round(t0, 2),
+            "tester": name, "pull": out.pop("pull", self.pull if pull is None else pull),
+            "t": round(t0, 2),
             "s": round(self.now - t0, 2), "peak_force": round(watch.peak, 1),
             "peak_force_50ms": round(watch.peak_ctl, 1), "held": bool(self.cell.attached(cube)),
             "tilt_deg": round(tilt, 2),
-            **({"compliant": self.last_pull} if self.last_pull is not None else {})})
+            **({"compliant": self.last_pull} if self.last_pull is not None else {}), **out})
 
     def operator_clears(self, part, rec: ModuleRecord | None, why: str) -> None:
         """A part the robot cannot handle any more is taken away by an operator (counted; the
@@ -956,13 +1049,37 @@ class TestCellController(ScriptedTending):
     def inspect_visual(self, part, rec: ModuleRecord) -> bool:
         """Present the held module to the vision camera (`present`) and image its front
         (`front_held`: a finger is over it, so the image does not count). Returns whether the
-        module is still held."""
+        module is still held.
+
+        v4.2: the presentation is the **present slot's** job (`self.presenter`,
+        control/cell_actors.PresentActor; the default `present`); with a capture speed limit
+        (SpeedLimitConfig.capture_speed) the image waits until the hand is slower than it. The
+        job's record: ModuleRecord.presents (its time, the hand's speed at the image)."""
         with self.doing("vision", None, rec.index):
-            turn, held = self.present(part)
+            t0 = self.now
+            out = self.run_slot("present", part=part)
+            turn, held = out.pop("turn"), out.pop("front_held")
+            s, waited = self.now - t0, self.capture_wait()
+            speed = hand_speed(self)
             ins = self.look("vision")
             rec.vision = {"defect": ins.defect, "front_held": held,
                           "wrist_turn_deg": round(np.degrees(turn), 1), **ins.as_dict()}
+            rec.presents.append({"t": round(t0, 2), "s": round(s, 2),
+                                 "label_seen": bool(ins.label and not held),
+                                 "capture_speed": round(speed, 4),
+                                 **({"capture_wait_s": waited} if waited is not None else {}),
+                                 **out})
         return self.cell.attached(part)
+
+    def capture_wait(self) -> float | None:
+        """With a capture speed limit (SpeedLimitConfig.capture_speed), step until the hand is
+        slower than it (at most `capture_wait` s); returns the time waited (None: no limit)."""
+        lim = self.speed_limit
+        if lim is None or lim.capture_speed is None:
+            return None
+        t0 = self.now
+        self.step_until(lambda: hand_speed(self) <= lim.capture_speed, lim.capture_wait)
+        return round(self.now - t0, 2)
 
     def reject(self, cube) -> None:
         """ScriptedCell.reject with the hand turned as it holds the module (a module presented
@@ -995,7 +1112,7 @@ class TestCellController(ScriptedTending):
         with self.doing("rework" if verdict == "not_tested" else "sort", None, rec.index):
             if verdict == "fail":
                 self.go_station(cfg.fail_bin)
-                self.reject(part)
+                self.place_job(part, rec, where, None)
                 self.step(self.settle_steps)
                 ok = cell.in_bin(part)
             else:
@@ -1006,15 +1123,11 @@ class TestCellController(ScriptedTending):
                     self.collect(which)
                     pocket = cell.free_pocket(which)
                 self.drive_to(station.stop)
-                if self.square_place or cfg.tray_walls:
-                    self.place_at(part, cell.tray(which)[pocket],
-                                  np.radians(station.angle) if self.square_place else None,
-                                  cfg.tray_floor_top if cfg.tray_walls else 0.0)
-                else:                                   # (v4.1, unchanged)
-                    self.place_at(part, cell.tray(which)[pocket])
+                self.place_job(part, rec, where, pocket)
                 if cfg.tray_walls:
                     self.step(self.settle_steps)        # in or on its pocket, at rest
                 ok = cell.pocket_of(part, which=which) == pocket
+            rec.places[-1]["ok"] = bool(ok)
         rec.t_sorted = round(self.now, 2)
         if ok:
             rec.sorted_to = where
@@ -1038,6 +1151,46 @@ class TestCellController(ScriptedTending):
             for k in in_bin:
                 cell.release(k)
             self.bin_emptied += 1
+
+    def place_job(self, part, rec: ModuleRecord, where: str, pocket: int | None) -> None:
+        """Set the held part into `where` ("pass_tray", "rework_tray" or "fail_bin"; a tray's
+        `pocket`) through the **place slot** (`self.placer`, control/cell_actors.PlaceActor;
+        the default `put`), from the station's rail stop; recorded (ModuleRecord.places: where,
+        when, how long; `sort` adds whether it landed there, "ok")."""
+        cell, cfg = self.cell, self.cell.cell_config
+        if where == "fail_bin":
+            xy, floor = np.asarray(cell.reject_xy, dtype=float), 0.0
+        else:
+            xy = cell.tray("pass" if where == "pass_tray" else "rework")[pocket]
+            floor = cfg.tray_floor_top if cfg.tray_walls else 0.0
+        target = {"where": where, "pocket": pocket, "xy": xy, "floor": floor, "record": rec}
+        t0 = self.now
+        n = len(rec.places)
+        out = self.run_slot("place", part=part, target=target)
+        entry = {"where": where, "pocket": pocket, "t": round(t0, 2),
+                 "s": round(self.now - t0, 2), **out}
+        if len(rec.places) > n:            # (the actor recorded its place: one record, joined)
+            rec.places[-1] = rec.places[-1] | entry
+        else:
+            rec.places.append(entry)
+
+    def put(self, part, where: str, pocket: int | None = None,
+            rec: ModuleRecord | None = None) -> None:
+        """The cell's sort motion (the place slot's script, v4.1's): into the FAIL bin
+        (`reject`), or set into tray pocket `pocket` (`place_at`, squared to the tray with
+        `square_place`, onto the tray's floor with `tray_walls`)."""
+        cell, cfg = self.cell, self.cell.cell_config
+        if where == "fail_bin":
+            self.reject(part)
+            return
+        which, station = (("pass", cfg.tray) if where == "pass_tray"
+                          else ("rework", cfg.rework))
+        if self.square_place or cfg.tray_walls:
+            self.place_at(part, cell.tray(which)[pocket],
+                          np.radians(station.angle) if self.square_place else None,
+                          cfg.tray_floor_top if cfg.tray_walls else 0.0)
+        else:                                   # (v4.1, unchanged)
+            self.place_at(part, cell.tray(which)[pocket])
 
     def collect(self, which: str = "pass") -> None:
         """An operator exchanges the full PASS tray for an empty one, or takes the REWORK
@@ -1074,10 +1227,7 @@ class TestCellController(ScriptedTending):
                 self.taken += 1
                 rec.t_taken = round(self.now, 2)
                 readable = self.scan(rec)
-                if readable:
-                    self.pick_for(part, name)
-                else:
-                    self.pick(part)
+                self.pick_job(part, rec, name if readable else None)    # (the pick slot)
                 held = self.regrip(part, rec, "pick")
                 cell.conveyor.index()              # the next module comes up meanwhile
             if not held:
@@ -1244,6 +1394,8 @@ class TestCellController(ScriptedTending):
             self.ready_since[name] = self.now + k * 1e-3     # A, then B, then C
         self.q_cmd, self.grip = self.home.copy(), GRIPPER_OPEN
         self.ik_failures = 0
+        if self.governor is not None:
+            self.governor.reset()
         self.t_start = self.now
         limit = self.t_start + (max_time if max_time is not None else 300.0 * len(truths))
         cell.conveyor.index()
