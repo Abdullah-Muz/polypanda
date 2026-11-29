@@ -246,19 +246,31 @@ class ScriptedCell:
         self.move_joints(q, rate=1.0)
 
     # --- skills -------------------------------------------------------------------------------
-    def pick(self, cube: CubeIndices) -> None:
+    def grasped(self, cube: CubeIndices, centre, faces: float) -> None:
+        """Called right after a pick's or an unload's grip (the grasp assist engaged or not),
+        with where the grasp was aimed: the part's believed `centre` (x, y, z) and its faces'
+        yaw (rad). It does nothing here; a controller that keeps a belief of the part's place
+        in the hand (v4.2: control/test_cell.TestCellController, `sensing`) records it."""
+
+    def pick(self, cube: CubeIndices, seen: tuple | None = None) -> None:
         """From the carry posture over the pick point: match the cube's yaw, descend, grip,
-        lift back, and turn the wrist back to the carry yaw (the cube turns with it)."""
-        c = self.d.xpos[cube.body].copy()
+        lift back, and turn the wrist back to the carry yaw (the cube turns with it). `seen`
+        (v4.2): where the cube is believed to be, as (centre (x, y, z), its faces' yaw in rad),
+        e.g. a camera's estimate; None: its pose read from the simulator (v4.1)."""
+        if seen is None:
+            c, faces = self.d.xpos[cube.body].copy(), cube_yaw(self.d, cube)
+        else:
+            c, faces = np.array(seen[0], dtype=float), float(seen[1])
         angle = self.angle_of(c)
         carry_yaw = self.carry_yaw(angle)
-        yaw = grasp_closing_yaw(cube_yaw(self.d, cube), carry_yaw)
+        yaw = grasp_closing_yaw(faces, carry_yaw)
         z_carry = self.config.carry_height
         self.move_joints(self._solve([c[0], c[1], z_carry], top_down_quat(yaw), self.q_cmd))
         self.vertical(c[:2], c[2], yaw)
         self.grip = GRIPPER_CLOSED
         self.step(self.config.grip_steps)
         self.cell.attach(cube)  # grasp assist, only if the grip is verified (cell config)
+        self.grasped(cube, c, faces)
         self.vertical(c[:2], z_carry, yaw)
         q = self.carry.copy()
         q[0] += angle

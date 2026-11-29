@@ -174,17 +174,22 @@ class ScriptedTending(ScriptedCell):
                        <= np.pi / 4]
         return sorted((t for t in options if lo <= q7 - t <= hi), key=abs)
 
-    def keyed_grasp(self, cube: CubeIndices, name: str) -> tuple[float, float] | None:
+    def keyed_grasp(self, cube: CubeIndices, name: str, seen: tuple | None = None
+                    ) -> tuple[float, float] | None:
         """For a keyed part standing on the bench, to be loaded into machine `name`: the
         closing yaw to grasp it with, so that its rib can then be turned to the slot with the
         hand passing the opening lengthwise, and the wrist turn this needs at the pick. The
         fingers close across one of its four face pairs (on the rib's face too: the rib is
         under them); of the grasps both wrist turns allow (at the pick and at the machine),
-        the one with the least turning in all. None if no grasp works."""
+        the one with the least turning in all. None if no grasp works. `seen` (v4.2): the
+        part's believed (centre, rib's yaw), e.g. a camera's; None: the simulator's."""
         b = self.beliefs[name]
         slot = b.yaw + b.config.key_yaw
-        rib = self.rib_yaw(cube)
-        carry_pick = self.carry_yaw(self.angle_of(self.d.xpos[cube.body]))
+        if seen is None:
+            rib, where = self.rib_yaw(cube), self.d.xpos[cube.body]
+        else:
+            rib, where = float(seen[1]), np.asarray(seen[0], dtype=float)
+        carry_pick = self.carry_yaw(self.angle_of(where))
         carry_load = self.carry_yaw(self.angle_of(b.origin))
         best = None
         for k in range(4):
@@ -199,18 +204,25 @@ class ScriptedTending(ScriptedCell):
                         best = (cost, carry_pick + pick_turn, pick_turn)
         return None if best is None else best[1:]
 
-    def pick_for(self, cube: CubeIndices, name: str) -> None:
+    def pick_for(self, cube: CubeIndices, name: str, seen: tuple | None = None) -> None:
         """Pick a part that is to be loaded into machine `name`: the cell's pick, except that a
         keyed part going into a keyed pocket is grasped by `keyed_grasp` (the wrist may turn up
-        to 180 deg at the pick)."""
+        to 180 deg at the pick). `seen` (v4.2): where the part is believed to be, as (centre
+        (x, y, z), its rib's yaw in rad), e.g. a camera's estimate; None: the simulator's (v4.1)."""
         b = self.beliefs[name]
-        grasp = (self.keyed_grasp(cube, name)
+        grasp = (self.keyed_grasp(cube, name, seen)
                  if b.config.keyed and rib_geom(self.m, cube) >= 0 else None)
         if grasp is None:
-            self.pick(cube)
+            if seen is None:
+                self.pick(cube)
+            else:
+                self.pick(cube, seen)
             return
         yaw, pick_turn = grasp
-        c = self.d.xpos[cube.body].copy()
+        if seen is None:
+            c, faces = self.d.xpos[cube.body].copy(), self.rib_yaw(cube)
+        else:
+            c, faces = np.array(seen[0], dtype=float), float(seen[1])
         angle = self.angle_of(c)
         z_carry = self.config.carry_height
         seed = self.q_cmd.copy()
@@ -220,6 +232,7 @@ class ScriptedTending(ScriptedCell):
         self.grip = GRIPPER_CLOSED
         self.step(self.config.grip_steps)
         self.cell.attach(cube)
+        self.grasped(cube, c, faces)
         self.vertical(c[:2], z_carry, yaw)
         q = self.carry.copy()
         q[0] += angle
@@ -312,6 +325,7 @@ class ScriptedTending(ScriptedCell):
         self.grip = GRIPPER_CLOSED
         self.step(self.config.grip_steps)
         self.cell.attach(cube)
+        self.grasped(cube, c, faces)
         if pull == "compliant" and name is not None and self.cell.attached(cube):
             depth = (b.config.pocket_depth if b is not None
                      else MachineConfig().pocket_depth)

@@ -80,6 +80,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from functools import partial
 from typing import Protocol
 
 import mujoco
@@ -89,6 +90,15 @@ from polypanda.control.extraction import PULLS, CompliantPullConfig, NestForceWa
 from polypanda.control.ik import closing_yaw, top_down_quat
 from polypanda.control.scripted_cell import CUBE_HEIGHT, CellControllerConfig
 from polypanda.control.scripted_tending import Belief, ScriptedTending, true_belief
+from polypanda.control.sensing import (
+    SENSING,
+    CameraModel,
+    InHand,
+    believed_rib,
+    in_hand_from_grasp,
+    in_hand_truth,
+)
+from polypanda.control.tray_place import Pocket, TrayForceWatch, TrayPlaceConfig, place_in_pocket
 from polypanda.environments.grasp import GRIPPER_OPEN
 from polypanda.perception.inspection import NOISE, ImagingNoise, Inspection, inspect
 from polypanda.simulation.machine import DONE, EMPTY, FAULT, RUNNING, rib_geom
@@ -527,6 +537,7 @@ class ModuleRecord:
     tester: str | None = None
     inserts: list = field(default_factory=list)
     unloads: list = field(default_factory=list)   # v4.2: every unload's force watch (unload)
+    places: list = field(default_factory=list)    # v4.2: every tray place's record (tray_place)
     test_result: str | None = None
     vision: dict | None = None
     verdict: str | None = None    # "pass", "fail" or "not_tested": the controller's decision
@@ -579,16 +590,33 @@ class TestCellController(ScriptedTending):
                  config: CellControllerConfig | None = None,
                  log: Callable[[str], None] | None = None, unload: str = "script",
                  pull_config: CompliantPullConfig | None = None,
-                 square_place: bool | None = None) -> None:
+                 square_place: bool | None = None, sensing: str = "truth",
+                 place: TrayPlaceConfig | None = None, camera: CameraModel | None = None
+                 ) -> None:
         """`unload`: the unload's pull (control/extraction.PULLS): "script", v4.1's (the
         default), or "compliant" (with `pull_config`, default CompliantPullConfig()).
         `square_place`: set a module into a tray turned square to the tray's axes (v4.2's
         place, `squared_yaw`) rather than v4.1's (turned by the pocket's bearing from the
-        base); None: on exactly when the trays have physical pockets (`tray_walls`)."""
+        base); None: on exactly when the trays have physical pockets (`tray_walls`).
+        `sensing` (v4.2, control/sensing.py): "truth" (v4.1's, the default: the scripts read the
+        modules' poses from the simulator) or "realistic": every job works from an estimate,
+        `camera` (default CameraModel(), the insertion's camera belief) on the module on the
+        belt (the pick), seated in a nest (the unload) and on the tray's pocket (the place),
+        and from the belief of the module's place in the hand its grasp left (the keyed turn,
+        the place, the presentation); its draws come from `sense_rng`, a stream of its own.
+        `place` (v4.2, control/tray_place.py): the tray place's strengthened forms (the guarded
+        descent, the check-and-retry); default TrayPlaceConfig() (neither). With realistic
+        sensing or either of them, the PASS and REWORK places go through `tray_place`."""
         if nest_belief not in ("camera", "true"):
             raise ValueError("nest_belief must be 'camera' or 'true'")
         if unload not in PULLS:
             raise ValueError(f"unload must be one of {PULLS}, not {unload!r}")
+        if sensing not in SENSING:
+            raise ValueError(f"sensing must be one of {SENSING}, not {sensing!r}")
+        self.sensing = sensing
+        self.camera = camera or CameraModel()
+        self.place_config = place or TrayPlaceConfig()
+        self.in_hand: dict[int, InHand] = {}     # body -> the belief its last grasp left
         super().__init__(cell, config)
         self.pull = unload
         if pull_config is not None:
@@ -608,6 +636,9 @@ class TestCellController(ScriptedTending):
         # a learned skill's own sensors' noise (PolicyInsertion's wrist sensor), apart from the
         # camera's stream so the scripted and learned cells measure their testers alike
         self.skill_rng = np.random.default_rng([seed, 7])
+        # v4.2's realistic sensing (`sensing`): the camera's estimates of the modules and the
+        # pockets, apart from the streams above, so they stay v4.1's
+        self.sense_rng = np.random.default_rng([seed, 11])
         self.log = log or (lambda msg: None)
         self._watch: tuple | None = None
         self._reset_logs()
@@ -821,6 +852,92 @@ class TestCellController(ScriptedTending):
                     return False
         return False
 
+    # --- v4.2: realistic sensing (control/sensing.py) --------------------------------------------
+    def seen(self, part: CubeIndices) -> tuple | None:
+        """With realistic `sensing`, a camera's estimate of `part`'s pose (centre, rib's yaw),
+        drawn from `sense_rng`; else None (the scripts read the simulator, as in v4.1)."""
+        if self.sensing != "realistic":
+            return None
+        return self.camera.see(self.d, part, self.sense_rng)
+
+    def grasped(self, cube: CubeIndices, centre, faces: float) -> None:
+        """After a grip: the belief of the module's place in the hand that it leaves
+        (sensing.in_hand_from_grasp; used with realistic `sensing` only)."""
+        self.in_hand[cube.body] = in_hand_from_grasp(self, centre, faces)
+
+    def belief_in_hand(self, part: CubeIndices) -> InHand | None:
+        """With realistic `sensing`, what the cell believes of the held `part`'s place in the
+        hand; None with the truth (or the part not held)."""
+        if self.sensing != "realistic" or not self.cell.attached(part):
+            return None
+        return self.in_hand.get(part.body)
+
+    def rib_yaw(self, cube: CubeIndices) -> float:
+        """ScriptedTending.rib_yaw (the simulator's), or with realistic `sensing` and the part
+        held, the belief its grasp left."""
+        b = self.belief_in_hand(cube)
+        return super().rib_yaw(cube) if b is None else believed_rib(self, b)
+
+    def pick(self, cube: CubeIndices, seen: tuple | None = None) -> None:
+        """ScriptedCell.pick, aimed with realistic `sensing` at the camera's estimate."""
+        if seen is None:
+            seen = self.seen(cube)
+        if seen is None:
+            super().pick(cube)
+        else:
+            super().pick(cube, seen)
+
+    def pick_for(self, cube: CubeIndices, name: str, seen: tuple | None = None) -> None:
+        """ScriptedTending.pick_for (the keyed pick), aimed with realistic `sensing` at the
+        camera's estimate of the module on the belt."""
+        if seen is None:
+            seen = self.seen(cube)
+        if seen is None:
+            super().pick_for(cube, name)
+        else:
+            super().pick_for(cube, name, seen)
+
+    @property
+    def tray_place_on(self) -> bool:
+        """Whether the PASS and REWORK places go through `tray_place` (v4.2): with realistic
+        sensing or a strengthened place."""
+        p = self.place_config
+        return self.sensing == "realistic" or p.guarded or p.retries > 0
+
+    def tray_place(self, part: CubeIndices, rec: ModuleRecord, which: str, pocket: int) -> dict:
+        """v4.2's place into pocket `pocket` of the PASS (or "rework") tray, from the carry
+        posture at its rail stop (control/tray_place.place_in_pocket with `place_config`):
+        squared to the tray, aimed where the pocket is believed to be (with realistic `sensing`,
+        a camera's estimate of its centre and of the tray's yaw; else the truth) by where the
+        module is believed to sit in the hand (its grasp's belief; else the truth), the
+        module-tray force watched every 2 ms. Its record goes into `rec.places`."""
+        cell, cfg = self.cell, self.cell.cell_config
+        station = cfg.tray if which == "pass" else cfg.rework
+        centre = np.asarray(cell.tray(which)[pocket], dtype=float).copy()
+        yaw = float(np.radians(station.angle))
+        see = None
+        if self.sensing == "realistic":
+            err, err_yaw = self.camera.draw(self.sense_rng)
+            centre, yaw = centre + err, yaw + err_yaw
+            see = partial(self.camera.see, self.d, part, self.sense_rng)
+        belief = self.belief_in_hand(part) or in_hand_truth(self, part)
+        walls = cfg.tray_walls
+        target = Pocket(centre, yaw, cfg.tray_floor_top if walls else 0.0,
+                        cfg.tray_wall_height if walls else 0.0,
+                        lambda: cell.pocket_of(part, which=which) == pocket)
+        watch = TrayForceWatch(self.m, self.d, part, f"{which}_tray")
+        t0 = self.now
+        self.physics_hook = watch.physics
+        try:
+            out = place_in_pocket(self, part, target, belief, self.place_config, see)
+        finally:
+            self.physics_hook = None
+        self.to_carry()
+        out = {"which": which, "pocket": pocket, "t": round(t0, 2), "s": round(self.now - t0, 2),
+               "peak_force": round(watch.peak, 1), **out}
+        rec.places.append(out)
+        return out
+
     # --- stations -----------------------------------------------------------------------------
     def look(self, camera: str) -> Inspection:
         """One image from `camera` ("scanner" or "vision"), with the cameras' noise, read."""
@@ -859,8 +976,12 @@ class TestCellController(ScriptedTending):
         knowledge, as in `present`. (v4.1's place kept the carry posture's direction towards
         the pocket, which turned every module by the pocket's bearing from the robot's base:
         4.8-14 deg on the PASS tray, invisible on a drawn tray, a miss against real walls.)"""
-        R = self.d.site_xmat[self.arm.tcp_site].reshape(3, 3)
-        rel = cube_yaw(self.d, part) - closing_yaw(R)        # the part's faces from the fingers'
+        b = self.belief_in_hand(part)
+        if b is not None:                                     # (realistic sensing: believed)
+            rel = b.rib
+        else:
+            R = self.d.site_xmat[self.arm.tcp_site].reshape(3, 3)
+            rel = cube_yaw(self.d, part) - closing_yaw(R)    # the part's faces from the fingers'
         return near + ((square_to - (near + rel) + np.pi / 4) % (np.pi / 2) - np.pi / 4)
 
     def regrip(self, part, rec: ModuleRecord | None, stage: str,
@@ -884,7 +1005,10 @@ class TestCellController(ScriptedTending):
         steps beside it). It only measures; what it saw goes into the module's record
         (`ModuleRecord.unloads`): the tester, the pull, when and how long, the peak nest force (2
         ms; and at 50 ms), whether the module is held, its tilt in the hand at the end (deg: its
-        vertical against the hand's), and for a compliant pull its record."""
+        vertical against the hand's), and for a compliant pull its record. With realistic
+        `sensing` the grasp is aimed at the camera's estimate of the module (`seen`)."""
+        if seen is None:
+            seen = self.seen(cube)
         if name is None:
             super().unload(cube, name, pull, seen)
             return
@@ -930,12 +1054,18 @@ class TestCellController(ScriptedTending):
         brings the front round, the wrist turns as far as it can (the front at an angle).
         Returns the wrist's turn (rad) and whether a finger holds the front (then the camera
         sees the finger, not the label: a module taken out of a keyed nest is held across its
-        rib's face, which leaves the front free)."""
+        rib's face, which leaves the front free). With realistic `sensing` the module's
+        orientation is the belief its grasp left (its front 90 deg clockwise of its rib)."""
         st = self.cell.cell_config.vision
         self.drive_to(st.stop)
         a = np.radians(st.angle)
         R = self.d.site_xmat[self.arm.tcp_site].reshape(3, 3)
-        front = -self.d.xmat[part.body].reshape(3, 3)[:, 1]      # the module's local -y
+        b = self.belief_in_hand(part)
+        if b is None:
+            front = -self.d.xmat[part.body].reshape(3, 3)[:, 1]  # the module's local -y
+        else:
+            f = believed_rib(self, b) - np.pi / 2
+            front = np.array([np.cos(f), np.sin(f), 0.0])
         held = bool(abs(front @ R[:, 1]) > np.cos(np.pi / 4))     # the fingers close along y
         rel = float(np.arctan2(front[1], front[0])) - closing_yaw(R)
         turn = (a - self.carry_yaw(a) - rel + np.pi) % (2 * np.pi) - np.pi
@@ -1006,7 +1136,9 @@ class TestCellController(ScriptedTending):
                     self.collect(which)
                     pocket = cell.free_pocket(which)
                 self.drive_to(station.stop)
-                if self.square_place or cfg.tray_walls:
+                if self.tray_place_on:                  # (v4.2: tray_place)
+                    self.tray_place(part, rec, which, pocket)
+                elif self.square_place or cfg.tray_walls:
                     self.place_at(part, cell.tray(which)[pocket],
                                   np.radians(station.angle) if self.square_place else None,
                                   cfg.tray_floor_top if cfg.tray_walls else 0.0)

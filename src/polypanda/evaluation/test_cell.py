@@ -264,18 +264,22 @@ def run_shift(n: int, seed: int = 0, door="feel_v2", handover: str = "door_start
               nest_belief: str = "camera", cycle_s: float = 45.0, fail_rate: float = 0.05,
               defect_rate: float = 0.03, residue_rate: float = 0.04, truths=None,
               insertion=None, dressing: bool = True, theme: str = "electronics",
-              max_time: float | None = None, log=None, unload: str = "script", **cell) -> dict:
+              max_time: float | None = None, log=None, unload: str = "script",
+              sensing: str = "truth", place=None, **cell) -> dict:
     """One shift of `n` modules (or the given `truths`), seeded by `seed`. `door` and
     `insertion` fill the controller's actor slots (a door actor's name or the actor; an
     insertion actor, default the straight-down placeholder). `unload`: the unload's pull
-    ("script", v4.1's, or "compliant": control/extraction.py). `cell`: further TestCellConfig
-    fields (e.g. `testers`)."""
+    ("script", v4.1's, or "compliant": control/extraction.py). `sensing` ("truth", v4.1's, or
+    "realistic": control/sensing.py) and `place` (a control/tray_place.TrayPlaceConfig, None:
+    the plain place): v4.2's options of the controller. `cell`: further TestCellConfig fields
+    (e.g. `testers`, `tray_walls`, `grasp_torquescale`)."""
     cell_cfg = cell_config(cycle_s=cycle_s, dressing=dressing, theme=theme, **cell)
     built = TestCell.build(cell_cfg)
     truths = (truths if truths is not None
               else draw_truths(n, seed, fail_rate, defect_rate, residue_rate))
     ctl = TestCellController(built, door=door, handover=handover, insertion=insertion,
-                             nest_belief=nest_belief, seed=seed, log=log, unload=unload)
+                             nest_belief=nest_belief, seed=seed, log=log, unload=unload,
+                             sensing=sensing, place=place)
     try:
         ctl.run_shift(truths, seed=seed, max_time=max_time)
     finally:
@@ -289,7 +293,14 @@ def run_shift(n: int, seed: int = 0, door="feel_v2", handover: str = "door_start
                    "testers": {s.name: {"stop": s.stop, "angle": s.angle, "kind": s.kind,
                                         "planned": s.planned_kind, "stand_in": s.stand_in,
                                         "clearance": s.config.clearance}
-                               for s in cell_cfg.testers}},
+                               for s in cell_cfg.testers},
+                   # v4.2's options, named only when set (a v4.1 shift's config is unchanged)
+                   **({"sensing": sensing} if sensing != "truth" else {}),
+                   **({"place": dict(ctl.place_config.__dict__)} if place is not None else {}),
+                   **({"grasp_torquescale": cell_cfg.grasp_torquescale}
+                      if cell_cfg.grasp_torquescale != 1.0 else {}),
+                   **({"tray_walls": True, "tray_clearance": cell_cfg.tray_clearance}
+                      if cell_cfg.tray_walls else {})},
         "kpis": kpis(ctl),
         "modules": [r.as_dict() for r in ctl.records],
         "events": ctl.events,

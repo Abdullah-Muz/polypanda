@@ -84,6 +84,12 @@ class WorkcellConfig:
     # speed, grip direction, friction model, contact stiffness, solver settings, finger damping
     # or pad size (all measured, Milestone 9). Grasping and releasing stay fully physical.
     grasp_assist: bool = True
+    # v4.2 (docs/v4_2_baselines.md): the grasp-assist weld's rotational weight (MuJoCo's weld
+    # torquescale) when it engages. 1 (v4.1's, the default) is soft in rotation for a light
+    # module: lifted at 0.1 m/s with the fingers closing tangentially (across a drawer) it turns
+    # 3-4 deg about the closing axis in the pads (docs/v4_2_unload.md, section 3). 5 holds it
+    # square (the user's decision 5 for v4.2, docs/v4_2_plan.md).
+    grasp_torquescale: float = 1.0
 
 
 def station_xy(angle_deg: float, radius: float) -> np.ndarray:
@@ -443,7 +449,7 @@ class Workcell:
         m.eq_data[eq, :3] = 0.0           # anchor at the cube's centre
         m.eq_data[eq, 3:6] = rel_pos       # cube pose relative to the hand
         m.eq_data[eq, 6:10] = rel_quat
-        m.eq_data[eq, 10] = 1.0            # torque scale
+        m.eq_data[eq, 10] = self.config.grasp_torquescale   # torque scale (v4.1: 1)
         d.eq_active[eq] = 1
         return True
 
