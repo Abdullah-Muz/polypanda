@@ -199,6 +199,10 @@ def test_the_new_slots_default_to_todays_scripts_and_take_runs():
         actor = make_slot(slot, "run:runs/x")
         assert isinstance(actor, cls) and actor.spec == "runs/x@final" and actor.skill == slot
         assert make_slot(slot, "run:runs/x@best").spec == "runs/x@best"
+        if slot == "pick":                             # (v4.2: the pick's env is built)
+            from polypanda.environments.cell_pick import CellPickEnv
+            assert actor.env_cls() is CellPickEnv
+            continue
         with pytest.raises(NotImplementedError, match="not built yet"):
             actor.env_cls()                            # (until the skill's env exists)
     custom = ScriptedPick()
@@ -253,7 +257,10 @@ def _insert(actor, ctl, env, ep):
 
 
 def _pick(actor, ctl, env, ep):
-    return actor.pick(ctl, env.part, ep.get("tester"))
+    # the cell's camera estimate of the module on the belt (its realistic sensing's `seen`) is
+    # the episode's, as _insert hands over the episode's camera belief of the nest
+    ctl.seen = lambda part: env.belt_estimate(ep)
+    return actor.pick(ctl, env.part, None if ep.get("unreadable") else ep.get("tester"))
 
 
 def _unload(actor, ctl, env, ep):

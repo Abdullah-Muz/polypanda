@@ -1,0 +1,70 @@
+# v4.2 pick for insertion: CellPickEnv's task as built (docs/v4_2_pick_env.md). Every value is
+# the config's default, written out; nothing here is tuned. The distribution is the test cell's
+# own (the insertion's episode, the belt's +-3 mm / +-5 deg, the camera's 0.8 mm / 0.5 deg, every
+# module keyed with the rib leading); widening it for training (`unreadable`, `rib_turns`) is a
+# round-1 choice for the user (docs/v4_2_pick_env.md, section 8).
+variation:
+  camera_xy: 0.0008
+  camera_xy_clip: 0.003
+  camera_yaw: 0.5
+  camera_yaw_clip: 2.0
+  unreadable: 0.0
+  rib_turns: [0]
+  belt_approach: 0.08
+action:
+  max_step: 0.01
+  max_rot: 0.08
+  max_lead: 0.03
+  box_xy: 0.05
+  box_low: -0.005
+  box_high: 0.03
+  wrist_margin: 0.05
+  grip_above: 0.0
+  open_below: -0.5
+  grip_low: -0.005
+  grip_high: 0.02
+compliance:
+  enabled: true
+  contact_force: 2.0
+  force: 10.0
+  gain: 0.00005
+  max_backoff: 0.001
+  lead: 0.001
+sensing:
+  force_noise: 0.1
+  torque_noise: 0.002
+success:
+  right_way: 45.0
+  tilt: 5.0
+  carry_margin: 0.01
+  lifted: 0.01
+  knock_tilt: 20.0
+  off_belt: 0.04
+reward:
+  approach: 10.0
+  turn: 1.0
+  grasp: 2.0
+  lift: 10.0
+  success: 10.0
+  centre: 1.5
+  centre_cap: 4.0
+  knocked: 5.0
+  dropped: 5.0
+  wrong_way: 5.0
+  force: 0.05
+  force_soft: 20.0
+  time: 0.01
+  action: 0.001
+  non_finite: 10.0
+horizon: 400
+settle_steps: 4
+grasp_torquescale: 5.0
+speed_limit:
+  hand_speed: 0.65
+  hand_accel: 3.0
+  reach_speed: 0.2
+  reach_height: 0.27
+  rail_speed: 0.8
+  rail_accel: 3.0
+  capture_speed: 0.02
+  capture_wait: 1.0

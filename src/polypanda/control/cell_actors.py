@@ -531,15 +531,20 @@ class LiveActor:
 
 
 class PolicyPick(LiveActor):
-    """**A learned pick** in the pick slot ("run:<path>[@final]"), its env live on the cell.
-    Hand-over: begin_live(part, tester, seen, q_cmd, grip, seed): the module on the belt, the
-    tester it is for (the keyed grasp's rule: the policy is told which face carries the key),
-    the cell's camera estimate of it (`seen`, None until the cell's sensing gives one)."""
+    """**A learned pick** in the pick slot ("run:<path>[@final]"), its env live on the cell
+    (environments/cell_pick.CellPickEnv). Hand-over: begin_live(part, tester, seen, belief,
+    q_cmd, grip, seed): the module on the belt, the tester it is for (the keyed grasp's rule: the
+    policy is told which face carries the key), the cell's camera estimate of the module (`seen`:
+    `ctl.seen(part)`, drawn as the scripted pick draws it; None with the cell's sensing "truth":
+    then the env's own camera, from the skill's stream) and the cell's belief of the tester (the
+    keyed grasp's rule reads it). (v4.2 pick env: `seen` and `belief` handed over.)"""
     skill, task = "pick", SKILL_TASKS["pick"]
 
     def pick(self, ctl, part, tester, again=False) -> dict:
-        out, st, _ = self.run(ctl, part=part, tester=tester, seen=None)
-        rec = {"skill": self.judged(out, st)}
+        seen = ctl.seen(part) if hasattr(ctl, "seen") else None
+        belief = ctl.beliefs.get(tester) if tester is not None else None
+        out, st, _ = self.run(ctl, part=part, tester=tester, seen=seen, belief=belief)
+        rec = {"skill": self.judged(out, st, ("offset_mm", "right_way"))}
         self.hand_back(ctl, part, rec)
         return rec
 

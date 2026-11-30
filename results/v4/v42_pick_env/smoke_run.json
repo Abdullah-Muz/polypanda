@@ -1,0 +1,15 @@
+{
+ "config": "configs/cell_pick_ppo_smoke.yaml",
+ "n_envs": 1,
+ "total_timesteps": 4096,
+ "wall_clock_s_training": 39.6,
+ "steps_per_s": 103.5,
+ "process_wall": "0:55.01",
+ "max_rss_mb": 735,
+ "torch_threads": 1,
+ "git": {
+  "commit": "3330e56d587135a3a7a574856fc6556ad6b3bd75",
+  "dirty": true
+ },
+ "note": "smoke run only (proves the env trains end to end); the shared machine's load average was ~17 on 16 cores"
+}
