@@ -1,0 +1,198 @@
+# v4.2 targets, set before any v4.2 training
+
+*Approved by the user on 2026-11-30, as drafted (the margins of section 3, the unload's and the presentation's distributions to come back for approval when their environments are built, and the 50 N damage limit counted against the scripts as against the policies), before any v4.2 training and before any evaluation set below exists. Binding from this commit: every change after it is written in openly, with its reason and what it costs, as in [v4_1_targets.md](v4_1_targets.md).*
+
+v4.2 makes the robot's four remaining motion jobs in the test cell learned ([v4_2_plan.md](v4_2_plan.md)): **placing into a tray pocket** (the sort), **picking for insertion**, **unloading from the nest** and **presenting to the vision camera**. With v4.1's learned door and insertion, every motion the robot makes in the cell is then learned. The scheduler stays a rule until v4.3.
+
+The project's usual rules hold:
+- These targets are committed before the work they measure.
+- Evaluation sets are generated and committed (with digests) before the skill they measure trains, and training never sees them.
+- 3 training seeds per skill, each judged separately.
+- 95 % Wilson intervals; exact McNemar tests on paired episodes; bootstrap intervals for paired medians.
+- The fair script runs on the same episodes, paired episode by episode.
+- Every result is reported as it comes, misses and ties included.
+- **At most 3 development rounds per skill**, fixed here, not raised later.
+
+## 0. The short version
+
+- **What a learned skill must do (option A, decision 6):** be **as reliable as the fair script, and faster or gentler**, at the **same speed limits**. A skill that holds the reliability bar but wins nothing is reported as a **tie**; one that misses the reliability bar is a **miss**.
+- **The scripts it is compared with are the strongest we could make:** realistic sensing, the stiffer grasp, real 1 mm tray pockets, the strengthened place with a height-aware camera check, the compliant unload, and every script tuned to move as fast as the shared limits allow ([v4_2_fair_baselines.md](v4_2_fair_baselines.md)). So a time win cannot come from the script being slow, and no skill has a reliability gap worth the name to close.
+- **Honest expectation:** mostly near-ties on reliability; any wins on time and force, by margins of a second or less. The presentation is the likeliest pure tie.
+- **The cell:** the v4.2 cell (every motion learned) against the fully scripted fair cell on fresh held-out shifts, each seed judged separately, both with the shortest-visit-first scheduler. Leave-one-out cells and a v4.1-style cell (only the door and insertion learned) show what each v4.2 skill adds.
+
+## 1. Decisions already made (user, 2026-11-28 to 2026-11-30)
+
+| # | Decision | Where |
+|---|---|---|
+| 1 | The plan, in the order sort, pick, unload, present | [v4_2_plan.md](v4_2_plan.md) §9 |
+| 2 | The insertion retrained once on realistic grasps only if it drops; **not triggered** (99 % from realistic grasps) | plan §9 |
+| 3 | The indexed belt (stops at the pick point) | plan §9 |
+| 4 | Tray pockets 1 mm per side with a 1.5 mm lead-in; the scripted place strengthened first | plan §9, [v4_2_trays.md](v4_2_trays.md) |
+| 5 | The grasp assist stiffened in rotation (torque scale 5) for every actor | plan §9 |
+| 6 | Option A: all four learned; "as reliable, and faster or gentler, at equal speed limits"; ties reported; a realistic seat check for the scripted place | plan §9, [v4_2_place_env.md](v4_2_place_env.md) |
+| 7 | The pick: pure PPO with a hover-start curriculum; trained with the camera error widened to the stretch level; the centring weight 1.5 per mm | [v4_2_pick_env.md](v4_2_pick_env.md) §8 |
+| 8 | Shortest visit first (svf) as the scheduler of both v4.2 cells, checked on physics shifts first (+4.8 % median, lead time −66 s) | [v4_3_headroom.md](v4_3_headroom.md), [v4_2_fair_baselines.md](v4_2_fair_baselines.md) |
+| 9 | Every script speed-matched to the shared limits before the final baselines | [v4_2_fair_baselines.md](v4_2_fair_baselines.md) |
+| 10 | The tray camera reads the module's height (a module on a wall's top is not "seated"); the place env's success needs the physical rule **and** the camera's call | [v4_2_fair_baselines.md](v4_2_fair_baselines.md) §9 |
+| 11 | The unload's slow final approach tried once, not kept: the place's 299/300 against phase 1's 300/300 stands as a tie | [v4_2_fair_baselines.md](v4_2_fair_baselines.md) §9 |
+
+## 2. The fair baselines (what each skill is measured against)
+
+Speed limits on, realistic sensing, torque scale 5, 1 mm pockets, the height-aware seat check; development streams, not evaluation sets. Times and forces are median / p90 / max.
+
+| Skill | Reliability | Time | Force |
+|---|---|---|---|
+| **Place** (300 chains; env script 104 episodes) | 299/300 seated (98.1–99.9 %); env script 104/104 | 6.85 / 6.97 / 17.15 s in the cell; 6.05 s median in the env (from the aim) | tray 10.0 / 15.5 / 53.6 N (one retry over 50 N in 300) |
+| **Pick** (200; 100 downstream) | 200/200 held, right way round (98.1–100 %); downstream: learned insertion 98/100, search 83/100 | 6.80 / 6.90 / 7.00 s in the cell; 6.95 s in the env | 10.5 / 10.8 / 11.0 N |
+| **Unload** (300) | 300/300 out, 0 jams, 0 cocked (98.7–100 %) | 5.80 / 7.60 / 7.60 s | nest 9.0 / 19.3 / 32.0 N |
+| **Presentation** (100) | 100/100 labels seen (96.3–100 %) | 5.10 s | hand at 13.5 mm/s at the capture (limit 20) |
+
+Each script is re-measured on its skill's **development set** once that set is drawn, before the skill trains, and on the **final set**, paired with the learned skill, at the one-shot run. The bars below are stated against the script's numbers **on the same set**, so they do not depend on the table above.
+
+## 3. How every skill is judged
+
+For each skill and each training seed, on its final set, paired with the fair script on every episode (the same start, hand-off and sensor noise):
+
+1. **Reliability (must hold): non-inferiority.**
+   - Success at least the skill's floor in section 4 (about 99 %), **and**
+   - not significantly more failures than the script: an exact McNemar test on the discordant pairs; a seed with more failures and p < 0.05 misses.
+   - Failures above a damage limit (50 N on a nest or tray) count as failures, for the script as for the policy.
+2. **The win (at least one of the skill's, section 4):**
+   - **Faster:** the paired median difference in time at least **0.5 s** in the skill's favour, with its 95 % bootstrap interval wholly below 0.
+   - **Gentler:** the skill's named force statistic at least **20 % lower** than the script's, with the paired bootstrap interval of the difference excluding 0.
+   - The pick also has **better centred** (section 4.2).
+3. **The verdict per seed:** **win** (1 holds and at least one win), **tie** (1 holds, no win), or **miss** (1 fails). Reported for every seed; no seed is chosen after the results.
+
+**Why 0.5 s and 20 %:** the fair scripted cell judges about 50 modules an hour, about 70 s of robot time per module; four skills each 0.5 s faster save about 2 s of it, about 3 % of throughput: the smallest gain a cell would notice. 20 % on force is a clear reduction rather than a marginal one, and well past the difference between two script versions measured on the same 300 episodes (the place's p90: 15.8 against 15.5 N). Both margins are proposals: the user's to set.
+
+**Recorded for every skill, no bar:** each failure kind, the time and force p90 and max, the speed governor's counts, the arm's contact force, and the stretch set's results.
+
+## 4. The skills
+
+### 4.1 Place into a tray pocket (the sort): first
+
+**The environment:** `cell_place` ([v4_2_place_env.md](v4_2_place_env.md)): the module held after the unload and the presentation, carried from the aim to a free PASS or REWORK pocket or the FAIL bin, with partly filled trays, the tray's pose and the camera's error drawn per episode. Success: seated by the physical rule **and** the tray camera's call, released, hand up, no neighbour knocked, tray force ≤ 50 N, within 15 s.
+
+| Set | Episodes | Seed | Hand-offs (their own unload stream) | Distribution |
+|---|---|---|---|---|
+| `place_dev_v1` | **312**: 24 per pocket (8 PASS, 4 REWORK) + 24 bin | 20261230 | 300, seed 20261221 | the training distribution |
+| `place_final_v1` | **624**: 48 per pocket + 48 bin | 20261231 | 600, seed 20261222 | the same |
+| `place_stretch_v1` | **312**, as dev | 20261232 | 300, seed 20261223 | camera σ 1.5 mm clipped at 4 mm, 1° clipped at 3°; tray pose ±4 mm, ±2°; every other pocket filled |
+
+Training hand-offs: seed 20261220; no evaluation episode starts from a training hand-off.
+
+| # | Check | Target (each seed, on `place_final_v1`, paired with the speed-matched fair script) |
+|---|---|---|
+| P1 | Reliability | at most **5 failures in 624** (Wilson upper bound under 2 %), and not significantly more than the script's (section 3) |
+| P2 | Faster | the place's time from the aim to the hand back up: paired median at least 0.5 s shorter |
+| P3 | Gentler | the tray force's **p90** at least 20 % lower |
+
+**Where the room is:** the script's descent into the tray had to stay slow (every fast descent tried lost reliability or raised the force tail), so a fast set-down that still seats every module is the opening. The script's p90 tray force is 13.6–15.5 N.
+
+### 4.2 Pick for insertion: second
+
+**The environment:** `cell_pick` ([v4_2_pick_env.md](v4_2_pick_env.md)): the module at the indexed belt's stop, seen by the camera; grasp it the right way round for its keyed nest, lift it, hand it over in the carry posture, centred in the fingers. Training: pure PPO with a hover-start curriculum, the camera error widened to the stretch level, the centring cost 1.5 per mm (decision 7). Evaluation is on the cell's own camera error.
+
+| Set | Episodes | Seed | Distribution |
+|---|---|---|---|
+| `cell_pick_dev_v1` | 200 | 20261250 | the cell's |
+| `cell_pick_final_v1` | **300**, every seed run on the same 300 | 20261251 | the cell's |
+| `cell_pick_stretch_v1` | 300 | 20261252 | camera σ 1.5 mm clipped at 4 mm, 1° clipped at 3°; the belt ±5 mm / ±10°; any quarter turn of the module; 10 % unreadable |
+| Downstream | every final-set pick | — | the insertion from each pick's grasp, by the locked learned insertion (`insertion_ppo_r2_seed0@final`) and the frozen search (`NOISE_SEED + i`) |
+
+| # | Check | Target (each seed, on `cell_pick_final_v1`, paired with the speed-matched fair pick) |
+|---|---|---|
+| K1 | Reliability | at least **297/300** held the right way round in the carry posture, not significantly worse than the script; no more knocks or wrong-way grasps than the script |
+| K2 | Downstream | the learned insertion's success from the learned pick's grasps not significantly lower than from the script's (paired McNemar); the search's reported |
+| K3 | Faster | paired median pick time at least 0.5 s shorter |
+| K4 | Gentler | median peak external force at least 20 % lower |
+| K5 | Better centred | median offset in the hand at most **0.3 mm** (the script: 0.55 mm) |
+
+K3, K4 and K5 are the win (at least one).
+
+### 4.3 Unload from the nest: third
+
+**The environment (to be built):** the insertion's environment in reverse, as the plan says (§4.3): the module seated and released in a tight nest on tester A, B or C, the nest's pose and the camera's estimate of the module drawn per episode; grip, pull it out without jamming, cocking or overloading the nest, and hand it over straight in the hand. The force watch runs every 2 ms. The skill also gets the insertion's curriculum from the start.
+
+**Sets (sizes and seeds fixed now; the distribution is written into this file as a dated amendment, for the user's approval, when the env is built and before the skill trains):**
+
+| Set | Episodes | Seed |
+|---|---|---|
+| `unload_dev_v1` | 200 | 20261260 |
+| `unload_final_v1` | **300**, every seed on the same 300 | 20261261 |
+| `unload_stretch_v1` | 300, the camera at the insertion's stretch | 20261262 |
+
+| # | Check | Target (each seed, on `unload_final_v1`, paired with the speed-matched compliant pull) |
+|---|---|---|
+| U1 | Reliability | at least **297/300** out and held, no jam, not cocked over 2° in the hand, nest force never over **50 N**; not significantly worse than the script |
+| U2 | Faster | paired median time at least 0.5 s shorter (the script: 5.80 s) |
+| U3 | Gentler | the nest force's **p90** at least 20 % lower (the script: 19.3 N) |
+
+**Honest expectation:** the compliant pull already clears 300/300 at the limits; a near-tie, with any win on the grip's force peak or the pull's time.
+
+### 4.4 Present to the vision camera: fourth
+
+**The environment (to be built):** a small env on the cell's scene: the module in the hand as the unload leaves it; bring it to the vision camera and show its label and defect face, then move on. The reward comes from geometry; the cell's own inspection rule on the rendered image judges it. The capture speed limit (0.02 m/s at the capture) holds for every actor.
+
+**Sets (as for the unload: the distribution written in, for approval, when the env is built):**
+
+| Set | Episodes | Seed |
+|---|---|---|
+| `present_dev_v1` | 100 | 20261270 |
+| `present_final_v1` | **300**, every seed on the same 300 | 20261271 |
+| `present_stretch_v1` | 300, the module's place in the hand widened (to be set with the env) | 20261272 |
+
+| # | Check | Target (each seed, on `present_final_v1`, paired with the speed-matched computed pose) |
+|---|---|---|
+| V1 | Reliability | at least **297/300** labels seen by the cell's own inspection rule, the hand under the capture limit at every capture; not significantly worse than the script |
+| V2 | Faster | paired median time at least 0.5 s shorter (the script: 5.10 s) |
+
+**Honest expectation:** a tie. The script already shows every label and takes 5.1 s, of which the swing and the capture wait are all a policy can shorten.
+
+## 5. Training rules (every skill)
+
+- **Pure PPO**, no demonstrations and no cloning (the project's rule since v4.1). Curricula and the compliant action layer are allowed, as for the insertion; each is stated beside the result.
+- **Rounds:** at most **3** development rounds per skill on its dev set; each round's config committed before it trains. One-seed pilots on training-stream validation (never the dev set) may come first, as in v4.1.
+- **The policy used for a seed:** the **final checkpoint of its last round**.
+- **Binding evaluation:** deterministic (the policy's mean); a stochastic evaluation may be reported beside it, never instead of it.
+- **Lock, then one-shot:** a lock commit names each seed's policy and the script's version; the final set runs **once**, then the stretch set (reported, no bar).
+- **Hand-offs:** each skill trains from the cell's real hand-overs. The place and the presentation train from the scripted unload's hand-offs; if a learned unload changes them, that is measured in the cell (section 6), not retrained for.
+
+## 6. The cell
+
+**Compared on the same shifts**, both cells with every v4.2 condition (realistic sensing, the speed limits, the stiffer grasp, 1 mm pockets with the height-aware camera check, the 2 ms force watches) and the **svf scheduler**, its visit times fitted from each cell's own development shifts and fixed at the cell lock:
+
+- **The v4.2 cell, per seed:** that seed's learned pick, insertion, door, unload, presentation and place.
+- **The fully scripted fair cell:** the speed-matched pick, unload, presentation and place, the frozen search insertion and the `feel_v2` door.
+- **Final shifts:** seeds **2001–2006**, 30 modules each, run once, after every skill and the cell are locked. Development shifts use seeds 4–99 (1–3 were used for the svf check).
+
+| # | Check | Target |
+|---|---|---|
+| C1 | Throughput | judged modules per hour (PASS + FAIL) higher than the scripted cell's, pooled over the six shifts, **each seed judged separately** |
+| C2 | Modules not tested | no more than the scripted cell's, pooled |
+| C3 | Quality (reported, no bar) | escapes, false rejects, sort correctness, the force watches (nest, tray), failures by stage, robot time per job, tester utilisation |
+| C4 | What v4.2 adds (reported, no bar) | the **v4.1-style cell** (learned door and insertion; the four v4.2 jobs scripted, speed-matched) on the same shifts: throughput, modules not tested, robot time per job |
+| C5 | Which skill moves the cell (reported, no bar) | **leave-one-out cells**: each v4.2 skill swapped back to its script in turn, on the same shifts |
+
+**Why C4 is the honest number:** v4.1's learned door and insertion already lift the cell well past the scripted one (+16 to +27 % in v4.1). So C1 says the all-learned cell beats the scripted cell, but most of that lead is v4.1's. What the four v4.2 skills add is C4's difference, expected to be small: a few seconds per module if the skills win on time, nothing if they tie.
+
+## 7. Not targets
+
+- Barcode reading, judging the image (vision code), the rail drive, the electrical test and the operator's tray swap: not robot learning jobs (plan §1).
+- The scheduler: a rule (svf) in both cells; learned in v4.3.
+- The grasp assist (a weld at torque scale 5: no slip in the fingers) and the renderer's lack of motion blur (hence the capture limit) are stated beside every result.
+- The tray camera is a model (position, lean and a height reading with assumed noise), not a measured device.
+- v4.1's cell numbers are not comparable with v4.2's: the cell changed.
+
+## 8. Order and time
+
+| Step | Estimate |
+|---|---|
+| Draw the place and pick sets (digests committed); re-measure both scripts on their dev sets | half a day |
+| Place: rounds, lock, one-shot | about 11–14 h of training per seed per round |
+| Pick: rounds, lock, one-shot | about 2–3 h per seed per round |
+| Build the unload and presentation envs; their distributions written in here for approval; their sets drawn | 2–4 days |
+| Unload and presentation: rounds, locks, one-shots | about 1–2 days each |
+| The cell: development shifts, the lock, the final shifts once, C4 and C5 | 2–3 days |
+
+Two trainings at once at most (memory), so the place's seeds and the pick's can overlap.
