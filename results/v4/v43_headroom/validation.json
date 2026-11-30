@@ -1,0 +1,128 @@
+{
+ "scripted": {
+  "model": {
+   "shifts": 300,
+   "judged_per_hour": 47.76,
+   "judged_per_hour_sd": 2.43,
+   "utilization": 0.1993,
+   "shift_s": 2209.0,
+   "robot_wait_share": 0.0001,
+   "not_tested_per_shift": 0.69
+  },
+  "physics": {
+   "final (fitted on)": {
+    "all": {
+     "shifts": 6,
+     "judged_per_hour": 47.67,
+     "judged_per_hour_sd": 2.8,
+     "utilization": 0.1968,
+     "shift_s": 2202.6
+    },
+    "no_blocked_tester": {
+     "shifts": 6,
+     "judged_per_hour": 47.67,
+     "judged_per_hour_sd": 2.8,
+     "utilization": 0.1968,
+     "shift_s": 2202.6
+    }
+   },
+   "dev (held out)": {
+    "all": {
+     "shifts": 3,
+     "judged_per_hour": 49.14,
+     "judged_per_hour_sd": 1.38,
+     "utilization": 0.205,
+     "shift_s": 2173.3
+    },
+    "no_blocked_tester": {
+     "shifts": 3,
+     "judged_per_hour": 49.14,
+     "judged_per_hour_sd": 1.38,
+     "utilization": 0.205,
+     "shift_s": 2173.3
+    }
+   }
+  },
+  "model_vs_physics": {
+   "final (fitted on), all": {
+    "judged_per_hour_%": 0.19,
+    "utilization_%": 1.27
+   },
+   "final (fitted on), no_blocked_tester": {
+    "judged_per_hour_%": 0.19,
+    "utilization_%": 1.27
+   },
+   "dev (held out), all": {
+    "judged_per_hour_%": -2.81,
+    "utilization_%": -2.78
+   },
+   "dev (held out), no_blocked_tester": {
+    "judged_per_hour_%": -2.81,
+    "utilization_%": -2.78
+   }
+  }
+ },
+ "learned": {
+  "model": {
+   "shifts": 300,
+   "judged_per_hour": 60.59,
+   "judged_per_hour_sd": 0.94,
+   "utilization": 0.2525,
+   "shift_s": 1779.4,
+   "robot_wait_share": 0.0,
+   "not_tested_per_shift": 0.05
+  },
+  "physics": {
+   "final (fitted on)": {
+    "all": {
+     "shifts": 18,
+     "judged_per_hour": 58.57,
+     "judged_per_hour_sd": 4.95,
+     "utilization": 0.2456,
+     "shift_s": 1809.9
+    },
+    "no_blocked_tester": {
+     "shifts": 14,
+     "judged_per_hour": 60.18,
+     "judged_per_hour_sd": 1.47,
+     "utilization": 0.2492,
+     "shift_s": 1773.2
+    }
+   },
+   "dev (held out)": {
+    "all": {
+     "shifts": 5,
+     "judged_per_hour": 60.61,
+     "judged_per_hour_sd": 1.21,
+     "utilization": 0.2528,
+     "shift_s": 1769.9
+    },
+    "no_blocked_tester": {
+     "shifts": 5,
+     "judged_per_hour": 60.61,
+     "judged_per_hour_sd": 1.21,
+     "utilization": 0.2528,
+     "shift_s": 1769.9
+    }
+   }
+  },
+  "model_vs_physics": {
+   "final (fitted on), all": {
+    "judged_per_hour_%": 3.45,
+    "utilization_%": 2.81
+   },
+   "final (fitted on), no_blocked_tester": {
+    "judged_per_hour_%": 0.68,
+    "utilization_%": 1.32
+   },
+   "dev (held out), all": {
+    "judged_per_hour_%": -0.03,
+    "utilization_%": -0.12
+   },
+   "dev (held out), no_blocked_tester": {
+    "judged_per_hour_%": -0.03,
+    "utilization_%": -0.12
+   }
+  }
+ }
+}
