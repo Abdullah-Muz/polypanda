@@ -34,9 +34,15 @@ def main() -> None:
     ap.add_argument("--nominal", action="store_true")
     ap.add_argument("--policy-steps", type=int, default=0,
                     help="also time this many stand-in policy episodes")
+    ap.add_argument("--fast", action="store_true",
+                    help="the speed-matched scripts (docs/v4_2_fair_baselines.md)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    env = CellPlaceEnv(CellPlaceConfig().for_evaluation())
+    cfg = CellPlaceConfig().for_evaluation()
+    if a.fast:
+        from dataclasses import replace
+        cfg = replace(cfg, fast_scripts=True)
+    env = CellPlaceEnv(cfg)
     rows, t0 = [], time.time()
     resets = []
     for i in range(a.n):
@@ -73,7 +79,8 @@ def main() -> None:
         timing |= {"policy_steps": steps, "policy_wall_s": round(wall, 2),
                    "ms_per_step": round(1000 * wall / max(steps, 1), 2)}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-    Path(a.out).write_text(json.dumps({"seed": SEED, "nominal": a.nominal, "fair": dict(
+    Path(a.out).write_text(json.dumps({"seed": SEED, "nominal": a.nominal, "fast": a.fast,
+                                      "fair": dict(
         FAIR.__dict__), "timing": timing, "rows": rows}, indent=1, default=float))
     ok = sum(r["success"] for r in rows)
     agree = sum(r["env_in_place"] == r["cell_in_place"] for r in rows)

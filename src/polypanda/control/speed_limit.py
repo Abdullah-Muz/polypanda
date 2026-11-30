@@ -103,6 +103,40 @@ def cosine_steps(distance: float, speed: float | None, accel: float | None, dt: 
     return int(math.ceil(t / dt - 1e-9))
 
 
+def fastest_fractions(speed_cap, accel: float, dt: float, grid: int = 400,
+                      min_steps: int = 2, smooth: int = 0) -> list[float]:
+    """v4.2 speed-matched scripts (control/fast_scripts.py): the fastest profile of a move's path
+    parameter s (0 to 1) under a speed cap that may depend on where the move is (`speed_cap(s)`,
+    in s per second, > 0) and an acceleration bound (`accel`, in s per second^2), from rest to
+    rest: the time-optimal (trapezoidal) profile, by a forward and a backward pass over `grid`
+    points. Returns s at each of the n control steps of `dt` s (the last 1.0), n the fewest that
+    cover it (at least `min_steps`); the profile is stretched to n whole steps, so its speeds and
+    accelerations only fall. `smooth` > 0: the steps' velocities averaged over a window of
+    `smooth` + 1 steps (`smooth` more steps in all): the acceleration ramps over the window
+    instead of jumping (a bounded jerk), its peak and the speeds only fall."""
+    s = np.linspace(0.0, 1.0, grid + 1)
+    ds = 1.0 / grid
+    cap = np.array([float(speed_cap(x)) for x in s])
+    v = np.zeros_like(s)
+    for i in range(grid):                       # forward: accelerate as allowed
+        v[i + 1] = min(cap[i + 1], math.sqrt(v[i] ** 2 + 2.0 * accel * ds))
+    v[-1] = 0.0
+    for i in range(grid - 1, -1, -1):           # backward: brake in time
+        v[i] = min(v[i], math.sqrt(v[i + 1] ** 2 + 2.0 * accel * ds))
+    v[0] = 0.0
+    t = np.concatenate([[0.0], np.cumsum(2.0 * ds / np.maximum(v[:-1] + v[1:], 1e-12))])
+    total = float(t[-1])
+    n = max(min_steps, int(math.ceil(total / dt - 1e-9)))
+    out = [float(np.interp(total * k / n, t, s)) for k in range(1, n + 1)]
+    out[-1] = 1.0
+    if smooth > 0:
+        steps = np.diff(np.concatenate([[0.0], out]))
+        steps = np.convolve(steps, np.full(smooth + 1, 1.0 / (smooth + 1)))
+        out = [float(x) for x in np.cumsum(steps)]
+        out[-1] = 1.0
+    return out
+
+
 def hand_path(ik, q0, q1, samples: int = 8) -> tuple[float, float]:
     """The hand's path length (m, relative to the base) along a joint-space move from q0 to q1,
     as `samples` times its longest chord (so a move whose hand runs faster in one part than

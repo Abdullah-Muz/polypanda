@@ -5,7 +5,9 @@ the fair baselines' pick, and picks judged downstream by the insertion they lead
   # pick_for from the same start, on the baselines' pick episodes i = start..start+n-1
   # (docs/v4_2_baselines.md 4.2: [20261211, i, k]), paired with the baselines' picks.json rows
   uv run python scripts/evaluate_cell_pick.py reproduce --n 60 --out <json> \
-      [--baseline results/v4/v42_baselines/picks.json] [--no-limit]
+      [--baseline results/v4/v42_baselines/picks.json] [--no-limit] [--fast chosen] [--seed S]
+  # (--fast: the speed-matched pick, docs/v4_2_fair_baselines.md: "chosen" or a JSON dict of
+  # control/fast_scripts.FastScripts settings; --seed: another episode stream)
   # the insertion from those picks' grasps (the frozen search, the locked learned insertion)
   uv run python scripts/evaluate_cell_pick.py downstream --picks <json> --pick actor \
       --who search --k 60 --out <json>
@@ -25,6 +27,7 @@ import numpy as np
 
 from polypanda.environments.cell_pick import CellPickConfig, CellPickEnv, ScriptedPickPolicy
 from polypanda.evaluation.cell_pick import (
+    SEED_PICK,
     Downstream,
     baseline_episode,
     mcnemar,
@@ -45,18 +48,31 @@ def dump(path, obj) -> None:
     Path(path).write_text(json.dumps(obj, indent=1, default=float))
 
 
+def fast_setting(spec: str | None):
+    """`--fast`: None (off), "chosen" (FastScripts()'s settings), or a JSON dict of settings."""
+    from polypanda.control.fast_scripts import FastScripts
+    if spec is None:
+        return None
+    return FastScripts() if spec == "chosen" else FastScripts(**json.loads(spec))
+
+
 def reproduce(a) -> None:
     cfg = CellPickConfig()
     if a.no_limit:
         cfg = replace(cfg, speed_limit=None)
+    fast = fast_setting(a.fast)
+    if fast is not None:            # (v4.2: the speed-matched pick, at `fast`'s settings)
+        cfg = replace(cfg, fast_scripts=True)
     env = CellPickEnv(cfg)
-    act = ScriptedPickPolicy(cfg)
+    act = ScriptedPickPolicy(cfg, fast=fast)
+    if fast is not None:
+        env.ctl.fast = fast
     base = {}
     if a.baseline and Path(a.baseline).exists():
         base = {r["i"]: r for r in json.loads(Path(a.baseline).read_text())["rows"]}
     rows, t0 = [], time.time()
     for i in range(a.start, a.start + a.n):
-        ep = baseline_episode(env, i)
+        ep = baseline_episode(env, i, a.seed)
         actor = {k: v for k, v in run_actor(env, ep, act, seed=i).items() if k in KEYS}
         cell = {k: v for k, v in run_cell_script(env, ep).items() if k in KEYS}
         row = {"i": i, "episode": ep, "actor": actor, "cell": cell}
@@ -85,6 +101,7 @@ def reproduce(a) -> None:
                                              for q in (50, 90, 100)]
     print(json.dumps(summary, indent=1))
     dump(a.out, {"what": "reproduce", "speed_limit": cfg.speed_limit is not None,
+                 "seed": a.seed, "fast": None if fast is None else fast.__dict__,
                  "summary": summary, "rows": rows})
 
 
@@ -125,6 +142,10 @@ def main() -> None:
     r.add_argument("--start", type=int, default=0)
     r.add_argument("--baseline", default="results/v4/v42_baselines/picks.json")
     r.add_argument("--no-limit", action="store_true")
+    r.add_argument("--fast", help="the speed-matched pick (docs/v4_2_fair_baselines.md): "
+                                  "'chosen' or a JSON dict of FastScripts settings")
+    r.add_argument("--seed", type=int, default=SEED_PICK,
+                   help="the episodes' stream (default the baselines' pick stream)")
     r.add_argument("--out", required=True)
     d = sub.add_parser("downstream")
     d.add_argument("--picks", nargs="+", required=True)

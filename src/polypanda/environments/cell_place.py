@@ -240,6 +240,10 @@ class CellPlaceConfig:
     n_bodies: int = 8               # the held module and up to 7 neighbours
     # the shared speed limits (control/speed_limit.py) on the env's controller (None: off)
     speed_limit: SpeedLimitConfig | None = field(default_factory=SpeedLimitConfig.proposed)
+    # v4.2: the speed-matched scripts (control/fast_scripts.py) on the env's controller: the
+    # scripted aim at the start and the scripted place (evaluation/cell_place.run_script) as the
+    # cell runs them with TestCellController(fast_scripts=True); off by default
+    fast_scripts: bool = False
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> CellPlaceConfig:
@@ -324,6 +328,11 @@ class CellPlaceEnv(InsertionEnv):
             self.ctl.speed_limit = self.config.speed_limit
             if not self.live:          # (live: the cell's own governor, control/cell_actors)
                 self.ctl.governor = SpeedGovernor(self.config.speed_limit, self.ctl.ik, self.dt)
+        if self.config.fast_scripts:
+            from polypanda.control.fast_scripts import FastScripts
+            if self.config.speed_limit is None:
+                raise ValueError("fast_scripts needs the speed limits on (speed_limit)")
+            self.ctl.fast = FastScripts()
         self.cell_cfg = self.line.cell_config
         self._collide = (m.geom_contype > 0) | (m.geom_conaffinity > 0)
         hand_root = m.body_rootid[m.body("hand").id]

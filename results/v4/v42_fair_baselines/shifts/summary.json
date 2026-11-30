@@ -1,0 +1,130 @@
+{
+ "per_shift": {
+  "lw": {
+   "1": {
+    "judged_per_hour": 45.3,
+    "shift_s": 2144.2,
+    "sorted": 27,
+    "not_tested": 3,
+    "sort_correct": 26,
+    "operator": 0,
+    "lead_time_median_s": 186.0,
+    "utilization": 0.1891,
+    "modules_per_tester": {
+     "TA": 10,
+     "TB": 10,
+     "TC": 10
+    },
+    "waits_s": 0,
+    "wall_s": 1074.0
+   },
+   "2": {
+    "judged_per_hour": 54.6,
+    "shift_s": 1979.2,
+    "sorted": 30,
+    "not_tested": 0,
+    "sort_correct": 29,
+    "operator": 0,
+    "lead_time_median_s": 186.55,
+    "utilization": 0.2276,
+    "modules_per_tester": {
+     "TA": 10,
+     "TB": 10,
+     "TC": 10
+    },
+    "waits_s": 0,
+    "wall_s": 777.6
+   },
+   "3": {
+    "judged_per_hour": 51.5,
+    "shift_s": 2028.3,
+    "sorted": 29,
+    "not_tested": 1,
+    "sort_correct": 29,
+    "operator": 0,
+    "lead_time_median_s": 183.75,
+    "utilization": 0.2147,
+    "modules_per_tester": {
+     "TA": 10,
+     "TB": 10,
+     "TC": 10
+    },
+    "waits_s": 0,
+    "wall_s": 807.4
+   }
+  },
+  "svf": {
+   "1": {
+    "judged_per_hour": 56.7,
+    "shift_s": 1904.9,
+    "sorted": 30,
+    "not_tested": 0,
+    "sort_correct": 29,
+    "operator": 0,
+    "lead_time_median_s": 119.9,
+    "utilization": 0.2364,
+    "modules_per_tester": {
+     "TA": 14,
+     "TB": 1,
+     "TC": 15
+    },
+    "waits_s": 7.4,
+    "wall_s": 749.3
+   },
+   "2": {
+    "judged_per_hour": 57.2,
+    "shift_s": 1888.4,
+    "sorted": 30,
+    "not_tested": 0,
+    "sort_correct": 29,
+    "operator": 0,
+    "lead_time_median_s": 120.68,
+    "utilization": 0.2385,
+    "modules_per_tester": {
+     "TA": 14,
+     "TB": 1,
+     "TC": 15
+    },
+    "waits_s": 7.6,
+    "wall_s": 738.8
+   },
+   "3": {
+    "judged_per_hour": 53.6,
+    "shift_s": 1948.9,
+    "sorted": 29,
+    "not_tested": 1,
+    "sort_correct": 29,
+    "operator": 0,
+    "lead_time_median_s": 117.15,
+    "utilization": 0.2234,
+    "modules_per_tester": {
+     "TA": 15,
+     "TB": 1,
+     "TC": 14
+    },
+    "waits_s": 0,
+    "wall_s": 728.4
+   }
+  }
+ },
+ "summary": {
+  "seeds": [
+   1,
+   2,
+   3
+  ],
+  "lw_jph_mean": 50.47,
+  "svf_jph_mean": 55.83,
+  "svf_gain_pct_per_seed": [
+   25.17,
+   4.76,
+   4.08
+  ],
+  "svf_gain_pct_mean": 11.34,
+  "lead_time_change_s_per_seed": [
+   -66.1,
+   -65.9,
+   -66.6
+  ]
+ }
+}

@@ -16,7 +16,7 @@ Without a belief given, the script believes the truth (an oracle, for tests and 
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -227,16 +227,17 @@ class ScriptedTending(ScriptedCell):
         z_carry = self.config.carry_height
         seed = self.q_cmd.copy()
         seed[6] -= pick_turn
-        self.move_joints(self._solve([c[0], c[1], z_carry], top_down_quat(yaw), seed))
-        self.vertical(c[:2], c[2], yaw)
-        self.grip = GRIPPER_CLOSED
-        self.step(self.config.grip_steps)
-        self.cell.attach(cube)
-        self.grasped(cube, c, faces)
-        self.vertical(c[:2], z_carry, yaw)
-        q = self.carry.copy()
-        q[0] += angle
-        self.move_joints(q, rate=1.0)  # wrist back to the carry yaw (the part turns with it)
+        with self.moving("pick"):
+            self.move_joints(self._solve([c[0], c[1], z_carry], top_down_quat(yaw), seed))
+            self.vertical(c[:2], c[2], yaw)
+            self.grip = GRIPPER_CLOSED
+            self.step(self.config.grip_steps)
+            self.cell.attach(cube)
+            self.grasped(cube, c, faces)
+            self.vertical(c[:2], z_carry, yaw)
+            q = self.carry.copy()
+            q[0] += angle
+            self.move_joints(q, rate=1.0)  # wrist back to the carry yaw (the part turns with it)
 
     def keyed_turn(self, cube: CubeIndices, b: Belief, xy, carry: float, name: str) -> float:
         """Turn the held part (modulo 360 deg) so that its rib faces the believed slot, at the
@@ -320,19 +321,22 @@ class ScriptedTending(ScriptedCell):
         seed = self.q_cmd.copy()
         if turn is not None:
             seed[6] -= turn
-        self.move_joints(self._solve([c[0], c[1], z_carry], top_down_quat(yaw), seed))
-        self.vertical(c[:2], c[2], yaw)
-        self.grip = GRIPPER_CLOSED
-        self.step(self.config.grip_steps)
-        self.cell.attach(cube)
-        self.grasped(cube, c, faces)
-        if pull == "compliant" and name is not None and self.cell.attached(cube):
-            depth = (b.config.pocket_depth if b is not None
-                     else MachineConfig().pocket_depth)
-            self.last_pull = compliant_pull(self, cube, yaw, depth + self.pull_config.margin,
-                                            self.pull_config)
-        else:
-            self.vertical(c[:2], z_carry, yaw)
-        q = self.carry.copy()
-        q[0] += angle
-        self.move_joints(q, rate=1.0)  # wrist back to the carry yaw (the part turns with it)
+        with self.moving("unload"):
+            self.move_joints(self._solve([c[0], c[1], z_carry], top_down_quat(yaw), seed))
+            self.vertical(c[:2], c[2], yaw)
+            self.grip = GRIPPER_CLOSED
+            self.step(self.config.grip_steps)
+            self.cell.attach(cube)
+            self.grasped(cube, c, faces)
+            if pull == "compliant" and name is not None and self.cell.attached(cube):
+                depth = (b.config.pocket_depth if b is not None
+                         else MachineConfig().pocket_depth)
+                pc = self.pull_config
+                if self.fast is not None:      # (v4.2: the speed-matched rise)
+                    pc = replace(pc, speed=self.fast.pull_speed)
+                self.last_pull = compliant_pull(self, cube, yaw, depth + pc.margin, pc)
+            else:
+                self.vertical(c[:2], z_carry, yaw)
+            q = self.carry.copy()
+            q[0] += angle
+            self.move_joints(q, rate=1.0)  # wrist back to the carry yaw (the part turns with it)

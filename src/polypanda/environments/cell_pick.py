@@ -96,7 +96,7 @@ from gymnasium import spaces
 
 from polypanda.config import load_yaml
 from polypanda.control.ik import closing_yaw, grasp_closing_yaw, top_down_quat
-from polypanda.control.scripted_cell import CellControllerConfig
+from polypanda.control.scripted_cell import ARRIVE_STEPS, ARRIVED, CellControllerConfig
 from polypanda.control.sensing import CameraModel
 from polypanda.control.speed_limit import PROPOSED, SpeedGovernor, SpeedLimitConfig, cosine_steps
 from polypanda.environments.grasp import GRIPPER_CLOSED, GRIPPER_OPEN
@@ -250,6 +250,10 @@ class CellPickConfig:
     # v4.2 limits; None: none); a live env runs under the cell's governor
     speed_limit: SpeedLimitConfig | None = field(
         default_factory=lambda: SpeedLimitConfig(**PROPOSED))
+    # v4.2: the speed-matched scripts (control/fast_scripts.py): the env's scripted pick
+    # (ScriptedPickPolicy) and its finish move as the cell runs them with
+    # TestCellController(fast_scripts=True); off by default
+    fast_scripts: bool = False
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> CellPickConfig:
@@ -281,6 +285,11 @@ class CellPickEnv(InsertionEnv):
                 self.ctl.speed_limit = lim
                 if lim.hand_speed is not None or lim.hand_accel is not None:
                     self.ctl.governor = SpeedGovernor(lim, self.ctl.ik, self.ctl.dt)
+        if cfg.fast_scripts:
+            from polypanda.control.fast_scripts import FastScripts
+            if cfg.speed_limit is None:
+                raise ValueError("fast_scripts needs the speed limits on (speed_limit)")
+            self.ctl.fast = FastScripts()
         self.camera = cfg.variation.camera()
         self.action_space = spaces.Box(-1.0, 1.0, shape=(5,), dtype=np.float32)
         self.observation_space = spaces.Box(-np.inf, np.inf, shape=(OBS_DIM,), dtype=np.float32)
@@ -669,7 +678,8 @@ class CellPickEnv(InsertionEnv):
         (ScriptedTending.pick_for), counted in the episode's time."""
         q = self.ctl.carry.copy()
         q[0] += self.angle
-        self.ctl.move_joints(q, rate=1.0)
+        with self.ctl.moving("pick"):
+            self.ctl.move_joints(q, rate=1.0)
         self.finished = True
 
     # --- step ---------------------------------------------------------------------------------
@@ -803,16 +813,35 @@ class ScriptedPickPolicy:
     limit (the config's) each profile is stretched as the cell's (ScriptedCell._limited).
 
     It keeps its phase between steps and starts over at an observation with no time elapsed.
+
+    With the config's `fast_scripts` (v4.2, control/fast_scripts.py) its three moves take the
+    speed-matched profiles of the cell's fast pick (`fast`), within the env's own action limits
+    (10 mm per step per axis, 0.08 rad per step), which bind any policy of the env.
     """
 
     def __init__(self, config: CellPickConfig | None = None,
-                 cell: CellControllerConfig | None = None, dt: float = 0.05) -> None:
+                 cell: CellControllerConfig | None = None, dt: float = 0.05,
+                 fast=None) -> None:
         self.config = config or CellPickConfig()
         self.cell = cell or CellControllerConfig()
         self.dt = dt
         self.phase = "approach"
         self.k = 0
         self.plan: dict = {}
+        if fast is None and self.config.fast_scripts:
+            from polypanda.control.fast_scripts import FastScripts
+            fast = FastScripts()
+        # (the speed-matched moves need the speed limits)
+        self.fast = fast if self.config.speed_limit is not None else None
+
+    def _fast_profile(self, hand: float, rate_cap: float, **move) -> list[float] | None:
+        """The fast pick's profile of a move (control/fast_scripts.profile), capped by the
+        env's action layer (`rate_cap`, 1/s), or None without `fast`."""
+        if self.fast is None:
+            return None
+        from polypanda.control.fast_scripts import profile
+        return profile(self.config.speed_limit, self.fast, "pick", self.dt, hand=hand,
+                       max_rate=rate_cap, **move)
 
     def _limited(self, n: int, distance: float, low: float) -> int:
         lim = self.config.speed_limit
@@ -835,13 +864,23 @@ class ScriptedPickPolicy:
         tcp, target = obs[OBS_SLICES["tcp"]], obs[OBS_SLICES["target"]]
         cell = self.cell
         p = self.plan
+        a = self.config.action
         if self.phase == "approach":
             if not p:
                 y0 = float(obs[OBS_SLICES["target_yaw"]][0])
                 p.update(t0=target.copy(), y0=y0, carry=float(target[2]),
                          n=max(5, int(abs(y0) / 1.0 / self.dt)))
+                d = np.array([0.0, 0.0, p["carry"]]) - p["t0"]
+                axis = float(np.abs(d).max())
+                cap = min(a.max_step / self.dt / max(axis, 1e-9),
+                          a.max_rot / self.dt / max(abs(y0), 1e-9))
+                fr = self._fast_profile(float(np.linalg.norm(d)), cap,
+                                        low=self._abs_z(p, p["carry"]), joints=abs(y0))
+                if fr is not None:
+                    p.update(fr=fr, n=len(fr))
             self.k += 1
-            s = (1 - np.cos(np.pi * self.k / p["n"])) / 2
+            s = (p["fr"][self.k - 1] if "fr" in p
+                 else (1 - np.cos(np.pi * self.k / p["n"])) / 2)
             goal = np.array([0.0, 0.0, p["carry"]])
             act = self._act(obs, p["t0"] + (goal - p["t0"]) * s, p["y0"] * (1 - s), -1.0)
             if self.k >= p["n"]:
@@ -854,15 +893,32 @@ class ScriptedPickPolicy:
                 n = max(5, int(abs(z_to - z0) / cell.vertical_speed / self.dt))
                 n = self._limited(n, z_to - z0, self._abs_z(p, z_to))
                 p.update(z0=z0, n=n, bias=np.zeros(3), settle=0)
+                fr = self._fast_profile(abs(z0), a.max_step / self.dt / max(abs(z0), 1e-9),
+                                        z0=self._abs_z(p, z0), z1=self._abs_z(p, z_to))
+                if fr is not None:
+                    p.update(fr=fr, n=len(fr))
             if self.k < p["n"]:
                 self.k += 1
-                s = (1 - np.cos(np.pi * self.k / p["n"])) / 2
+                s = (p["fr"][self.k - 1] if "fr" in p
+                     else (1 - np.cos(np.pi * self.k / p["n"])) / 2)
                 aim = np.array([0.0, 0.0, p["z0"] + (0.0 - p["z0"]) * s])
                 p["bias"][:2] += cell.servo_gain * (aim - tcp)[:2] * (self.k > p["n"] // 2)
+                if "fr" in p:
+                    p["last"] = tcp.copy()
                 return self._act(obs, aim + p["bias"], 0.0, -1.0)
             error = -tcp
-            if (p["settle"] < 20 and not (np.abs(error[:2]).max() < 0.001
-                                          and abs(error[2]) < 0.002)):
+            if "fr" in p:      # (the fast settle: ScriptedCell._vertical_fast's)
+                still = np.linalg.norm(tcp - p["last"]) / self.dt < ARRIVED
+                p["last"] = tcp.copy()
+                done = np.abs(error[:2]).max() < 0.001 and abs(error[2]) < 0.002 and still
+                if p["settle"] < 20 + ARRIVE_STEPS and not done:
+                    p["settle"] += 1
+                    if still:
+                        p["bias"] += cell.servo_gain * error
+                    return self._act(obs, p["bias"], 0.0, -1.0)
+                self.phase, self.k = "grip", 0
+            elif (p["settle"] < 20 and not (np.abs(error[:2]).max() < 0.001
+                                            and abs(error[2]) < 0.002)):
                 p["settle"] += 1
                 p["bias"] += cell.servo_gain * error
                 return self._act(obs, p["bias"], 0.0, -1.0)
@@ -878,11 +934,17 @@ class ScriptedPickPolicy:
                 n = max(5, int((p["carry"] - z0) / cell.vertical_speed / self.dt))
                 p.update(lift_z0=z0, lift_n=self._limited(n, p["carry"] - z0,
                                                           self._abs_z(p, z0)))
+                rise = abs(p["carry"] - z0)
+                fr = self._fast_profile(rise, a.max_step / self.dt / max(rise, 1e-9),
+                                        z0=self._abs_z(p, z0), z1=self._abs_z(p, p["carry"]))
+                if fr is not None:
+                    p.update(lift_fr=fr, lift_n=len(fr))
             self.k += 1
             if self.k > p["lift_n"]:
                 self.phase = "hold"
                 return self._act(obs, target, 0.0, 1.0)
-            s = (1 - np.cos(np.pi * self.k / p["lift_n"])) / 2
+            s = (p["lift_fr"][self.k - 1] if "lift_fr" in p
+                 else (1 - np.cos(np.pi * self.k / p["lift_n"])) / 2)
             z = p["lift_z0"] + (p["carry"] - p["lift_z0"]) * s
             return self._act(obs, np.array([0.0, 0.0, z]), 0.0, 1.0)
         return self._act(obs, target, 0.0, 1.0)            # (hold: the env ends the episode)

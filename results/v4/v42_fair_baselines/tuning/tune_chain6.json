@@ -1,0 +1,7132 @@
+{
+ "seed": 20261240,
+ "settings": {
+  "L": {
+   "pick": 0.95,
+   "unload": 0.95,
+   "present": 0.95,
+   "place": 0.95,
+   "joint_speed": 1.6,
+   "joint_accel": 7.5,
+   "reach_margin": 0.01,
+   "smooth_steps": 0,
+   "pull_speed": 0.03,
+   "present_settle": 0,
+   "guard_speed": 0.03,
+   "guard_approach": 0.008
+  },
+  "M": {
+   "pick": 0.95,
+   "unload": 0.95,
+   "present": 0.95,
+   "place": 0.95,
+   "joint_speed": 1.6,
+   "joint_accel": 7.5,
+   "reach_margin": 0.01,
+   "smooth_steps": 0,
+   "pull_speed": 0.03,
+   "present_settle": 0,
+   "guard_speed": 0.02,
+   "guard_approach": 0.008
+  }
+ },
+ "place": {
+  "guarded": true,
+  "retries": 2,
+  "approach": 0.004,
+  "speed": 0.01,
+  "stop_force": 3.0,
+  "backoff": 0.002,
+  "recentre": 0.001,
+  "max_stops": 4,
+  "settle_steps": 4,
+  "check_rise": 0.05,
+  "lift": 0.01,
+  "retry_shift": 0.001,
+  "seat_check": "camera",
+  "seat_tilt": 3.0,
+  "seat_offset": 0.01
+ },
+ "rows": [
+  {
+   "i": 0,
+   "tester": "TA",
+   "start": {
+    "offset_drawn_mm": [
+     -0.232,
+     0.078
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 9.82,
+      "peak_force_50ms": 2.63,
+      "stretch_in_nest_mm": 0.166,
+      "tilt_in_nest_deg": 0.557,
+      "tilt_in_hand_end_deg": 0.329,
+      "tilt_in_hand_1s_deg": 0.324,
+      "tilt_abs_end_deg": 0.615,
+      "tilt_abs_1s_deg": 0.645,
+      "hand_tilt_end_deg": 0.758,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.711600709786192
+      },
+      "belief_err_mm": [
+       -0.984,
+       0.004,
+       0.719
+      ],
+      "peak_force_grip": 6.82,
+      "peak_force_held": 9.82,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 0,
+      "outcome": "seated",
+      "peak_force": 20.42,
+      "time_place_s": 5.95,
+      "stops": 1,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.716,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.354,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 9.82,
+      "peak_force_50ms": 2.63,
+      "stretch_in_nest_mm": 0.166,
+      "tilt_in_nest_deg": 0.557,
+      "tilt_in_hand_end_deg": 0.329,
+      "tilt_in_hand_1s_deg": 0.324,
+      "tilt_abs_end_deg": 0.615,
+      "tilt_abs_1s_deg": 0.645,
+      "hand_tilt_end_deg": 0.758,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.711600709786192
+      },
+      "belief_err_mm": [
+       -0.984,
+       0.004,
+       0.719
+      ],
+      "peak_force_grip": 6.82,
+      "peak_force_held": 9.82,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 0,
+      "outcome": "seated",
+      "peak_force": 18.16,
+      "time_place_s": 6.15,
+      "stops": 1,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.996,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 0.628,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 1,
+   "tester": "TA",
+   "start": {
+    "offset_drawn_mm": [
+     -0.156,
+     0.246
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 2.65,
+      "peak_force_50ms": 0.25,
+      "stretch_in_nest_mm": 0.163,
+      "tilt_in_nest_deg": 0.728,
+      "tilt_in_hand_end_deg": 0.032,
+      "tilt_in_hand_1s_deg": 0.028,
+      "tilt_abs_end_deg": 0.743,
+      "tilt_abs_1s_deg": 0.775,
+      "hand_tilt_end_deg": 0.755,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.4915055885512125
+      },
+      "belief_err_mm": [
+       0.806,
+       -0.0,
+       0.676
+      ],
+      "peak_force_grip": 2.65,
+      "peak_force_held": 2.5,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 1,
+      "outcome": "seated",
+      "peak_force": 5.76,
+      "time_place_s": 5.3,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 1.121,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 0.892,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 2.65,
+      "peak_force_50ms": 0.25,
+      "stretch_in_nest_mm": 0.163,
+      "tilt_in_nest_deg": 0.728,
+      "tilt_in_hand_end_deg": 0.032,
+      "tilt_in_hand_1s_deg": 0.028,
+      "tilt_abs_end_deg": 0.743,
+      "tilt_abs_1s_deg": 0.775,
+      "hand_tilt_end_deg": 0.755,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.4915055885512125
+      },
+      "belief_err_mm": [
+       0.806,
+       -0.0,
+       0.676
+      ],
+      "peak_force_grip": 2.65,
+      "peak_force_held": 2.5,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 1,
+      "outcome": "seated",
+      "peak_force": 5.06,
+      "time_place_s": 5.5,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.964,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 0.714,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 2,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     0.152,
+     0.059
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 13.97,
+      "peak_force_50ms": 2.67,
+      "stretch_in_nest_mm": 0.174,
+      "tilt_in_nest_deg": 0.054,
+      "tilt_in_hand_end_deg": 0.754,
+      "tilt_in_hand_1s_deg": 0.773,
+      "tilt_abs_end_deg": 1.036,
+      "tilt_abs_1s_deg": 1.065,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.8,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -0.14755420244286702
+      },
+      "belief_err_mm": [
+       -0.548,
+       -0.0,
+       0.857
+      ],
+      "peak_force_grip": 13.97,
+      "peak_force_held": 6.12,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 2,
+      "outcome": "seated",
+      "peak_force": 11.28,
+      "time_place_s": 5.3,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.614,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 3.537,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 13.97,
+      "peak_force_50ms": 2.67,
+      "stretch_in_nest_mm": 0.174,
+      "tilt_in_nest_deg": 0.054,
+      "tilt_in_hand_end_deg": 0.754,
+      "tilt_in_hand_1s_deg": 0.773,
+      "tilt_abs_end_deg": 1.036,
+      "tilt_abs_1s_deg": 1.065,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.8,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -0.14755420244286702
+      },
+      "belief_err_mm": [
+       -0.548,
+       -0.0,
+       0.857
+      ],
+      "peak_force_grip": 13.97,
+      "peak_force_held": 6.12,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 2,
+      "outcome": "seated",
+      "peak_force": 11.63,
+      "time_place_s": 5.5,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.806,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 3.306,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 3,
+   "tester": "TA",
+   "start": {
+    "offset_drawn_mm": [
+     -0.042,
+     -0.225
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 6.72,
+      "peak_force_50ms": 1.53,
+      "stretch_in_nest_mm": 0.164,
+      "tilt_in_nest_deg": 0.837,
+      "tilt_in_hand_end_deg": 0.078,
+      "tilt_in_hand_1s_deg": 0.083,
+      "tilt_abs_end_deg": 0.798,
+      "tilt_abs_1s_deg": 0.822,
+      "hand_tilt_end_deg": 0.761,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.5912848438043796
+      },
+      "belief_err_mm": [
+       -1.827,
+       -0.002,
+       0.688
+      ],
+      "peak_force_grip": 6.72,
+      "peak_force_held": 2.78,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 3,
+      "outcome": "seated",
+      "peak_force": 7.58,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.931,
+        "seen_tilt_deg": 0.643,
+        "seen_off_mm": 1.801,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 6.72,
+      "peak_force_50ms": 1.53,
+      "stretch_in_nest_mm": 0.164,
+      "tilt_in_nest_deg": 0.837,
+      "tilt_in_hand_end_deg": 0.078,
+      "tilt_in_hand_1s_deg": 0.083,
+      "tilt_abs_end_deg": 0.798,
+      "tilt_abs_1s_deg": 0.822,
+      "hand_tilt_end_deg": 0.761,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.5912848438043796
+      },
+      "belief_err_mm": [
+       -1.827,
+       -0.002,
+       0.688
+      ],
+      "peak_force_grip": 6.72,
+      "peak_force_held": 2.78,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 3,
+      "outcome": "seated",
+      "peak_force": 17.43,
+      "time_place_s": 6.15,
+      "stops": 1,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.641,
+        "seen_tilt_deg": 0.643,
+        "seen_off_mm": 1.464,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 4,
+   "tester": "TA",
+   "start": {
+    "offset_drawn_mm": [
+     0.195,
+     -0.258
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 9.41,
+      "peak_force_50ms": 1.28,
+      "stretch_in_nest_mm": 0.16,
+      "tilt_in_nest_deg": 0.633,
+      "tilt_in_hand_end_deg": 0.085,
+      "tilt_in_hand_1s_deg": 0.072,
+      "tilt_abs_end_deg": 0.675,
+      "tilt_abs_1s_deg": 0.705,
+      "hand_tilt_end_deg": 0.754,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.5830843555577183
+      },
+      "belief_err_mm": [
+       0.33,
+       0.001,
+       0.781
+      ],
+      "peak_force_grip": 2.62,
+      "peak_force_held": 9.41,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 4,
+      "outcome": "seated",
+      "peak_force": 7.96,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.42,
+        "seen_tilt_deg": 0.363,
+        "seen_off_mm": 1.366,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 9.41,
+      "peak_force_50ms": 1.28,
+      "stretch_in_nest_mm": 0.16,
+      "tilt_in_nest_deg": 0.633,
+      "tilt_in_hand_end_deg": 0.085,
+      "tilt_in_hand_1s_deg": 0.072,
+      "tilt_abs_end_deg": 0.675,
+      "tilt_abs_1s_deg": 0.705,
+      "hand_tilt_end_deg": 0.754,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.5830843555577183
+      },
+      "belief_err_mm": [
+       0.33,
+       0.001,
+       0.781
+      ],
+      "peak_force_grip": 2.62,
+      "peak_force_held": 9.41,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 4,
+      "outcome": "seated",
+      "peak_force": 4.26,
+      "time_place_s": 5.85,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.987,
+        "seen_tilt_deg": 0.363,
+        "seen_off_mm": 1.129,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 5,
+   "tester": "TC",
+   "start": {
+    "offset_drawn_mm": [
+     -0.298,
+     -0.022
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 22.07,
+      "peak_force_50ms": 2.59,
+      "stretch_in_nest_mm": 0.191,
+      "tilt_in_nest_deg": 0.473,
+      "tilt_in_hand_end_deg": 0.372,
+      "tilt_in_hand_1s_deg": 0.368,
+      "tilt_abs_end_deg": 0.489,
+      "tilt_abs_1s_deg": 0.501,
+      "hand_tilt_end_deg": 0.765,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.5495272928103825
+      },
+      "belief_err_mm": [
+       -0.376,
+       0.003,
+       0.665
+      ],
+      "peak_force_grip": 22.07,
+      "peak_force_held": 10.7,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 5,
+      "outcome": "seated",
+      "peak_force": 8.52,
+      "time_place_s": 5.5,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.55,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.755,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 22.07,
+      "peak_force_50ms": 2.59,
+      "stretch_in_nest_mm": 0.191,
+      "tilt_in_nest_deg": 0.473,
+      "tilt_in_hand_end_deg": 0.372,
+      "tilt_in_hand_1s_deg": 0.368,
+      "tilt_abs_end_deg": 0.489,
+      "tilt_abs_1s_deg": 0.501,
+      "hand_tilt_end_deg": 0.765,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.5495272928103825
+      },
+      "belief_err_mm": [
+       -0.376,
+       0.003,
+       0.665
+      ],
+      "peak_force_grip": 22.07,
+      "peak_force_held": 10.7,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 5,
+      "outcome": "seated",
+      "peak_force": 4.78,
+      "time_place_s": 5.7,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 1.0,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.91,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 6,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     0.162,
+     0.329
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 5.66,
+      "peak_force_50ms": 2.68,
+      "stretch_in_nest_mm": 0.168,
+      "tilt_in_nest_deg": 0.144,
+      "tilt_in_hand_end_deg": 0.621,
+      "tilt_in_hand_1s_deg": 0.642,
+      "tilt_abs_end_deg": 0.93,
+      "tilt_abs_1s_deg": 0.961,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.9,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.062870788085505
+      },
+      "belief_err_mm": [
+       -0.187,
+       0.0,
+       0.75
+      ],
+      "peak_force_grip": 5.66,
+      "peak_force_held": 5.62,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 6,
+      "outcome": "seated",
+      "peak_force": 4.6,
+      "time_place_s": 5.55,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 1.03,
+        "seen_tilt_deg": 1.069,
+        "seen_off_mm": 1.486,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 5.66,
+      "peak_force_50ms": 2.68,
+      "stretch_in_nest_mm": 0.168,
+      "tilt_in_nest_deg": 0.144,
+      "tilt_in_hand_end_deg": 0.621,
+      "tilt_in_hand_1s_deg": 0.642,
+      "tilt_abs_end_deg": 0.93,
+      "tilt_abs_1s_deg": 0.961,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.9,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.062870788085505
+      },
+      "belief_err_mm": [
+       -0.187,
+       0.0,
+       0.75
+      ],
+      "peak_force_grip": 5.66,
+      "peak_force_held": 5.62,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 6,
+      "outcome": "seated",
+      "peak_force": 7.98,
+      "time_place_s": 5.75,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.346,
+        "seen_tilt_deg": 1.069,
+        "seen_off_mm": 0.922,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 7,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     0.106,
+     -0.151
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 6.1,
+      "peak_force_50ms": 2.8,
+      "stretch_in_nest_mm": 0.198,
+      "tilt_in_nest_deg": 0.077,
+      "tilt_in_hand_end_deg": 0.693,
+      "tilt_in_hand_1s_deg": 0.703,
+      "tilt_abs_end_deg": 1.038,
+      "tilt_abs_1s_deg": 1.057,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 10.1,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -0.03142092702193452
+      },
+      "belief_err_mm": [
+       0.29,
+       -0.0,
+       0.844
+      ],
+      "peak_force_grip": 1.44,
+      "peak_force_held": 6.1,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 7,
+      "outcome": "seated",
+      "peak_force": 11.9,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 1.04,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 3.131,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 6.1,
+      "peak_force_50ms": 2.8,
+      "stretch_in_nest_mm": 0.198,
+      "tilt_in_nest_deg": 0.077,
+      "tilt_in_hand_end_deg": 0.693,
+      "tilt_in_hand_1s_deg": 0.703,
+      "tilt_abs_end_deg": 1.038,
+      "tilt_abs_1s_deg": 1.057,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 10.1,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -0.03142092702193452
+      },
+      "belief_err_mm": [
+       0.29,
+       -0.0,
+       0.844
+      ],
+      "peak_force_grip": 1.44,
+      "peak_force_held": 6.1,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 7,
+      "outcome": "seated",
+      "peak_force": 9.89,
+      "time_place_s": 5.85,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.623,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 2.601,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 8,
+   "tester": "TC",
+   "start": {
+    "offset_drawn_mm": [
+     0.087,
+     -0.216
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 8.65,
+      "peak_force_50ms": 1.68,
+      "stretch_in_nest_mm": 0.152,
+      "tilt_in_nest_deg": 0.869,
+      "tilt_in_hand_end_deg": 0.111,
+      "tilt_in_hand_1s_deg": 0.104,
+      "tilt_abs_end_deg": 0.812,
+      "tilt_abs_1s_deg": 0.845,
+      "hand_tilt_end_deg": 0.758,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.7078180693336924
+      },
+      "belief_err_mm": [
+       0.608,
+       -0.001,
+       0.63
+      ],
+      "peak_force_grip": 8.65,
+      "peak_force_held": 2.56,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 0,
+      "outcome": "seated",
+      "peak_force": 8.28,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.261,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.94,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 8.65,
+      "peak_force_50ms": 1.68,
+      "stretch_in_nest_mm": 0.152,
+      "tilt_in_nest_deg": 0.869,
+      "tilt_in_hand_end_deg": 0.111,
+      "tilt_in_hand_1s_deg": 0.104,
+      "tilt_abs_end_deg": 0.812,
+      "tilt_abs_1s_deg": 0.845,
+      "hand_tilt_end_deg": 0.758,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.7078180693336924
+      },
+      "belief_err_mm": [
+       0.608,
+       -0.001,
+       0.63
+      ],
+      "peak_force_grip": 8.65,
+      "peak_force_held": 2.56,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 0,
+      "outcome": "seated",
+      "peak_force": 7.83,
+      "time_place_s": 5.85,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.922,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 0.886,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 9,
+   "tester": "TA",
+   "start": {
+    "offset_drawn_mm": [
+     -0.049,
+     -0.018
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 10.09,
+      "peak_force_50ms": 3.12,
+      "stretch_in_nest_mm": 0.304,
+      "tilt_in_nest_deg": 0.533,
+      "tilt_in_hand_end_deg": 0.28,
+      "tilt_in_hand_1s_deg": 0.275,
+      "tilt_abs_end_deg": 0.546,
+      "tilt_abs_1s_deg": 0.548,
+      "hand_tilt_end_deg": 0.768,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.4726314987030953
+      },
+      "belief_err_mm": [
+       0.386,
+       0.001,
+       0.775
+      ],
+      "peak_force_grip": 4.32,
+      "peak_force_held": 10.09,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 1,
+      "outcome": "seated",
+      "peak_force": 8.69,
+      "time_place_s": 5.3,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.785,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.259,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 10.09,
+      "peak_force_50ms": 3.12,
+      "stretch_in_nest_mm": 0.304,
+      "tilt_in_nest_deg": 0.533,
+      "tilt_in_hand_end_deg": 0.28,
+      "tilt_in_hand_1s_deg": 0.275,
+      "tilt_abs_end_deg": 0.546,
+      "tilt_abs_1s_deg": 0.548,
+      "hand_tilt_end_deg": 0.768,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.4726314987030953
+      },
+      "belief_err_mm": [
+       0.386,
+       0.001,
+       0.775
+      ],
+      "peak_force_grip": 4.32,
+      "peak_force_held": 10.09,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 1,
+      "outcome": "seated",
+      "peak_force": 4.87,
+      "time_place_s": 5.5,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.828,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.247,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 10,
+   "tester": "TA",
+   "start": {
+    "offset_drawn_mm": [
+     0.178,
+     0.193
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 7.85,
+      "peak_force_50ms": 1.56,
+      "stretch_in_nest_mm": 0.154,
+      "tilt_in_nest_deg": 0.699,
+      "tilt_in_hand_end_deg": 0.111,
+      "tilt_in_hand_1s_deg": 0.098,
+      "tilt_abs_end_deg": 0.726,
+      "tilt_abs_1s_deg": 0.755,
+      "hand_tilt_end_deg": 0.758,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.7055366691739533
+      },
+      "belief_err_mm": [
+       0.078,
+       0.0,
+       0.814
+      ],
+      "peak_force_grip": 1.68,
+      "peak_force_held": 7.85,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 2,
+      "outcome": "seated",
+      "peak_force": 5.3,
+      "time_place_s": 5.3,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 1.009,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 0.79,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 7.85,
+      "peak_force_50ms": 1.56,
+      "stretch_in_nest_mm": 0.154,
+      "tilt_in_nest_deg": 0.699,
+      "tilt_in_hand_end_deg": 0.111,
+      "tilt_in_hand_1s_deg": 0.098,
+      "tilt_abs_end_deg": 0.726,
+      "tilt_abs_1s_deg": 0.755,
+      "hand_tilt_end_deg": 0.758,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.7055366691739533
+      },
+      "belief_err_mm": [
+       0.078,
+       0.0,
+       0.814
+      ],
+      "peak_force_grip": 1.68,
+      "peak_force_held": 7.85,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 2,
+      "outcome": "seated",
+      "peak_force": 4.52,
+      "time_place_s": 5.5,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 1.088,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 0.919,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 11,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     0.063,
+     0.025
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 2.13,
+      "peak_force_50ms": 0.25,
+      "stretch_in_nest_mm": 0.166,
+      "tilt_in_nest_deg": 0.061,
+      "tilt_in_hand_end_deg": 0.732,
+      "tilt_in_hand_1s_deg": 0.749,
+      "tilt_abs_end_deg": 1.058,
+      "tilt_abs_1s_deg": 1.087,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 10.0,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -0.0667708537603716
+      },
+      "belief_err_mm": [
+       -0.278,
+       -0.0,
+       0.715
+      ],
+      "peak_force_grip": 0.25,
+      "peak_force_held": 2.13,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 3,
+      "outcome": "seated",
+      "peak_force": 10.6,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.434,
+        "seen_tilt_deg": 0.981,
+        "seen_off_mm": 2.042,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 2.13,
+      "peak_force_50ms": 0.25,
+      "stretch_in_nest_mm": 0.166,
+      "tilt_in_nest_deg": 0.061,
+      "tilt_in_hand_end_deg": 0.732,
+      "tilt_in_hand_1s_deg": 0.749,
+      "tilt_abs_end_deg": 1.058,
+      "tilt_abs_1s_deg": 1.087,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 10.0,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -0.0667708537603716
+      },
+      "belief_err_mm": [
+       -0.278,
+       -0.0,
+       0.715
+      ],
+      "peak_force_grip": 0.25,
+      "peak_force_held": 2.13,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 3,
+      "outcome": "seated",
+      "peak_force": 9.41,
+      "time_place_s": 5.85,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.632,
+        "seen_tilt_deg": 0.981,
+        "seen_off_mm": 2.473,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 12,
+   "tester": "TC",
+   "start": {
+    "offset_drawn_mm": [
+     0.086,
+     -0.092
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 14.26,
+      "peak_force_50ms": 4.56,
+      "stretch_in_nest_mm": 0.537,
+      "tilt_in_nest_deg": 0.6,
+      "tilt_in_hand_end_deg": 0.176,
+      "tilt_in_hand_1s_deg": 0.165,
+      "tilt_abs_end_deg": 0.689,
+      "tilt_abs_1s_deg": 0.691,
+      "hand_tilt_end_deg": 0.771,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.7085245897251085
+      },
+      "belief_err_mm": [
+       -0.561,
+       0.003,
+       0.871
+      ],
+      "peak_force_grip": 2.92,
+      "peak_force_held": 14.26,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 4,
+      "outcome": "seated",
+      "peak_force": 10.92,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.541,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.99,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 14.26,
+      "peak_force_50ms": 4.56,
+      "stretch_in_nest_mm": 0.537,
+      "tilt_in_nest_deg": 0.6,
+      "tilt_in_hand_end_deg": 0.176,
+      "tilt_in_hand_1s_deg": 0.165,
+      "tilt_abs_end_deg": 0.689,
+      "tilt_abs_1s_deg": 0.691,
+      "hand_tilt_end_deg": 0.771,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.7085245897251085
+      },
+      "belief_err_mm": [
+       -0.561,
+       0.003,
+       0.871
+      ],
+      "peak_force_grip": 2.92,
+      "peak_force_held": 14.26,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 4,
+      "outcome": "seated",
+      "peak_force": 8.65,
+      "time_place_s": 5.85,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.702,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 2.035,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 13,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     0.2,
+     -0.333
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 31.18,
+      "peak_force_50ms": 2.64,
+      "stretch_in_nest_mm": 0.194,
+      "tilt_in_nest_deg": 0.681,
+      "tilt_in_hand_end_deg": 0.863,
+      "tilt_in_hand_1s_deg": 0.842,
+      "tilt_abs_end_deg": 1.339,
+      "tilt_abs_1s_deg": 1.338,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.9,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.034748865041479
+      },
+      "belief_err_mm": [
+       -0.549,
+       -0.002,
+       0.37
+      ],
+      "peak_force_grip": 31.18,
+      "peak_force_held": 4.2,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 5,
+      "outcome": "seated",
+      "peak_force": 8.6,
+      "time_place_s": 5.55,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.872,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 3.652,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 31.18,
+      "peak_force_50ms": 2.64,
+      "stretch_in_nest_mm": 0.194,
+      "tilt_in_nest_deg": 0.681,
+      "tilt_in_hand_end_deg": 0.863,
+      "tilt_in_hand_1s_deg": 0.842,
+      "tilt_abs_end_deg": 1.339,
+      "tilt_abs_1s_deg": 1.338,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.9,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.034748865041479
+      },
+      "belief_err_mm": [
+       -0.549,
+       -0.002,
+       0.37
+      ],
+      "peak_force_grip": 31.18,
+      "peak_force_held": 4.2,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 5,
+      "outcome": "seated",
+      "peak_force": 14.2,
+      "time_place_s": 6.05,
+      "stops": 1,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.209,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 3.402,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 14,
+   "tester": "TC",
+   "start": {
+    "offset_drawn_mm": [
+     -0.182,
+     0.109
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 11.32,
+      "peak_force_50ms": 4.72,
+      "stretch_in_nest_mm": 0.173,
+      "tilt_in_nest_deg": 1.027,
+      "tilt_in_hand_end_deg": 0.175,
+      "tilt_in_hand_1s_deg": 0.184,
+      "tilt_abs_end_deg": 0.89,
+      "tilt_abs_1s_deg": 0.921,
+      "hand_tilt_end_deg": 0.759,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.467262604967224
+      },
+      "belief_err_mm": [
+       1.07,
+       -0.005,
+       0.465
+      ],
+      "peak_force_grip": 11.32,
+      "peak_force_held": 4.32,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 6,
+      "outcome": "seated",
+      "peak_force": 9.09,
+      "time_place_s": 5.55,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.948,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 0.652,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 11.32,
+      "peak_force_50ms": 4.72,
+      "stretch_in_nest_mm": 0.173,
+      "tilt_in_nest_deg": 1.027,
+      "tilt_in_hand_end_deg": 0.175,
+      "tilt_in_hand_1s_deg": 0.184,
+      "tilt_abs_end_deg": 0.89,
+      "tilt_abs_1s_deg": 0.921,
+      "hand_tilt_end_deg": 0.759,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.467262604967224
+      },
+      "belief_err_mm": [
+       1.07,
+       -0.005,
+       0.465
+      ],
+      "peak_force_grip": 11.32,
+      "peak_force_held": 4.32,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 6,
+      "outcome": "seated",
+      "peak_force": 9.29,
+      "time_place_s": 5.75,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.682,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 0.215,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 15,
+   "tester": "TA",
+   "start": {
+    "offset_drawn_mm": [
+     0.382,
+     0.225
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 4.25,
+      "peak_force_50ms": 0.25,
+      "stretch_in_nest_mm": 0.162,
+      "tilt_in_nest_deg": 0.709,
+      "tilt_in_hand_end_deg": 0.134,
+      "tilt_in_hand_1s_deg": 0.119,
+      "tilt_abs_end_deg": 0.752,
+      "tilt_abs_1s_deg": 0.785,
+      "hand_tilt_end_deg": 0.754,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.4192052468810208
+      },
+      "belief_err_mm": [
+       -0.108,
+       -0.0,
+       0.663
+      ],
+      "peak_force_grip": 0.25,
+      "peak_force_held": 4.25,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 7,
+      "outcome": "seated",
+      "peak_force": 11.12,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 1.002,
+        "seen_tilt_deg": 0.359,
+        "seen_off_mm": 1.831,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 4.25,
+      "peak_force_50ms": 0.25,
+      "stretch_in_nest_mm": 0.162,
+      "tilt_in_nest_deg": 0.709,
+      "tilt_in_hand_end_deg": 0.134,
+      "tilt_in_hand_1s_deg": 0.119,
+      "tilt_abs_end_deg": 0.752,
+      "tilt_abs_1s_deg": 0.785,
+      "hand_tilt_end_deg": 0.754,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.4192052468810208
+      },
+      "belief_err_mm": [
+       -0.108,
+       -0.0,
+       0.663
+      ],
+      "peak_force_grip": 0.25,
+      "peak_force_held": 4.25,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 7,
+      "outcome": "seated",
+      "peak_force": 19.78,
+      "time_place_s": 6.15,
+      "stops": 1,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.475,
+        "seen_tilt_deg": 0.359,
+        "seen_off_mm": 1.871,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 16,
+   "tester": "TA",
+   "start": {
+    "offset_drawn_mm": [
+     0.141,
+     0.205
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 19.29,
+      "peak_force_50ms": 3.43,
+      "stretch_in_nest_mm": 0.237,
+      "tilt_in_nest_deg": 0.417,
+      "tilt_in_hand_end_deg": 0.608,
+      "tilt_in_hand_1s_deg": 0.601,
+      "tilt_abs_end_deg": 0.172,
+      "tilt_abs_1s_deg": 0.21,
+      "hand_tilt_end_deg": 0.757,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.65,
+      "compliant": {
+       "steps": 15,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.673471821073616
+      },
+      "belief_err_mm": [
+       0.302,
+       -0.004,
+       0.425
+      ],
+      "peak_force_grip": 19.29,
+      "peak_force_held": 6.83,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 0,
+      "outcome": "seated",
+      "peak_force": 8.42,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.708,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.746,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 19.29,
+      "peak_force_50ms": 3.43,
+      "stretch_in_nest_mm": 0.237,
+      "tilt_in_nest_deg": 0.417,
+      "tilt_in_hand_end_deg": 0.608,
+      "tilt_in_hand_1s_deg": 0.601,
+      "tilt_abs_end_deg": 0.172,
+      "tilt_abs_1s_deg": 0.21,
+      "hand_tilt_end_deg": 0.757,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.65,
+      "compliant": {
+       "steps": 15,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.673471821073616
+      },
+      "belief_err_mm": [
+       0.302,
+       -0.004,
+       0.425
+      ],
+      "peak_force_grip": 19.29,
+      "peak_force_held": 6.83,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 0,
+      "outcome": "seated",
+      "peak_force": 16.34,
+      "time_place_s": 6.15,
+      "stops": 1,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 1.004,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.178,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 17,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     -0.276,
+     0.191
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 6.56,
+      "peak_force_50ms": 3.47,
+      "stretch_in_nest_mm": 0.213,
+      "tilt_in_nest_deg": 0.354,
+      "tilt_in_hand_end_deg": 1.012,
+      "tilt_in_hand_1s_deg": 1.013,
+      "tilt_abs_end_deg": 1.322,
+      "tilt_abs_1s_deg": 1.34,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 10.1,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -0.02574648080813608
+      },
+      "belief_err_mm": [
+       -0.01,
+       -0.001,
+       0.591
+      ],
+      "peak_force_grip": 4.65,
+      "peak_force_held": 6.56,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 1,
+      "outcome": "seated",
+      "peak_force": 8.25,
+      "time_place_s": 5.3,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.407,
+        "seen_tilt_deg": 1.304,
+        "seen_off_mm": 0.567,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 6.56,
+      "peak_force_50ms": 3.47,
+      "stretch_in_nest_mm": 0.213,
+      "tilt_in_nest_deg": 0.354,
+      "tilt_in_hand_end_deg": 1.012,
+      "tilt_in_hand_1s_deg": 1.013,
+      "tilt_abs_end_deg": 1.322,
+      "tilt_abs_1s_deg": 1.34,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 10.1,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -0.02574648080813608
+      },
+      "belief_err_mm": [
+       -0.01,
+       -0.001,
+       0.591
+      ],
+      "peak_force_grip": 4.65,
+      "peak_force_held": 6.56,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 1,
+      "outcome": "seated",
+      "peak_force": 16.62,
+      "time_place_s": 5.5,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.94,
+        "seen_tilt_deg": 1.304,
+        "seen_off_mm": 1.68,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 18,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     0.133,
+     0.195
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 3.16,
+      "peak_force_50ms": 2.51,
+      "stretch_in_nest_mm": 0.174,
+      "tilt_in_nest_deg": 0.031,
+      "tilt_in_hand_end_deg": 0.751,
+      "tilt_in_hand_1s_deg": 0.761,
+      "tilt_abs_end_deg": 1.054,
+      "tilt_abs_1s_deg": 1.075,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 10.1,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.112973085080439
+      },
+      "belief_err_mm": [
+       -0.212,
+       -0.0,
+       0.788
+      ],
+      "peak_force_grip": 0.28,
+      "peak_force_held": 3.16,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 2,
+      "outcome": "seated",
+      "peak_force": 14.15,
+      "time_place_s": 5.3,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.832,
+        "seen_tilt_deg": 1.362,
+        "seen_off_mm": 0.753,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 3.16,
+      "peak_force_50ms": 2.51,
+      "stretch_in_nest_mm": 0.174,
+      "tilt_in_nest_deg": 0.031,
+      "tilt_in_hand_end_deg": 0.751,
+      "tilt_in_hand_1s_deg": 0.761,
+      "tilt_abs_end_deg": 1.054,
+      "tilt_abs_1s_deg": 1.075,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 10.1,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.112973085080439
+      },
+      "belief_err_mm": [
+       -0.212,
+       -0.0,
+       0.788
+      ],
+      "peak_force_grip": 0.28,
+      "peak_force_held": 3.16,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 2,
+      "outcome": "seated",
+      "peak_force": 10.34,
+      "time_place_s": 5.5,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.767,
+        "seen_tilt_deg": 1.362,
+        "seen_off_mm": 0.945,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 19,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     -0.073,
+     0.2
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 6.31,
+      "peak_force_50ms": 1.46,
+      "stretch_in_nest_mm": 0.174,
+      "tilt_in_nest_deg": 0.124,
+      "tilt_in_hand_end_deg": 0.802,
+      "tilt_in_hand_1s_deg": 0.819,
+      "tilt_abs_end_deg": 1.053,
+      "tilt_abs_1s_deg": 1.087,
+      "hand_tilt_end_deg": 0.772,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.9,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.04271264120434
+      },
+      "belief_err_mm": [
+       0.418,
+       -0.0,
+       0.644
+      ],
+      "peak_force_grip": 2.42,
+      "peak_force_held": 6.31,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 3,
+      "outcome": "seated",
+      "peak_force": 10.46,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.907,
+        "seen_tilt_deg": 0.102,
+        "seen_off_mm": 1.032,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 6.31,
+      "peak_force_50ms": 1.46,
+      "stretch_in_nest_mm": 0.174,
+      "tilt_in_nest_deg": 0.124,
+      "tilt_in_hand_end_deg": 0.802,
+      "tilt_in_hand_1s_deg": 0.819,
+      "tilt_abs_end_deg": 1.053,
+      "tilt_abs_1s_deg": 1.087,
+      "hand_tilt_end_deg": 0.772,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.9,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.04271264120434
+      },
+      "belief_err_mm": [
+       0.418,
+       -0.0,
+       0.644
+      ],
+      "peak_force_grip": 2.42,
+      "peak_force_held": 6.31,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 3,
+      "outcome": "seated",
+      "peak_force": 9.28,
+      "time_place_s": 5.85,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.477,
+        "seen_tilt_deg": 0.102,
+        "seen_off_mm": 0.584,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 20,
+   "tester": "TC",
+   "start": {
+    "offset_drawn_mm": [
+     0.03,
+     -0.168
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 9.31,
+      "peak_force_50ms": 0.43,
+      "stretch_in_nest_mm": 0.156,
+      "tilt_in_nest_deg": 0.69,
+      "tilt_in_hand_end_deg": 0.09,
+      "tilt_in_hand_1s_deg": 0.079,
+      "tilt_abs_end_deg": 0.729,
+      "tilt_abs_1s_deg": 0.752,
+      "hand_tilt_end_deg": 0.761,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.654786031353999
+      },
+      "belief_err_mm": [
+       -0.301,
+       0.0,
+       0.854
+      ],
+      "peak_force_grip": 0.63,
+      "peak_force_held": 9.31,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 4,
+      "outcome": "seated",
+      "peak_force": 10.29,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.812,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.263,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 9.31,
+      "peak_force_50ms": 0.43,
+      "stretch_in_nest_mm": 0.156,
+      "tilt_in_nest_deg": 0.69,
+      "tilt_in_hand_end_deg": 0.09,
+      "tilt_in_hand_1s_deg": 0.079,
+      "tilt_abs_end_deg": 0.729,
+      "tilt_abs_1s_deg": 0.752,
+      "hand_tilt_end_deg": 0.761,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.654786031353999
+      },
+      "belief_err_mm": [
+       -0.301,
+       0.0,
+       0.854
+      ],
+      "peak_force_grip": 0.63,
+      "peak_force_held": 9.31,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 4,
+      "outcome": "seated",
+      "peak_force": 10.13,
+      "time_place_s": 5.85,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.738,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.161,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 21,
+   "tester": "TA",
+   "start": {
+    "offset_drawn_mm": [
+     0.025,
+     -0.1
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 17.41,
+      "peak_force_50ms": 2.3,
+      "stretch_in_nest_mm": 0.184,
+      "tilt_in_nest_deg": 0.479,
+      "tilt_in_hand_end_deg": 0.301,
+      "tilt_in_hand_1s_deg": 0.314,
+      "tilt_abs_end_deg": 0.526,
+      "tilt_abs_1s_deg": 0.511,
+      "hand_tilt_end_deg": 0.774,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.6420957037738173
+      },
+      "belief_err_mm": [
+       0.659,
+       0.001,
+       0.667
+      ],
+      "peak_force_grip": 17.41,
+      "peak_force_held": 10.28,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 5,
+      "outcome": "seated",
+      "peak_force": 8.15,
+      "time_place_s": 5.5,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.278,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.655,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 17.41,
+      "peak_force_50ms": 2.3,
+      "stretch_in_nest_mm": 0.184,
+      "tilt_in_nest_deg": 0.479,
+      "tilt_in_hand_end_deg": 0.301,
+      "tilt_in_hand_1s_deg": 0.314,
+      "tilt_abs_end_deg": 0.526,
+      "tilt_abs_1s_deg": 0.511,
+      "hand_tilt_end_deg": 0.774,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.6420957037738173
+      },
+      "belief_err_mm": [
+       0.659,
+       0.001,
+       0.667
+      ],
+      "peak_force_grip": 17.41,
+      "peak_force_held": 10.28,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 5,
+      "outcome": "seated",
+      "peak_force": 4.81,
+      "time_place_s": 5.7,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.823,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 2.134,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 22,
+   "tester": "TC",
+   "start": {
+    "offset_drawn_mm": [
+     0.003,
+     -0.017
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 12.66,
+      "peak_force_50ms": 2.64,
+      "stretch_in_nest_mm": 0.381,
+      "tilt_in_nest_deg": 0.656,
+      "tilt_in_hand_end_deg": 0.065,
+      "tilt_in_hand_1s_deg": 0.07,
+      "tilt_abs_end_deg": 0.707,
+      "tilt_abs_1s_deg": 0.705,
+      "hand_tilt_end_deg": 0.771,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.5279286485823724
+      },
+      "belief_err_mm": [
+       0.061,
+       0.001,
+       0.99
+      ],
+      "peak_force_grip": 1.59,
+      "peak_force_held": 12.66,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 6,
+      "outcome": "seated",
+      "peak_force": 5.41,
+      "time_place_s": 5.5,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 1.155,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 2.363,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 12.66,
+      "peak_force_50ms": 2.64,
+      "stretch_in_nest_mm": 0.381,
+      "tilt_in_nest_deg": 0.656,
+      "tilt_in_hand_end_deg": 0.065,
+      "tilt_in_hand_1s_deg": 0.07,
+      "tilt_abs_end_deg": 0.707,
+      "tilt_abs_1s_deg": 0.705,
+      "hand_tilt_end_deg": 0.771,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.5279286485823724
+      },
+      "belief_err_mm": [
+       0.061,
+       0.001,
+       0.99
+      ],
+      "peak_force_grip": 1.59,
+      "peak_force_held": 12.66,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 6,
+      "outcome": "seated",
+      "peak_force": 6.74,
+      "time_place_s": 5.7,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.747,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.709,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 23,
+   "tester": "TA",
+   "start": {
+    "offset_drawn_mm": [
+     -0.2,
+     -0.203
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 9.1,
+      "peak_force_50ms": 2.46,
+      "stretch_in_nest_mm": 0.172,
+      "tilt_in_nest_deg": 0.683,
+      "tilt_in_hand_end_deg": 0.201,
+      "tilt_in_hand_1s_deg": 0.188,
+      "tilt_abs_end_deg": 0.718,
+      "tilt_abs_1s_deg": 0.725,
+      "hand_tilt_end_deg": 0.77,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.7268885262100853
+      },
+      "belief_err_mm": [
+       0.236,
+       0.001,
+       0.953
+      ],
+      "peak_force_grip": 1.74,
+      "peak_force_held": 9.1,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 7,
+      "outcome": "seated",
+      "peak_force": 10.68,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.884,
+        "seen_tilt_deg": 1.285,
+        "seen_off_mm": 0.882,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 9.1,
+      "peak_force_50ms": 2.46,
+      "stretch_in_nest_mm": 0.172,
+      "tilt_in_nest_deg": 0.683,
+      "tilt_in_hand_end_deg": 0.201,
+      "tilt_in_hand_1s_deg": 0.188,
+      "tilt_abs_end_deg": 0.718,
+      "tilt_abs_1s_deg": 0.725,
+      "hand_tilt_end_deg": 0.77,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.7268885262100853
+      },
+      "belief_err_mm": [
+       0.236,
+       0.001,
+       0.953
+      ],
+      "peak_force_grip": 1.74,
+      "peak_force_held": 9.1,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 7,
+      "outcome": "seated",
+      "peak_force": 6.71,
+      "time_place_s": 5.85,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.677,
+        "seen_tilt_deg": 1.285,
+        "seen_off_mm": 0.691,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 24,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     -0.268,
+     -0.375
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 6.18,
+      "peak_force_50ms": 0.25,
+      "stretch_in_nest_mm": 0.185,
+      "tilt_in_nest_deg": 0.13,
+      "tilt_in_hand_end_deg": 0.734,
+      "tilt_in_hand_1s_deg": 0.749,
+      "tilt_abs_end_deg": 1.038,
+      "tilt_abs_1s_deg": 1.066,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.9,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.0268090350204466
+      },
+      "belief_err_mm": [
+       0.108,
+       -0.0,
+       0.723
+      ],
+      "peak_force_grip": 0.25,
+      "peak_force_held": 6.18,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 0,
+      "outcome": "seated",
+      "peak_force": 8.29,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.885,
+        "seen_tilt_deg": 1.15,
+        "seen_off_mm": 0.176,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 6.18,
+      "peak_force_50ms": 0.25,
+      "stretch_in_nest_mm": 0.185,
+      "tilt_in_nest_deg": 0.13,
+      "tilt_in_hand_end_deg": 0.734,
+      "tilt_in_hand_1s_deg": 0.749,
+      "tilt_abs_end_deg": 1.038,
+      "tilt_abs_1s_deg": 1.066,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.9,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.0268090350204466
+      },
+      "belief_err_mm": [
+       0.108,
+       -0.0,
+       0.723
+      ],
+      "peak_force_grip": 0.25,
+      "peak_force_held": 6.18,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 0,
+      "outcome": "seated",
+      "peak_force": 16.89,
+      "time_place_s": 6.45,
+      "stops": 2,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.833,
+        "seen_tilt_deg": 1.15,
+        "seen_off_mm": 0.785,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 25,
+   "tester": "TC",
+   "start": {
+    "offset_drawn_mm": [
+     0.045,
+     0.124
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 14.68,
+      "peak_force_50ms": 1.58,
+      "stretch_in_nest_mm": 0.165,
+      "tilt_in_nest_deg": 0.891,
+      "tilt_in_hand_end_deg": 0.083,
+      "tilt_in_hand_1s_deg": 0.092,
+      "tilt_abs_end_deg": 0.827,
+      "tilt_abs_1s_deg": 0.844,
+      "hand_tilt_end_deg": 0.764,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.5523036092738765
+      },
+      "belief_err_mm": [
+       -0.53,
+       -0.0,
+       0.618
+      ],
+      "peak_force_grip": 14.68,
+      "peak_force_held": 2.73,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 1,
+      "outcome": "seated",
+      "peak_force": 9.05,
+      "time_place_s": 5.3,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 1.001,
+        "seen_tilt_deg": 0.733,
+        "seen_off_mm": 1.398,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 14.68,
+      "peak_force_50ms": 1.58,
+      "stretch_in_nest_mm": 0.165,
+      "tilt_in_nest_deg": 0.891,
+      "tilt_in_hand_end_deg": 0.083,
+      "tilt_in_hand_1s_deg": 0.092,
+      "tilt_abs_end_deg": 0.827,
+      "tilt_abs_1s_deg": 0.844,
+      "hand_tilt_end_deg": 0.764,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.5523036092738765
+      },
+      "belief_err_mm": [
+       -0.53,
+       -0.0,
+       0.618
+      ],
+      "peak_force_grip": 14.68,
+      "peak_force_held": 2.73,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 1,
+      "outcome": "seated",
+      "peak_force": 13.9,
+      "time_place_s": 5.8,
+      "stops": 1,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.761,
+        "seen_tilt_deg": 0.733,
+        "seen_off_mm": 0.763,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 26,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     0.23,
+     0.214
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 3.03,
+      "peak_force_50ms": 2.63,
+      "stretch_in_nest_mm": 0.17,
+      "tilt_in_nest_deg": 0.035,
+      "tilt_in_hand_end_deg": 0.707,
+      "tilt_in_hand_1s_deg": 0.716,
+      "tilt_abs_end_deg": 1.043,
+      "tilt_abs_1s_deg": 1.065,
+      "hand_tilt_end_deg": 0.772,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 10.1,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": 0.01108902618078532
+      },
+      "belief_err_mm": [
+       0.415,
+       -0.0,
+       0.627
+      ],
+      "peak_force_grip": 0.33,
+      "peak_force_held": 3.03,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 2,
+      "outcome": "seated",
+      "peak_force": 10.48,
+      "time_place_s": 5.3,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.363,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.488,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 3.03,
+      "peak_force_50ms": 2.63,
+      "stretch_in_nest_mm": 0.17,
+      "tilt_in_nest_deg": 0.035,
+      "tilt_in_hand_end_deg": 0.707,
+      "tilt_in_hand_1s_deg": 0.716,
+      "tilt_abs_end_deg": 1.043,
+      "tilt_abs_1s_deg": 1.065,
+      "hand_tilt_end_deg": 0.772,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 10.1,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": 0.01108902618078532
+      },
+      "belief_err_mm": [
+       0.415,
+       -0.0,
+       0.627
+      ],
+      "peak_force_grip": 0.33,
+      "peak_force_held": 3.03,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 2,
+      "outcome": "seated",
+      "peak_force": 8.91,
+      "time_place_s": 5.5,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.663,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 2.036,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 27,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     -0.238,
+     0.043
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 5.79,
+      "peak_force_50ms": 0.25,
+      "stretch_in_nest_mm": 0.175,
+      "tilt_in_nest_deg": 0.094,
+      "tilt_in_hand_end_deg": 0.769,
+      "tilt_in_hand_1s_deg": 0.785,
+      "tilt_abs_end_deg": 1.063,
+      "tilt_abs_1s_deg": 1.091,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 10.0,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.111745548735829
+      },
+      "belief_err_mm": [
+       0.408,
+       -0.0,
+       0.874
+      ],
+      "peak_force_grip": 0.25,
+      "peak_force_held": 5.79,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 3,
+      "outcome": "seated",
+      "peak_force": 7.76,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.457,
+        "seen_tilt_deg": 0.055,
+        "seen_off_mm": 2.278,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 5.79,
+      "peak_force_50ms": 0.25,
+      "stretch_in_nest_mm": 0.175,
+      "tilt_in_nest_deg": 0.094,
+      "tilt_in_hand_end_deg": 0.769,
+      "tilt_in_hand_1s_deg": 0.785,
+      "tilt_abs_end_deg": 1.063,
+      "tilt_abs_1s_deg": 1.091,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 10.0,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.111745548735829
+      },
+      "belief_err_mm": [
+       0.408,
+       -0.0,
+       0.874
+      ],
+      "peak_force_grip": 0.25,
+      "peak_force_held": 5.79,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 3,
+      "outcome": "seated",
+      "peak_force": 7.97,
+      "time_place_s": 5.85,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.398,
+        "seen_tilt_deg": 0.055,
+        "seen_off_mm": 2.369,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 28,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     -0.17,
+     -0.081
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 2.62,
+      "peak_force_50ms": 2.52,
+      "stretch_in_nest_mm": 0.18,
+      "tilt_in_nest_deg": 0.108,
+      "tilt_in_hand_end_deg": 0.711,
+      "tilt_in_hand_1s_deg": 0.726,
+      "tilt_abs_end_deg": 1.027,
+      "tilt_abs_1s_deg": 1.051,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.8,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.0424635370621904
+      },
+      "belief_err_mm": [
+       -1.638,
+       0.0,
+       0.885
+      ],
+      "peak_force_grip": 1.7,
+      "peak_force_held": 2.62,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 4,
+      "outcome": "seated",
+      "peak_force": 8.15,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.571,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.978,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 2.62,
+      "peak_force_50ms": 2.52,
+      "stretch_in_nest_mm": 0.18,
+      "tilt_in_nest_deg": 0.108,
+      "tilt_in_hand_end_deg": 0.711,
+      "tilt_in_hand_1s_deg": 0.726,
+      "tilt_abs_end_deg": 1.027,
+      "tilt_abs_1s_deg": 1.051,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.8,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.0424635370621904
+      },
+      "belief_err_mm": [
+       -1.638,
+       0.0,
+       0.885
+      ],
+      "peak_force_grip": 1.7,
+      "peak_force_held": 2.62,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 4,
+      "outcome": "seated",
+      "peak_force": 7.72,
+      "time_place_s": 5.85,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.503,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 2.048,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 29,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     -0.157,
+     -0.284
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 4.96,
+      "peak_force_50ms": 0.25,
+      "stretch_in_nest_mm": 0.165,
+      "tilt_in_nest_deg": 0.119,
+      "tilt_in_hand_end_deg": 0.736,
+      "tilt_in_hand_1s_deg": 0.749,
+      "tilt_abs_end_deg": 1.06,
+      "tilt_abs_1s_deg": 1.087,
+      "hand_tilt_end_deg": 0.772,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.8,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -0.14481803395990392
+      },
+      "belief_err_mm": [
+       -0.72,
+       -0.0,
+       0.68
+      ],
+      "peak_force_grip": 0.66,
+      "peak_force_held": 4.96,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 5,
+      "outcome": "seated",
+      "peak_force": 12.75,
+      "time_place_s": 5.55,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.284,
+        "seen_tilt_deg": 0.382,
+        "seen_off_mm": 2.111,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 4.96,
+      "peak_force_50ms": 0.25,
+      "stretch_in_nest_mm": 0.165,
+      "tilt_in_nest_deg": 0.119,
+      "tilt_in_hand_end_deg": 0.736,
+      "tilt_in_hand_1s_deg": 0.749,
+      "tilt_abs_end_deg": 1.06,
+      "tilt_abs_1s_deg": 1.087,
+      "hand_tilt_end_deg": 0.772,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.8,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -0.14481803395990392
+      },
+      "belief_err_mm": [
+       -0.72,
+       -0.0,
+       0.68
+      ],
+      "peak_force_grip": 0.66,
+      "peak_force_held": 4.96,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 5,
+      "outcome": "seated",
+      "peak_force": 14.95,
+      "time_place_s": 6.1,
+      "stops": 1,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.585,
+        "seen_tilt_deg": 0.382,
+        "seen_off_mm": 2.424,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 30,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     -0.104,
+     0.176
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 14.33,
+      "peak_force_50ms": 2.18,
+      "stretch_in_nest_mm": 0.154,
+      "tilt_in_nest_deg": 0.227,
+      "tilt_in_hand_end_deg": 0.797,
+      "tilt_in_hand_1s_deg": 0.8,
+      "tilt_abs_end_deg": 1.145,
+      "tilt_abs_1s_deg": 1.16,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.9,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.053986815430041
+      },
+      "belief_err_mm": [
+       -0.242,
+       -0.001,
+       0.744
+      ],
+      "peak_force_grip": 14.33,
+      "peak_force_held": 4.28,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 6,
+      "outcome": "seated",
+      "peak_force": 7.16,
+      "time_place_s": 5.55,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.459,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.725,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 14.33,
+      "peak_force_50ms": 2.18,
+      "stretch_in_nest_mm": 0.154,
+      "tilt_in_nest_deg": 0.227,
+      "tilt_in_hand_end_deg": 0.797,
+      "tilt_in_hand_1s_deg": 0.8,
+      "tilt_abs_end_deg": 1.145,
+      "tilt_abs_1s_deg": 1.16,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.9,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.053986815430041
+      },
+      "belief_err_mm": [
+       -0.242,
+       -0.001,
+       0.744
+      ],
+      "peak_force_grip": 14.33,
+      "peak_force_held": 4.28,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 6,
+      "outcome": "seated",
+      "peak_force": 36.53,
+      "time_place_s": 7.45,
+      "stops": 4,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.428,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.156,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 31,
+   "tester": "TA",
+   "start": {
+    "offset_drawn_mm": [
+     0.059,
+     0.195
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 9.21,
+      "peak_force_50ms": 0.41,
+      "stretch_in_nest_mm": 0.156,
+      "tilt_in_nest_deg": 0.7,
+      "tilt_in_hand_end_deg": 0.12,
+      "tilt_in_hand_1s_deg": 0.114,
+      "tilt_abs_end_deg": 0.746,
+      "tilt_abs_1s_deg": 0.761,
+      "hand_tilt_end_deg": 0.767,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.4340755521798312
+      },
+      "belief_err_mm": [
+       -0.862,
+       -0.0,
+       0.913
+      ],
+      "peak_force_grip": 0.56,
+      "peak_force_held": 9.21,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 7,
+      "outcome": "seated",
+      "peak_force": 7.12,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.667,
+        "seen_tilt_deg": 0.195,
+        "seen_off_mm": 0.158,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 9.21,
+      "peak_force_50ms": 0.41,
+      "stretch_in_nest_mm": 0.156,
+      "tilt_in_nest_deg": 0.7,
+      "tilt_in_hand_end_deg": 0.12,
+      "tilt_in_hand_1s_deg": 0.114,
+      "tilt_abs_end_deg": 0.746,
+      "tilt_abs_1s_deg": 0.761,
+      "hand_tilt_end_deg": 0.767,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.4340755521798312
+      },
+      "belief_err_mm": [
+       -0.862,
+       -0.0,
+       0.913
+      ],
+      "peak_force_grip": 0.56,
+      "peak_force_held": 9.21,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 7,
+      "outcome": "seated",
+      "peak_force": 6.1,
+      "time_place_s": 5.85,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 1.386,
+        "seen_tilt_deg": 0.195,
+        "seen_off_mm": 0.918,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 32,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     0.02,
+     -0.235
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 2.66,
+      "peak_force_50ms": 2.34,
+      "stretch_in_nest_mm": 0.153,
+      "tilt_in_nest_deg": 0.098,
+      "tilt_in_hand_end_deg": 0.789,
+      "tilt_in_hand_1s_deg": 0.803,
+      "tilt_abs_end_deg": 1.083,
+      "tilt_abs_1s_deg": 1.109,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.9,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.0523755359263687
+      },
+      "belief_err_mm": [
+       0.421,
+       0.0,
+       0.858
+      ],
+      "peak_force_grip": 2.66,
+      "peak_force_held": 2.34,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 0,
+      "outcome": "seated",
+      "peak_force": 10.3,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.788,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 0.938,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 2.66,
+      "peak_force_50ms": 2.34,
+      "stretch_in_nest_mm": 0.153,
+      "tilt_in_nest_deg": 0.098,
+      "tilt_in_hand_end_deg": 0.789,
+      "tilt_in_hand_1s_deg": 0.803,
+      "tilt_abs_end_deg": 1.083,
+      "tilt_abs_1s_deg": 1.109,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.9,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.0523755359263687
+      },
+      "belief_err_mm": [
+       0.421,
+       0.0,
+       0.858
+      ],
+      "peak_force_grip": 2.66,
+      "peak_force_held": 2.34,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 0,
+      "outcome": "seated",
+      "peak_force": 10.8,
+      "time_place_s": 5.85,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 1.148,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.98,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 33,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     0.332,
+     -0.174
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 20.94,
+      "peak_force_50ms": 0.8,
+      "stretch_in_nest_mm": 0.186,
+      "tilt_in_nest_deg": 0.133,
+      "tilt_in_hand_end_deg": 0.792,
+      "tilt_in_hand_1s_deg": 0.799,
+      "tilt_abs_end_deg": 1.114,
+      "tilt_abs_1s_deg": 1.138,
+      "hand_tilt_end_deg": 0.772,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 10.0,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.0936262965461125
+      },
+      "belief_err_mm": [
+       -0.369,
+       -0.001,
+       0.7
+      ],
+      "peak_force_grip": 20.94,
+      "peak_force_held": 2.92,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 1,
+      "outcome": "seated",
+      "peak_force": 7.31,
+      "time_place_s": 5.3,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 1.238,
+        "seen_tilt_deg": 0.195,
+        "seen_off_mm": 0.914,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 20.94,
+      "peak_force_50ms": 0.8,
+      "stretch_in_nest_mm": 0.186,
+      "tilt_in_nest_deg": 0.133,
+      "tilt_in_hand_end_deg": 0.792,
+      "tilt_in_hand_1s_deg": 0.799,
+      "tilt_abs_end_deg": 1.114,
+      "tilt_abs_1s_deg": 1.138,
+      "hand_tilt_end_deg": 0.772,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 10.0,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.0936262965461125
+      },
+      "belief_err_mm": [
+       -0.369,
+       -0.001,
+       0.7
+      ],
+      "peak_force_grip": 20.94,
+      "peak_force_held": 2.92,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 1,
+      "outcome": "seated",
+      "peak_force": 6.34,
+      "time_place_s": 5.5,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 1.303,
+        "seen_tilt_deg": 0.195,
+        "seen_off_mm": 0.905,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 34,
+   "tester": "TA",
+   "start": {
+    "offset_drawn_mm": [
+     -0.077,
+     0.048
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 6.59,
+      "peak_force_50ms": 3.55,
+      "stretch_in_nest_mm": 0.167,
+      "tilt_in_nest_deg": 0.905,
+      "tilt_in_hand_end_deg": 0.135,
+      "tilt_in_hand_1s_deg": 0.14,
+      "tilt_abs_end_deg": 0.828,
+      "tilt_abs_1s_deg": 0.863,
+      "hand_tilt_end_deg": 0.757,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.5357225822810863
+      },
+      "belief_err_mm": [
+       -0.423,
+       -0.0,
+       0.539
+      ],
+      "peak_force_grip": 6.59,
+      "peak_force_held": 3.93,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 2,
+      "outcome": "seated",
+      "peak_force": 8.29,
+      "time_place_s": 5.3,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.645,
+        "seen_tilt_deg": 0.496,
+        "seen_off_mm": 0.842,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 6.59,
+      "peak_force_50ms": 3.55,
+      "stretch_in_nest_mm": 0.167,
+      "tilt_in_nest_deg": 0.905,
+      "tilt_in_hand_end_deg": 0.135,
+      "tilt_in_hand_1s_deg": 0.14,
+      "tilt_abs_end_deg": 0.828,
+      "tilt_abs_1s_deg": 0.863,
+      "hand_tilt_end_deg": 0.757,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.5357225822810863
+      },
+      "belief_err_mm": [
+       -0.423,
+       -0.0,
+       0.539
+      ],
+      "peak_force_grip": 6.59,
+      "peak_force_held": 3.93,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 2,
+      "outcome": "seated",
+      "peak_force": 17.57,
+      "time_place_s": 5.5,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.855,
+        "seen_tilt_deg": 0.496,
+        "seen_off_mm": 0.934,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 35,
+   "tester": "TA",
+   "start": {
+    "offset_drawn_mm": [
+     -0.247,
+     -0.178
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 9.29,
+      "peak_force_50ms": 2.89,
+      "stretch_in_nest_mm": 0.185,
+      "tilt_in_nest_deg": 0.632,
+      "tilt_in_hand_end_deg": 0.152,
+      "tilt_in_hand_1s_deg": 0.137,
+      "tilt_abs_end_deg": 0.617,
+      "tilt_abs_1s_deg": 0.644,
+      "hand_tilt_end_deg": 0.763,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.4123919344768392
+      },
+      "belief_err_mm": [
+       -0.935,
+       0.003,
+       0.878
+      ],
+      "peak_force_grip": 4.73,
+      "peak_force_held": 9.29,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 3,
+      "outcome": "seated",
+      "peak_force": 13.63,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.444,
+        "seen_tilt_deg": 0.64,
+        "seen_off_mm": 1.798,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 9.29,
+      "peak_force_50ms": 2.89,
+      "stretch_in_nest_mm": 0.185,
+      "tilt_in_nest_deg": 0.632,
+      "tilt_in_hand_end_deg": 0.152,
+      "tilt_in_hand_1s_deg": 0.137,
+      "tilt_abs_end_deg": 0.617,
+      "tilt_abs_1s_deg": 0.644,
+      "hand_tilt_end_deg": 0.763,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.4123919344768392
+      },
+      "belief_err_mm": [
+       -0.935,
+       0.003,
+       0.878
+      ],
+      "peak_force_grip": 4.73,
+      "peak_force_held": 9.29,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 3,
+      "outcome": "seated",
+      "peak_force": 8.9,
+      "time_place_s": 5.85,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.759,
+        "seen_tilt_deg": 0.64,
+        "seen_off_mm": 1.02,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 36,
+   "tester": "TC",
+   "start": {
+    "offset_drawn_mm": [
+     -0.026,
+     0.257
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 12.34,
+      "peak_force_50ms": 2.22,
+      "stretch_in_nest_mm": 0.424,
+      "tilt_in_nest_deg": 0.739,
+      "tilt_in_hand_end_deg": 0.18,
+      "tilt_in_hand_1s_deg": 0.184,
+      "tilt_abs_end_deg": 0.763,
+      "tilt_abs_1s_deg": 0.788,
+      "hand_tilt_end_deg": 0.759,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.558101788929786
+      },
+      "belief_err_mm": [
+       0.537,
+       -0.001,
+       0.639
+      ],
+      "peak_force_grip": 2.22,
+      "peak_force_held": 12.34,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 4,
+      "outcome": "seated",
+      "peak_force": 6.12,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.325,
+        "seen_tilt_deg": 1.131,
+        "seen_off_mm": 1.493,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 12.34,
+      "peak_force_50ms": 2.22,
+      "stretch_in_nest_mm": 0.424,
+      "tilt_in_nest_deg": 0.739,
+      "tilt_in_hand_end_deg": 0.18,
+      "tilt_in_hand_1s_deg": 0.184,
+      "tilt_abs_end_deg": 0.763,
+      "tilt_abs_1s_deg": 0.788,
+      "hand_tilt_end_deg": 0.759,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.558101788929786
+      },
+      "belief_err_mm": [
+       0.537,
+       -0.001,
+       0.639
+      ],
+      "peak_force_grip": 2.22,
+      "peak_force_held": 12.34,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 4,
+      "outcome": "seated",
+      "peak_force": 12.19,
+      "time_place_s": 5.85,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.527,
+        "seen_tilt_deg": 1.131,
+        "seen_off_mm": 0.648,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 37,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     -0.146,
+     0.009
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 4.22,
+      "peak_force_50ms": 0.25,
+      "stretch_in_nest_mm": 0.189,
+      "tilt_in_nest_deg": 0.129,
+      "tilt_in_hand_end_deg": 0.729,
+      "tilt_in_hand_1s_deg": 0.742,
+      "tilt_abs_end_deg": 1.033,
+      "tilt_abs_1s_deg": 1.06,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -2.986982881761286
+      },
+      "belief_err_mm": [
+       0.088,
+       -0.0,
+       0.721
+      ],
+      "peak_force_grip": 0.25,
+      "peak_force_held": 4.22,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 5,
+      "outcome": "seated",
+      "peak_force": 10.84,
+      "time_place_s": 5.55,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.696,
+        "seen_tilt_deg": 0.756,
+        "seen_off_mm": 2.85,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 4.22,
+      "peak_force_50ms": 0.25,
+      "stretch_in_nest_mm": 0.189,
+      "tilt_in_nest_deg": 0.129,
+      "tilt_in_hand_end_deg": 0.729,
+      "tilt_in_hand_1s_deg": 0.742,
+      "tilt_abs_end_deg": 1.033,
+      "tilt_abs_1s_deg": 1.06,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -2.986982881761286
+      },
+      "belief_err_mm": [
+       0.088,
+       -0.0,
+       0.721
+      ],
+      "peak_force_grip": 0.25,
+      "peak_force_held": 4.22,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 5,
+      "outcome": "seated",
+      "peak_force": 13.31,
+      "time_place_s": 6.05,
+      "stops": 1,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 1.005,
+        "seen_tilt_deg": 0.756,
+        "seen_off_mm": 2.807,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 38,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     -0.139,
+     0.298
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 8.29,
+      "peak_force_50ms": 2.31,
+      "stretch_in_nest_mm": 0.157,
+      "tilt_in_nest_deg": 0.441,
+      "tilt_in_hand_end_deg": 0.685,
+      "tilt_in_hand_1s_deg": 0.676,
+      "tilt_abs_end_deg": 1.149,
+      "tilt_abs_1s_deg": 1.157,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.8,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -0.12046353466096797
+      },
+      "belief_err_mm": [
+       1.932,
+       0.004,
+       0.568
+      ],
+      "peak_force_grip": 8.29,
+      "peak_force_held": 1.74,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 6,
+      "outcome": "seated",
+      "peak_force": 9.55,
+      "time_place_s": 5.55,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.798,
+        "seen_tilt_deg": 0.215,
+        "seen_off_mm": 3.06,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 8.29,
+      "peak_force_50ms": 2.31,
+      "stretch_in_nest_mm": 0.157,
+      "tilt_in_nest_deg": 0.441,
+      "tilt_in_hand_end_deg": 0.685,
+      "tilt_in_hand_1s_deg": 0.676,
+      "tilt_abs_end_deg": 1.149,
+      "tilt_abs_1s_deg": 1.157,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.8,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -0.12046353466096797
+      },
+      "belief_err_mm": [
+       1.932,
+       0.004,
+       0.568
+      ],
+      "peak_force_grip": 8.29,
+      "peak_force_held": 1.74,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 6,
+      "outcome": "seated",
+      "peak_force": 9.58,
+      "time_place_s": 5.75,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.686,
+        "seen_tilt_deg": 0.215,
+        "seen_off_mm": 2.948,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 39,
+   "tester": "TC",
+   "start": {
+    "offset_drawn_mm": [
+     -0.07,
+     0.076
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 9.76,
+      "peak_force_50ms": 1.94,
+      "stretch_in_nest_mm": 0.16,
+      "tilt_in_nest_deg": 0.602,
+      "tilt_in_hand_end_deg": 0.132,
+      "tilt_in_hand_1s_deg": 0.128,
+      "tilt_abs_end_deg": 0.643,
+      "tilt_abs_1s_deg": 0.663,
+      "hand_tilt_end_deg": 0.758,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.5968710037432368
+      },
+      "belief_err_mm": [
+       -0.58,
+       0.001,
+       0.848
+      ],
+      "peak_force_grip": 4.12,
+      "peak_force_held": 9.76,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 7,
+      "outcome": "seated",
+      "peak_force": 6.87,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.88,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.972,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 9.76,
+      "peak_force_50ms": 1.94,
+      "stretch_in_nest_mm": 0.16,
+      "tilt_in_nest_deg": 0.602,
+      "tilt_in_hand_end_deg": 0.132,
+      "tilt_in_hand_1s_deg": 0.128,
+      "tilt_abs_end_deg": 0.643,
+      "tilt_abs_1s_deg": 0.663,
+      "hand_tilt_end_deg": 0.758,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.5968710037432368
+      },
+      "belief_err_mm": [
+       -0.58,
+       0.001,
+       0.848
+      ],
+      "peak_force_grip": 4.12,
+      "peak_force_held": 9.76,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 7,
+      "outcome": "seated",
+      "peak_force": 6.08,
+      "time_place_s": 5.85,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.888,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 2.353,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 40,
+   "tester": "TC",
+   "start": {
+    "offset_drawn_mm": [
+     0.177,
+     -0.125
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 8.54,
+      "peak_force_50ms": 0.25,
+      "stretch_in_nest_mm": 0.18,
+      "tilt_in_nest_deg": 0.777,
+      "tilt_in_hand_end_deg": 0.113,
+      "tilt_in_hand_1s_deg": 0.097,
+      "tilt_abs_end_deg": 0.778,
+      "tilt_abs_1s_deg": 0.778,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.6931282210928522
+      },
+      "belief_err_mm": [
+       0.006,
+       -0.0,
+       0.881
+      ],
+      "peak_force_grip": 0.25,
+      "peak_force_held": 8.54,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 0,
+      "outcome": "seated",
+      "peak_force": 10.19,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.419,
+        "seen_tilt_deg": 0.781,
+        "seen_off_mm": 3.065,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 8.54,
+      "peak_force_50ms": 0.25,
+      "stretch_in_nest_mm": 0.18,
+      "tilt_in_nest_deg": 0.777,
+      "tilt_in_hand_end_deg": 0.113,
+      "tilt_in_hand_1s_deg": 0.097,
+      "tilt_abs_end_deg": 0.778,
+      "tilt_abs_1s_deg": 0.778,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.6931282210928522
+      },
+      "belief_err_mm": [
+       0.006,
+       -0.0,
+       0.881
+      ],
+      "peak_force_grip": 0.25,
+      "peak_force_held": 8.54,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 0,
+      "outcome": "seated",
+      "peak_force": 15.36,
+      "time_place_s": 6.15,
+      "stops": 1,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.511,
+        "seen_tilt_deg": 0.781,
+        "seen_off_mm": 3.317,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 41,
+   "tester": "TA",
+   "start": {
+    "offset_drawn_mm": [
+     -0.212,
+     -0.016
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 10.17,
+      "peak_force_50ms": 2.94,
+      "stretch_in_nest_mm": 0.172,
+      "tilt_in_nest_deg": 0.531,
+      "tilt_in_hand_end_deg": 0.299,
+      "tilt_in_hand_1s_deg": 0.291,
+      "tilt_abs_end_deg": 0.566,
+      "tilt_abs_1s_deg": 0.585,
+      "hand_tilt_end_deg": 0.756,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.586362755038055
+      },
+      "belief_err_mm": [
+       -0.11,
+       0.002,
+       0.677
+      ],
+      "peak_force_grip": 4.13,
+      "peak_force_held": 10.17,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 1,
+      "outcome": "seated",
+      "peak_force": 10.27,
+      "time_place_s": 5.3,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.945,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 0.79,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 10.17,
+      "peak_force_50ms": 2.94,
+      "stretch_in_nest_mm": 0.172,
+      "tilt_in_nest_deg": 0.531,
+      "tilt_in_hand_end_deg": 0.299,
+      "tilt_in_hand_1s_deg": 0.291,
+      "tilt_abs_end_deg": 0.566,
+      "tilt_abs_1s_deg": 0.585,
+      "hand_tilt_end_deg": 0.756,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.586362755038055
+      },
+      "belief_err_mm": [
+       -0.11,
+       0.002,
+       0.677
+      ],
+      "peak_force_grip": 4.13,
+      "peak_force_held": 10.17,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 1,
+      "outcome": "seated",
+      "peak_force": 7.95,
+      "time_place_s": 5.5,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.93,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 0.804,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 42,
+   "tester": "TA",
+   "start": {
+    "offset_drawn_mm": [
+     0.106,
+     -0.06
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 2.69,
+      "peak_force_50ms": 0.25,
+      "stretch_in_nest_mm": 0.166,
+      "tilt_in_nest_deg": 0.761,
+      "tilt_in_hand_end_deg": 0.057,
+      "tilt_in_hand_1s_deg": 0.057,
+      "tilt_abs_end_deg": 0.76,
+      "tilt_abs_1s_deg": 0.777,
+      "hand_tilt_end_deg": 0.765,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.4735817834525757
+      },
+      "belief_err_mm": [
+       -0.183,
+       -0.0,
+       0.779
+      ],
+      "peak_force_grip": 0.25,
+      "peak_force_held": 2.69,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 2,
+      "outcome": "seated",
+      "peak_force": 6.01,
+      "time_place_s": 5.3,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.848,
+        "seen_tilt_deg": 0.046,
+        "seen_off_mm": 0.943,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 2.69,
+      "peak_force_50ms": 0.25,
+      "stretch_in_nest_mm": 0.166,
+      "tilt_in_nest_deg": 0.761,
+      "tilt_in_hand_end_deg": 0.057,
+      "tilt_in_hand_1s_deg": 0.057,
+      "tilt_abs_end_deg": 0.76,
+      "tilt_abs_1s_deg": 0.777,
+      "hand_tilt_end_deg": 0.765,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.4735817834525757
+      },
+      "belief_err_mm": [
+       -0.183,
+       -0.0,
+       0.779
+      ],
+      "peak_force_grip": 0.25,
+      "peak_force_held": 2.69,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 2,
+      "outcome": "seated",
+      "peak_force": 5.37,
+      "time_place_s": 5.5,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.79,
+        "seen_tilt_deg": 0.046,
+        "seen_off_mm": 0.954,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 43,
+   "tester": "TA",
+   "start": {
+    "offset_drawn_mm": [
+     0.056,
+     0.174
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 22.57,
+      "peak_force_50ms": 1.48,
+      "stretch_in_nest_mm": 0.178,
+      "tilt_in_nest_deg": 0.521,
+      "tilt_in_hand_end_deg": 0.197,
+      "tilt_in_hand_1s_deg": 0.193,
+      "tilt_abs_end_deg": 0.561,
+      "tilt_abs_1s_deg": 0.58,
+      "hand_tilt_end_deg": 0.758,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.5685338715727866
+      },
+      "belief_err_mm": [
+       -0.458,
+       0.002,
+       0.728
+      ],
+      "peak_force_grip": 22.57,
+      "peak_force_held": 5.94,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 3,
+      "outcome": "seated",
+      "peak_force": 9.69,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.466,
+        "seen_tilt_deg": 0.113,
+        "seen_off_mm": 1.788,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 22.57,
+      "peak_force_50ms": 1.48,
+      "stretch_in_nest_mm": 0.178,
+      "tilt_in_nest_deg": 0.521,
+      "tilt_in_hand_end_deg": 0.197,
+      "tilt_in_hand_1s_deg": 0.193,
+      "tilt_abs_end_deg": 0.561,
+      "tilt_abs_1s_deg": 0.58,
+      "hand_tilt_end_deg": 0.758,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.5685338715727866
+      },
+      "belief_err_mm": [
+       -0.458,
+       0.002,
+       0.728
+      ],
+      "peak_force_grip": 22.57,
+      "peak_force_held": 5.94,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 3,
+      "outcome": "seated",
+      "peak_force": 4.56,
+      "time_place_s": 5.85,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.443,
+        "seen_tilt_deg": 0.113,
+        "seen_off_mm": 1.305,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 44,
+   "tester": "TC",
+   "start": {
+    "offset_drawn_mm": [
+     0.176,
+     -0.169
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 13.28,
+      "peak_force_50ms": 2.79,
+      "stretch_in_nest_mm": 0.179,
+      "tilt_in_nest_deg": 0.442,
+      "tilt_in_hand_end_deg": 0.3,
+      "tilt_in_hand_1s_deg": 0.28,
+      "tilt_abs_end_deg": 0.457,
+      "tilt_abs_1s_deg": 0.494,
+      "hand_tilt_end_deg": 0.756,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.4596336813882216
+      },
+      "belief_err_mm": [
+       -0.439,
+       0.002,
+       0.574
+      ],
+      "peak_force_grip": 13.28,
+      "peak_force_held": 10.31,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 4,
+      "outcome": "seated",
+      "peak_force": 8.15,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.145,
+        "seen_tilt_deg": 0.802,
+        "seen_off_mm": 0.423,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 13.28,
+      "peak_force_50ms": 2.79,
+      "stretch_in_nest_mm": 0.179,
+      "tilt_in_nest_deg": 0.442,
+      "tilt_in_hand_end_deg": 0.3,
+      "tilt_in_hand_1s_deg": 0.28,
+      "tilt_abs_end_deg": 0.457,
+      "tilt_abs_1s_deg": 0.494,
+      "hand_tilt_end_deg": 0.756,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.4596336813882216
+      },
+      "belief_err_mm": [
+       -0.439,
+       0.002,
+       0.574
+      ],
+      "peak_force_grip": 13.28,
+      "peak_force_held": 10.31,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 4,
+      "outcome": "seated",
+      "peak_force": 7.88,
+      "time_place_s": 5.85,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.085,
+        "seen_tilt_deg": 0.802,
+        "seen_off_mm": 0.499,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 45,
+   "tester": "TC",
+   "start": {
+    "offset_drawn_mm": [
+     -0.034,
+     -0.229
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 11.85,
+      "peak_force_50ms": 2.3,
+      "stretch_in_nest_mm": 0.185,
+      "tilt_in_nest_deg": 0.446,
+      "tilt_in_hand_end_deg": 0.297,
+      "tilt_in_hand_1s_deg": 0.292,
+      "tilt_abs_end_deg": 0.469,
+      "tilt_abs_1s_deg": 0.481,
+      "hand_tilt_end_deg": 0.766,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.6107674359362671
+      },
+      "belief_err_mm": [
+       0.215,
+       0.0,
+       0.526
+      ],
+      "peak_force_grip": 11.85,
+      "peak_force_held": 10.19,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 5,
+      "outcome": "seated",
+      "peak_force": 4.56,
+      "time_place_s": 5.5,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.587,
+        "seen_tilt_deg": 0.032,
+        "seen_off_mm": 0.433,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 11.85,
+      "peak_force_50ms": 2.3,
+      "stretch_in_nest_mm": 0.185,
+      "tilt_in_nest_deg": 0.446,
+      "tilt_in_hand_end_deg": 0.297,
+      "tilt_in_hand_1s_deg": 0.292,
+      "tilt_abs_end_deg": 0.469,
+      "tilt_abs_1s_deg": 0.481,
+      "hand_tilt_end_deg": 0.766,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.6107674359362671
+      },
+      "belief_err_mm": [
+       0.215,
+       0.0,
+       0.526
+      ],
+      "peak_force_grip": 11.85,
+      "peak_force_held": 10.19,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 5,
+      "outcome": "seated",
+      "peak_force": 7.61,
+      "time_place_s": 5.7,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.499,
+        "seen_tilt_deg": 0.032,
+        "seen_off_mm": 0.516,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 46,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     0.082,
+     -0.16
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 20.87,
+      "peak_force_50ms": 1.91,
+      "stretch_in_nest_mm": 0.167,
+      "tilt_in_nest_deg": 0.272,
+      "tilt_in_hand_end_deg": 0.579,
+      "tilt_in_hand_1s_deg": 0.608,
+      "tilt_abs_end_deg": 0.833,
+      "tilt_abs_1s_deg": 0.873,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 10.0,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -0.02535280774304301
+      },
+      "belief_err_mm": [
+       -0.804,
+       0.003,
+       0.581
+      ],
+      "peak_force_grip": 20.87,
+      "peak_force_held": 3.64,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 6,
+      "outcome": "seated",
+      "peak_force": 6.02,
+      "time_place_s": 5.55,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.565,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 0.897,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 20.87,
+      "peak_force_50ms": 1.91,
+      "stretch_in_nest_mm": 0.167,
+      "tilt_in_nest_deg": 0.272,
+      "tilt_in_hand_end_deg": 0.579,
+      "tilt_in_hand_1s_deg": 0.608,
+      "tilt_abs_end_deg": 0.833,
+      "tilt_abs_1s_deg": 0.873,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 10.0,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -0.02535280774304301
+      },
+      "belief_err_mm": [
+       -0.804,
+       0.003,
+       0.581
+      ],
+      "peak_force_grip": 20.87,
+      "peak_force_held": 3.64,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 6,
+      "outcome": "seated",
+      "peak_force": 19.56,
+      "time_place_s": 6.05,
+      "stops": 1,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 1.068,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.696,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 47,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     -0.224,
+     -0.073
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 19.01,
+      "peak_force_50ms": 2.72,
+      "stretch_in_nest_mm": 0.154,
+      "tilt_in_nest_deg": 0.334,
+      "tilt_in_hand_end_deg": 0.929,
+      "tilt_in_hand_1s_deg": 0.929,
+      "tilt_abs_end_deg": 1.235,
+      "tilt_abs_1s_deg": 1.251,
+      "hand_tilt_end_deg": 0.772,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.8,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -2.967204984004291
+      },
+      "belief_err_mm": [
+       0.263,
+       -0.0,
+       0.657
+      ],
+      "peak_force_grip": 19.01,
+      "peak_force_held": 2.72,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 7,
+      "outcome": "seated",
+      "peak_force": 10.22,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.747,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.646,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 19.01,
+      "peak_force_50ms": 2.72,
+      "stretch_in_nest_mm": 0.154,
+      "tilt_in_nest_deg": 0.334,
+      "tilt_in_hand_end_deg": 0.929,
+      "tilt_in_hand_1s_deg": 0.929,
+      "tilt_abs_end_deg": 1.235,
+      "tilt_abs_1s_deg": 1.251,
+      "hand_tilt_end_deg": 0.772,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.8,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -2.967204984004291
+      },
+      "belief_err_mm": [
+       0.263,
+       -0.0,
+       0.657
+      ],
+      "peak_force_grip": 19.01,
+      "peak_force_held": 2.72,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 7,
+      "outcome": "seated",
+      "peak_force": 8.87,
+      "time_place_s": 5.85,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.916,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 2.696,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 48,
+   "tester": "TA",
+   "start": {
+    "offset_drawn_mm": [
+     -0.102,
+     0.279
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 14.96,
+      "peak_force_50ms": 4.08,
+      "stretch_in_nest_mm": 0.284,
+      "tilt_in_nest_deg": 1.045,
+      "tilt_in_hand_end_deg": 1.084,
+      "tilt_in_hand_1s_deg": 1.074,
+      "tilt_abs_end_deg": 0.325,
+      "tilt_abs_1s_deg": 0.301,
+      "hand_tilt_end_deg": 0.759,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.65,
+      "compliant": {
+       "steps": 15,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.6425449245165231
+      },
+      "belief_err_mm": [
+       0.528,
+       -0.001,
+       0.475
+      ],
+      "peak_force_grip": 14.96,
+      "peak_force_held": 7.5,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 0,
+      "outcome": "seated",
+      "peak_force": 8.05,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.142,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 0.208,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 14.96,
+      "peak_force_50ms": 4.08,
+      "stretch_in_nest_mm": 0.284,
+      "tilt_in_nest_deg": 1.045,
+      "tilt_in_hand_end_deg": 1.084,
+      "tilt_in_hand_1s_deg": 1.074,
+      "tilt_abs_end_deg": 0.325,
+      "tilt_abs_1s_deg": 0.301,
+      "hand_tilt_end_deg": 0.759,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.65,
+      "compliant": {
+       "steps": 15,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.6425449245165231
+      },
+      "belief_err_mm": [
+       0.528,
+       -0.001,
+       0.475
+      ],
+      "peak_force_grip": 14.96,
+      "peak_force_held": 7.5,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 0,
+      "outcome": "seated",
+      "peak_force": 12.8,
+      "time_place_s": 6.15,
+      "stops": 1,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.455,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 0.366,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 49,
+   "tester": "TC",
+   "start": {
+    "offset_drawn_mm": [
+     0.217,
+     -0.107
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 11.74,
+      "peak_force_50ms": 2.25,
+      "stretch_in_nest_mm": 0.161,
+      "tilt_in_nest_deg": 0.587,
+      "tilt_in_hand_end_deg": 0.166,
+      "tilt_in_hand_1s_deg": 0.162,
+      "tilt_abs_end_deg": 0.615,
+      "tilt_abs_1s_deg": 0.633,
+      "hand_tilt_end_deg": 0.763,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.6157928061067248
+      },
+      "belief_err_mm": [
+       0.539,
+       0.003,
+       0.87
+      ],
+      "peak_force_grip": 11.74,
+      "peak_force_held": 9.44,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 1,
+      "outcome": "seated",
+      "peak_force": 11.99,
+      "time_place_s": 5.3,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.668,
+        "seen_tilt_deg": 1.056,
+        "seen_off_mm": 1.933,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 11.74,
+      "peak_force_50ms": 2.25,
+      "stretch_in_nest_mm": 0.161,
+      "tilt_in_nest_deg": 0.587,
+      "tilt_in_hand_end_deg": 0.166,
+      "tilt_in_hand_1s_deg": 0.162,
+      "tilt_abs_end_deg": 0.615,
+      "tilt_abs_1s_deg": 0.633,
+      "hand_tilt_end_deg": 0.763,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.6157928061067248
+      },
+      "belief_err_mm": [
+       0.539,
+       0.003,
+       0.87
+      ],
+      "peak_force_grip": 11.74,
+      "peak_force_held": 9.44,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 1,
+      "outcome": "seated",
+      "peak_force": 14.18,
+      "time_place_s": 5.8,
+      "stops": 1,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.546,
+        "seen_tilt_deg": 1.056,
+        "seen_off_mm": 2.057,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 50,
+   "tester": "TA",
+   "start": {
+    "offset_drawn_mm": [
+     0.27,
+     0.217
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 0.38,
+      "peak_force_50ms": 0.25,
+      "stretch_in_nest_mm": 0.163,
+      "tilt_in_nest_deg": 0.738,
+      "tilt_in_hand_end_deg": 0.016,
+      "tilt_in_hand_1s_deg": 0.013,
+      "tilt_abs_end_deg": 0.745,
+      "tilt_abs_1s_deg": 0.774,
+      "hand_tilt_end_deg": 0.757,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.5263318451529866
+      },
+      "belief_err_mm": [
+       0.186,
+       -0.0,
+       0.693
+      ],
+      "peak_force_grip": 0.38,
+      "peak_force_held": 0.0,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 2,
+      "outcome": "seated",
+      "peak_force": 6.12,
+      "time_place_s": 5.3,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.583,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.609,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 0.38,
+      "peak_force_50ms": 0.25,
+      "stretch_in_nest_mm": 0.163,
+      "tilt_in_nest_deg": 0.738,
+      "tilt_in_hand_end_deg": 0.016,
+      "tilt_in_hand_1s_deg": 0.013,
+      "tilt_abs_end_deg": 0.745,
+      "tilt_abs_1s_deg": 0.774,
+      "hand_tilt_end_deg": 0.757,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.5263318451529866
+      },
+      "belief_err_mm": [
+       0.186,
+       -0.0,
+       0.693
+      ],
+      "peak_force_grip": 0.38,
+      "peak_force_held": 0.0,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 2,
+      "outcome": "seated",
+      "peak_force": 5.42,
+      "time_place_s": 5.5,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.869,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.824,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 51,
+   "tester": "TA",
+   "start": {
+    "offset_drawn_mm": [
+     0.144,
+     -0.087
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 8.75,
+      "peak_force_50ms": 4.05,
+      "stretch_in_nest_mm": 0.17,
+      "tilt_in_nest_deg": 0.992,
+      "tilt_in_hand_end_deg": 0.192,
+      "tilt_in_hand_1s_deg": 0.194,
+      "tilt_abs_end_deg": 0.877,
+      "tilt_abs_1s_deg": 0.913,
+      "hand_tilt_end_deg": 0.755,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.4670944290807058
+      },
+      "belief_err_mm": [
+       0.368,
+       -0.002,
+       0.461
+      ],
+      "peak_force_grip": 8.75,
+      "peak_force_held": 2.73,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 3,
+      "outcome": "seated",
+      "peak_force": 6.74,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.594,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 0.484,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 8.75,
+      "peak_force_50ms": 4.05,
+      "stretch_in_nest_mm": 0.17,
+      "tilt_in_nest_deg": 0.992,
+      "tilt_in_hand_end_deg": 0.192,
+      "tilt_in_hand_1s_deg": 0.194,
+      "tilt_abs_end_deg": 0.877,
+      "tilt_abs_1s_deg": 0.913,
+      "hand_tilt_end_deg": 0.755,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.4670944290807058
+      },
+      "belief_err_mm": [
+       0.368,
+       -0.002,
+       0.461
+      ],
+      "peak_force_grip": 8.75,
+      "peak_force_held": 2.73,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 3,
+      "outcome": "seated",
+      "peak_force": 5.57,
+      "time_place_s": 5.85,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.619,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 0.528,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 52,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     0.204,
+     0.134
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 10.55,
+      "peak_force_50ms": 2.75,
+      "stretch_in_nest_mm": 0.171,
+      "tilt_in_nest_deg": 0.142,
+      "tilt_in_hand_end_deg": 0.594,
+      "tilt_in_hand_1s_deg": 0.618,
+      "tilt_abs_end_deg": 0.885,
+      "tilt_abs_1s_deg": 0.92,
+      "hand_tilt_end_deg": 0.772,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.9,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.0333354539548463
+      },
+      "belief_err_mm": [
+       0.044,
+       0.001,
+       0.68
+      ],
+      "peak_force_grip": 10.55,
+      "peak_force_held": 3.93,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 4,
+      "outcome": "seated",
+      "peak_force": 7.31,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.52,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.431,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 10.55,
+      "peak_force_50ms": 2.75,
+      "stretch_in_nest_mm": 0.171,
+      "tilt_in_nest_deg": 0.142,
+      "tilt_in_hand_end_deg": 0.594,
+      "tilt_in_hand_1s_deg": 0.618,
+      "tilt_abs_end_deg": 0.885,
+      "tilt_abs_1s_deg": 0.92,
+      "hand_tilt_end_deg": 0.772,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.9,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.0333354539548463
+      },
+      "belief_err_mm": [
+       0.044,
+       0.001,
+       0.68
+      ],
+      "peak_force_grip": 10.55,
+      "peak_force_held": 3.93,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 4,
+      "outcome": "seated",
+      "peak_force": 6.22,
+      "time_place_s": 5.85,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.411,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.342,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 53,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     0.253,
+     0.193
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 14.06,
+      "peak_force_50ms": 2.73,
+      "stretch_in_nest_mm": 0.198,
+      "tilt_in_nest_deg": 0.107,
+      "tilt_in_hand_end_deg": 0.747,
+      "tilt_in_hand_1s_deg": 0.77,
+      "tilt_abs_end_deg": 1.022,
+      "tilt_abs_1s_deg": 1.055,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 10.1,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": 6.933529764321804e-05
+      },
+      "belief_err_mm": [
+       -1.181,
+       -0.002,
+       0.683
+      ],
+      "peak_force_grip": 14.06,
+      "peak_force_held": 4.38,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 5,
+      "outcome": "seated",
+      "peak_force": 8.43,
+      "time_place_s": 5.55,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 1.129,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 2.749,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 14.06,
+      "peak_force_50ms": 2.73,
+      "stretch_in_nest_mm": 0.198,
+      "tilt_in_nest_deg": 0.107,
+      "tilt_in_hand_end_deg": 0.747,
+      "tilt_in_hand_1s_deg": 0.77,
+      "tilt_abs_end_deg": 1.022,
+      "tilt_abs_1s_deg": 1.055,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 10.1,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": 6.933529764321804e-05
+      },
+      "belief_err_mm": [
+       -1.181,
+       -0.002,
+       0.683
+      ],
+      "peak_force_grip": 14.06,
+      "peak_force_held": 4.38,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 5,
+      "outcome": "seated",
+      "peak_force": 6.63,
+      "time_place_s": 5.75,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.931,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 2.615,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 54,
+   "tester": "TA",
+   "start": {
+    "offset_drawn_mm": [
+     -0.061,
+     -0.106
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 8.91,
+      "peak_force_50ms": 0.56,
+      "stretch_in_nest_mm": 0.19,
+      "tilt_in_nest_deg": 0.741,
+      "tilt_in_hand_end_deg": 0.077,
+      "tilt_in_hand_1s_deg": 0.073,
+      "tilt_abs_end_deg": 0.735,
+      "tilt_abs_1s_deg": 0.746,
+      "hand_tilt_end_deg": 0.768,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.4351624138599113
+      },
+      "belief_err_mm": [
+       0.528,
+       0.0,
+       0.933
+      ],
+      "peak_force_grip": 0.75,
+      "peak_force_held": 8.91,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 6,
+      "outcome": "seated",
+      "peak_force": 11.87,
+      "time_place_s": 5.55,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.249,
+        "seen_tilt_deg": 0.438,
+        "seen_off_mm": 1.365,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 8.91,
+      "peak_force_50ms": 0.56,
+      "stretch_in_nest_mm": 0.19,
+      "tilt_in_nest_deg": 0.741,
+      "tilt_in_hand_end_deg": 0.077,
+      "tilt_in_hand_1s_deg": 0.073,
+      "tilt_abs_end_deg": 0.735,
+      "tilt_abs_1s_deg": 0.746,
+      "hand_tilt_end_deg": 0.768,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.4351624138599113
+      },
+      "belief_err_mm": [
+       0.528,
+       0.0,
+       0.933
+      ],
+      "peak_force_grip": 0.75,
+      "peak_force_held": 8.91,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 6,
+      "outcome": "seated",
+      "peak_force": 11.16,
+      "time_place_s": 5.75,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.815,
+        "seen_tilt_deg": 0.438,
+        "seen_off_mm": 1.825,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 55,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     0.094,
+     0.133
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 8.14,
+      "peak_force_50ms": 2.77,
+      "stretch_in_nest_mm": 0.151,
+      "tilt_in_nest_deg": 0.09,
+      "tilt_in_hand_end_deg": 0.66,
+      "tilt_in_hand_1s_deg": 0.681,
+      "tilt_abs_end_deg": 0.949,
+      "tilt_abs_1s_deg": 0.98,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.8,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.025020550310566
+      },
+      "belief_err_mm": [
+       0.261,
+       0.001,
+       0.896
+      ],
+      "peak_force_grip": 8.14,
+      "peak_force_held": 5.16,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 7,
+      "outcome": "seated",
+      "peak_force": 10.21,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.544,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.527,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 8.14,
+      "peak_force_50ms": 2.77,
+      "stretch_in_nest_mm": 0.151,
+      "tilt_in_nest_deg": 0.09,
+      "tilt_in_hand_end_deg": 0.66,
+      "tilt_in_hand_1s_deg": 0.681,
+      "tilt_abs_end_deg": 0.949,
+      "tilt_abs_1s_deg": 0.98,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.8,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -3.025020550310566
+      },
+      "belief_err_mm": [
+       0.261,
+       0.001,
+       0.896
+      ],
+      "peak_force_grip": 8.14,
+      "peak_force_held": 5.16,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 7,
+      "outcome": "seated",
+      "peak_force": 14.13,
+      "time_place_s": 6.15,
+      "stops": 1,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.621,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 2.218,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 56,
+   "tester": "TC",
+   "start": {
+    "offset_drawn_mm": [
+     0.054,
+     0.092
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 13.33,
+      "peak_force_50ms": 2.5,
+      "stretch_in_nest_mm": 0.433,
+      "tilt_in_nest_deg": 0.663,
+      "tilt_in_hand_end_deg": 0.07,
+      "tilt_in_hand_1s_deg": 0.058,
+      "tilt_abs_end_deg": 0.726,
+      "tilt_abs_1s_deg": 0.735,
+      "hand_tilt_end_deg": 0.769,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.7149529307953946
+      },
+      "belief_err_mm": [
+       -1.543,
+       0.003,
+       0.828
+      ],
+      "peak_force_grip": 1.61,
+      "peak_force_held": 13.33,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 0,
+      "outcome": "seated",
+      "peak_force": 15.91,
+      "time_place_s": 5.95,
+      "stops": 1,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.944,
+        "seen_tilt_deg": 0.578,
+        "seen_off_mm": 0.375,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 13.33,
+      "peak_force_50ms": 2.5,
+      "stretch_in_nest_mm": 0.433,
+      "tilt_in_nest_deg": 0.663,
+      "tilt_in_hand_end_deg": 0.07,
+      "tilt_in_hand_1s_deg": 0.058,
+      "tilt_abs_end_deg": 0.726,
+      "tilt_abs_1s_deg": 0.735,
+      "hand_tilt_end_deg": 0.769,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.7149529307953946
+      },
+      "belief_err_mm": [
+       -1.543,
+       0.003,
+       0.828
+      ],
+      "peak_force_grip": 1.61,
+      "peak_force_held": 13.33,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 0,
+      "outcome": "seated",
+      "peak_force": 12.63,
+      "time_place_s": 6.45,
+      "stops": 2,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.473,
+        "seen_tilt_deg": 0.578,
+        "seen_off_mm": 0.524,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 57,
+   "tester": "TC",
+   "start": {
+    "offset_drawn_mm": [
+     0.147,
+     -0.217
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 6.38,
+      "peak_force_50ms": 0.35,
+      "stretch_in_nest_mm": 0.189,
+      "tilt_in_nest_deg": 0.748,
+      "tilt_in_hand_end_deg": 0.046,
+      "tilt_in_hand_1s_deg": 0.039,
+      "tilt_abs_end_deg": 0.745,
+      "tilt_abs_1s_deg": 0.775,
+      "hand_tilt_end_deg": 0.757,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.4256907047987364
+      },
+      "belief_err_mm": [
+       -1.065,
+       -0.0,
+       0.72
+      ],
+      "peak_force_grip": 1.18,
+      "peak_force_held": 6.38,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 1,
+      "outcome": "seated",
+      "peak_force": 14.07,
+      "time_place_s": 5.3,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.451,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.22,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 6.38,
+      "peak_force_50ms": 0.35,
+      "stretch_in_nest_mm": 0.189,
+      "tilt_in_nest_deg": 0.748,
+      "tilt_in_hand_end_deg": 0.046,
+      "tilt_in_hand_1s_deg": 0.039,
+      "tilt_abs_end_deg": 0.745,
+      "tilt_abs_1s_deg": 0.775,
+      "hand_tilt_end_deg": 0.757,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.4256907047987364
+      },
+      "belief_err_mm": [
+       -1.065,
+       -0.0,
+       0.72
+      ],
+      "peak_force_grip": 1.18,
+      "peak_force_held": 6.38,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 1,
+      "outcome": "seated",
+      "peak_force": 7.53,
+      "time_place_s": 5.5,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.903,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.643,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 58,
+   "tester": "TB",
+   "start": {
+    "offset_drawn_mm": [
+     0.143,
+     0.189
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.007,
+    "start_gap_mm": -0.005
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 8.84,
+      "peak_force_50ms": 2.67,
+      "stretch_in_nest_mm": 0.17,
+      "tilt_in_nest_deg": 0.222,
+      "tilt_in_hand_end_deg": 0.678,
+      "tilt_in_hand_1s_deg": 0.68,
+      "tilt_abs_end_deg": 1.082,
+      "tilt_abs_1s_deg": 1.099,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.9,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -0.08070056619279642
+      },
+      "belief_err_mm": [
+       -0.602,
+       -0.002,
+       0.668
+      ],
+      "peak_force_grip": 8.84,
+      "peak_force_held": 3.06,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 2,
+      "outcome": "seated",
+      "peak_force": 11.98,
+      "time_place_s": 5.3,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.487,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.36,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 8.84,
+      "peak_force_50ms": 2.67,
+      "stretch_in_nest_mm": 0.17,
+      "tilt_in_nest_deg": 0.222,
+      "tilt_in_hand_end_deg": 0.678,
+      "tilt_in_hand_1s_deg": 0.68,
+      "tilt_abs_end_deg": 1.082,
+      "tilt_abs_1s_deg": 1.099,
+      "hand_tilt_end_deg": 0.773,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 9.9,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -0.08070056619279642
+      },
+      "belief_err_mm": [
+       -0.602,
+       -0.002,
+       0.668
+      ],
+      "peak_force_grip": 8.84,
+      "peak_force_held": 3.06,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 2,
+      "outcome": "seated",
+      "peak_force": 29.08,
+      "time_place_s": 7.25,
+      "stops": 4,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.914,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 2.62,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "i": 59,
+   "tester": "TA",
+   "start": {
+    "offset_drawn_mm": [
+     0.269,
+     0.063
+    ],
+    "seated": true,
+    "settled_force": 0.25,
+    "start_tilt": 0.019,
+    "start_gap_mm": -0.014
+   },
+   "by": {
+    "L": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 11.69,
+      "peak_force_50ms": 1.15,
+      "stretch_in_nest_mm": 0.159,
+      "tilt_in_nest_deg": 0.636,
+      "tilt_in_hand_end_deg": 0.08,
+      "tilt_in_hand_1s_deg": 0.068,
+      "tilt_abs_end_deg": 0.675,
+      "tilt_abs_1s_deg": 0.705,
+      "hand_tilt_end_deg": 0.755,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.625339244492944
+      },
+      "belief_err_mm": [
+       -0.117,
+       0.001,
+       0.814
+      ],
+      "peak_force_grip": 11.69,
+      "peak_force_held": 9.4,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 3,
+      "outcome": "seated",
+      "peak_force": 6.25,
+      "time_place_s": 5.65,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 0.805,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 0.294,
+        "called": true
+       }
+      ]
+     }
+    },
+    "M": {
+     "unload": {
+      "held": true,
+      "cleared": true,
+      "peak_force": 11.69,
+      "peak_force_50ms": 1.15,
+      "stretch_in_nest_mm": 0.159,
+      "tilt_in_nest_deg": 0.636,
+      "tilt_in_hand_end_deg": 0.08,
+      "tilt_in_hand_1s_deg": 0.068,
+      "tilt_abs_end_deg": 0.675,
+      "tilt_abs_1s_deg": 0.705,
+      "hand_tilt_end_deg": 0.755,
+      "hand_tilt_1s_deg": 0.773,
+      "time_unload_s": 7.7,
+      "compliant": {
+       "steps": 16,
+       "held_steps": 0,
+       "timed_out": false,
+       "yaw": -1.625339244492944
+      },
+      "belief_err_mm": [
+       -0.117,
+       0.001,
+       0.814
+      ],
+      "peak_force_grip": 11.69,
+      "peak_force_held": 9.4,
+      "governed_steps": 1
+     },
+     "place": {
+      "variant": "cam",
+      "pocket": 3,
+      "outcome": "seated",
+      "peak_force": 6.02,
+      "time_place_s": 5.85,
+      "stops": 0,
+      "retries": 0,
+      "checked": true,
+      "checks": [
+       {
+        "truth": true,
+        "tilt_deg": 0.0,
+        "top_off_mm": 1.211,
+        "seen_tilt_deg": 0.0,
+        "seen_off_mm": 1.268,
+        "called": true
+       }
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

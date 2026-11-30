@@ -1,0 +1,3622 @@
+{
+ "torquescale": 5.0,
+ "settings": {
+  "today": null,
+  "chosen": {
+   "pick": 0.95,
+   "unload": 0.95,
+   "present": 0.95,
+   "place": 0.95,
+   "joint_speed": 1.6,
+   "joint_accel": 7.5,
+   "reach_margin": 0.01,
+   "smooth_steps": 0,
+   "pull_speed": 0.03,
+   "present_settle": 0,
+   "guard_speed": 0.03,
+   "guard_approach": 0.008
+  }
+ },
+ "rows": [
+  {
+   "i": 0,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2063,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.755,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1885,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.706,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 1,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.205,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.741,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1978,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.664,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 2,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1825,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.748,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2037,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.656,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 3,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2077,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.729,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1984,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.627,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 4,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2388,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.755,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.246,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.696,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 5,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1885,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.729,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1918,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.613,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 6,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1766,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.716,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1885,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.481,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 7,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1958,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.727,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1964,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.643,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 8,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1898,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.75,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2011,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.697,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 9,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2176,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.721,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2381,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.581,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 10,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1832,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.743,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1806,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.661,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 11,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.213,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.74,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2123,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.658,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 12,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2328,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.524,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2222,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 13.91,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 13,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2262,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.732,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2288,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.634,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 14,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1779,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.721,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1872,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.697,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 15,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1872,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.748,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1832,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.689,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 16,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2401,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.755,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2381,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.773,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 17,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.213,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.725,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2136,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.609,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 18,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1971,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.737,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2077,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.695,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 19,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1865,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.721,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1759,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.584,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 20,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2202,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.733,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2288,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.556,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 21,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2189,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.725,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2037,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.606,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 22,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2116,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.526,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1964,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 13.907,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 23,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1878,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.739,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1832,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.675,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 24,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2222,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.527,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2183,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 13.937,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 25,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1872,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.752,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1825,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.704,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 26,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2202,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.745,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2149,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.69,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 27,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1766,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.703,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1799,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.47,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 28,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2401,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.743,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.246,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.633,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 29,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2077,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.732,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1951,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.631,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 30,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2374,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.75,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2401,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.715,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 31,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1872,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.76,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1885,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.77,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 32,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1931,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.732,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2024,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.667,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 33,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1925,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.729,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1905,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.577,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 34,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2368,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.752,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2361,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.719,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 35,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1898,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.525,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2011,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 13.898,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 36,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1958,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.722,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2063,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.686,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 37,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1832,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.739,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1865,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.626,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 38,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1978,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.72,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2077,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.51,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 39,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1997,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.766,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2169,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.759,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 40,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2063,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.524,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1885,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 13.871,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 41,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2063,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.755,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2017,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.718,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 42,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2209,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.759,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2216,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.756,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 43,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2381,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.745,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2414,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.689,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 44,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1852,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.74,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1779,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.662,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 45,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1878,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.727,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1858,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.614,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 46,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1865,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.726,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.203,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.653,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 47,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2057,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.736,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2235,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.627,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 48,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2368,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.767,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2235,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.75,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 49,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2235,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.728,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2176,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.628,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 50,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.209,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.525,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2143,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 13.851,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 51,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1944,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.748,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2044,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.712,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 52,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2414,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.527,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2368,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 13.906,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 53,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2308,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.732,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2401,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.742,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 54,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1872,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.724,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1753,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.57,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 55,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2209,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.523,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2368,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 13.833,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 56,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1852,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.748,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1786,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.683,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 57,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2374,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.723,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2407,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.531,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 58,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2275,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.705,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2434,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.561,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 59,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1832,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.732,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1885,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.65,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 60,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2394,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.745,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2328,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.688,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 61,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2255,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.72,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2288,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.546,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 62,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2374,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.738,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2454,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.648,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 63,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2057,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.709,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2216,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.529,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 64,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2354,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.703,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2374,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.585,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 65,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2209,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.74,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1984,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.675,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 66,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2143,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.749,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2169,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.7,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 67,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2242,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.724,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2189,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.605,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 68,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2024,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.743,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1938,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.6,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 69,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2354,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.725,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2315,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.607,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 70,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2368,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.53,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2249,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 13.896,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 71,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2401,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.759,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.246,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.732,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 72,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2169,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.728,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2361,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.554,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 73,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2394,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.724,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2374,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.611,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 74,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1905,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.53,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1872,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 13.924,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 75,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1845,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.711,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1898,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.586,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 76,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.205,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.524,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2255,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 13.901,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 77,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1951,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.739,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1971,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.656,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 78,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2401,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.715,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2407,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.491,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 79,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2388,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.731,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2401,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.664,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 80,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.203,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.735,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2116,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.739,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 81,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1978,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.73,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1958,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.602,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 82,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1918,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.746,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1997,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.651,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 83,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.209,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.757,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1958,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.687,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 84,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2136,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.725,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2103,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.608,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 85,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2196,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.733,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2421,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.557,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 86,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2421,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.532,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2361,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 13.947,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 87,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1865,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.687,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1825,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.509,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 88,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1944,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.747,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1918,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.726,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 89,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2302,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.743,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.244,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.56,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 90,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2427,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.524,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2209,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 13.904,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 91,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1931,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.528,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2063,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 13.919,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 92,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1898,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.529,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2057,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 13.945,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 93,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.1885,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.526,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1964,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 13.914,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 94,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2374,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.726,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2315,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.612,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 95,
+   "tester": "TC",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2216,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.741,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2242,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.624,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 96,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2341,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.74,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2196,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.683,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 97,
+   "tester": "TB",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.207,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 5.65,
+     "time_present_s": 5.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.527,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.1858,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": -89.99,
+     "time_s": 4.1,
+     "time_present_s": 3.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 13.914,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 98,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.2269,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.739,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2282,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.671,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  },
+  {
+   "i": 99,
+   "tester": "TA",
+   "by": {
+    "today": {
+     "state_of": "today",
+     "label_seen": true,
+     "white": 0.244,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 6.65,
+     "time_present_s": 6.65,
+     "capture_wait_s": 0.0,
+     "v_tcp_capture_mm_s": 3.43,
+     "v_label_capture_mm_s": 3.748,
+     "governed_steps": 0,
+     "still_held": true
+    },
+    "chosen": {
+     "state_of": "chosen",
+     "label_seen": true,
+     "white": 0.2487,
+     "label_seen_clean": true,
+     "front_held": false,
+     "wrist_turn_deg": 90.01,
+     "time_s": 5.1,
+     "time_present_s": 4.85,
+     "capture_wait_s": 0.25,
+     "v_tcp_capture_mm_s": 13.51,
+     "v_label_capture_mm_s": 14.584,
+     "governed_steps": 2,
+     "still_held": true
+    }
+   }
+  }
+ ]
+}
