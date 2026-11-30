@@ -52,11 +52,13 @@ def drop_in_bin(env) -> dict:
     xy = c[:2] - (_tcp_rotation(yaw) @ env.belief_hand.offset)[:2]
     offset = d.site_xpos[env.arm.tcp_site][2] - d.xpos[part.body][2]
     drop = env.line.config.bin_height + 0.05 + float(part.half_size[2])
-    ctl.vertical(xy, drop + offset, yaw)
-    env.line.detach(part)
-    ctl.grip = GRIPPER_OPEN
-    ctl.step(ctl.config.grip_steps)
-    ctl.vertical(d.site_xpos[env.arm.tcp_site][:2].copy(), ctl.config.carry_height, yaw)
+    with ctl.moving("place"):        # (speed-matched with the config's fast_scripts)
+        ctl.vertical(xy, drop + offset, yaw)
+        env.line.detach(part)
+        ctl.grip = GRIPPER_OPEN
+        ctl.step(ctl.config.grip_steps)
+        ctl.vertical(d.site_xpos[env.arm.tcp_site][:2].copy(), ctl.config.carry_height, yaw)
+        ctl.arrive()
     return {}
 
 

@@ -29,6 +29,7 @@ a buffer slot and placing onto one are the same pick and place as at the infeed 
 """
 
 from collections.abc import Callable
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 import mujoco
@@ -46,6 +47,11 @@ from polypanda.supervisor.planner import BUFFER, TOWER, GreedyPlanner
 from polypanda.supervisor.symbolic import CLEAR, RESCUE, Decision, Loose, decision_features
 
 CUBE_HEIGHT = 0.06
+# v4.2's speed-matched moves (ScriptedCell.fast): a fast vertical move down settles once the hand
+# has arrived (moved under ARRIVED m/s over the last control step), with ARRIVE_STEPS more steps
+# than the settle's 20 for it
+ARRIVED = 0.01
+ARRIVE_STEPS = 10
 
 
 @dataclass(frozen=True)
@@ -102,6 +108,60 @@ class ScriptedCell:
     # set, limits what reaches the servos each control step, for every actor
     speed_limit = None
     governor = None
+    # v4.2: the speed-matched scripts (control/fast_scripts.FastScripts; None: off, every move as
+    # before): inside one of the four jobs (`moving`), the moves take the fastest profile the
+    # speed limits allow
+    fast = None
+    _fast_job: str | None = None
+
+    @contextmanager
+    def moving(self, job: str):
+        """The moves inside are job `job`'s (control/fast_scripts.JOBS): with `fast` set they are
+        speed-matched (an outer job's scope is kept: a re-pick inside a pick stays the pick's).
+        Without `fast` it does nothing."""
+        if self.fast is None or self._fast_job is not None:
+            yield
+            return
+        self._fast_job = job
+        try:
+            yield
+        finally:
+            self._fast_job = None
+
+    _paced = False
+
+    @contextmanager
+    def paced(self):
+        """Inside a job, moves at the script's own pace (phase 1's), as without `fast`: the
+        place's set-down into the tray (control/tray_place.py)."""
+        old, self._paced = self._paced, True
+        try:
+            yield
+        finally:
+            self._paced = old
+
+    def _fast_profile(self, **move) -> list[float] | None:
+        """The speed-matched profile of a move (control/fast_scripts.profile), or None when the
+        move is not speed-matched (no `fast`, outside a job, `paced`, or no speed limit)."""
+        if (self.fast is None or self._fast_job is None or self.speed_limit is None
+                or self._paced):
+            return None
+        from polypanda.control.fast_scripts import profile
+        return profile(self.speed_limit, self.fast, self._fast_job, self.dt, **move)
+
+    def arrive(self) -> None:
+        """With the speed-matched moves on (`fast`, inside a job): let the hand arrive where the
+        last move commanded it (moved under ARRIVED m/s over a control step, at most
+        ARRIVE_STEPS), so a job ending on a fast move hands over a hand that is there, not still
+        lagging its command. Without them it does nothing."""
+        if self.fast is None or self._fast_job is None or self.speed_limit is None:
+            return
+        tcp = self.d.site_xpos[self.arm.tcp_site]
+        for _ in range(ARRIVE_STEPS):
+            last = tcp.copy()
+            self.step()
+            if np.linalg.norm(tcp - last) / self.dt < ARRIVED:
+                break
 
     def _limited(self, n: int, distance: float, rail: bool = False,
                  low: float = float("inf")) -> int:
@@ -177,6 +237,16 @@ class ScriptedCell:
     def move_joints(self, q_goal, rate: float = 1.0) -> None:
         """Joint-space move with a smooth (cosine) profile; rate (rad/s) on the largest joint."""
         q0 = self.q_cmd.copy()
+        if self.fast is not None and self._fast_job is not None:
+            from polypanda.control.speed_limit import hand_path
+            length, low = hand_path(self.ik, q0, q_goal)
+            fr = self._fast_profile(hand=length, low=low,
+                                    joints=float(np.abs(q_goal - q0).max()))
+            if fr is not None:
+                for s in fr:
+                    self.q_cmd = q0 + (q_goal - q0) * s
+                    self.step()
+                return
         n = max(5, int(np.abs(q_goal - q0).max() / rate / self.dt))
         if self.speed_limit is not None:
             from polypanda.control.speed_limit import hand_path
@@ -228,6 +298,10 @@ class ScriptedCell:
         quat = top_down_quat(yaw)
         tcp = self.d.site_xpos[self.arm.tcp_site]
         z0 = float(tcp[2])
+        fr = self._fast_profile(hand=abs(z_to - z0), z0=z0, z1=z_to)
+        if fr is not None:
+            self._vertical_fast(xy, z0, z_to, quat, fr, track)
+            return
         if z_to >= z0:
             n = self._limited(max(5, int((z_to - z0) / cfg.vertical_speed / self.dt)),
                               z_to - z0, low=z0)
@@ -258,6 +332,48 @@ class ScriptedCell:
             if np.abs(error[:2]).max() < 0.001 and abs(error[2]) < 0.002:
                 break
             bias += cfg.servo_gain * error
+            self.q_cmd = self._solve(goal + bias, quat, self.q_cmd)
+            self.step()
+
+    def _vertical_fast(self, xy, z0: float, z_to: float, quat, fr: list[float], track) -> None:
+        """`vertical` along the speed-matched profile `fr` (v4.2, `fast`): the same move, its
+        timing the fastest the limits allow; going down, the same closed loop (the measured hand,
+        or `track`, corrected onto xy in the profile's second half, then settled within 1 mm)."""
+        cfg = self.config
+        if z_to >= z0:
+            for s in fr:
+                self.q_cmd = self._solve([xy[0], xy[1], z0 + (z_to - z0) * s], quat, self.q_cmd)
+                self.step()
+            return
+        tcp = self.d.site_xpos[self.arm.tcp_site]
+        bias = np.zeros(3)
+        goal = np.array([xy[0], xy[1], z_to])
+
+        def measured():
+            p = tcp.copy()
+            if track is not None:
+                p[:2] = self.d.xpos[track][:2]
+            return p
+
+        n = len(fr)
+        last = measured()
+        for k, s in enumerate(fr, start=1):
+            target = np.array([xy[0], xy[1], z0 + (z_to - z0) * s])
+            last = measured()
+            bias[:2] += cfg.servo_gain * (target - last)[:2] * (k > n // 2)
+            self.q_cmd = self._solve(target + bias, quat, self.q_cmd)
+            self.step()
+        # the settle: at speed the servos lag the command by up to ~1 cm, so the hand is let
+        # arrive (it has moved under ARRIVED m/s over the last step) before the loop corrects
+        # it; else the lag is read as an error, and the correction overshoots once it arrives
+        for _ in range(20 + ARRIVE_STEPS):
+            p = measured()
+            error, still = goal - p, np.linalg.norm(p - last) / self.dt < ARRIVED
+            last = p
+            if np.abs(error[:2]).max() < 0.001 and abs(error[2]) < 0.002 and still:
+                break
+            if still:
+                bias += cfg.servo_gain * error
             self.q_cmd = self._solve(goal + bias, quat, self.q_cmd)
             self.step()
 
@@ -292,16 +408,17 @@ class ScriptedCell:
         carry_yaw = self.carry_yaw(angle)
         yaw = grasp_closing_yaw(faces, carry_yaw)
         z_carry = self.config.carry_height
-        self.move_joints(self._solve([c[0], c[1], z_carry], top_down_quat(yaw), self.q_cmd))
-        self.vertical(c[:2], c[2], yaw)
-        self.grip = GRIPPER_CLOSED
-        self.step(self.config.grip_steps)
-        self.cell.attach(cube)  # grasp assist, only if the grip is verified (cell config)
-        self.grasped(cube, c, faces)
-        self.vertical(c[:2], z_carry, yaw)
-        q = self.carry.copy()
-        q[0] += angle
-        self.move_joints(q, rate=1.0)  # wrist back to the carry yaw
+        with self.moving("pick"):
+            self.move_joints(self._solve([c[0], c[1], z_carry], top_down_quat(yaw), self.q_cmd))
+            self.vertical(c[:2], c[2], yaw)
+            self.grip = GRIPPER_CLOSED
+            self.step(self.config.grip_steps)
+            self.cell.attach(cube)  # grasp assist, only if the grip is verified (cell config)
+            self.grasped(cube, c, faces)
+            self.vertical(c[:2], z_carry, yaw)
+            q = self.carry.copy()
+            q[0] += angle
+            self.move_joints(q, rate=1.0)  # wrist back to the carry yaw
 
     def pick_loose(self, cube: CubeIndices, pose: str = "upright", spot=None) -> None:
         """Pick a cube lying loose on the table (after a knock), from the carry posture over it:
@@ -366,6 +483,14 @@ class ScriptedCell:
     def line(self, start, end, quat, speed: float | None = None) -> None:
         """Straight move of the hand from `start` to `end` with a fixed orientation `quat`."""
         start, end = np.asarray(start, dtype=float), np.asarray(end, dtype=float)
+        fr = (self._fast_profile(hand=float(np.linalg.norm(end - start)),
+                                 low=float(min(start[2], end[2])))
+              if speed is None else None)          # (a move with its own speed keeps it)
+        if fr is not None:
+            for s in fr:
+                self.q_cmd = self._solve(start + (end - start) * s, quat, self.q_cmd)
+                self.step()
+            return
         speed = speed or self.config.vertical_speed
         n = self._limited(max(5, int(np.linalg.norm(end - start) / speed / self.dt)),
                           float(np.linalg.norm(end - start)), low=min(start[2], end[2]))

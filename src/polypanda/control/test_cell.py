@@ -131,6 +131,7 @@ from polypanda.simulation.test_cell import Station, TestCell
 DOOR_SCRIPTS = ("feel_v2", "feel", "camera", "nominal", "expert")
 LINE_DOOR = "line_camera"
 HANDOVERS = ("carry", "door_start")
+SCHEDULERS = ("lw", "svf")        # longest waiting (v4.1), shortest visit first (v4.3)
 CAMERA_XY, CAMERA_Z, CAMERA_YAW = 0.001, 0.001, np.radians(0.5)   # as evaluation/tending.py
 
 
@@ -606,6 +607,8 @@ class TestCellController(ScriptedTending):
 
     pneumatic_timeout: float = 6.0  # s for a pneumatic lid to open or latch on its signal
     scan_tries: int = 2             # barcode reads before a module is rejected as unreadable
+    scheduler: str = "lw"           # which tester next (v4.3: "svf"); see __init__
+    visit_times = None
 
     def __init__(self, cell: TestCell, door: str | DoorActor = "feel_v2",
                  handover: str = "door_start", insertion: str | InsertionActor | None = None,
@@ -616,8 +619,8 @@ class TestCellController(ScriptedTending):
                  pull_config: CompliantPullConfig | None = None,
                  square_place: bool | None = None, slots: dict | None = None,
                  speed_limit=None, check_contracts: bool = False, sensing: str = "truth",
-                 place: TrayPlaceConfig | None = None, camera: CameraModel | None = None
-                 ) -> None:
+                 place: TrayPlaceConfig | None = None, camera: CameraModel | None = None,
+                 fast_scripts=False, scheduler: str = "lw", visit_times=None) -> None:
         """`unload`: the unload slot (control/cell_actors.UnloadActor): a scripted pull
         (control/extraction.PULLS): "script", v4.1's (the default), or "compliant" (with
         `pull_config`, default CompliantPullConfig()); or a learned unload "run:<path>[@final]",
@@ -639,9 +642,30 @@ class TestCellController(ScriptedTending):
         the place, the presentation); its draws come from `sense_rng`, a stream of its own.
         `place` (v4.2, control/tray_place.py): the tray place's strengthened forms (the guarded
         descent, the check-and-retry); default TrayPlaceConfig() (neither). With realistic
-        sensing or either of them, the PASS and REWORK places go through `tray_place`."""
+        sensing or either of them, the PASS and REWORK places go through `tray_place`.
+        `fast_scripts` (v4.2, control/fast_scripts.py; False: off): the four scripted jobs (the
+        pick, the unload, the presentation, the place) speed-matched to the shared limits: True
+        (the chosen settings, FastScripts()), a dict of settings or a FastScripts. Only with
+        `speed_limit` set.
+        `scheduler` (v4.3, docs/v4_3_headroom.md): which tester next, "lw" (v4.1's longest
+        waiting, the default) or "svf" (shortest visit first, `choose_svf`), which needs
+        `visit_times`: the cell's mean times (a scheduling/timing.Timing, or the path of its
+        JSON, as scripts/sched_headroom.py fits them from a cell's shifts)."""
         if nest_belief not in ("camera", "true"):
             raise ValueError("nest_belief must be 'camera' or 'true'")
+        if scheduler not in SCHEDULERS:
+            raise ValueError(f"scheduler must be one of {SCHEDULERS}, not {scheduler!r}")
+        if scheduler == "svf":
+            from polypanda.scheduling.timing import Timing
+            if visit_times is None:
+                raise ValueError("scheduler 'svf' needs visit_times (a Timing or its JSON path)")
+            if not isinstance(visit_times, Timing):
+                visit_times = Timing.read(visit_times)
+        self.scheduler, self.visit_times = scheduler, visit_times
+        from polypanda.control.fast_scripts import fast_scripts_of
+        fast = fast_scripts_of(fast_scripts)
+        if fast is not None and (speed_limit is None or not speed_limit.on):
+            raise ValueError("fast_scripts needs the speed limits on (speed_limit=...)")
         slots = dict(slots or {})
         if set(slots) - set(NEW_SLOTS):
             raise ValueError(f"slots must be some of {NEW_SLOTS}, not {sorted(slots)}")
@@ -667,6 +691,8 @@ class TestCellController(ScriptedTending):
             self.speed_limit = speed_limit
             if speed_limit.hand_speed is not None or speed_limit.hand_accel is not None:
                 self.governor = SpeedGovernor(speed_limit, self.ik, self.dt)
+        if fast is not None:
+            self.fast = fast
         if pull_config is not None:
             self.pull_config = pull_config
         self._unload_watch: NestForceWatch | None = None
@@ -999,7 +1025,8 @@ class TestCellController(ScriptedTending):
         squared to the tray, aimed where the pocket is believed to be (with realistic `sensing`,
         a camera's estimate of its centre and of the tray's yaw; else the truth) by where the
         module is believed to sit in the hand (its grasp's belief; else the truth), the
-        module-tray force watched every 2 ms. Its record goes into `rec.places`."""
+        module-tray force watched every 2 ms. Its record goes into `rec.places`.
+        (With `fast_scripts` its moves and its guarded descent are speed-matched.)"""
         cell, cfg = self.cell, self.cell.cell_config
         station = cfg.tray if which == "pass" else cfg.rework
         centre = np.asarray(cell.tray(which)[pocket], dtype=float).copy()
@@ -1023,7 +1050,8 @@ class TestCellController(ScriptedTending):
             out = place_in_pocket(self, part, target, belief, self.place_config, see)
         finally:
             self.physics_hook = None
-        self.to_carry()
+        with self.moving("place"):
+            self.to_carry()
         out = {"which": which, "pocket": pocket, "t": round(t0, 2), "s": round(self.now - t0, 2),
                "peak_force": round(watch.peak, 1), **out}
         rec.places.append(out)
@@ -1181,8 +1209,10 @@ class TestCellController(ScriptedTending):
             turn = turns[0]
         q[6] = float(np.clip(q[6] - turn, self.ik.q_low[6] + self.wrist_margin,
                              self.ik.q_high[6] - self.wrist_margin))
-        self.move_joints(q, rate=self.config.swing_rate)
-        self.step(self.present_steps)
+        with self.moving("present"):
+            self.move_joints(q, rate=self.config.swing_rate)
+        # (v4.2, the speed-matched presentation: its own stop; the capture limit then waits)
+        self.step(self.present_steps if self.fast is None else self.fast.present_settle)
         return float(self.carry[6] - q[6]), held
 
     def inspect_visual(self, part, rec: ModuleRecord) -> bool:
@@ -1228,14 +1258,16 @@ class TestCellController(ScriptedTending):
         yaw = closing_yaw(self.d.site_xmat[self.arm.tcp_site].reshape(3, 3))
         offset = self.d.site_xpos[self.arm.tcp_site][2] - self.d.xpos[cube.body][2]
         drop = self.cell.config.bin_height + 0.05 + CUBE_HEIGHT / 2   # bottom 5 cm over the walls
-        self.vertical(xy, drop + offset, yaw)
-        self.cell.detach(cube)
-        self.grip = GRIPPER_OPEN
-        self.step(self.config.grip_steps)
-        self.vertical(self.d.site_xpos[self.arm.tcp_site][:2].copy(), self.config.carry_height,
-                      yaw)
-        if abs(self.q_cmd[6] - self.carry[6]) > 0.01:     # the wrist back, the hand empty
-            self.to_carry()
+        with self.moving("place"):
+            self.vertical(xy, drop + offset, yaw)
+            self.cell.detach(cube)
+            self.grip = GRIPPER_OPEN
+            self.step(self.config.grip_steps)
+            self.vertical(self.d.site_xpos[self.arm.tcp_site][:2].copy(),
+                          self.config.carry_height, yaw)
+            self.arrive()                           # (speed-matched only: the hand there)
+            if abs(self.q_cmd[6] - self.carry[6]) > 0.01:     # the wrist back, the hand empty
+                self.to_carry()
 
     def sort(self, part, rec: ModuleRecord, verdict: str, reason: str | None = None) -> None:
         """PASS tray, FAIL bin, or REWORK tray (`verdict` "pass", "fail" or "not_tested";
@@ -1318,6 +1350,10 @@ class TestCellController(ScriptedTending):
         """The cell's sort motion (the place slot's script, v4.1's): into the FAIL bin
         (`reject`), or set into tray pocket `pocket` (`place_at`, squared to the tray with
         `square_place`, onto the tray's floor with `tray_walls`)."""
+        with self.moving("place"):
+            self._put(part, where, pocket, rec)
+
+    def _put(self, part, where: str, pocket: int | None, rec: ModuleRecord | None) -> None:
         cell, cfg = self.cell, self.cell.cell_config
         if where == "fail_bin":
             self.reject(part)
@@ -1493,7 +1529,10 @@ class TestCellController(ScriptedTending):
 
     # --- the shift ------------------------------------------------------------------------------
     def choose(self) -> str | None:
-        """The tester to serve next (see the module's docstring), or None."""
+        """The tester to serve next (see the module's docstring), or None. With `scheduler`
+        "svf" (v4.3's shortest visit first, docs/v4_3_headroom.md): `choose_svf`."""
+        if self.scheduler == "svf":
+            return self.choose_svf()
         best = None
         for name, m in self.cell.machines.items():
             if name in self.blocked:
@@ -1502,6 +1541,77 @@ class TestCellController(ScriptedTending):
             if needs and (best is None or self.ready_since[name] < self.ready_since[best]):
                 best = name
         return best
+
+    # --- v4.3: shortest visit first (scheduler "svf") --------------------------------------
+    def needs_robot(self, name: str) -> bool:
+        """Tester `name` needs the robot now (as `choose` reads it: its test ended or was
+        aborted, or it is empty while modules remain)."""
+        m = self.cell.machines[name]
+        return m.state in (DONE, FAULT) or (m.state == EMPTY and self.to_fetch() > 0)
+
+    def where(self) -> str:
+        """Where the robot is, as the cell model names places (scheduling/timing.PLACES), from
+        the last activity (scheduling/timing._place_after's reading)."""
+        if not self.activities:
+            return "home"
+        a = self.activities[-1]
+        w = a["what"]
+        if w in ("vision", "rework"):
+            return "vision"
+        if w == "fetch":
+            return "infeed"
+        if w == "sort":
+            rec = self.records[a["module"]] if a["module"] is not None else None
+            return "tray" if rec is not None and rec.sorted_to == "pass_tray" else "bin"
+        return a["tester"] or "home"
+
+    def visit_time(self, name: str) -> float:
+        """The expected robot time (s) until a visit to tester `name` would end, from now: the
+        drive there, any wait for its test (its expected end), the door, the unload, the camera
+        and a PASS sort (the likely case) if it holds a module, the fetch and the drive back,
+        the load phase and the close; from the cell's mean times (`visit_times`, a
+        scheduling/timing.Timing). The cell model's rule (scheduling/rules.visit_time), on the
+        cell's own state."""
+        tm = self.visit_times
+        m = self.cell.machines[name]
+        loc = self.where()
+        drive = tm.drive.get(loc, {}).get(name, max(tm.drive.get("tray", {}).values()))
+        ready = (self.now if self.needs_robot(name) else m.started + m.cfg.cycle_s)
+        t = max(self.now + drive, ready) - self.now
+        loc = name                                       # (the robot is there now)
+        op, ld, cl = tm.mean_open(name), tm.mean_load(name), tm.mean_close(name)
+        pneumatic = self.cell.spots[name].kind == "pneumatic"
+        if m.part is not None:
+            t += (0.0 if pneumatic else op) + tm.unload[name] + tm.vision[name] + tm.sort["pass"]
+            loc = "tray"
+        elif not self.opened(name):
+            t += op
+        if self.to_fetch() == 0:
+            return t
+        return t + tm.fetch[loc] + tm.drive["infeed"][name] + ld + cl
+
+    def choose_svf(self) -> str | None:
+        """Shortest visit first: of the testers with work (one that needs the robot now, or a
+        running one, to be served when its test ends), the one whose visit would free the robot
+        soonest (`visit_time`); ties by the longest waiting. None when none has work. A running
+        one chosen is waited at (`run_shift`)."""
+        best, key = None, None
+        for name, m in self.cell.machines.items():
+            if name in self.blocked:
+                continue
+            if not (self.needs_robot(name) or (m.state == RUNNING and m.part is not None)):
+                continue
+            k = (self.visit_time(name), self.ready_since.get(name, 0.0))
+            if key is None or k < key:
+                best, key = name, k
+        return best
+
+    def wait_at(self, name: str) -> None:
+        """svf chose running tester `name`: drive to it and wait until it needs the robot."""
+        with self.doing("drive", name):
+            self.go_to(name)
+        with self.doing("wait", name):
+            self.step_until(lambda: self.needs_robot(name), 600.0)
 
     def wait_for_testers(self) -> bool:
         """Nothing to do: go to the tester that will finish first and wait for any to finish.
@@ -1544,7 +1654,9 @@ class TestCellController(ScriptedTending):
         self.to_carry()
         while not self.finished() and self.now < limit:
             name = self.choose()
-            if name is not None:
+            if name is not None and self.scheduler == "svf" and not self.needs_robot(name):
+                self.wait_at(name)
+            elif name is not None:
                 self.serve(name)
             elif not self.wait_for_testers():
                 break

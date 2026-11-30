@@ -45,7 +45,8 @@ Both are what an integrator would add to a scripted place; both are off by defau
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from contextlib import contextmanager
+from dataclasses import dataclass, replace
 
 import mujoco
 import numpy as np
@@ -224,13 +225,36 @@ def aim_at_pocket(ctl, pocket: Pocket, belief: InHand) -> float:
     height, turned so the module's sides (believed square in the hand) are square to the
     believed tray. Returns the hand's closing yaw (rad). (environments/cell_place.py starts its
     episodes with this move.)"""
-    ctl.swing_to(ctl.angle_of(pocket.centre))
-    yaw = square_yaw(ctl.carry_yaw(ctl.angle_of(pocket.centre)), belief.rib, pocket.yaw)
-    target = np.asarray(pocket.centre, dtype=float).copy()
-    hand_xy = target - (_tcp_rotation(yaw) @ belief.offset)[:2]
-    ctl.move_joints(ctl._solve([hand_xy[0], hand_xy[1], ctl.config.carry_height],
-                               top_down_quat(yaw), ctl.q_cmd))
+    with ctl.moving("place"):
+        ctl.swing_to(ctl.angle_of(pocket.centre))
+        yaw = square_yaw(ctl.carry_yaw(ctl.angle_of(pocket.centre)), belief.rib, pocket.yaw)
+        target = np.asarray(pocket.centre, dtype=float).copy()
+        hand_xy = target - (_tcp_rotation(yaw) @ belief.offset)[:2]
+        ctl.move_joints(ctl._solve([hand_xy[0], hand_xy[1], ctl.config.carry_height],
+                                   top_down_quat(yaw), ctl.q_cmd))
     return yaw
+
+
+def fast_place_config(ctl, cfg: TrayPlaceConfig) -> TrayPlaceConfig:
+    """With the speed-matched scripts on the controller (`ctl.fast`, control/fast_scripts.py),
+    the guarded descent's speed and where it starts are theirs; else `cfg` as it is."""
+    fast = getattr(ctl, "fast", None)
+    if fast is None:
+        return cfg
+    return replace(cfg, speed=fast.guard_speed, approach=fast.guard_approach)
+
+
+@contextmanager
+def _set_down_pace(ctl):
+    """The set-down's moves (down towards the tray: the descent, a retry's reach for the module)
+    at the script's own pace, unless the speed-matched scripts speed them up too
+    (FastScripts.place_set_down; measured: it costs reliability, docs/v4_2_fair_baselines.md)."""
+    fast = getattr(ctl, "fast", None)
+    if fast is None or fast.place_set_down:
+        yield
+        return
+    with ctl.paced():
+        yield
 
 
 def place_in_pocket(ctl, part: CubeIndices, pocket: Pocket, belief: InHand,
@@ -251,7 +275,13 @@ def place_from_aim(ctl, part: CubeIndices, pocket: Pocket, belief: InHand, yaw: 
                    see: Callable[[], tuple[np.ndarray, float]] | None = None) -> dict:
     """`place_in_pocket` after its first move (`aim_at_pocket`, which left the hand over the
     believed pocket at closing yaw `yaw`): the set-down, the check-and-retry, the rise."""
-    cfg = cfg or TrayPlaceConfig()
+    cfg = fast_place_config(ctl, cfg or TrayPlaceConfig())
+    with ctl.moving("place"):
+        return _place_from_aim(ctl, part, pocket, belief, yaw, cfg, see)
+
+
+def _place_from_aim(ctl, part: CubeIndices, pocket: Pocket, belief: InHand, yaw: float,
+                    cfg: TrayPlaceConfig, see) -> dict:
     rec = {"stops": 0, "retries": 0, "checked": None}
     target = np.asarray(pocket.centre, dtype=float).copy()
     _set_down(ctl, part, target, yaw, belief, pocket, cfg, rec)
@@ -282,6 +312,7 @@ def place_from_aim(ctl, part: CubeIndices, pocket: Pocket, belief: InHand, yaw: 
         _set_down(ctl, part, target, yaw, belief, pocket, cfg, rec)
     tcp = ctl.d.site_xpos[ctl.arm.tcp_site][:2].copy()
     ctl.vertical(tcp, ctl.config.carry_height, yaw)
+    ctl.arrive()                  # (speed-matched: the hand there, at the carry height)
     return rec
 
 
@@ -297,12 +328,14 @@ def _set_down(ctl, part, target, yaw, belief: InHand, pocket: Pocket, cfg: TrayP
     dz = _module_z_offset(ctl, belief, yaw)
     hand_xy = target - (_tcp_rotation(yaw) @ belief.offset)[:2]
     z_release = pocket.floor + hz + ctl.config.release_clearance - dz
-    if cfg.guarded:
-        z_start = pocket.wall_top + cfg.approach + hz - dz
-        ctl.vertical(hand_xy, max(z_start, z_release), yaw)
-        rec["stops"] += _guarded_descent(ctl, part, target, yaw, belief, z_release, pocket, cfg)
-    else:
-        ctl.vertical(hand_xy, z_release, yaw)
+    with _set_down_pace(ctl):
+        if cfg.guarded:
+            z_start = pocket.wall_top + cfg.approach + hz - dz
+            ctl.vertical(hand_xy, max(z_start, z_release), yaw)
+            rec["stops"] += _guarded_descent(ctl, part, target, yaw, belief, z_release, pocket,
+                                             cfg)
+        else:
+            ctl.vertical(hand_xy, z_release, yaw)
     ctl.cell.detach(part)
     ctl.grip = GRIPPER_OPEN
     ctl.step(ctl.config.grip_steps)
@@ -410,7 +443,8 @@ def _regrip(ctl, part, pocket: Pocket, cfg: TrayPlaceConfig, see,
     seed = ctl.q_cmd.copy()
     seed[6] -= yaw - now
     ctl.move_joints(ctl._solve([centre[0], centre[1], over], top_down_quat(yaw), seed))
-    ctl.vertical(centre[:2], centre[2], yaw)
+    with _set_down_pace(ctl):
+        ctl.vertical(centre[:2], centre[2], yaw)
     ctl.grip = GRIPPER_CLOSED
     ctl.step(ctl.config.grip_steps)
     if not ctl.cell.attach(part):
