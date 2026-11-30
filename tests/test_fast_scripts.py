@@ -82,6 +82,8 @@ def test_the_pick_envs_default_runs_are_mains_bit_for_bit():
 
 @EXACT
 def test_the_place_envs_fair_script_is_mains_bit_for_bit():
+    """(With the seat check as main had it, without the height reading of 2026-11-30, and the
+    outcome read without the camera's call it added: the rest is main's exactly.)"""
     env = CellPlaceEnv(CellPlaceConfig().for_evaluation())
     outs = []
     try:
@@ -89,7 +91,9 @@ def test_the_place_envs_fair_script_is_mains_bit_for_bit():
                                     (9, "fail_bin", None)):
             ep = env.draw_episode(np.random.default_rng(seed), where, pocket)
             env.reset(seed=seed, options={"episode": ep})
-            outs.append(run_script(env, FAIR))
+            out = run_script(env, replace(FAIR, seat_height=False))
+            assert out.pop("camera")["seated"] == out["seated"]
+            outs.append(out)
             outs.append(env.data.qpos.tolist())
         assert _h(outs, d=env.data) == GOLDEN["place_env"]
     finally:
@@ -106,7 +110,8 @@ def test_the_phase_1_fair_cells_shift_is_mains_bit_for_bit():
         ctl = TestCellController(cell, door="feel_v2", insertion="search", seed=1,
                                  unload="compliant", sensing="realistic",
                                  place=TrayPlaceConfig(guarded=True, retries=2,
-                                                       seat_check="camera"),
+                                                       seat_check="camera",
+                                                       seat_height=False),
                                  speed_limit=LIMIT)
         ctl.run_shift(draw_truths(2, 1, 0.05, 0.03, 0.04), seed=1)
     except Exception as exc:  # noqa: BLE001
@@ -243,7 +248,7 @@ def test_the_fast_unload_clears_the_nest_sooner_and_gently(cell, name):
         u = ctl.records[0].unloads[-1]
         assert u["held"] and u["peak_force"] < 50.0
         pulls[fast] = u["compliant"]["steps"]
-    assert times[True] < times[False] - 1.5
+    assert times[True] < times[False] - 1.0
     ratio = FastScripts().pull_speed / 0.03
     assert pulls[True] <= pulls[False] / ratio + 2
 

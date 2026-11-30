@@ -25,10 +25,10 @@ from functools import partial
 from polypanda.control.ik import closing_yaw
 from polypanda.control.sensing import CameraModel
 from polypanda.control.tray_place import (
-    TrayCamera,
     TrayPlaceConfig,
     _tcp_rotation,
     place_from_aim,
+    tray_camera,
 )
 from polypanda.environments.cell_place import standin_policy  # noqa: F401  (re-exported)
 from polypanda.environments.grasp import GRIPPER_OPEN
@@ -71,7 +71,8 @@ def run_script(env, place: TrayPlaceConfig = FAIR) -> dict:
     if env.where == "fail_bin":
         info = drop_in_bin(env)
     else:
-        look = (partial(TrayCamera(camera).look, d, part, rng) if place.seat_check == "camera"
+        look = (partial(tray_camera(place, camera).look, d, part, rng)
+                if place.seat_check == "camera"
                 else None)
         pocket = env.pocket_belief(look=look)
         info = place_from_aim(ctl, part, pocket, env.belief_hand, env.aim_yaw, place,

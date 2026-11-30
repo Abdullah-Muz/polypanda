@@ -116,10 +116,10 @@ from polypanda.control.sensing import (
 )
 from polypanda.control.tray_place import (
     Pocket,
-    TrayCamera,
     TrayForceWatch,
     TrayPlaceConfig,
     place_in_pocket,
+    tray_camera,
 )
 from polypanda.environments.grasp import GRIPPER_OPEN
 from polypanda.perception.inspection import NOISE, ImagingNoise, Inspection, inspect
@@ -1042,7 +1042,8 @@ class TestCellController(ScriptedTending):
                         cfg.tray_wall_height if walls else 0.0,
                         lambda: cell.pocket_of(part, which=which) == pocket)
         if self.place_config.seat_check == "camera":    # (v4.2 decision 6: the tray camera)
-            target.look = partial(TrayCamera().look, self.d, part, self.sense_rng)
+            target.look = partial(tray_camera(self.place_config).look, self.d, part,
+                                  self.sense_rng)
         watch = TrayForceWatch(self.m, self.d, part, f"{which}_tray")
         t0 = self.now
         self.physics_hook = watch.physics

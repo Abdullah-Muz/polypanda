@@ -66,6 +66,9 @@ SETTINGS: dict[str, FastScripts | None] = {
     "P5": FastScripts(guard_speed=0.01, guard_approach=0.005),
     "P6": FastScripts(guard_speed=0.02, guard_approach=0.006),
     "L10": FastScripts(place_set_down=True, guard_speed=0.03, guard_approach=0.010),
+    # 2026-11-30: the unload's last 10 or 20 mm to the grip at phase 1's pace
+    "U10": FastScripts(unload_approach=0.010),
+    "U20": FastScripts(unload_approach=0.020),
     "chosen": FastScripts(),
 }
 

@@ -61,7 +61,8 @@ def place(env, tc, i: int, variant: str, belief) -> dict:
         top = d.xpos[part.body] + R[:, 2] * hz
         held = pocket_holding(tc, "pass", d.xpos[part.body], R, hz) == pocket
         return {"truth": bool(held), "tilt_deg": round(tilt_deg(d, part.body), 3),
-                "top_off_mm": round(float(np.linalg.norm(top[:2] - origin[:2])) * 1000, 3)}
+                "top_off_mm": round(float(np.linalg.norm(top[:2] - origin[:2])) * 1000, 3),
+                "raised_mm": round(float(top[2] - (tc.tray_floor_top + 2 * hz)) * 1000, 3)}
 
     def check() -> bool:
         t = truth()

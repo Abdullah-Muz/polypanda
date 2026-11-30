@@ -1,6 +1,6 @@
 # v4.2: the fair baselines at equal speed limits (the speed-matched scripts), and svf in the cell
 
-*Built and measured on branch `v42-fastscripts` (from main `9566a40`), 2026-11-29, for decision 6 of [v4_2_plan.md](v4_2_plan.md) (section 9: the targets are "as reliable as the fair script, and faster or gentler, at equal speed limits"). It follows [v4_2_baselines.md](v4_2_baselines.md), [v4_2_actors.md](v4_2_actors.md) (the speed limits), [v4_2_place_env.md](v4_2_place_env.md), [v4_2_pick_env.md](v4_2_pick_env.md), [v4_2_unload.md](v4_2_unload.md) and [v4_3_headroom.md](v4_3_headroom.md). **No training. No evaluation set was drawn:** the settings were tuned on fresh streams of their own (seeds 20261240 and 20261241), and the final numbers use the fair baselines' development streams (20261210, 20261211), so old and new pair episode by episode. Raw results: `results/v4/v42_fair_baselines/`. Rates have Wilson 95 % intervals; times and forces are median / p90 / max.*
+*Built and measured on branch `v42-fastscripts` (from main `9566a40`), 2026-11-29, for decision 6 of [v4_2_plan.md](v4_2_plan.md) (section 9: the targets are "as reliable as the fair script, and faster or gentler, at equal speed limits"). It follows [v4_2_baselines.md](v4_2_baselines.md), [v4_2_actors.md](v4_2_actors.md) (the speed limits), [v4_2_place_env.md](v4_2_place_env.md), [v4_2_pick_env.md](v4_2_pick_env.md), [v4_2_unload.md](v4_2_unload.md) and [v4_3_headroom.md](v4_3_headroom.md). **No training. No evaluation set was drawn:** the settings were tuned on fresh streams of their own (seeds 20261240 and 20261241), and the final numbers use the fair baselines' development streams (20261210, 20261211), so old and new pair episode by episode. Raw results: `results/v4/v42_fair_baselines/`. **Updated 2026-11-30** (section 9, branch `v42-seatcheck`): the tray camera's seat check reads the module's height, and the place and the chain were re-measured with it. Rates have Wilson 95 % intervals; times and forces are median / p90 / max.*
 
 ## 0. The short version
 
@@ -13,13 +13,14 @@
 | **Pick** (200) | 200/200 held the right way round (98.1-100 %) | **9.50 → 6.80 s** (−2.7 s, −28 %) | 18.7 / 21.0 → **10.5 / 11.0 N** |
 | ... downstream insertion (100) | learned 98/100, search 83/100 (paired with phase 1's picks: p = 1 both) | learned 6.5 → 6.65 s | - |
 | **Unload** (300) | 300/300 out, 0 jams, 0 cocked (0-1.3 %) | **7.70 → 5.80 s** (−2.15 s; the drawer 9.90 → 7.50 s) | 9.2 / 32.1 → 9.0 / 32.0 N (unchanged) |
-| **Place** (300) | 298/300 seated (97.6-99.8 %; phase 1 under the limits 300/300: 2 lost, p = 0.5) | **7.85 → 6.85 s** | 10.2 / 54.7 → 10.0 / 53.6 N (unchanged) |
+| **Place** (300) | **299/300 seated (98.1-99.9 %)** with the height-aware seat check of 2026-11-30 (section 9; 298/300 with phase 1's check); phase 1 under the limits 300/300: 1 lost, p = 1.0 | **7.85 → 6.85 s** | 10.2 / 54.7 → 10.0 / 53.6 N (unchanged) |
 | **Presentation** (100) | 100/100 labels seen (96.3-100 %) | **6.65 → 5.10 s** (−1.55 s) | (capture speed 3.4 → 13.5 mm/s, under the 20 mm/s limit) |
 
 - **What did not work, and was not kept:** a faster compliant pull (60-100 mm/s) saves only 0.3-0.5 s and doubles the pull's force; a fast set-down into the tray (at the limit, from any start height tried) lost reliability (298/300) and raised the force tail; smoothing the profiles' jerk cost time and changed nothing.
-- **One open trade-off, reported:** the chain of speed-matched unload then place seats 298/300 against phase 1's 300/300 (not significant, p = 0.5). The place itself is not the cause: from phase 1's unloads the speed-matched place seats 300/300. The speed-matched unload grips the module 0.7 mm lower in the hand, and at the drawer that makes the place meet a wall more often (section 3.1). The user may prefer phase 1's slow final approach to the unload's grip (not tried here).
+- **One trade-off, reported as a tie:** the chain of speed-matched unload then place seats 299/300 against phase 1's 300/300 (1 lost, p = 1.0), with the height-aware seat check (2026-11-29, before it: 298/300). The place itself is not the cause: from phase 1's unloads the speed-matched place seats 300/300. The speed-matched unload grips the module 0.7 mm lower in the hand, and at the drawer that makes the place meet a wall more often (section 3.1). Phase 1's slow final approach to the unload's grip was tried once (2026-11-30, section 9): it failed 2 grips of 300 and was not kept.
+- **2026-11-30 (section 9):** the tray camera's seat check now also reads the top face's height, so a module standing upright on a wall's top is no longer called seated; the place env's success needs the physical rule and the camera's call both.
 - **svf in physics** (three dev shifts each, the fully fair scripted cell): shortest visit first judged **55.8 modules/h against 50.5** for longest waiting (+4.8 % and +4.1 % on seeds 2 and 3; +25 % on seed 1, where the lw shift lost 3 modules to insertion failures that the svf shift did not meet), and cut the median lead time from 186 s to 119 s on every seed. The cell model, refitted from the three lw shifts, predicted +5.6 % (5.5-5.8) and its lw throughput (50.6 /h) matched the physics (50.5 /h); with v4.1's times it had predicted +7.3 %. svf in this cell serves almost only the lid and the pneumatic tester (the drawer got 1 module of 30): its visit is the costliest here.
-- **What is left for a learned skill to win** (section 7): no reliability gap worth the name (the place's 2 of 300 at most); time and force only, now against scripts that already move at the limits.
+- **What is left for a learned skill to win** (section 7): no reliability gap worth the name (the place's 1 of 300 at most); time and force only, now against scripts that already move at the limits.
 
 ## 1. What was built
 
@@ -125,6 +126,8 @@ The capture limit (0.02 m/s) does the stopping: the cell waits until the hand is
 The fair baselines' own streams (v4_2_baselines.md section 2): the unload-and-place chain [20261210, i, k], i = 0..299; the pick [20261211, i, k], i = 0..199; the same conditions (realistic sensing, the stiffer grasp at torque scale 5, the compliant camera-aimed unload, real 1 mm pockets with a 1.5 mm lead-in, the fair place (a)+(b) with the tray camera's check), **with the proposed speed limits on** (the scripts' profiles and the governor). Each episode also ran with the phase-1 scripts under the same limits (paired).
 
 ### 3.1 The place (300)
+
+*(Measured 2026-11-29 with phase 1's camera check. Re-measured 2026-11-30 with the height-aware check, section 9: **299/300**, the rest unchanged.)*
 
 Each module unloaded (by each setting's own unload) from its tester and carried to the PASS tray, pocket i mod 8:
 
@@ -250,7 +253,7 @@ Against the speed-matched scripts, at the same limits (decision 6's targets: as 
 |---|---|---|---|
 | **Pick** | none (200/200; insertion downstream 98 % learned, 83 % search, no change) | **6.8 s** in the cell (6.95 s for the env's own scripted policy, whose action layer caps the hand at 10 mm per step) | external force 10.5 N median, 11 N max (was 18.7 N: the speed-matched pick is already gentler) |
 | **Unload** | none (0 jams in 300) | **5.8 s** (lid and pneumatic 5.7 s, drawer 7.5 s) | the pull about 6 N median, 14 N max; the grip 32 N max (a misaimed camera grip, before the pull) |
-| **Place** | the script seats 298/300 (97.6-99.8 %): 2 lost against phase 1 under the limits (not significant, p = 0.5; both drawer modules); a learned place must seat at least as reliably, and may win a little here | **6.85 s** from the tray's stop | tray force 10.0 N median, 15.5 N p90, 53.6 N max (during a retry); a set-down that does not stop on a wall (the script stops in 12 % of places) |
+| **Place** | the script seats 299/300 (98.1-99.9 %) with the height-aware check: 1 lost against phase 1 under the limits (p = 1.0; a drawer module left leaning after two retries); a learned place must seat at least as reliably | **6.85 s** from the tray's stop | tray force 10.0 N median, 15.5 N p90, 53.6 N max (during a retry); a set-down that does not stop on a wall (the script stops in 12 % of places) |
 | **Presentation** | none (100/100) | **5.1 s**, of which the rail drive is the cell's; the swing and the capture wait are the skill's | (the capture speed limit, 20 mm/s) |
 
 Practically: the scripts' time is now mostly what any actor must do under the same limits (the rail, the grips, the reach-zone speed, the capture limit), so a learned skill's remaining time room is in **choices** (paths that start the next move before the last one ends, a set-down that does not need a slow approach because it does not dip, fewer guarded stops), not in moving faster. The place's set-down is where the script is still at its own pace, because going faster cost it reliability: a learned place that sets down fast and still seats every module would be a real win there.
@@ -260,15 +263,81 @@ Practically: the scripts' time is now mostly what any actor must do under the sa
 - **The trapezoidal profiles have no jerk limit** (the governor and the limits bound speed and acceleration only, as the plan's limits do). A real controller would round the corners; a 3-step smoothing cost time and changed nothing measurable here.
 - **The arrival rule** (wait until the hand moves under 1 cm/s before the final correction) is part of the speed-matched scripts. Phase 1's slow moves did not need it.
 - **The speed-matched unload holds the module 0.7 mm lower** than phase 1's (closer to where the grasp aimed). The place's guarded descent starts 2 mm higher to give phase 1's margin back. Anything else tuned on phase 1's 0.7 mm (none found) would see the same shift.
-- **The fast set-down's lost places** include one module resting on a wall's top that the tray camera called seated: the camera check judges the lean and the top's position, not its height. With the chosen (paced) set-down no such case appeared in 300; the check's blind spot remains a caveat of decision 6's camera model.
+- **The tray camera's height blind spot (fixed 2026-11-30, section 9).** Phase 1's camera check judged the lean and the top's position, not the height, and called a module standing upright on a wall's top seated: once with the fast set-down and once (episode 152) with the chosen paced set-down in the 300 of section 3.1. With the height reading it is caught and retried.
 - The tuning streams are small (60-80 per setting); the final 300 is what counts, and one place setting (the fast set-down from 8 mm) that looked best on 60 failed on 300. The choice in section 2.3 was then re-tuned on 80 and re-measured on the 300.
 - The pick env's action layer caps the hand at 10 mm per step per axis; the cell's speed-matched pick goes a little faster above the reach zone (0.15 s per pick). A learned pick has the env's cap.
 - The phase-1 scripts under the limits are compared here, not phase 1's numbers without limits (v4_2_baselines.md), though they agree: the limits slowed phase 1's scripts by under 0.1 s per job.
+
+## 9. 2026-11-30: the seat check's height reading, and the unload's slow final approach (tried once)
+
+*Branch `v42-seatcheck` (from main `11b209a`). Both approved by the user as follow-ups. No training, no evaluation set: the tuning stream [20261240, i, k] and the baselines' chain [20261210, i, k] as before.*
+
+### 9.1 The tray camera reads the module's height
+
+**The blind spot.** Phase 1's camera check (decision 6) judges a released module by its lean (the side face that shows) and where its top face is. A module standing **upright on a wall's top** shows no side face and its top lies within the 10 mm position limit, so it was called seated (1 of 304 checks in section 3.1, episode 152: 4.9 mm off the pocket's centre, its bottom 7.5 mm up). The physical rule caught it as a failure; the script, trusting its camera, never retried it.
+
+**The fix** (`control/tray_place.py`): the tray camera also reads the top face's **height** (`TrayCamera.height`: a depth reading, as a laser height gauge or a structured-light 3-D camera over the tray gives it). The check calls a module seated only if its top is seen at most `seat_raise` over where a module standing on the pocket's floor has it (`TrayPlaceConfig.seat_height`, on by default; `seen_raise`, `tray_camera`).
+
+| Parameter | Value | Why |
+|---|---|---|
+| Height noise | σ 0.5 mm, clipped at 1.5 mm | 3-D cameras at about 0.5 m resolve depth to 0.1-1 mm, and laser gauges to well under 0.1 mm; 0.5 mm is a middling 3-D camera. It is drawn after the position and lean, from the same stream (the cell's `sense_rng`; the env's stream). |
+| Limit `seat_raise` | 2.5 mm over a seated module's top | A seated module stands on the floor: its top sits within about 0.1 mm of nominal, so with the 1.5 mm clip it is always read under 1.6 mm, at least 0.9 mm inside the limit. A module on a wall's top is 7.5 mm up, and one on the 1.5 mm lead-in 6-7.5 mm up; with the clip it is always read at least 4.5 mm up, 2 mm over the limit. A leaning module (top about 2.7-3.8 mm up in the 300) is caught by its lean anyway. The physical rule's own tolerance is 1 mm on the floor; a module held between 1 and 2.5 mm up is caught by the physical rule but not by the height (none seen). |
+
+The retry needs nothing new: a module seen upright but raised is "near" its pocket, and the retry sets it down back towards the pocket's centre (`seat_seen`'s lean for an upright module that is off).
+
+**Everywhere a place is judged, the physical rule is kept beside the camera's call:**
+- **The place env** (`environments/cell_place.py`): `outcome()` now reports `camera` (`camera_call()`: the same check with the same limits, read without noise, so the judgement does not depend on one noisy draw) beside `seated` (the physical rule). **Success needs both.** A physically seated module always passes the noise-free camera call, so the check never binds there today; it means no future place, learned or scripted, can pass on what the camera does not see, nor on what the simulator's rule alone lets through. The reward's seat term stays on the physical rule.
+- **The cell** (`TestCellController.tray_place`): each place's record keeps the camera's calls (`seen`, now with `raised_mm`) and `sort` adds the physical judgement (`ok`).
+- **The probes** (`pe_seat_check.place`, used by `fs_chain.py`): every check is logged with the truth beside it, now including the true raise, so false "seated" calls and needless retries are counted.
+
+**Off for phase 1 only by option:** `TrayPlaceConfig(seat_height=False)` gives phase 1's check exactly (no height draw). v4.1 never used the camera check. The tests (`tests/test_fast_scripts.py`) check main's fingerprints of the phase-1 fair cell and the place env's script with `seat_height=False`, and v4.1's own fingerprints (`tests/test_cell_actors.py`) unchanged.
+
+### 9.2 The unload's slow final approach (tried once, not kept)
+
+`FastScripts.unload_approach`: the unload's last stretch down to the grip at phase 1's own pace, the rest speed-matched. One tuning, 10 mm against 20 mm, on the tuning stream (60 chains, every setting from the same seated start, with the height-aware check):
+
+| 60 chains | Unload: out; time (median; drawer) | Belief height error (median) | Nest force (median / p90 / max) | Place: seated; stops; force (median / p90 / max); time |
+|---|---|---|---|---|
+| phase 1 | 60/60; 7.70; 9.90 s | 0.72 mm | 9.2 / 19.0 / 31.2 N | 60/60; 11.7 %; 9.4 / 12.3 / 18.6 N; 7.85 s |
+| speed-matched (approach 0) | 60/60; 5.78; 7.50 s | 0.05 mm | 9.2 / 20.2 / 31.0 N | 60/60; 8.3 %; 9.8 / 14.3 / 20.0 N; 6.85 s |
+| **approach 10 mm** | 60/60; 6.18; 7.90 s | 0.47 mm | 8.6 / 15.1 / 31.9 N | 60/60; 1.7 %; 9.5 / 12.1 / 14.4 N; 6.75 s |
+| approach 20 mm | 60/60; 6.18; 7.90 s | 0.49 mm | 8.9 / 15.3 / 31.7 N | 60/60; 1.7 %; 8.4 / 11.3 / 14.9 N; 6.78 s |
+
+10 mm gave back most of phase 1's grip height (0.47 against 0.72 mm), at 0.4 s per unload, and the place stopped on a wall far less often. It was measured on the 300 (`seatcheck/chain_u10_{0,150}.json`):
+
+| 300 chains, approach 10 mm | |
+|---|---|
+| **Unload out and held** | **298/300 = 99.3 % (97.6-99.8)**: 2 grips not engaged (a lid and a pneumatic module, both cleanly unloaded by phase 1's and by the speed-matched unload) |
+| Unload time; nest force | 6.20 / 8.00 / 8.00 s; 8.6 / 15.7 / 31.6 N |
+| Place (from the 298) | 298/298 seated, 6 single retries, 4.4 % stopped on a wall, 9.6 / 12.9 / 41.2 N, 6.80 / 6.85 / 11.60 s |
+
+It moved the loss from the place to the unload's grip (2 failed grips instead of 1-2 lost places), so by the rule set for it (keep it only if it restores 300/300 at a small cost) **it was not kept**: `unload_approach` stays 0 (the option remains, off). In the cell a failed grip is retried once (`regrip`), so these would likely be recovered there, but at a cost the probe does not show; no further variant was tried.
+
+### 9.3 The re-measured baselines (the speed-matched scripts as chosen, the height-aware check)
+
+The same 300 chains as section 3.1 ([20261210, i, k]), phase 1 alongside, both with the height-aware check:
+
+| 300 | Phase-1 scripts, limits on | **Speed-matched** |
+|---|---|---|
+| **Unload**: out, 0 jams, 0 cocked | 300/300 (98.7-100 %) | **300/300 (98.7-100 %)** |
+| ... time (median / p90 / max); nest force (median / p90 / max) | 7.70 / 10.00 / 10.10 s; 9.2 / 18.0 / 32.1 N | **5.80 / 7.60 / 7.60 s; 9.0 / 19.3 / 32.0 N** |
+| **Place: seated** | **300/300 (98.7-100 %)** | **299/300 = 99.7 % (98.1-99.9)**; paired: 0 gained, 1 lost (p = 1.0) |
+| ... left out | 0 | 1 (episode 187, drawer: leaning after two retries) |
+| ... retries none / one / two | 297 / 3 / 0 | 296 / 3 / 1 |
+| ... **false "seated" calls; needless retries** | 0 / 303; 0 / 300 | **0 / 305 (0-1.2 %); 0 / 300 (0-1.3 %)** |
+| ... the wall-top module (episode 152) | - | **seen 7.5 mm up, retried, seated** (it was the false call of section 3.1) |
+| ... descents stopped on a wall | 43 = 14.3 % | 37 = 12.3 % |
+| ... tray force (median / p90 / max); over 50 N | 10.2 / 15.8 / 54.7 N; 1 (0.3 %) | 10.0 / 15.5 / 53.6 N; 1 (0.3 %), both during a retry |
+| ... time (median / p90 / max) | 7.85 / 8.25 / 13.95 s | **6.85 / 6.97 / 17.15 s** (paired −1.15 s) |
+
+Phase 1's numbers are unchanged by the height reading (its 3 retried modules were leaning; the check called nothing differently). The presentation from the re-measured hand-overs: 100/100 labels seen, 5.10 s, as before (`seatcheck/present.json`). The place env's speed-matched script with the height-aware check and the new success rule (`seatcheck/env_place_fast.json`): 104/104, the env and the cell agree in all 104, 6.05 s, 9.2 / 12.3 / 17.6 N, the same as section 3.5. The pick, the insertion and the svf shifts do not involve the seat check and stand as measured.
+
+**What needs the user's decision:** nothing blocks. The place's 1 of 300 is reported as a tie (not significant). Two choices remain open: (a) accept the speed-matched unload's lower grip and its 1-in-300 effect on the place; or (b) give the unload's grip phase 1's slow approach anyway and accept 2 failed first grips in 300 (which the cell's regrip would retry).
 
 ## Files
 
 - Code: `src/polypanda/control/fast_scripts.py` (new: FastScripts, profile), `control/speed_limit.py` (`fastest_fractions`), `control/scripted_cell.py` (`fast`, `moving`, `paced`, `arrive`, the fast branches of `move_joints`, `vertical`, `line`), `control/scripted_tending.py` and `control/test_cell.py` (the jobs' scopes; `fast_scripts`, `scheduler`, `visit_times`, `choose_svf`, `visit_time`, `needs_robot`, `where`, `wait_at`), `control/tray_place.py` (`fast_place_config`, the paced set-down, the arrival), `environments/cell_pick.py`, `environments/cell_place.py` (`fast_scripts`), `evaluation/cell_place.py` (the bin drop's scope), `evaluation/test_cell.py` (`run_shift`'s options).
 - Scripts and probes: `scripts/evaluate_cell_pick.py` (`--fast`, `--seed`), `probes/fs_common.py` (the settings tried), `fs_chain.py`, `fs_present.py`, `fs_shift.py`, `fs_sched_model.py`, `fs_shift_report.py`, `fs_analyze.py`, `probes/pe_env_script.py` (`--fast`).
 - Tests: `tests/test_fast_scripts.py`.
-- Results: `results/v4/v42_fair_baselines/`: `picks_today.json`, `picks_fast.json`, `insert_{search,policy}_fast.json`, `chain_{0,150}.json` (phase 1 and the fast set-down), `chain_paced4mm_{0,150}.json`, `chain_final_{0,150}.json` (the chosen settings), `chain_final_unload_today.json` (the chosen place from phase 1's unloads), `chain_summary.json`, `present.json`, `present_summary.json`, `env_place_fast.json`, `tuning/` (every tuning run; each file names its settings: `tune_chain.json` phase 1, A, B, C; `tune_chain2` D, E; `tune_chain3` F, H; `tune_chain4` phase 1, D, F from phase 1's unloads; `tune_chain5` J, K and `tune_chain6` L, M, both from phase 1's unloads; `tune_chain7` the fast set-down from 8 mm; `tune_chain8` the paced set-down from 4, 5 (P5) and 6 mm (P6, chosen) and the fast one from 10 mm; `pick/`; `tune_present.json`), `shifts/` (the physics shifts, the refitted times, the model's predictions, `summary.json`).
+- Results: `results/v4/v42_fair_baselines/`: `picks_today.json`, `picks_fast.json`, `insert_{search,policy}_fast.json`, `chain_{0,150}.json` (phase 1 and the fast set-down), `chain_paced4mm_{0,150}.json`, `chain_final_{0,150}.json` (the chosen settings), `chain_final_unload_today.json` (the chosen place from phase 1's unloads), `chain_summary.json`, `present.json`, `present_summary.json`, `env_place_fast.json`, `tuning/` (every tuning run; each file names its settings: `tune_chain.json` phase 1, A, B, C; `tune_chain2` D, E; `tune_chain3` F, H; `tune_chain4` phase 1, D, F from phase 1's unloads; `tune_chain5` J, K and `tune_chain6` L, M, both from phase 1's unloads; `tune_chain7` the fast set-down from 8 mm; `tune_chain8` the paced set-down from 4, 5 (P5) and 6 mm (P6, chosen) and the fast one from 10 mm; `tune_chain9` (2026-11-30) phase 1, the chosen settings and the unload's slow approach of 10 (U10) and 20 mm (U20), with the height-aware check; `pick/`; `tune_present.json`), `seatcheck/` (2026-11-30, section 9: `chain_{0,150}.json` the chosen settings, `chain_u10_{0,150}.json` phase 1 and the 10 mm approach, `chain_summary.json`, `present.json`, `env_place_fast.json`), `shifts/` (the physics shifts, the refitted times, the model's predictions, `summary.json`).
 - Re-run: `uv run python scripts/evaluate_cell_pick.py reproduce --n 200 --fast chosen --out <json>` (and without `--fast`), then `downstream --picks <json> --pick cell --who search|policy --k 100 --pair results/v4/v42_baselines/insert_<who>.json --out <json>`; `MUJOCO_GL=egl uv run python probes/fs_chain.py --seed 20261210 --start 0 --n 150 --settings today chosen --state --out <json>` (and `--start 150`); `probes/fs_present.py --chain <chain json> --n 100 --settings today chosen --out <json>`; `probes/pe_env_script.py --fast --nominal --n 104 --out <json>`; `probes/fs_shift.py --seed S --scheduler lw|svf [--visit-times <timing json>] --out <json>`; `probes/fs_sched_model.py --fit <lw shift jsons> --save <timing json>`; `probes/fs_shift_report.py <dir>`; `probes/fs_analyze.py chain|present|pick <jsons>`.
