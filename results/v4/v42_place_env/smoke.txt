@@ -1,0 +1,12 @@
+PPO smoke run (configs/cell_place_ppo_smoke.yaml), not training
+training PPO on cell_place seed 0 for 4,096 steps with 2 dummy envs -> /home/fwdev/scratch/claude/runs/cell_place_smoke
+	Percent of CPU this job got: 101%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:25.47
+	Maximum resident set size (kbytes): 884940
+total_timesteps: 4096
+wall_clock_s: 116.2
+steps_per_s: 35.2
+rollout/ep_len_mean [(2048, 136.7857), (3072, 138.4211), (4096, 121.0968)]
+rollout/ep_rew_mean [(2048, 4.0958), (3072, 3.9782), (4096, 3.4803)]
+rollout/success_rate [(2048, 0.5), (3072, 0.4737), (4096, 0.4516)]
+time/fps [(2048, 37.0), (3072, 37.0), (4096, 33.0)]

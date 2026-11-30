@@ -2,7 +2,16 @@
 
 from dataclasses import dataclass
 
-from polypanda.environments import door, grasp, insertion, place, reach, standup, transport
+from polypanda.environments import (
+    cell_place,
+    door,
+    grasp,
+    insertion,
+    place,
+    reach,
+    standup,
+    transport,
+)
 
 
 @dataclass(frozen=True)
@@ -30,6 +39,9 @@ TASKS = {
     "door_v2": TaskSpec(door.DoorV2Env, door.DoorConfig, door.OBS_SCHEMA_V2),
     "insertion": TaskSpec(insertion.InsertionEnv, insertion.InsertionConfig,
                           insertion.OBS_SCHEMA),
+    # v4.2: the place (sort) skill, control/cell_actors.SKILL_TASKS["place"]
+    "cell_place": TaskSpec(cell_place.CellPlaceEnv, cell_place.CellPlaceConfig,
+                           cell_place.OBS_SCHEMA),
 }
 
 

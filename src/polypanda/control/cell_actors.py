@@ -588,8 +588,17 @@ class PolicyPlace(LiveActor):
     """**A learned place** in the place slot, its env live on the cell (the insertion's env
     pointed at a pocket: docs/v4_2_plan.md 4.1). Hand-over: begin_live(part, target, q_cmd,
     grip, seed): the target (PlaceActor's: where, the pocket, its centre and floor; the
-    pocket's estimate is the env's sensing)."""
+    pocket's estimate is the env's sensing). v4.2 (environments/cell_place.py) also hands over
+    `belief`: the cell's belief of the module's place in the hand (its grasp's, with realistic
+    sensing; None: the env takes the truth, as the cell's own place then does)."""
     skill, task = "place", SKILL_TASKS["place"]
+
+    def begin(self, env, ctl, seed: int, **job) -> np.ndarray:
+        """The hand-over (hook: `PolicyPlace.begin`): LiveActor's, plus the cell's in-hand
+        belief."""
+        f = getattr(ctl, "belief_in_hand", None)
+        belief = None if f is None else f(job["part"])
+        return env.begin_live(**job, belief=belief, q_cmd=ctl.q_cmd, grip=ctl.grip, seed=seed)
 
     def place(self, ctl, part, target) -> dict:
         out, st, _ = self.run(ctl, part=part, target=target)

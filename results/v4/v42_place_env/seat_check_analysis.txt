@@ -1,0 +1,35 @@
+300 places (paired)
+
+== sim: seated 300/300 = 100.0 % (98.7-100.0)
+   checks 304: called seated but not (false 'seated') 0/304 = 0.0 % (0.0-1.2); called not seated but seated 0/304 = 0.0 % (0.0-1.2)
+   places left unseated after a 'seated' call: 0/300 = 0.0 % (0.0-1.3)
+   needless retries (a retry of a module that was seated): 0/300 = 0.0 % (0.0-1.3)
+   retries used: {0: 296, 1: 4}
+   time median/p90/max/mean: 7.80 / 8.20 / 14.35 / 7.893 s
+   tray force median/p90/max: 10.2 / 15.6 / 44.9 N; over 50 N: 0/300 = 0.0 % (0.0-1.3)
+   checks that saw a module not seated (truth, seen):
+     i=159 truth=False called=False tilt=9.064 top_off=6.112 seen_tilt=None seen_off=None -> seated, retries 1
+     i=246 truth=False called=False tilt=8.835 top_off=6.344 seen_tilt=None seen_off=None -> seated, retries 1
+     i=249 truth=False called=False tilt=10.939 top_off=8.439 seen_tilt=None seen_off=None -> seated, retries 1
+     i=294 truth=False called=False tilt=12.156 top_off=6.177 seen_tilt=None seen_off=None -> seated, retries 1
+
+== cam: seated 300/300 = 100.0 % (98.7-100.0)
+   checks 304: called seated but not (false 'seated') 0/304 = 0.0 % (0.0-1.2); called not seated but seated 0/304 = 0.0 % (0.0-1.2)
+   places left unseated after a 'seated' call: 0/300 = 0.0 % (0.0-1.3)
+   needless retries (a retry of a module that was seated): 0/300 = 0.0 % (0.0-1.3)
+   retries used: {0: 296, 1: 4}
+   time median/p90/max/mean: 7.80 / 8.20 / 14.35 / 7.893 s
+   tray force median/p90/max: 10.2 / 15.6 / 44.9 N; over 50 N: 0/300 = 0.0 % (0.0-1.3)
+   checks that saw a module not seated (truth, seen):
+     i=159 truth=False called=False tilt=9.064 top_off=6.112 seen_tilt=9.785 seen_off=8.815 -> seated, retries 1
+     i=246 truth=False called=False tilt=8.835 top_off=6.344 seen_tilt=8.811 seen_off=8.42 -> seated, retries 1
+     i=249 truth=False called=False tilt=10.939 top_off=8.439 seen_tilt=11.694 seen_off=9.915 -> seated, retries 1
+     i=294 truth=False called=False tilt=12.156 top_off=6.177 seen_tilt=12.755 seen_off=8.679 -> seated, retries 1
+
+paired, camera against sim: 0 gained, 0 lost (p = 1); time differs in 0 places (mean +0.000 s)
+
+the same checks judged by the top face's position alone (no tilt), offline:
+   tolerance 2.0 mm: false 'seated' 0, false 'not seated' 94 of 304 checks
+   tolerance 3.0 mm: false 'seated' 0, false 'not seated' 23 of 304 checks
+   tolerance 4.0 mm: false 'seated' 0, false 'not seated' 2 of 304 checks
+   tolerance 5.0 mm: false 'seated' 0, false 'not seated' 0 of 304 checks
