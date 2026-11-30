@@ -323,7 +323,15 @@ class ScriptedTending(ScriptedCell):
             seed[6] -= turn
         with self.moving("unload"):
             self.move_joints(self._solve([c[0], c[1], z_carry], top_down_quat(yaw), seed))
-            self.vertical(c[:2], c[2], yaw)
+            approach = 0.0 if self.fast is None else self.fast.unload_approach
+            if approach > 0.0:
+                # (v4.2, 2026-11-30: the speed-matched move down to `approach` over the grip,
+                # then the last of it at phase 1's own pace, as phase 1's grip is approached)
+                self.vertical(c[:2], c[2] + approach, yaw)
+                with self.paced():
+                    self.vertical(c[:2], c[2], yaw)
+            else:
+                self.vertical(c[:2], c[2], yaw)
             self.grip = GRIPPER_CLOSED
             self.step(self.config.grip_steps)
             self.cell.attach(cube)

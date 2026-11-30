@@ -36,7 +36,10 @@ the module's true position:
     the released module from above: where its top face is (the camera's error, as every
     estimate in the cell) and how far it leans (from how much of a side face shows). Seated:
     seen upright within `seat_tilt` and its top face within `seat_offset` of the believed
-    pocket's centre. A leaning module's lean direction is the side face that shows.
+    pocket's centre. A leaning module's lean direction is the side face that shows. Since
+    2026-11-30 (`seat_height`, on by default) also the top face's height (a depth reading):
+    seated only if it is at most `seat_raise` over a seated module's, so a module standing
+    upright on a wall's top is not called seated (phase 1's check missed one such module).
 
 Both are what an integrator would add to a scripted place; both are off by default.
 `TrayForceWatch` measures the module-tray contact force every 2 ms physics step.
@@ -86,6 +89,13 @@ class TrayPlaceConfig:
     seat_offset: float = 0.01       # m: its top face seen farther than this from the believed
     #                                 pocket's centre: not in it (a seated one is within the
     #                                 clearance, a neighbouring pocket 75 mm away)
+    # v4.2 (2026-11-30): the camera check also reads the top face's height (TrayCamera.height:
+    # a depth reading, as a height gauge or a 3-D camera over the tray gives it). Seated only if
+    # the top is seen at most `seat_raise` over where a module standing on the floor has it: a
+    # module standing on a wall's top (7.5 mm up) or on its lead-in (6-7.5 mm) is not seated
+    # whatever its lean and position. False: phase 1's camera check (lean and position only).
+    seat_height: bool = True
+    seat_raise: float = 0.0025      # m: the top seen this far over a seated module's at most
 
     def __post_init__(self) -> None:
         if self.seat_check not in SEAT_CHECKS:
@@ -113,11 +123,18 @@ class TrayCamera:
     tilt: float = 0.76              # deg, sigma
     tilt_clip: float = 3.0          # deg
     upright: float = 1.0            # deg: no side face seen below this
+    # v4.2 (2026-11-30): the top face's height, as a depth reading (a laser height gauge or a
+    # structured-light 3-D camera over the tray: typically 0.1-1 mm at this range); sigma
+    # `height` (m), clipped at `height_clip`. None: not read (phase 1's camera; no draw made)
+    height: float | None = 0.0005
+    height_clip: float = 0.0015
 
     def look(self, d, part: CubeIndices, rng: np.random.Generator) -> dict:
         """What the camera sees of `part` now: {"top": (x, y), "tilt": deg, "lean": unit (x, y)
-        or None}, its errors drawn from `rng` (3 normal draws for the position, as
-        CameraModel.draw, then one for the tilt)."""
+        or None, and with `height`: "top_z": the top face's centre's height (m), "module_height"
+        (m, the module's own, which the cell knows)}, its errors drawn from `rng` (3 normal
+        draws for the position, as CameraModel.draw, then one for the tilt, then one for the
+        height)."""
         R = d.xmat[part.body].reshape(3, 3)
         top = d.xpos[part.body] + R[:, 2] * float(part.half_size[2])
         e, _ = self.camera.draw(rng)
@@ -128,7 +145,26 @@ class TrayCamera:
         n = float(np.linalg.norm(R[:2, 2]))
         if tilt > self.upright and n > 1e-9:
             lean = R[:2, 2] / n
-        return {"top": top[:2] + e, "tilt": tilt, "lean": lean}
+        seen = {"top": top[:2] + e, "tilt": tilt, "lean": lean}
+        if self.height is not None:
+            dz = float(np.clip(rng.normal(0.0, self.height), -self.height_clip,
+                               self.height_clip))
+            seen |= {"top_z": float(top[2]) + dz,
+                     "module_height": 2.0 * float(part.half_size[2])}
+        return seen
+
+
+def tray_camera(cfg: TrayPlaceConfig, camera: CameraModel | None = None) -> TrayCamera:
+    """The tray camera a place with `cfg` checks with: reading the top face's height only with
+    `seat_height` (so phase 1's check draws exactly what it drew)."""
+    cam = TrayCamera(camera or CameraModel())
+    return cam if cfg.seat_height else replace(cam, height=None)
+
+
+def seen_raise(seen: dict, pocket) -> float:
+    """How far over a seated module's (standing on the pocket's floor) the camera saw the top
+    face (m; TrayCamera.look with `height`)."""
+    return float(seen["top_z"] - (pocket.floor + seen["module_height"]))
 
 
 def seat_seen(seen: dict, pocket, cfg: TrayPlaceConfig) -> tuple[bool, bool, np.ndarray | None]:
@@ -137,6 +173,10 @@ def seat_seen(seen: dict, pocket, cfg: TrayPlaceConfig) -> tuple[bool, bool, np.
     off = np.asarray(seen["top"]) - np.asarray(pocket.centre)
     dist = float(np.linalg.norm(off))
     seated = seen["tilt"] <= cfg.seat_tilt and dist <= cfg.seat_offset
+    if cfg.seat_height:
+        if "top_z" not in seen:
+            raise ValueError("seat_height needs the camera's height reading (TrayCamera.height)")
+        seated = seated and seen_raise(seen, pocket) <= cfg.seat_raise
     near = dist < 0.03 and seen["tilt"] < 30.0      # (a leaning top face is ~8-12 mm off)
     lean = seen["lean"]
     if lean is None and dist > 1e-9:    # upright but off (on a wall): set down back towards it
@@ -299,7 +339,10 @@ def _place_from_aim(ctl, part: CubeIndices, pocket: Pocket, belief: InHand, yaw:
             rec.setdefault("seen", []).append(
                 {"tilt_deg": round(float(seen["tilt"]), 2),
                  "off_mm": round(float(np.linalg.norm(np.asarray(seen["top"]) - pocket.centre))
-                                 * 1000, 2), "seated": rec["checked"]})
+                                 * 1000, 2),
+                 **({"raised_mm": round(seen_raise(seen, pocket) * 1000, 2)}
+                    if "top_z" in seen else {}),
+                 "seated": rec["checked"]})
             done = rec["checked"] or k == cfg.retries or not near
         if done:
             break

@@ -98,7 +98,7 @@ from polypanda.config import load_yaml
 from polypanda.control.ik import closing_yaw, top_down_quat
 from polypanda.control.sensing import CameraModel, InHand, in_hand_truth
 from polypanda.control.speed_limit import SpeedGovernor, SpeedLimitConfig
-from polypanda.control.tray_place import Pocket, _tcp_rotation, aim_at_pocket
+from polypanda.control.tray_place import Pocket, TrayPlaceConfig, _tcp_rotation, aim_at_pocket
 from polypanda.environments.grasp import GRIPPER_CLOSED, GRIPPER_OPEN
 from polypanda.environments.insertion import (
     SUBSTEPS,
@@ -742,25 +742,52 @@ class CellPlaceEnv(InsertionEnv):
         return {"offset": offset, "xy": rel[:2], "gap": gap, "tilt": tilt, "square_deg": square,
                 "seated": bool(seated)}
 
+    def camera_call(self) -> dict:
+        """The cell's tray camera's seat check on the module now (control/tray_place.seat_seen
+        with TrayPlaceConfig's limits: upright within 3 deg, the top face within 10 mm of the
+        believed pocket's centre, and, since 2026-11-30, at most 2.5 mm over a seated module's
+        height), read without the camera's noise (the env judges what the check would see, not
+        one noisy draw). In the bin: the physical rule. `outcome` reports it beside the
+        physical rule ("seated"); success needs both, so no place passes on what the camera
+        does not see, nor on what the simulator's rule alone lets through."""
+        s = self.seat()
+        if self.where == "fail_bin":
+            return {"seated": bool(s["seated"])}
+        lim = TrayPlaceConfig()
+        d, p = self.data, self.part
+        R = d.xmat[p.body].reshape(3, 3)
+        top = d.xpos[p.body] + R[:, 2] * float(p.half_size[2])
+        off = float(np.linalg.norm(top[:2] - self.believed[0][:2]))
+        raised = float(top[2] - (self.cell_cfg.tray_floor_top + 2.0 * float(p.half_size[2])))
+        seated = (s["tilt"] <= lim.seat_tilt and off <= lim.seat_offset
+                  and raised <= lim.seat_raise)
+        return {"seated": bool(seated), "tilt_deg": round(s["tilt"], 3),
+                "off_mm": round(off * 1000, 3), "raised_mm": round(raised * 1000, 3)}
+
     def outcome(self) -> dict:
-        """The place judged now: success, or why not (FAILURES)."""
+        """The place judged now: success, or why not (FAILURES). In a pocket, success needs both
+        the physical rule (`seat`: "seated") and the tray camera's check (`camera_call`:
+        "camera")."""
         s = self.seat()
         finite = bool(np.all(np.isfinite(self.data.qpos)))
         released = self.released and not self.line.attached(self.part)
         clear = released and self.hand_up() and not self.fingers_touch_part()
         damaged = self._force_limited and self.stats["peak_force"] > self.config.success.force_limit
         knocked = self.knocked()
-        success = finite and s["seated"] and clear and not damaged and not knocked
+        cam = self.camera_call()
+        in_place = s["seated"] and cam["seated"]
+        success = finite and in_place and clear and not damaged and not knocked
         failure = (None if success else "non_finite" if not finite else "damage" if damaged
                    else "knocked" if knocked else "not_released" if not released
-                   else "not_seated" if not s["seated"] else "not_clear")
+                   else "not_seated" if not in_place else "not_clear")
         seat = {"offset_mm": round(s["offset"] * 1000, 4), "gap_mm": round(s["gap"] * 1000, 4),
                 "tilt_deg": round(s["tilt"], 4), "square_deg": round(s["square_deg"], 3)}
         stats = {k: (round(float(v), 3) if isinstance(v, float) else int(v))
                  for k, v in self.stats.items()}
         stats["knocked"] = int(knocked)
         return {"success": bool(success), "failure": failure, "seated": s["seated"],
-                "released": bool(released), "hand_up": self.hand_up(), "where": self.where,
+                "camera": cam, "released": bool(released), "hand_up": self.hand_up(),
+                "where": self.where,
                 "pocket": self.pocket, "time_s": round(float(self.data.time - self.t0), 3),
                 "steps": self.steps, "seat": seat, **stats}
 

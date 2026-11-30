@@ -20,6 +20,8 @@ from polypanda.control.tray_place import (
     TrayPlaceConfig,
     place_in_pocket,
     seat_seen,
+    seen_raise,
+    tray_camera,
 )
 from polypanda.environments.cell_place import (
     OBS_DIM,
@@ -121,6 +123,60 @@ def test_the_tray_camera_sees_a_lean_and_an_upright_module(walled):
         assert all(c[1] for c in calls)                       # near (worth a retry)
         if not seated:                                         # the top leans along -y here
             assert all(c[2] is not None and c[2][1] < -0.9 for c in calls)
+
+
+def test_the_tray_camera_reads_the_height_and_rejects_a_module_on_a_wall_top(walled):
+    """2026-11-30: a module standing upright on a wall's top, 5 mm off its pocket's centre
+    (inside the 10 mm position limit, square, as the fast set-down's lost place left one), is
+    called seated by phase 1's camera check (lean and position only) and not seated with the
+    height reading; a seated module passes it in every draw (its top within the 1.5 mm clip of
+    the 2.5 mm limit)."""
+    cell = walled
+    cell.reset_shift([])
+    cube, d = cell.cubes[0], cell.data
+    tc = cell.cell_config
+    origin, R = tray_frame(tc, "pass", 2)
+    pocket = Pocket(origin[:2], float(np.arctan2(R[1, 0], R[0, 0])), tc.tray_floor_top,
+                    tc.tray_wall_height, lambda: True)
+    yaw = float(np.arctan2(R[1, 0], R[0, 0]))
+    on_wall = origin[:2] + R[:2, 0] * 0.005
+    cases = (((origin[:2], tc.tray_floor_top + 0.03), True),
+             ((on_wall, tc.tray_wall_height + 0.03), False))
+    rng = np.random.default_rng(1)
+    for (xy, z), seated in cases:
+        d.qpos[cube.qpos:cube.qpos + 7] = [*xy, z, *_yaw_quat(yaw)]
+        mujoco.mj_kinematics(cell.model, d)
+        new = TrayPlaceConfig(seat_check="camera")
+        old = TrayPlaceConfig(seat_check="camera", seat_height=False)
+        for _ in range(300):
+            seen = tray_camera(new).look(d, cube, rng)
+            assert seat_seen(seen, pocket, new)[0] == seated
+            assert seat_seen(seen, pocket, new)[1]                 # near: worth a retry
+            if not seated:
+                assert seen_raise(seen, pocket) > 0.005
+                assert seat_seen(seen, pocket, old)[0]              # (phase 1's blind spot)
+        assert "top_z" not in tray_camera(old).look(d, cube, rng)
+
+
+def test_the_place_envs_judgement_takes_the_cameras_check_beside_the_physical_rule(env):
+    ep = _episode(env, 4, "pass_tray", 3)
+    env.reset(seed=4, options={"episode": ep})
+    origin, R = env.target_frame()
+    cube, d = env.part, env.data
+    env.line.detach(cube)
+    env.released = True
+    yaw = float(np.arctan2(R[1, 0], R[0, 0]))
+    tc = env.cell_cfg
+    for xy, z, seated in ((origin[:2], tc.tray_floor_top + 0.03, True),
+                          (origin[:2] + R[:2, 0] * 0.005, tc.tray_wall_height + 0.03, False)):
+        d.qpos[cube.qpos:cube.qpos + 7] = [*xy, z, *_yaw_quat(yaw)]
+        mujoco.mj_forward(env.model, d)
+        cam = env.camera_call()
+        assert cam["seated"] == seated == env.seat()["seated"]
+        out = env.outcome()
+        assert out["camera"] == cam and out["seated"] == seated
+        if not seated:
+            assert cam["raised_mm"] > 5.0 and out["failure"] == "not_seated"
 
 
 POCKET = 5

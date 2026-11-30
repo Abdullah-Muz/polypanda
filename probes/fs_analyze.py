@@ -59,7 +59,9 @@ def chain(paths: list[str], ref: str, rename: dict | None = None) -> dict:
              "unload_force_over50": over([u["peak_force"] for u in us], 50),
              "unload_tilt_hand": q3([u["tilt_in_hand_1s_deg"] for u in us]),
              "unload_time": q3([u["time_unload_s"] for u in us]),
-             "unload_governed_steps": q3([u.get("governed_steps", 0) for u in us], 0)}
+             "unload_governed_steps": q3([u.get("governed_steps", 0) for u in us], 0),
+             "unload_belief_height_err_mm": q3([u["belief_err_mm"][2] for u in us
+                                                 if u.get("belief_err_mm")])}
         for t in ("TA", "TB", "TC"):
             ts = [r["by"][name]["unload"]["time_unload_s"] for r in rows
                   if r["tester"] == t and name in r["by"]]
@@ -74,6 +76,8 @@ def chain(paths: list[str], ref: str, rename: dict | None = None) -> dict:
                                      for o in sorted({p["outcome"] for p in ps})},
                   "place_retries_0_1_2": [sum(p["retries"] == k for p in ps) for k in (0, 1, 2)],
                   "place_false_seated": rate(falses, ncheck),
+                  "place_needless_retries": rate(sum(1 for p in ps for c in p.get("checks", [])[:-1]
+                                                     if c.get("truth")), m),
                   "place_stops": rate(sum(p["stops"] > 0 for p in ps), m),
                   "place_force": q3([p["peak_force"] for p in ps], 1),
                   "place_force_over30": over([p["peak_force"] for p in ps], 30),

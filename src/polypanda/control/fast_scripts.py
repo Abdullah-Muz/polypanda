@@ -55,6 +55,9 @@ class FastScripts:
     #                                 velocity averaged over smooth_steps + 1 steps: a bounded jerk)
     pull_speed: float = 0.03        # m/s: the unload's compliant rise (phase 1's: faster doubles
     #                                 the pull's force for 0.3-0.5 s)
+    unload_approach: float = 0.0    # m: the unload's last this much down to the grip at phase 1's
+    #                                 own pace (0: speed-matched all the way, kept: 10 mm, tried
+    #                                 2026-11-30, failed 2 grips in 300)
     present_settle: int = 0         # control steps stopped before the image (then the capture
     #                                 limit's own wait)
     # the place's set-down (down towards the tray: the descent to the guarded descent's start, a
