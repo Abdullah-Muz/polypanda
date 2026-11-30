@@ -14,6 +14,9 @@ What a row holds and what the cells are is the task's (`CELLS`, chosen by the en
 - **insertion** (InsertionEnv): cells per tester (A lid, B drawer, C pneumatic), the episodes
   over the 50 N damage limit, and success by clearance and by camera error (as
   evaluation/insertion.summarize bins them).
+- **place** (CellPlaceEnv, v4.2): cells per target (PASS tray, REWORK tray, FAIL bin), each
+  failure kind, how far the policy gets (touched, seated, released, hovering), and the time and
+  tray force of the successes.
 """
 
 from __future__ import annotations
@@ -121,6 +124,71 @@ def summarize_insertion(rows: list[dict], damage_limit: float = 50.0) -> dict:
     }
 
 
+# --- the place (v4.2) -----------------------------------------------------------------------------
+def place_row(ep: dict, info: dict) -> tuple[dict, dict]:
+    """A place episode (environments/cell_place.py): its target and how full the tray was; the
+    outcome (success needs the physical rule and the tray camera's call), the time from the aim,
+    the tray force (`peak_force`: 2 ms, the module on the target's fixture or a neighbour), the
+    module's final gap over the floor (how far down a policy got), the releases the interlock
+    blocked."""
+    st = info.get("stats", {})
+    out = info.get("outcome") or {}
+    tgt = ep["target"]
+    row = {"where": tgt["where"], "pocket": tgt["pocket"], "filled": len(ep["neighbours"])}
+    seat = out.get("seat") or {}
+    res = {"success": bool(info.get("is_success", False)), "failure": info.get("failure"),
+           "time_s": out.get("time_s"), "peak_force": float(st.get("peak_force", 0.0)),
+           "seated": bool(out.get("seated", False)),
+           "camera": bool((out.get("camera") or {}).get("seated", False)),
+           "released": bool(out.get("released", False)),
+           "gap_mm": seat.get("gap_mm"),
+           "release_blocked": int(st.get("release_blocked", 0)),
+           "peak_arm_force": float(st.get("peak_arm_force", 0.0))}
+    return row, res
+
+
+def _spread(xs: list[float]) -> list[float] | None:
+    """median, p90, max (rounded), or None for no values."""
+    if not xs:
+        return None
+    return [round(float(np.median(xs)), 3), round(float(np.percentile(xs, 90)), 3),
+            round(float(np.max(xs)), 3)]
+
+
+def summarize_place(rows: list[dict], damage_limit: float = 50.0) -> dict:
+    """The place's validation summary: success per target, each failure kind, how far the
+    policy gets (touched the target, seated, released; `hover_episodes`: never released and never
+    touched, v4.1 insertion round 1's failure), and the time and tray force of the successes
+    (median, p90, max)."""
+    cells = _rate_cells(rows, lambda r: r["where"])
+    ok = [r for r in rows if r["success"]]
+    failures = defaultdict(int)
+    for r in rows:
+        if not r["success"]:
+            failures[str(r["failure"])] += 1
+    trays = [r for r in rows if r["where"] != "fail_bin"]
+    stuck = [r["gap_mm"] for r in rows if r["failure"] == "not_released"
+             and r.get("gap_mm") is not None]
+    return {
+        "n": len(rows), "success": len(ok),
+        "cells": {c: f"{v[0]}/{v[1]}" for c, v in sorted(cells.items())},
+        "worst_cell_rate": min((v[0] / v[1] for v in cells.values()), default=0.0),
+        "failures": dict(sorted(failures.items())),
+        "damage_episodes": sum(r["peak_force"] > damage_limit for r in trays),
+        "contact_episodes": sum(r["peak_force"] > 0.5 for r in rows),
+        "seated_episodes": sum(bool(r["seated"]) for r in rows),
+        "released_episodes": sum(bool(r["released"]) for r in rows),
+        "hover_episodes": sum(not r["released"] and r["peak_force"] <= 0.5 for r in rows),
+        "not_released_gap_mm_median": (round(float(np.median(stuck)), 2) if stuck else None),
+        "release_blocked_median": (float(np.median([r["release_blocked"] for r in rows]))
+                                   if rows else None),
+        "steps_to_success_median": float(np.median([r["steps"] for r in ok])) if ok else None,
+        "time_s_success": _spread([r["time_s"] for r in ok if r["time_s"] is not None]),
+        "tray_force_success": _spread([r["peak_force"] for r in ok if r["where"] != "fail_bin"]),
+        "peak_force_median": float(np.median([r["peak_force"] for r in rows])) if rows else None,
+    }
+
+
 # --- per task -------------------------------------------------------------------------------------
 @dataclass(frozen=True)
 class TaskCells:
@@ -136,14 +204,20 @@ DOOR = TaskCells(door_row, summarize_cells, ("worst_cell_rate", "slam_episodes")
 INSERTION = TaskCells(insertion_row, summarize_insertion,
                       ("worst_cell_rate", "damage_episodes", "contact_episodes",
                        "seated_episodes"))
+PLACE = TaskCells(place_row, summarize_place,
+                  ("worst_cell_rate", "damage_episodes", "contact_episodes", "seated_episodes",
+                   "released_episodes", "hover_episodes"))
 
 
 def cells_for(env: gym.Env) -> TaskCells:
     """The validation cells of the env's task (by its class)."""
+    from polypanda.environments.cell_place import CellPlaceEnv
     from polypanda.environments.door import DoorEnv
     from polypanda.environments.insertion import InsertionEnv
     if isinstance(env, DoorEnv):
         return DOOR
+    if isinstance(env, CellPlaceEnv):          # (before InsertionEnv: the place subclasses it)
+        return PLACE
     if isinstance(env, InsertionEnv):
         return INSERTION
     raise TypeError(f"no fixed-episode validation cells for {type(env).__name__}")
