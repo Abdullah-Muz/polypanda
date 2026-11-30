@@ -199,12 +199,12 @@ def test_the_new_slots_default_to_todays_scripts_and_take_runs():
         actor = make_slot(slot, "run:runs/x")
         assert isinstance(actor, cls) and actor.spec == "runs/x@final" and actor.skill == slot
         assert make_slot(slot, "run:runs/x@best").spec == "runs/x@best"
-        if slot == "pick":                             # (v4.2: the pick's env is built)
-            from polypanda.environments.cell_pick import CellPickEnv
-            assert actor.env_cls() is CellPickEnv
-            continue
-        with pytest.raises(NotImplementedError, match="not built yet"):
-            actor.env_cls()                            # (until the skill's env exists)
+        from polypanda.environments.tasks import TASKS
+        if actor.task in TASKS:                        # (built: its env, e.g. the place's)
+            assert actor.env_cls() is TASKS[actor.task].env_cls
+        else:
+            with pytest.raises(NotImplementedError, match="not built yet"):
+                actor.env_cls()                        # (until the skill's env exists)
     custom = ScriptedPick()
     assert make_slot("pick", custom) is custom
     with pytest.raises(ValueError):

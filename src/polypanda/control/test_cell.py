@@ -114,7 +114,13 @@ from polypanda.control.sensing import (
     in_hand_from_grasp,
     in_hand_truth,
 )
-from polypanda.control.tray_place import Pocket, TrayForceWatch, TrayPlaceConfig, place_in_pocket
+from polypanda.control.tray_place import (
+    Pocket,
+    TrayCamera,
+    TrayForceWatch,
+    TrayPlaceConfig,
+    place_in_pocket,
+)
 from polypanda.environments.grasp import GRIPPER_OPEN
 from polypanda.perception.inspection import NOISE, ImagingNoise, Inspection, inspect
 from polypanda.simulation.machine import DONE, EMPTY, FAULT, RUNNING, rib_geom
@@ -1008,6 +1014,8 @@ class TestCellController(ScriptedTending):
         target = Pocket(centre, yaw, cfg.tray_floor_top if walls else 0.0,
                         cfg.tray_wall_height if walls else 0.0,
                         lambda: cell.pocket_of(part, which=which) == pocket)
+        if self.place_config.seat_check == "camera":    # (v4.2 decision 6: the tray camera)
+            target.look = partial(TrayCamera().look, self.d, part, self.sense_rng)
         watch = TrayForceWatch(self.m, self.d, part, f"{which}_tray")
         t0 = self.now
         self.physics_hook = watch.physics

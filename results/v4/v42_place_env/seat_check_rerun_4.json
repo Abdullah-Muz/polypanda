@@ -1,0 +1,281 @@
+{
+ "seed": 20261210,
+ "variants": {
+  "sim": {
+   "guarded": true,
+   "retries": 2,
+   "approach": 0.004,
+   "speed": 0.01,
+   "stop_force": 3.0,
+   "backoff": 0.002,
+   "recentre": 0.001,
+   "max_stops": 4,
+   "settle_steps": 4,
+   "check_rise": 0.05,
+   "lift": 0.01,
+   "retry_shift": 0.001,
+   "seat_check": "sim",
+   "seat_tilt": 3.0,
+   "seat_offset": 0.01
+  },
+  "cam": {
+   "guarded": true,
+   "retries": 2,
+   "approach": 0.004,
+   "speed": 0.01,
+   "stop_force": 3.0,
+   "backoff": 0.002,
+   "recentre": 0.001,
+   "max_stops": 4,
+   "settle_steps": 4,
+   "check_rise": 0.05,
+   "lift": 0.01,
+   "retry_shift": 0.001,
+   "seat_check": "camera",
+   "seat_tilt": 3.0,
+   "seat_offset": 0.01
+  }
+ },
+ "rows": [
+  {
+   "i": 159,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 38.09,
+     "time_place_s": 13.7,
+     "stops": 6,
+     "retries": 1,
+     "checked": true,
+     "checks": [
+      {
+       "truth": false,
+       "tilt_deg": 9.064,
+       "top_off_mm": 6.112,
+       "called": false
+      },
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.863,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 38.09,
+     "time_place_s": 13.7,
+     "stops": 6,
+     "retries": 1,
+     "checked": true,
+     "checks": [
+      {
+       "truth": false,
+       "tilt_deg": 9.064,
+       "top_off_mm": 6.112,
+       "seen_tilt_deg": 9.785,
+       "seen_off_mm": 8.815,
+       "called": false
+      },
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.863,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 2.022,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 246,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 44.92,
+     "time_place_s": 12.6,
+     "stops": 4,
+     "retries": 1,
+     "checked": true,
+     "checks": [
+      {
+       "truth": false,
+       "tilt_deg": 8.835,
+       "top_off_mm": 6.344,
+       "called": false
+      },
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.837,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 44.92,
+     "time_place_s": 12.6,
+     "stops": 4,
+     "retries": 1,
+     "checked": true,
+     "checks": [
+      {
+       "truth": false,
+       "tilt_deg": 8.835,
+       "top_off_mm": 6.344,
+       "seen_tilt_deg": 8.811,
+       "seen_off_mm": 8.42,
+       "called": false
+      },
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.837,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 3.097,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 249,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 32.44,
+     "time_place_s": 14.35,
+     "stops": 8,
+     "retries": 1,
+     "checked": true,
+     "checks": [
+      {
+       "truth": false,
+       "tilt_deg": 10.939,
+       "top_off_mm": 8.439,
+       "called": false
+      },
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.968,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 32.44,
+     "time_place_s": 14.35,
+     "stops": 8,
+     "retries": 1,
+     "checked": true,
+     "checks": [
+      {
+       "truth": false,
+       "tilt_deg": 10.939,
+       "top_off_mm": 8.439,
+       "seen_tilt_deg": 11.694,
+       "seen_off_mm": 9.915,
+       "called": false
+      },
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.968,
+       "seen_tilt_deg": 0.13,
+       "seen_off_mm": 2.578,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 294,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 38.59,
+     "time_place_s": 13.55,
+     "stops": 6,
+     "retries": 1,
+     "checked": true,
+     "checks": [
+      {
+       "truth": false,
+       "tilt_deg": 12.156,
+       "top_off_mm": 6.177,
+       "called": false
+      },
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.929,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 38.59,
+     "time_place_s": 13.55,
+     "stops": 6,
+     "retries": 1,
+     "checked": true,
+     "checks": [
+      {
+       "truth": false,
+       "tilt_deg": 12.156,
+       "top_off_mm": 6.177,
+       "seen_tilt_deg": 12.755,
+       "seen_off_mm": 8.679,
+       "called": false
+      },
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.929,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 3.252,
+       "called": true
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

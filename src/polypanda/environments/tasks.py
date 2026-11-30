@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from polypanda.environments import (
     cell_pick,
+    cell_place,
     door,
     grasp,
     insertion,
@@ -41,6 +42,9 @@ TASKS = {
                           insertion.OBS_SCHEMA),
     # v4.2: the pick for insertion (docs/v4_2_pick_env.md; control/cell_actors.SKILL_TASKS)
     "cell_pick": TaskSpec(cell_pick.CellPickEnv, cell_pick.CellPickConfig, cell_pick.OBS_SCHEMA),
+    # v4.2: the place (sort) skill, control/cell_actors.SKILL_TASKS["place"]
+    "cell_place": TaskSpec(cell_place.CellPlaceEnv, cell_place.CellPlaceConfig,
+                           cell_place.OBS_SCHEMA),
 }
 
 

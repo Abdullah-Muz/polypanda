@@ -1,0 +1,6942 @@
+{
+ "seed": 20261210,
+ "variants": {
+  "sim": {
+   "guarded": true,
+   "retries": 2,
+   "approach": 0.004,
+   "speed": 0.01,
+   "stop_force": 3.0,
+   "backoff": 0.002,
+   "recentre": 0.001,
+   "max_stops": 4,
+   "settle_steps": 4,
+   "check_rise": 0.05,
+   "lift": 0.01,
+   "retry_shift": 0.001,
+   "seat_check": "sim",
+   "seat_tilt": 3.0,
+   "seat_offset": 0.01
+  },
+  "cam": {
+   "guarded": true,
+   "retries": 2,
+   "approach": 0.004,
+   "speed": 0.01,
+   "stop_force": 3.0,
+   "backoff": 0.002,
+   "recentre": 0.001,
+   "max_stops": 4,
+   "settle_steps": 4,
+   "check_rise": 0.05,
+   "lift": 0.01,
+   "retry_shift": 0.001,
+   "seat_check": "camera",
+   "seat_tilt": 3.0,
+   "seat_offset": 0.01
+  }
+ },
+ "rows": [
+  {
+   "i": 0,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 8.24,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.67,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 8.24,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.67,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.128,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 1,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 11.72,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.081,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 11.72,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.081,
+       "seen_tilt_deg": 2.23,
+       "seen_off_mm": 0.976,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 2,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 11.88,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.935,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 11.88,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.935,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 2.234,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 3,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 10.96,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.828,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 10.96,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.828,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 2.185,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 4,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 8.65,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.05,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 8.65,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.05,
+       "seen_tilt_deg": 0.482,
+       "seen_off_mm": 0.902,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 5,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 10.8,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.992,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 10.8,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.992,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 0.703,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 6,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 6.04,
+     "time_place_s": 7.75,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.271,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 6.04,
+     "time_place_s": 7.75,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.271,
+       "seen_tilt_deg": 0.42,
+       "seen_off_mm": 1.859,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 7,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 10.11,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.62,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 10.11,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.62,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.11,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 8,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 4.87,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.934,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 4.87,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.934,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 2.29,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 9,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 9.12,
+     "time_place_s": 8.65,
+     "stops": 2,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.883,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 9.12,
+     "time_place_s": 8.65,
+     "stops": 2,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.883,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.092,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 10,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 4.56,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.849,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 4.56,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.849,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 0.647,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 11,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 8.36,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.669,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 8.36,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.669,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 0.979,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 12,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 10.55,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.614,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 10.55,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.614,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.465,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 13,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 10.58,
+     "time_place_s": 8.4,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.579,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 10.58,
+     "time_place_s": 8.4,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.579,
+       "seen_tilt_deg": 1.1,
+       "seen_off_mm": 2.255,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 14,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 5.93,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.12,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 5.93,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.12,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 2.016,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 15,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 15.72,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.256,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 15.72,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.256,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.244,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 16,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 3.95,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.56,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 3.95,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.56,
+       "seen_tilt_deg": 0.51,
+       "seen_off_mm": 1.592,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 17,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 9.53,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.825,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 9.53,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.825,
+       "seen_tilt_deg": 0.457,
+       "seen_off_mm": 1.216,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 18,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 10.3,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.541,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 10.3,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.541,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.644,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 19,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 9.99,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.508,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 9.99,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.508,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 0.525,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 20,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 15.86,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.444,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 15.86,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.444,
+       "seen_tilt_deg": 1.513,
+       "seen_off_mm": 1.113,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 21,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 17.21,
+     "time_place_s": 8.4,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.403,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 17.21,
+     "time_place_s": 8.4,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.403,
+       "seen_tilt_deg": 1.625,
+       "seen_off_mm": 1.295,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 22,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 13.33,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.039,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 13.33,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.039,
+       "seen_tilt_deg": 0.041,
+       "seen_off_mm": 0.664,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 23,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 16.26,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.736,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 16.26,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.736,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 0.764,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 24,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 10.18,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.973,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 10.18,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.973,
+       "seen_tilt_deg": 0.206,
+       "seen_off_mm": 1.45,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 25,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 14.46,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.868,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 14.46,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.868,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.463,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 26,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 11.21,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.397,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 11.21,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.397,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 2.239,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 27,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 6.94,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.661,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 6.94,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.661,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.323,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 28,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 7.78,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.616,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 7.78,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.616,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.065,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 29,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 10.61,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.402,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 10.61,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.402,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 2.843,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 30,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 10.41,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.372,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 10.41,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.372,
+       "seen_tilt_deg": 0.53,
+       "seen_off_mm": 1.228,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 31,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 18.91,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.003,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 18.91,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.003,
+       "seen_tilt_deg": 0.698,
+       "seen_off_mm": 0.722,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 32,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 9.19,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.463,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 9.19,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.463,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 2.875,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 33,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 6.95,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.742,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 6.95,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.742,
+       "seen_tilt_deg": 0.636,
+       "seen_off_mm": 1.62,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 34,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 7.4,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.375,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 7.4,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.375,
+       "seen_tilt_deg": 0.472,
+       "seen_off_mm": 2.285,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 35,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 7.94,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.554,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 7.94,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.554,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.713,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 36,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 10.25,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.934,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 10.25,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.934,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 0.298,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 37,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 6.45,
+     "time_place_s": 7.75,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.11,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 6.45,
+     "time_place_s": 7.75,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.11,
+       "seen_tilt_deg": 0.918,
+       "seen_off_mm": 1.045,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 38,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 7.36,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.295,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 7.36,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.295,
+       "seen_tilt_deg": 1.695,
+       "seen_off_mm": 0.602,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 39,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 5.96,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.093,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 5.96,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.093,
+       "seen_tilt_deg": 0.108,
+       "seen_off_mm": 2.316,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 40,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 11.18,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.254,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 11.18,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.254,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 2.05,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 41,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 4.79,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.276,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 4.79,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.276,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 2.173,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 42,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 9.75,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.444,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 9.75,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.444,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 0.393,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 43,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 10.62,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.116,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 10.62,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.116,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.233,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 44,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 16.24,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.83,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 16.24,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.83,
+       "seen_tilt_deg": 1.443,
+       "seen_off_mm": 0.439,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 45,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 8.7,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.43,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 8.7,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.43,
+       "seen_tilt_deg": 0.005,
+       "seen_off_mm": 1.322,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 46,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 19.51,
+     "time_place_s": 8.4,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.932,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 19.51,
+     "time_place_s": 8.4,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.932,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.418,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 47,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 15.21,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.736,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 15.21,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.736,
+       "seen_tilt_deg": 0.519,
+       "seen_off_mm": 2.718,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 48,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 12.04,
+     "time_place_s": 8.2,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.799,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 12.04,
+     "time_place_s": 8.2,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.799,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 3.187,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 49,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 7.37,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.983,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 7.37,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.983,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.395,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 50,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 7.06,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.783,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 7.06,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.783,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 0.623,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 51,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 5.42,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.707,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 5.42,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.707,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 0.844,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 52,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 7.09,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.963,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 7.09,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.963,
+       "seen_tilt_deg": 1.547,
+       "seen_off_mm": 2.786,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 53,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 12.2,
+     "time_place_s": 8.4,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.432,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 12.2,
+     "time_place_s": 8.4,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.432,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.054,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 54,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 10.81,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.201,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 10.81,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.201,
+       "seen_tilt_deg": 1.299,
+       "seen_off_mm": 0.221,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 55,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 10.45,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.185,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 10.45,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.185,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 2.905,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 56,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 4.68,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.861,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 4.68,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.861,
+       "seen_tilt_deg": 0.974,
+       "seen_off_mm": 1.336,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 57,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 6.83,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.494,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 6.83,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.494,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 2.942,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 58,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 4.75,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.469,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 4.75,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.469,
+       "seen_tilt_deg": 0.297,
+       "seen_off_mm": 1.154,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 59,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 10.17,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.262,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 10.17,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.262,
+       "seen_tilt_deg": 0.602,
+       "seen_off_mm": 1.754,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 60,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 9.8,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.114,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 9.8,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.114,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.698,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 61,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 11.11,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.62,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 11.11,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.62,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.012,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 62,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 9.28,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.397,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 9.28,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.397,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 2.394,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 63,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 8.83,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.269,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 8.83,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.269,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.727,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 64,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 9.46,
+     "time_place_s": 8.2,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.003,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 9.46,
+     "time_place_s": 8.2,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.003,
+       "seen_tilt_deg": 0.434,
+       "seen_off_mm": 0.662,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 65,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 24.47,
+     "time_place_s": 10.15,
+     "stops": 4,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.084,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 24.47,
+     "time_place_s": 10.15,
+     "stops": 4,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.084,
+       "seen_tilt_deg": 0.374,
+       "seen_off_mm": 1.331,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 66,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 11.05,
+     "time_place_s": 8.15,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.697,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 11.05,
+     "time_place_s": 8.15,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.697,
+       "seen_tilt_deg": 0.78,
+       "seen_off_mm": 1.255,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 67,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 9.35,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.133,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 9.35,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.133,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.575,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 68,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 6.88,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.92,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 6.88,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.92,
+       "seen_tilt_deg": 0.548,
+       "seen_off_mm": 1.448,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 69,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 7.47,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.731,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 7.47,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.731,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 3.2,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 70,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 6.5,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.742,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 6.5,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.742,
+       "seen_tilt_deg": 1.011,
+       "seen_off_mm": 2.706,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 71,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 12.64,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.79,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 12.64,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.79,
+       "seen_tilt_deg": 0.386,
+       "seen_off_mm": 0.104,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 72,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 5.54,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.04,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 5.54,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.04,
+       "seen_tilt_deg": 0.07,
+       "seen_off_mm": 2.432,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 73,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 12.68,
+     "time_place_s": 8.15,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.884,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 12.68,
+     "time_place_s": 8.15,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.884,
+       "seen_tilt_deg": 0.307,
+       "seen_off_mm": 1.964,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 74,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 10.91,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.244,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 10.91,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.244,
+       "seen_tilt_deg": 0.591,
+       "seen_off_mm": 0.721,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 75,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 8.51,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.482,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 8.51,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.482,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.212,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 76,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 18.72,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.17,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 18.72,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.17,
+       "seen_tilt_deg": 0.466,
+       "seen_off_mm": 2.141,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 77,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 10.57,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.054,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 10.57,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.054,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.938,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 78,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 4.81,
+     "time_place_s": 7.75,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.01,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 4.81,
+     "time_place_s": 7.75,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.01,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.464,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 79,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 13.12,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.92,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 13.12,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.92,
+       "seen_tilt_deg": 0.664,
+       "seen_off_mm": 1.419,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 80,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 10.16,
+     "time_place_s": 8.2,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.855,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 10.16,
+     "time_place_s": 8.2,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.855,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 0.761,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 81,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 7.37,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.29,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 7.37,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.29,
+       "seen_tilt_deg": 0.583,
+       "seen_off_mm": 1.533,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 82,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 5.17,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.821,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 5.17,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.821,
+       "seen_tilt_deg": 0.826,
+       "seen_off_mm": 0.546,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 83,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 10.9,
+     "time_place_s": 8.2,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.381,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 10.9,
+     "time_place_s": 8.2,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.381,
+       "seen_tilt_deg": 0.077,
+       "seen_off_mm": 1.911,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 84,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 8.21,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.158,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 8.21,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.158,
+       "seen_tilt_deg": 0.055,
+       "seen_off_mm": 0.944,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 85,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 5.98,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.886,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 5.98,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.886,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 2.32,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 86,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 12.1,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.709,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 12.1,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.709,
+       "seen_tilt_deg": 0.916,
+       "seen_off_mm": 1.502,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 87,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 19.58,
+     "time_place_s": 8.35,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.161,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 19.58,
+     "time_place_s": 8.35,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.161,
+       "seen_tilt_deg": 0.133,
+       "seen_off_mm": 1.367,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 88,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 11.41,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.231,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 11.41,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.231,
+       "seen_tilt_deg": 0.195,
+       "seen_off_mm": 0.767,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 89,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 10.26,
+     "time_place_s": 8.15,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.854,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 10.26,
+     "time_place_s": 8.15,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.854,
+       "seen_tilt_deg": 1.546,
+       "seen_off_mm": 1.105,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 90,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 11.54,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.218,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 11.54,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.218,
+       "seen_tilt_deg": 0.278,
+       "seen_off_mm": 0.127,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 91,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 7.9,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.319,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 7.9,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.319,
+       "seen_tilt_deg": 0.078,
+       "seen_off_mm": 2.092,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 92,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 13.17,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.775,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 13.17,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.775,
+       "seen_tilt_deg": 0.624,
+       "seen_off_mm": 1.281,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 93,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 10.7,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.372,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 10.7,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.372,
+       "seen_tilt_deg": 0.442,
+       "seen_off_mm": 0.634,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 94,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 5.76,
+     "time_place_s": 7.75,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.244,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 5.76,
+     "time_place_s": 7.75,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.244,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.48,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 95,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 15.55,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.563,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 15.55,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.563,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.362,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 96,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 11.03,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.694,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 11.03,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.694,
+       "seen_tilt_deg": 0.344,
+       "seen_off_mm": 2.445,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 97,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 11.35,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.697,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 11.35,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.697,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 3.119,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 98,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 8.25,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.394,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 8.25,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.394,
+       "seen_tilt_deg": 0.479,
+       "seen_off_mm": 2.272,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 99,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 10.17,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.555,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 10.17,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.555,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 0.73,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 100,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 17.61,
+     "time_place_s": 7.75,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.031,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 17.61,
+     "time_place_s": 7.75,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.031,
+       "seen_tilt_deg": 0.371,
+       "seen_off_mm": 1.638,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 101,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 10.61,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.904,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 10.61,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.904,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 2.988,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 102,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 11.15,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.277,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 11.15,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.277,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.57,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 103,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 7.78,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.039,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 7.78,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.039,
+       "seen_tilt_deg": 1.016,
+       "seen_off_mm": 2.275,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 104,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 10.48,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.65,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 10.48,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.65,
+       "seen_tilt_deg": 1.407,
+       "seen_off_mm": 3.367,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 105,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 14.28,
+     "time_place_s": 8.15,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.692,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 14.28,
+     "time_place_s": 8.15,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.692,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.617,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 106,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 10.32,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.795,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 10.32,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.795,
+       "seen_tilt_deg": 0.992,
+       "seen_off_mm": 2.371,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 107,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 7.25,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.947,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 7.25,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.947,
+       "seen_tilt_deg": 1.238,
+       "seen_off_mm": 1.891,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 108,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 15.47,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.061,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 15.47,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.061,
+       "seen_tilt_deg": 0.795,
+       "seen_off_mm": 3.179,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 109,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 8.84,
+     "time_place_s": 7.75,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.394,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 8.84,
+     "time_place_s": 7.75,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.394,
+       "seen_tilt_deg": 0.185,
+       "seen_off_mm": 1.63,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 110,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 11.29,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.67,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 11.29,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.67,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 3.193,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 111,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 11.91,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.408,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 11.91,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.408,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.338,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 112,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 8.98,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.789,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 8.98,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.789,
+       "seen_tilt_deg": 1.561,
+       "seen_off_mm": 1.653,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 113,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 7.98,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.131,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 7.98,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.131,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 0.901,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 114,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 10.93,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.862,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 10.93,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.862,
+       "seen_tilt_deg": 1.264,
+       "seen_off_mm": 1.839,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 115,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 5.23,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.026,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 5.23,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.026,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 2.892,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 116,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 11.29,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.658,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 11.29,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.658,
+       "seen_tilt_deg": 0.35,
+       "seen_off_mm": 2.665,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 117,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 5.78,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.726,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 5.78,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.726,
+       "seen_tilt_deg": 0.263,
+       "seen_off_mm": 2.344,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 118,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 10.75,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.037,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 10.75,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.037,
+       "seen_tilt_deg": 0.851,
+       "seen_off_mm": 2.378,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 119,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 7.45,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.728,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 7.45,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.728,
+       "seen_tilt_deg": 0.109,
+       "seen_off_mm": 3.365,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 120,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 4.88,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.678,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 4.88,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.678,
+       "seen_tilt_deg": 0.353,
+       "seen_off_mm": 1.412,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 121,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 9.53,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.906,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 9.53,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.906,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 0.732,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 122,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 6.68,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.202,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 6.68,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.202,
+       "seen_tilt_deg": 0.298,
+       "seen_off_mm": 2.283,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 123,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 11.34,
+     "time_place_s": 8.2,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.399,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 11.34,
+     "time_place_s": 8.2,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.399,
+       "seen_tilt_deg": 0.175,
+       "seen_off_mm": 1.926,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 124,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 12.91,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.266,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 12.91,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.266,
+       "seen_tilt_deg": 0.191,
+       "seen_off_mm": 1.18,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 125,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 16.44,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.944,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 16.44,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.944,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 2.411,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 126,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 13.62,
+     "time_place_s": 7.75,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.907,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 13.62,
+     "time_place_s": 7.75,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.907,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 0.816,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 127,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 12.31,
+     "time_place_s": 7.75,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.672,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 12.31,
+     "time_place_s": 7.75,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.672,
+       "seen_tilt_deg": 0.592,
+       "seen_off_mm": 1.675,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 128,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 8.11,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.253,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 8.11,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.253,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.577,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 129,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 12.1,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.641,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 12.1,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.641,
+       "seen_tilt_deg": 0.595,
+       "seen_off_mm": 1.153,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 130,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 11.08,
+     "time_place_s": 8.65,
+     "stops": 2,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.201,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 11.08,
+     "time_place_s": 8.65,
+     "stops": 2,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.201,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.993,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 131,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 6.59,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.935,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 6.59,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.935,
+       "seen_tilt_deg": 1.279,
+       "seen_off_mm": 3.218,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 132,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 13.32,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.006,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 13.32,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.006,
+       "seen_tilt_deg": 0.724,
+       "seen_off_mm": 0.675,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 133,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 12.39,
+     "time_place_s": 7.75,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.057,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 12.39,
+     "time_place_s": 7.75,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.057,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.806,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 134,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 16.89,
+     "time_place_s": 8.4,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.546,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 16.89,
+     "time_place_s": 8.4,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.546,
+       "seen_tilt_deg": 0.76,
+       "seen_off_mm": 1.853,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 135,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 18.25,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.236,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 18.25,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.236,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 0.476,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 136,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 11.72,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.705,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 11.72,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.705,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 0.701,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 137,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 7.27,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.207,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 7.27,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.207,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.524,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 138,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 12.15,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.38,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 12.15,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.38,
+       "seen_tilt_deg": 0.442,
+       "seen_off_mm": 0.822,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 139,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 6.57,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.838,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 6.57,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.838,
+       "seen_tilt_deg": 0.345,
+       "seen_off_mm": 1.819,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 140,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 12.17,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.251,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 12.17,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.251,
+       "seen_tilt_deg": 1.1,
+       "seen_off_mm": 1.91,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 141,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 9.35,
+     "time_place_s": 7.75,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.008,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 9.35,
+     "time_place_s": 7.75,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.008,
+       "seen_tilt_deg": 0.352,
+       "seen_off_mm": 0.142,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 142,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 14.43,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.187,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 6,
+     "outcome": "seated",
+     "peak_force": 14.43,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.187,
+       "seen_tilt_deg": 0.241,
+       "seen_off_mm": 0.778,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 143,
+   "tester": "TA",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 8.56,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.395,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 7,
+     "outcome": "seated",
+     "peak_force": 8.56,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.395,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 2.329,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 144,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 7.67,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.756,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 0,
+     "outcome": "seated",
+     "peak_force": 7.67,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.756,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.106,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 145,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 8.38,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.626,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 1,
+     "outcome": "seated",
+     "peak_force": 8.38,
+     "time_place_s": 7.6,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.626,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 2.544,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 146,
+   "tester": "TB",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 12.24,
+     "time_place_s": 8.15,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.382,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 2,
+     "outcome": "seated",
+     "peak_force": 12.24,
+     "time_place_s": 8.15,
+     "stops": 1,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.382,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.024,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 147,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 10.69,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.853,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 3,
+     "outcome": "seated",
+     "peak_force": 10.69,
+     "time_place_s": 7.65,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 0.853,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 1.108,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 148,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 8.9,
+     "time_place_s": 7.75,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.037,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 4,
+     "outcome": "seated",
+     "peak_force": 8.9,
+     "time_place_s": 7.75,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.037,
+       "seen_tilt_deg": 0.699,
+       "seen_off_mm": 2.205,
+       "called": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 149,
+   "tester": "TC",
+   "unload_held": true,
+   "cleared": true,
+   "place": {
+    "sim": {
+     "variant": "sim",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 7.27,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.265,
+       "called": true
+      }
+     ]
+    },
+    "cam": {
+     "variant": "cam",
+     "pocket": 5,
+     "outcome": "seated",
+     "peak_force": 7.27,
+     "time_place_s": 7.8,
+     "stops": 0,
+     "retries": 0,
+     "checked": true,
+     "checks": [
+      {
+       "truth": true,
+       "tilt_deg": 0.0,
+       "top_off_mm": 1.265,
+       "seen_tilt_deg": 0.0,
+       "seen_off_mm": 2.713,
+       "called": true
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "note": "episodes 159, 246, 249, 294 re-run with the welds restored between variants (pe_seat_check.py)"
+}

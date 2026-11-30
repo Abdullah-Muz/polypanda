@@ -1,0 +1,34 @@
+# v4.2 the place skill: a SMOKE run only (docs/v4_2_place_env.md, "Smoke run"): it proves the env
+# trains end to end (PPO, the reverse curriculum's callback, VecNormalize, checkpoints) and
+# measures its speed and memory. NOT a training round: no validation, a few thousand steps, one
+# process (2 envs in it). The PPO settings are the insertion's round 2 (configs/
+# insertion_ppo_r2.yaml) except the rollout size.
+algorithm: ppo
+task: cell_place
+env_config: configs/cell_place_v1.yaml
+seed: 0
+n_envs: 2
+vec_env: dummy
+total_timesteps: 4096
+normalize_obs: true
+normalize_reward: true
+eval_freq: 1000000000
+eval_episodes: 1
+eval_seed: 100000
+checkpoint_freq: 1000000000
+torch_threads: 1
+
+ppo:
+  learning_rate: 0.0001
+  n_steps: 512
+  batch_size: 256
+  n_epochs: 5
+  gamma: 0.995
+  gae_lambda: 0.95
+  clip_range: 0.2
+  ent_coef: 0.001
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  target_kl: 0.02
+  net_arch: [256, 256]
+  log_std_init: [-1.6, -1.6, -1.6, -1.6, -1.0]

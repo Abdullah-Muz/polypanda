@@ -23,12 +23,20 @@ the module's true position:
   rib instead, away from that edge. After `max_stops` stops it goes down as the yaw-fixed place
   does.
 - **(b) the check-and-retry** (`TrayPlaceConfig.retries`): after the release the hand rises clear
-  of the module and the cell checks it (the cell's physical in-pocket rule:
-  simulation/test_cell.pocket_holding). A module near its pocket but not in it (leaning on a wall,
-  or held up on one) is gripped again (from a camera's estimate of where it is, the fingers
+  of the module and the cell checks it. A module near its pocket but not in it (leaning on a
+  wall, or held up on one) is gripped again (from a camera's estimate of where it is, the fingers
   closing across the way it leans, so the pads square it), lifted `lift` over the walls' top and
   set down again, `retry_shift` further from the wall it leaned on (the direction its top leans
-  to); up to `retries` times.
+  to); up to `retries` times. **The check** (`seat_check`):
+  - "sim" (phase 1's baselines, the default): the cell's physical in-pocket rule
+    (simulation/test_cell.pocket_holding), read from the simulator's exact pose; the lean's
+    direction from the simulator too;
+  - "camera" (v4.2 decision 6, the fair check: a sensor a real cell has): the **tray camera**
+    (`TrayCamera`, the camera that already gives the place its estimate of the pocket) looks at
+    the released module from above: where its top face is (the camera's error, as every
+    estimate in the cell) and how far it leans (from how much of a side face shows). Seated:
+    seen upright within `seat_tilt` and its top face within `seat_offset` of the believed
+    pocket's centre. A leaning module's lean direction is the side face that shows.
 
 Both are what an integrator would add to a scripted place; both are off by default.
 `TrayForceWatch` measures the module-tray contact force every 2 ms physics step.
@@ -44,12 +52,13 @@ import numpy as np
 
 from polypanda.control.extraction import robot_bodies
 from polypanda.control.ik import closing_yaw, top_down_quat
-from polypanda.control.sensing import InHand, in_hand_from_grasp
+from polypanda.control.sensing import CameraModel, InHand, in_hand_from_grasp
 from polypanda.environments.grasp import GRIPPER_CLOSED, GRIPPER_OPEN
 from polypanda.simulation.scenes import CubeIndices, cube_yaw
 
 RIB_EDGE = 0.004    # m: a contact on the rib's side this far off its middle is the rib on its
 #                     relief's edge (the module's face on the wall spreads along the wall instead)
+SEAT_CHECKS = ("sim", "camera")
 
 
 @dataclass(frozen=True)
@@ -68,6 +77,70 @@ class TrayPlaceConfig:
     check_rise: float = 0.05        # the open hand this far up from where it let go, at the check
     lift: float = 0.01              # a retried module's bottom this far over the walls' top
     retry_shift: float = 0.001      # the set-down after a retry, this far from its wall
+    # (b)'s check (v4.2 decision 6): "sim", the simulator's exact in-pocket rule (phase 1's
+    # baselines), or "camera", what the tray camera sees (TrayCamera; the Pocket's `look`)
+    seat_check: str = "sim"
+    seat_tilt: float = 3.0          # deg: seen leaning more than this: not seated (the in-pocket
+    #                                 rule's upright limit)
+    seat_offset: float = 0.01       # m: its top face seen farther than this from the believed
+    #                                 pocket's centre: not in it (a seated one is within the
+    #                                 clearance, a neighbouring pocket 75 mm away)
+
+    def __post_init__(self) -> None:
+        if self.seat_check not in SEAT_CHECKS:
+            raise ValueError(f"seat_check must be one of {SEAT_CHECKS}, not {self.seat_check!r}")
+
+
+@dataclass(frozen=True)
+class TrayCamera:
+    """The tray camera's view of a released module (TrayPlaceConfig.seat_check "camera"): the
+    camera the place already takes its estimate of the pocket from, looking down on the tray.
+
+    - **Where its top face is** (x, y): the true centre of the top face with the cell's camera
+      error (`camera`, CameraModel: sigma 0.8 mm per axis, clipped at 3 mm; the same as the
+      pocket's estimate, drawn independently, so the two errors add).
+    - **How far it leans** (deg): a module leaning by t shows a strip of a side face 60 mm x
+      sin(t) wide; measured to the camera's 0.8 mm that is the true tilt with an error of sigma
+      `tilt` (0.8 mm / 60 mm = 0.76 deg), clipped at `tilt_clip`, never below 0.
+    - **Which way** (a unit vector, x, y): the side face that shows (the way its top leans),
+      None when it stands upright (seen within `upright`).
+
+    An assumption, not a measured camera: a 2-D camera judging a pocket from above, as a
+    kitting cell's place verification does. A 9-12 deg lean (every miss in phase 1) shows a
+    9-12 mm strip; a seated module, none."""
+    camera: CameraModel = CameraModel()
+    tilt: float = 0.76              # deg, sigma
+    tilt_clip: float = 3.0          # deg
+    upright: float = 1.0            # deg: no side face seen below this
+
+    def look(self, d, part: CubeIndices, rng: np.random.Generator) -> dict:
+        """What the camera sees of `part` now: {"top": (x, y), "tilt": deg, "lean": unit (x, y)
+        or None}, its errors drawn from `rng` (3 normal draws for the position, as
+        CameraModel.draw, then one for the tilt)."""
+        R = d.xmat[part.body].reshape(3, 3)
+        top = d.xpos[part.body] + R[:, 2] * float(part.half_size[2])
+        e, _ = self.camera.draw(rng)
+        true_tilt = float(np.degrees(np.arccos(np.clip(R[2, 2], -1.0, 1.0))))
+        err = float(np.clip(rng.normal(0.0, self.tilt), -self.tilt_clip, self.tilt_clip))
+        tilt = max(0.0, true_tilt + err)
+        lean = None
+        n = float(np.linalg.norm(R[:2, 2]))
+        if tilt > self.upright and n > 1e-9:
+            lean = R[:2, 2] / n
+        return {"top": top[:2] + e, "tilt": tilt, "lean": lean}
+
+
+def seat_seen(seen: dict, pocket, cfg: TrayPlaceConfig) -> tuple[bool, bool, np.ndarray | None]:
+    """The camera check (seat_check "camera") on what the tray camera saw (`TrayCamera.look`):
+    (seated, near: worth a retry, the direction its top leans to, for the retry)."""
+    off = np.asarray(seen["top"]) - np.asarray(pocket.centre)
+    dist = float(np.linalg.norm(off))
+    seated = seen["tilt"] <= cfg.seat_tilt and dist <= cfg.seat_offset
+    near = dist < 0.03 and seen["tilt"] < 30.0      # (a leaning top face is ~8-12 mm off)
+    lean = seen["lean"]
+    if lean is None and dist > 1e-9:    # upright but off (on a wall): set down back towards it
+        lean = -off / dist
+    return bool(seated), bool(near), lean
 
 
 def _tcp_rotation(yaw: float) -> np.ndarray:
@@ -135,12 +208,29 @@ class TrayForceWatch:
 class Pocket:
     """What the place is told of the pocket: its believed centre (x, y) and the tray's believed
     yaw (rad), the floor's height and the walls' top over the bench (m), and the cell's check
-    (`check()`: the module in this pocket, by the physical rule)."""
+    (`check()`: the module in this pocket, by the physical rule; seat_check "sim"). `look()`:
+    the tray camera's view of the released module (TrayCamera.look; seat_check "camera")."""
     centre: np.ndarray
     yaw: float
     floor: float
     wall_top: float
     check: Callable[[], bool]
+    look: Callable[[], dict] | None = None
+
+
+def aim_at_pocket(ctl, pocket: Pocket, belief: InHand) -> float:
+    """The place's first move (the yaw-fixed place's, phase 1): from the carry posture at the
+    tray's rail stop, swing towards the believed pocket and move the hand over it at the carry
+    height, turned so the module's sides (believed square in the hand) are square to the
+    believed tray. Returns the hand's closing yaw (rad). (environments/cell_place.py starts its
+    episodes with this move.)"""
+    ctl.swing_to(ctl.angle_of(pocket.centre))
+    yaw = square_yaw(ctl.carry_yaw(ctl.angle_of(pocket.centre)), belief.rib, pocket.yaw)
+    target = np.asarray(pocket.centre, dtype=float).copy()
+    hand_xy = target - (_tcp_rotation(yaw) @ belief.offset)[:2]
+    ctl.move_joints(ctl._solve([hand_xy[0], hand_xy[1], ctl.config.carry_height],
+                               top_down_quat(yaw), ctl.q_cmd))
+    return yaw
 
 
 def place_in_pocket(ctl, part: CubeIndices, pocket: Pocket, belief: InHand,
@@ -152,22 +242,39 @@ def place_in_pocket(ctl, part: CubeIndices, pocket: Pocket, belief: InHand,
     a camera's estimate of the part's pose (centre, rib's yaw) for a retry's grip (None: the
     truth). Returns a record: stops in the descents, retries used, whether the last check found
     it seated (None if not checked)."""
+    yaw = aim_at_pocket(ctl, pocket, belief)
+    return place_from_aim(ctl, part, pocket, belief, yaw, cfg, see)
+
+
+def place_from_aim(ctl, part: CubeIndices, pocket: Pocket, belief: InHand, yaw: float,
+                   cfg: TrayPlaceConfig | None = None,
+                   see: Callable[[], tuple[np.ndarray, float]] | None = None) -> dict:
+    """`place_in_pocket` after its first move (`aim_at_pocket`, which left the hand over the
+    believed pocket at closing yaw `yaw`): the set-down, the check-and-retry, the rise."""
     cfg = cfg or TrayPlaceConfig()
     rec = {"stops": 0, "retries": 0, "checked": None}
-    ctl.swing_to(ctl.angle_of(pocket.centre))
-    yaw = square_yaw(ctl.carry_yaw(ctl.angle_of(pocket.centre)), belief.rib, pocket.yaw)
     target = np.asarray(pocket.centre, dtype=float).copy()
-    hand_xy = target - (_tcp_rotation(yaw) @ belief.offset)[:2]
-    ctl.move_joints(ctl._solve([hand_xy[0], hand_xy[1], ctl.config.carry_height],
-                               top_down_quat(yaw), ctl.q_cmd))
     _set_down(ctl, part, target, yaw, belief, pocket, cfg, rec)
     for k in range(cfg.retries + 1 if cfg.retries else 0):
         _rise_to_check(ctl, part, yaw, cfg)
-        rec["checked"] = bool(pocket.check())
-        if rec["checked"] or k == cfg.retries or not _near(ctl, part, pocket):
+        lean = None
+        if cfg.seat_check == "sim":
+            rec["checked"] = bool(pocket.check())
+            done = rec["checked"] or k == cfg.retries or not _near(ctl, part, pocket)
+        else:
+            if pocket.look is None:
+                raise ValueError("seat_check 'camera' needs the Pocket's look()")
+            seen = pocket.look()
+            rec["checked"], near, lean = seat_seen(seen, pocket, cfg)
+            rec.setdefault("seen", []).append(
+                {"tilt_deg": round(float(seen["tilt"]), 2),
+                 "off_mm": round(float(np.linalg.norm(np.asarray(seen["top"]) - pocket.centre))
+                                 * 1000, 2), "seated": rec["checked"]})
+            done = rec["checked"] or k == cfg.retries or not near
+        if done:
             break
         rec["retries"] += 1
-        got = _regrip(ctl, part, pocket, cfg, see)
+        got = _regrip(ctl, part, pocket, cfg, see, lean)
         if got is None:                   # (not held: let go where it is)
             break
         belief, yaw, lean = got
@@ -276,14 +383,17 @@ def _near(ctl, part, pocket: Pocket) -> bool:
     return bool(np.linalg.norm(p[:2] - pocket.centre) < 0.02 and up > np.cos(np.radians(30)))
 
 
-def _regrip(ctl, part, pocket: Pocket, cfg: TrayPlaceConfig, see) -> tuple | None:
+def _regrip(ctl, part, pocket: Pocket, cfg: TrayPlaceConfig, see,
+            lean_dir: np.ndarray | None = None) -> tuple | None:
     """(b): grip the leaning module again and lift it over the walls. The fingers close along the
     tray's axis nearest the way it leans (the pads square it). Returns (the new belief, the
     closing yaw, the unit direction its top leaned to), or None if the grip did not hold (it is
-    let go where it is)."""
+    let go where it is). `lean_dir`: the way its top leans as the check saw it (None: the
+    simulator's, seat_check "sim")."""
     d = ctl.d
-    up = d.xmat[part.body].reshape(3, 3)[:, 2]
-    lean_dir = up[:2] / max(float(np.linalg.norm(up[:2])), 1e-9)
+    if lean_dir is None:
+        up = d.xmat[part.body].reshape(3, 3)[:, 2]
+        lean_dir = up[:2] / max(float(np.linalg.norm(up[:2])), 1e-9)
     axes = [pocket.yaw + k * np.pi / 2 for k in range(4)]
     lean_axis = max(axes, key=lambda a: float(np.cos(a) * lean_dir[0] + np.sin(a) * lean_dir[1]))
     lean = np.array([np.cos(lean_axis), np.sin(lean_axis)])
