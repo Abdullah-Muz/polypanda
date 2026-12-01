@@ -1,0 +1,230 @@
+# v4.2 the place skill: development round 1, its design and its pilot
+
+*Branch `v42-place-r1` (from main `ad989f5`), 2026-11-30. This is round 1 of at most 3 for the place ([v4_2_targets.md](v4_2_targets.md) sections 4.1 and 5). It records the round's design, a reward gate run before any training, and the one-seed pilot as it came.*
+
+*Scope:*
+- ***No evaluation set was touched.*** *The pilot validates only on training-stream episodes (the env's own `draw_episode` from `eval_seed` 100000, hand-offs from the training pool), as v4.1's insertion pilots did. Every diagnostic below uses reset seeds of the training stream (700000+, 710000+, 720000+, 730000+, 900000+, 910000+).*
+- ***Not a comparison with the script.*** *Times and forces are the policy's alone. The binding comparison applies the same 15 s budget to both actors (targets, 2026-11-30); nothing here compares the two.*
+- ***The 3-seed round has not been launched.***
+
+*Raw results are in `results/v4/v42_place_r1/`, the diagnostic probes in `probes/pr1_*.py`. Rates of a fixed sample have Wilson 95 % intervals.*
+
+## 0. The short version
+
+- **The design:** pure PPO from scratch, v4.1's insertion round-2 recipe (reverse curriculum, release interlock with release-and-retract, compliant axis-split layer, keypoint progress reward), on the place env with every v4.2 condition. It uses the speed-matched training hand-offs (v2, seed 20261220) and the speed-matched aim. There are 4 envs × 1024 steps per update. Validation is deterministic, and the final checkpoint is the policy used.
+- **Pilot 1 learned the place, with no hovering.** It used the v2 pool, ran 500k steps in 4 h 16 min, and was the only pilot.
+  - **Validation (60 training-stream episodes):** 0/60 at 50k, 14/60 at 150k, 51/60 at 250k, 59/60 at 300k, **60/60 at 500k**.
+  - **Every tray episode seated from 350k:** 56/56 at each validation from 350k to 500k.
+  - **The final checkpoint on 100 fresh training-stream episodes:** **100/100** (96.3-100 %), PASS 61/61, REWORK 31/31, bin 8/8. No damage, no knocks; the camera's call agreed with every seat.
+  - **Time from the aim:** trays 5.75 s median (max 7.15 s).
+  - **Tray force:** 20.6 / 29.1 / 37.4 N (median / p90 / max); 9 of 92 places over 30 N, none over 40 N.
+- **One weakness: the FAIL bin's deterministic release.** On 24 bin episodes per checkpoint it went 18/24 at 300k, 5/24 at 350k, 400k and 450k, and **24/24 at 500k**. The stochastic policy seats 24/24 throughout.
+  - **Root cause (measured):** over the bin the release is allowed in a wide region (anywhere up to 10 cm over the walls). The stochastic release (std 0.36, threshold 0) lets go on the first allowed step whatever its mean. So the mean hovered at −0.3 to +0.4 and never had to cross the threshold.
+  - **The data is thin:** bin episodes were about 5 % of the training transitions, the decision a step or two of each.
+  - **Effect on the deterministic policy:** at those checkpoints it carried the module down into the bin and back up, holding it, until time ran out. At 500k it seats every bin episode, but late: it releases low in the bin, 7.8 s against 3.0 s for its own stochastic release.
+- **Changed after the pilot, for the round (one thing):** the FAIL bin's share of training episodes, **0.1 → 0.25** (PASS 0.5, REWORK 0.25; every pocket and the bin at 1/16 of episodes per pocket). **It has not been piloted.**
+- **Recommendation for the 3-seed round 1:**
+  - **Before the 3 seeds (my recommendation):** first a second one-seed pilot to 350k with the bin change, about 3 h. The bin failed at 350-450k in pilot 1, and the final checkpoint is binding, so a seed that ends on a flip-down misses P1 (48 bin episodes in `place_final_v1`).
+  - **The round:** **1M steps per seed**, about **8-9 h per seed**, **2.8-3.5 GB per run**. Two seeds at a time at most (the targets' rule).
+- **Needs the user's decision (time, P2):** the release-and-retract is the cell's built-in move at phase 1's pace, outside the speed-matched place scope. It takes 3.45 s of every learned place: about 60 % of the policy's 5.75 s.
+  - **Measured on the stand-in policy:** with the retract speed-matched as the fair script's own rise, the same policy takes **1.0 s less** (12/12 both ways; 5.33 → 4.33 s median).
+  - **Why it matters:** the script's rise is speed-matched. As built, the learned place carries a 1 s handicap that is not its own, which twice exceeds the 0.5 s P2 margin.
+  - **Training is barely affected** (the retract follows the policy's last decision), so this can be settled before the evaluation without retraining.
+
+## 1. The round's design (committed before the pilot, `2577ed7`)
+
+**Pure PPO from scratch** (targets section 5: no demonstrations, no cloning), with the scaffolding v4.1's insertion needed to learn a tight placement ([v4_1_insertion_r1_rca.md](v4_1_insertion_r1_rca.md)). The place env already carries it ([v4_2_place_env.md](v4_2_place_env.md) section 2):
+- the reverse start curriculum (training only);
+- the release interlock (5 mm over the pocket's floor) with release-and-retract;
+- the compliant axis-split action layer with its 2 ms contact reflex;
+- the keypoint progress reward and the seated-and-still-held cost.
+
+| File | What |
+|---|---|
+| `configs/cell_place_r1.yaml` | **The env.** `configs/cell_place_v1.yaml` (the env as built) with two changes, both the v4.2 cell's own conditions: **(1) the speed-matched training hand-offs** (`data/handoff/cell_place_handoffs_train_v2.json`, seed 20261220, 600/600, digest `2199608dfae5`, from `v42-sets` `8d03794`, now on main); **(2) `fast_scripts: true`**, so the env's start (the scripted aim) is speed-matched, as the fair script that the skill is paired with runs it. **Unchanged:** real 1 mm pockets with a 1.5 mm lead-in, torque scale 5, the proposed speed limits, the cell's camera error on the pocket and its in-hand belief. Success = the physical in-pocket rule **and** the tray camera's call (`camera_call`), released, hand up, no neighbour knocked, tray force ≤ 50 N, 15 s. **After pilot 1** (section 4): the FAIL bin's training share 0.1 → 0.25. |
+| `configs/cell_place_ppo_r1.yaml` | **PPO**: the insertion's round 2 (`configs/insertion_ppo_r2.yaml`) except **4 envs × 1024 steps** (the insertion: 8 × 512). That is the same 4,096 transitions and minibatches per update with half the worker processes, for the machine's memory. lr 1e-4 constant, 5 epochs, target KL 0.02, entropy 0.001, gamma 0.995, gae 0.95, clip 0.2, 256×256, log std −1.6 (hand) / −1.0 (release, threshold 0). Validation every 100k on 60 fixed training-stream episodes at the carry start, **deterministic**; checkpoints every 100k. **The seed's policy is the final checkpoint.** **1M steps per seed** (section 5). |
+| `configs/cell_place_ppo_r1_pilot.yaml` | **The pilot**: the round's run exactly, the same env file and pool, but 500k steps, with validation and checkpoints every 50k. Validation does not touch training, and the lr is constant, so a pilot is the first steps of seed 0's run. Pilot 1 ran it at `2577ed7` (bin share 0.1). |
+| `training/fixed_eval.py` | **Fixed-episode validation for the place** (`PLACE`, `place_row`, `summarize_place`). Before this, the place env (a subclass of the insertion's) would have been given the insertion's rows and failed on its first episode. Per target: success; every failure kind; episodes that touched the target, seated, released, or **hovered** (never released and never touched); the module's gap over the floor where unreleased episodes ended; the time and tray force of the successes (median / p90 / max). |
+| `tests/test_place_r1.py` | The place's rows and summary through `FixedEpisodes`, the summary's counts, and the configs (the v4.2 conditions kept, the pool, the pilot = the round but for length and validation pace). |
+
+**Which pool the pilot used:** **v2**, the speed-matched pool. It landed on `v42-sets` (`8d03794`) before the pilot started, so the pilot and the round use the same pool.
+
+## 2. The gate before training (`probes/pr1_place_gate.py`)
+
+**Setup:**
+- The gate ran on the round's env with the **v1** hand-off pool, before v2 landed. The two pools differ in where the module sits in the hand, about 0.7 mm.
+- As in v4.1's insertion gate, it measures what simple behaviours score: 6 training-stream episodes each, reset seeds 900000-900005.
+- Starts: the env's own draw from the carry start; for the curriculum's starts, PASS and REWORK pockets.
+- Each cell gives the mean return and successes; where noted, damage episodes (> 50 N), the median peak tray force and the median time of the successes.
+
+| Behaviour | Carry start | +50 mm | +20 mm | +5 mm | −4 mm (engaged) |
+|---|---|---|---|---|---|
+| Hover, never release | −2.50, 0/6 | −1.49 | −1.49 | −1.48 | −1.47 |
+| Straight down, never release | +0.31, 0/6 (all seated), 23.7 N | −5.11 | −7.02 | −8.58 | −8.10 |
+| **Stand-in** (centre, straight down at the step limit, release asked every step) | **+18.27, 6/6**, 16.5 N, **5.28 s** | +16.92, 6/6 | +15.46, 6/6 | +14.30, 6/6 | +13.65, 6/6 |
+| Centre, down at a third of the step, release asked | +17.94, 6/6, 9.1 N, 8.25 s | +16.87, 6/6 | +15.46, 6/6 | +14.30, 6/6 | +13.65, 6/6 |
+| Untrained noise (the round's initial std, mean 0) | −2.46, 0/6 | −3.09, 1 knocked | −5.19, 3 not seated, 1 knocked | −6.28, 5 not seated | **+13.67, 6/6** |
+| Noise around a downward push | +9.82, 4/6, **2 damage** | +16.62, 6/6 | +15.29, 6/6 | +9.97, 5/6, 1 damage | +13.98, 6/6 |
+
+- **The env and the reward are sound.** A plain straight-down push with the release asked every step succeeds from every start. Success scores far above hovering everywhere (+18.3 against −2.5 at the carry start). The 1 mm pocket's 1.5 mm lead-in captures a module aimed by the camera.
+- **Hovering is not the best naive behaviour.** From the carry start, straight down and hold scores +0.3 against −2.5. From the curriculum's starts, holding a seated module costs more than hovering (−5 to −8.6, from the seated-and-held cost and the force above 20 N), which pushes toward the release, as in the insertion's final gate.
+- **The untrained policy succeeds from the engaged start** (6/6 from −4 mm), so the reverse curriculum gives it successes from its first episodes. From just over the walls (+5 mm) its noise releases inside the window before the module is aligned (5/6 not seated, −6.3). That is the first thing to learn there.
+- **A quirk, recorded, not changed.** Over the FAIL bin, the env's "seated" is the bin's in-the-bin rule on the module's horizontal position only. So a module held over the bin counts as "seated" from the first step: the seat bonus (+3) is paid once, and the seated-and-held cost per step until it is let go. This is a constant for bin episodes; it does not touch any tray episode. It does not cause the bin's release problem (section 4): the cost it adds pushes toward the release.
+
+## 3. Pilot 1 (`runs/cell_place_r1_pilot1_seed0`, `2577ed7`, v2 pool, 500k steps)
+
+**Run conditions:**
+- Launched 12:46, finished 17:07, git clean. The lead paused it briefly at about 496k (SIGSTOP / SIGCONT) at the user's request.
+- **4 h 16 min for 500k**, validation every 50k included. Validations took about 7 min each while the policy hovered (60 × 300 steps), about 2 min once it succeeded.
+- 50k-step blocks took 20-34 min.
+- Throughput: 58 steps/s early, about 40 later. Late episodes are short (about 35 steps), so the 0.45 s reset (settle plus scripted aim) dominates.
+- The machine was shared throughout (load 9-13 on 16 cores, from Rubiknetic and the set drawing).
+- **Memory: 2.8-3.5 GB for the run** (learner with its validation env 0.65 GB, 4 env processes of about 0.55 GB each). WSL's free memory stayed at 4-10 GB, except one 2-minute dip to 2.8 GB at the start, while another project's probe peaked. No worker was cut.
+
+### 3.1 Validation (60 fixed training-stream episodes, deterministic, the carry start)
+
+| Steps | Success | PASS | REWORK | Bin | Failures | Touched / seated / released / hovered | Time of successes (median / p90 / max) | Tray force of successes (median / p90 / max) |
+|---|---|---|---|---|---|---|---|---|
+| 50k | 0/60 | 0/33 | 0/23 | 0/4 | 60 not released | 0 / 4* / 0 / 60 | | |
+| 100k | 4/60 | 0/33 | 0/23 | 4/4 | 44 not released, 7 damage, 4 not seated, 1 knocked | 49 / 4* / 9 / 8 | 5.0 / 5.2 / 5.3 s (bin) | |
+| 150k | 14/60 | 5/33 | 5/23 | 4/4 | 30 not released, 12 not seated, 4 damage | 55 / 14 / 26 / 1 | 14.1 / 15.4 / 16.2 s | 26.0 / 33.5 / 33.7 N |
+| 200k | 21/60 | 7/33 | 14/23 | 0/4 | 25 not seated, 8 not released, 6 damage | 56 / 27 / 47 / 4 | 10.9 / 12.4 / 13.4 s | 24.9 / 35.7 / 48.6 N |
+| 250k | 51/60 | 28/33 | 23/23 | 0/4 | 7 not released, 2 not seated | 56 / 55 / 53 / 4 | 9.0 / 9.8 / 12.4 s | 25.8 / 33.7 / 38.9 N |
+| 300k | 59/60 | 33/33 | 23/23 | 3/4 | 1 not released | 56 / 60 / 59 / 1 | 7.6 / 8.6 / 11.0 s | 25.0 / 37.4 / 44.9 N |
+| 350k | 56/60 | 33/33 | 23/23 | 0/4 | 4 not released (bin) | 56 / 60 / 56 / 4 | 6.6 / 6.9 / 7.8 s | 20.6 / 26.9 / 34.9 N |
+| 400k | 56/60 | 33/33 | 23/23 | 0/4 | 4 not released (bin) | 56 / 60 / 56 / 4 | 6.1 / 6.4 / 7.2 s | 20.8 / 24.3 / 36.4 N |
+| 450k | 56/60 | 33/33 | 23/23 | 0/4 | 4 not released (bin) | 56 / 60 / 56 / 4 | 6.0 / 6.2 / 7.4 s | 21.3 / 26.3 / 31.0 N |
+| **500k (final)** | **60/60** | **33/33** | **23/23** | **4/4** | none | 56 / 60 / 60 / 0 | **5.75 / 6.06 / 8.25 s** | **19.8 / 25.4 / 34.4 N** |
+
+\* The bin's "seated" (the quirk in section 2). "Time" counts from the aim to the hand back at the carry height (the env's clock); the 15 s budget ends the episode, so times over 15 s include the retract after a release in the last steps.
+
+**What happened:**
+- **No hovering after 50k.** At 50k the deterministic policy held the module about 71 mm over the floor with no contact (v4.1 round 1's failure). By 100k 49 of 60 episodes touched the target. Hovering never came back on a tray; the 4 "hovering" episodes from 200k on are the bin's.
+- **Wall tops, then early releases, then seated.**
+  - At 100-150k the deterministic policy stood the module on a wall's top (stopped 7.1-7.5 mm over the floor). It was 7-30 mm off the pocket's centre, its wrist turned away by a steady mean dyaw of −0.11 to −0.15 per step: 10 of 10 not released in the 150k probe (`probes/pr1_probe_ckpt.py`, seeds 700000+).
+  - At 200k it released in the window before the module was seated (25 not seated).
+  - By 250k-300k it seated and released: trays 56/56 from 300k (33/33 PASS and 23/23 REWORK at every validation from 300k on).
+- **The curriculum** (training success of the curriculum's episodes, its upper start, the carry share's success):
+  - **18k:** 0.54, 5 mm, carry 0.00
+  - **111k:** 0.72, 11 mm, carry 0.61
+  - **171k:** 0.81, 38 mm, carry 0.57
+  - **235k:** 0.85, 288 mm, carry 0.66 (the carry start)
+  - **268k:** 0.92, 300 mm (the cap)
+  - **495k:** 0.98, 300 mm, carry 1.00
+- **Training damage episodes** (over 50 N) fell to 1-2 per 4k-step rollout and were rare after 300k. The training success rate was 0.97-1.0 from 400k.
+- **Optimisation was healthy throughout:** approx KL 0.012-0.018, clip fraction 0.12-0.20, explained variance 0.3-0.85. The hand's std fell slowly (0.20 → 0.19), the release's stayed at 0.36.
+
+### 3.2 The final checkpoint on fresh training-stream episodes (deterministic)
+
+`probes/pr1_probe_ckpt.py`, reset seeds 700000-700099 (the env's own draw: 61 PASS, 31 REWORK, 8 bin), `pilot1_final_det100.json`:
+
+| 100 episodes | |
+|---|---|
+| **Success** | **100/100 = 100 % (96.3-100)**: PASS 61/61, REWORK 31/31, bin 8/8 |
+| Failures | none (no damage, no knock, none left unseated or unreleased); the tray camera called every seated module seated |
+| Time from the aim, trays (median / max) | **5.75 / 7.15 s** |
+| Time of all successes (median / p90 / max) | 5.75 / 6.20 / 8.20 s |
+| Tray force, trays (median / p90 / max) | **20.6 / 29.1 / 37.4 N**; 9 of 92 over 30 N, none over 40 N |
+
+**Where the time and the force go** (`probes/pr1_force_trace.py`, 24 tray episodes, seeds 710000+, 24/24 succeed, `pilot1_final_force24.jsonl`):
+- **The aim to first contact:** 40.5 steps (2.0 s) median, at a mean dz of −0.79 of the step limit.
+- **Contact to seated:** 4 steps.
+- **Seated to released:** **0 steps** (it lets go the step it seats, the interlock's window).
+- **Then the env's built-in retract:** **69 steps = 3.45 s** in every success.
+- **The force peak:** median 22.5 N, max 33.2 N. It comes in 17 of 24 while descending onto the 1.5 mm lead-in, the module's bottom about 6 mm over the floor, the hand at 12-22 mm/s; in 4 while seated and held, and in 3 after the release.
+
+So of the 5.75 s, the policy's own part (aim to release) is about 2.2 s; the rest is the retract (section 6.1). The force tail is the touch-down on the chamfer: the policy comes down fast and lets the lead-in centre the module, where the fair script approaches slowly and guards (the script's tray force: about 10 N median, 12-15 N p90). **As it stands the learned place is not gentler** (P3 would need a p90 at least 20 % under the script's, about 10-12 N); time is its opening (section 6.1).
+
+## 4. The FAIL bin: what went wrong, and the one change made
+
+**Measured** (24 bin episodes per checkpoint, seeds 730000-730023, deterministic, `probes/pr1_probe_ckpt.py --where fail_bin`, `pilot1_bin24_by_checkpoint.txt`):
+
+| Checkpoint | 300k | 350k | 400k | 450k | **500k (final)** | 500k, stochastic |
+|---|---|---|---|---|---|---|
+| Bin successes | 18/24 | 5/24 | 5/24 | 5/24 | **24/24** | 24/24 |
+| Failures | 6 not released | 19 not released | 19 | 19 | none | none |
+| Time of successes (median) | 10.4 s | 2.95 s | 3.0 s | 2.9 s | **7.8 s** | **3.0 s** |
+
+**Root cause** (`probes/pr1_bin_trace.py`, the 400k checkpoint, the policy's mean action step by step):
+- Over the bin the interlock allows a release anywhere inside its walls up to 10 cm over them: a region the module enters about 20 steps after the aim and stays in.
+- The deterministic policy's mean release action there was −0.31 to −0.02 (an episode that succeeded had +0.4). The policy then carried the module down to 25-50 mm under the walls' top, held it, and rose again until time ran out.
+- The stochastic policy (release std 0.36, threshold 0) lets go on one of the first allowed steps whatever the mean (8/8 at 400k, 24/24 at 500k, 2.8-3.9 s). So training succeeded in the bin, and nothing pushed the mean over the threshold.
+- In the trays the same release works deterministically: there the release is allowed only in the last 5 mm, the seated state is distinct, and tray episodes are 90 % of training.
+- The bin's release decisions were scarce: 10 % of episodes, short ones (about 5 % of training transitions), the decision itself a step or two of each.
+- At 500k the mean happens to be just over the threshold low in the bin (it releases 15-27 mm over the bench, hence 7.8 s): a success, but on the same knife edge.
+- This is v4.1's insertion pilot 3 pattern (a release mean just under the threshold, deterministic evaluation binding), here confined to the bin.
+
+**The change** (`configs/cell_place_r1.yaml`, one thing): **the FAIL bin's training share 0.1 → 0.25** (PASS 0.5, REWORK 0.25, so each of the 12 pockets and the bin at 1/16 of the episodes per pocket; the bin is 4 pockets' worth).
+- It gives the bin's release decision 2.5 times the samples without touching the trays' recipe, which converged (trays are still 75 % of training).
+- The evaluation sets are drawn on their own (24 of 312 and 48 of 624 are bin episodes), so this changes no measure.
+- It also puts about 15 bin episodes into the round's validation (pilot 1 had 4), which makes the bin visible at every validation.
+
+**Not tried** (one change at a time):
+- a smaller release noise (it would make the stochastic release depend on the mean, but changes the trays' recipe too);
+- a narrower bin interlock window (it does not move the mean).
+
+**Not piloted yet:** see section 5.
+
+## 5. Recommendation for the 3-seed round 1
+
+1. **First, a second one-seed pilot to 350k** with the bin change (`configs/cell_place_ppo_r1_pilot.yaml` with `--timesteps 350000`, about 3 h).
+   - **Go:** trays still learned by about 300k, and the bin at least 14 of its ~15 validation episodes at each of 250k, 300k and 350k (no flip-down).
+   - **No-go:** report before the round.
+   - This would be pilot 2 of the 3 allowed.
+2. **Then the round: 3 seeds of `configs/cell_place_ppo_r1.yaml`, 1M steps each, the final checkpoint each.**
+   - **Why 1M:** pilot 1 seated every tray of its validation from 350k and 100/100 at 500k, and was still getting faster at 500k (6.1 → 5.75 s from 400k to 500k). Its tray force had levelled off at a p90 of 24-29 N. 1M gives the time room to settle and the bin twice as long at its new share. The insertion needed 2M because it learned slower (74 % training success at 450k); this env is easier (the stand-in policy seats every module).
+   - **Wall time:** about **8-9 h per seed** at 4 envs on this machine as loaded today (about 40 steps/s late in training, validation every 100k about 2 min each), so about 18 h for 3 seeds two at a time.
+   - **Memory:** **2.8-3.5 GB per run**; two at once about 7 GB, so with today's other loads (WSL had 4-10 GB free) the 3 GB rule holds for two seeds but not three.
+3. **Watch at each validation:** the bin cell; not seated (early releases); the tray force's p90; any damage.
+
+## 6. Caveats and what needs a decision
+
+### 6.1 The retract is at phase 1's pace (needs the user's decision)
+
+The env's release-and-retract (`InsertionEnv.retract`, inherited) opens the fingers for the cell's grip steps and rises with `ScriptedCell.vertical`. That runs **outside any job scope**, so the speed-matched scripts (`fast_scripts: true`) do not apply to it: it rises at phase 1's 0.1 m/s. The fair script's rise to the carry height is speed-matched (inside `ctl.moving("place")`).
+
+**Measured** (`probes/pr1_retract_diag.py`, the stand-in policy, 12 training-stream episodes, seeds 910000+, `retract_diag.json`):
+
+| 12 episodes | Retract as built | Retract speed-matched (`ctl.moving("place")` + `arrive`, patched in the probe only) |
+|---|---|---|
+| Success | 12/12 | 12/12 |
+| Time from the aim, median | 5.33 s | **4.33 s** |
+| The retract itself, median | 3.45 s | 2.45 s |
+
+- **The cost:** 1.0 s of every learned place, twice the 0.5 s P2 margin, from a move that is the cell's, not the policy's choice.
+- **Pilot 1's final policy against the fair script:** 5.75 s as built against the speed-matched fair script's 6.05 s median in this env (v4_2_fair_baselines.md 3.5; not paired, different episodes), about 0.3 s, under the bar. With a speed-matched retract it would be about 4.75 s, about 1.3 s.
+- **Training is barely affected** (the retract runs after the policy's last decision; only the time cost of its steps changes), so this can be decided before the dev evaluation without retraining.
+- **Options:**
+  - **(a)** Speed-match the retract when `fast_scripts` is on (a one-line scope in `cell_place.py`), for every learned place in the env and the cell, stated beside the result.
+  - **(b)** Keep it, and report the time comparison with the retract's handicap named.
+
+  This was not changed here: it changes what P2 measures, so it is the user's call.
+
+### 6.2 Other caveats
+
+- **One pilot, one seed.** The bin's flipping shows that a seed's final checkpoint can land on either side of the release threshold. The other seeds may differ.
+- **The bin is slow at the final checkpoint** (7.8 s, releasing low in the bin) though it succeeds. The bin is 48 of the 624 final episodes, so it barely moves a paired median, but it is not the 3 s the stochastic policy shows.
+- **Validation's bin had 4 episodes in pilot 1**, too few to see the bin's state. The 24-episode probes in section 4 are what show it.
+- **Small numbers:** the gate (6 episodes per cell) and the retract probe (12 episodes) are small. They decide nothing binding.
+- **The hand-off pool v2** comes from the scripted unload and presentation. A learned unload changes the hand-offs (targets section 5: measured in the cell, not retrained for).
+
+## Files
+
+- **Configs:** `configs/cell_place_r1.yaml` (the round's env), `configs/cell_place_ppo_r1.yaml` (the round), `configs/cell_place_ppo_r1_pilot.yaml` (its pilots).
+- **Data:** `data/handoff/cell_place_handoffs_train_v2.json` (from `v42-sets` `8d03794`, unchanged).
+- **Code:** `src/polypanda/training/fixed_eval.py` (the place's validation rows). **Tests:** `tests/test_place_r1.py`.
+- **Probes** (diagnostics on training-stream episodes, never an evaluation set):
+  - `probes/pr1_place_gate.py` (the gate)
+  - `probes/pr1_retract_diag.py` (the retract's time)
+  - `probes/pr1_probe_ckpt.py` (a checkpoint on N episodes, deterministic or stochastic, `--where`)
+  - `probes/pr1_force_trace.py` (where the force peaks and the time goes)
+  - `probes/pr1_bin_trace.py` (the bin's release decision step by step)
+- **Results** (`results/v4/v42_place_r1/`):
+  - `gate.json`, `gate.txt`, `retract_diag.json`
+  - `pilot1_validation_cells.jsonl`, `pilot1_curriculum.jsonl`
+  - `pilot1_final_det100.json`, `pilot1_final_bin24.json`, `pilot1_final_bin24_stochastic.json`, `pilot1_bin24_by_checkpoint.txt`
+  - `pilot1_final_force24.jsonl`, `pilot1_final_force24_summary.txt`
+- **The run** (untracked): `runs/cell_place_r1_pilot1_seed0` (checkpoints every 50k, `final_model.zip`).
+- **Re-run:**
+  - `uv run python scripts/train.py --config configs/cell_place_ppo_r1_pilot.yaml --name <name>`
+  - `uv run python probes/pr1_probe_ckpt.py runs/<run> final --n 100 --seed0 700000`

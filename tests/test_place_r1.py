@@ -72,10 +72,13 @@ def test_the_place_summary_counts_failures_damage_and_the_successes_spread():
 def test_round_1s_configs_keep_the_envs_v4_2_conditions():
     v1 = CellPlaceConfig.from_yaml(ROOT / "configs" / "cell_place_v1.yaml")
     r1 = CellPlaceConfig.from_yaml(ROOT / "configs" / "cell_place_r1.yaml")
-    # round 1 = the env as built + the speed-matched aim + the speed-matched training pool
+    # round 1 = the env as built + the speed-matched aim + the speed-matched training pool + the
+    # FAIL bin's larger training share (pilot 1)
     assert r1.fast_scripts and r1.variation.handoff_pool.endswith("_train_v2.json")
+    assert tuple(r1.variation.target_weights) == (0.5, 0.25, 0.25)
     assert replace(r1, fast_scripts=False,
-                   variation=replace(r1.variation, handoff_pool=v1.variation.handoff_pool)) == v1
+                   variation=replace(r1.variation, handoff_pool=v1.variation.handoff_pool,
+                                     target_weights=v1.variation.target_weights)) == v1
     pool = json.loads((ROOT / r1.variation.handoff_pool).read_text())
     assert pool["seed"] == 20261220 and pool["fast"] and len(pool["handoffs"]) == 600
     assert r1.tray_clearance == 0.001 and r1.grasp_torquescale == 5.0

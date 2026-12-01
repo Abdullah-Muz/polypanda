@@ -2,7 +2,8 @@
 # cell_place_ppo_r1.yaml exactly (the same env, configs/cell_place_r1.yaml, with the
 # speed-matched v2 hand-off pool), except its length (500k steps) and validation and checkpoints
 # every 50k (validation does not touch training). Validation on 60 fixed training-stream
-# episodes (eval_seed 100000), never an evaluation set.
+# episodes (eval_seed 100000), never an evaluation set. Pilot 1 ran this file at 2577ed7 (the
+# env's FAIL bin share then 0.1); from then on it runs the round's env as it now stands.
 algorithm: ppo
 task: cell_place
 env_config: configs/cell_place_r1.yaml

@@ -12,14 +12,16 @@
 # What differs from the insertion's round 2, and why:
 # - n_envs 4 x n_steps 1024 (the insertion: 8 x 512): the same 4,096 transitions per update and
 #   the same minibatches, with half the worker processes, so up to two seeds (the targets'
-#   limit, section 8) fit beside the other trainings on this machine (a place env process is
-#   about 0.3-0.4 GB). Each env's rollout spans about 7-8 place episodes instead of 3-4.
+#   limit, section 8) fit beside the other trainings on this machine (measured in pilot 1: 2.8-
+#   3.5 GB per run, the learner, its validation env and 4 env processes of about 0.55 GB).
 # - Validation every 100k as the insertion's, on 60 fixed TRAINING-STREAM episodes (eval_seed
 #   100000: the env's own draw_episode from that seed, hand-offs from the training pool; never an
 #   evaluation set), at the carry start (for_evaluation turns the curriculum off), deterministic.
 #   Its rows are the place's (training/fixed_eval.place_row): success per target, each failure
 #   kind, contact / seated / released / hovering episodes, time and tray force of the successes.
-# - Steps: see docs/v4_2_place_r1.md (set from the pilot).
+# - Steps: 1M per seed (docs/v4_2_place_r1.md section 5): pilot 1 seated every tray module of
+#   its validation from 350k and was still getting faster at 500k; about 8-9 h per seed here.
+# - The env's FAIL bin share 0.1 -> 0.25 (configs/cell_place_r1.yaml; pilot 1's bin release).
 # Unchanged from the insertion's round 2: lr 1e-4 constant (so a pilot is exactly the first
 # steps of a seed's run), 5 epochs, target KL 0.02, entropy 0.001, gamma 0.995, gae 0.95, clip
 # 0.2, 256x256, log std -1.6 for the hand's moves and turn, -1.0 for the release (threshold at 0).
@@ -31,7 +33,7 @@ env_config: configs/cell_place_r1.yaml
 seed: 0
 n_envs: 4
 vec_env: subproc
-total_timesteps: 1500000
+total_timesteps: 1000000
 normalize_obs: true
 normalize_reward: true
 eval_freq: 100000
