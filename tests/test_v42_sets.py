@@ -184,3 +184,83 @@ def test_a_hand_off_is_regenerated_bit_for_bit(tmp_path):
     mine = json.loads(out.read_text())["handoffs"][0]
     pool = _pool(ROOT / "data" / "handoff" / "cell_place_handoffs_dev_v1.json")
     assert mine == pool["handoffs"][0]
+
+
+# --- the unload's sets (docs/v4_2_targets.md 4.3; drawn 2026-12-01 at 437eed6) -------------------
+UNLOAD = _script("make_cell_unload_sets")
+# (episodes, seed, digest as committed, stretch)
+UNLOAD_SETS = {"unload_dev_v1": (200, 20261260, "6680b25a8ce7", False),
+               "unload_final_v1": (300, 20261261, "105d3ec223ab", False),
+               "unload_stretch_v1": (300, 20261262, "95834bbdad81", True)}
+
+
+def _unload_key(ep: dict) -> str:
+    """An unload episode without its noise seed (what a training draw would also hold)."""
+    return json.dumps({k: v for k, v in ep.items() if k != "noise_seed"}, sort_keys=True)
+
+
+def test_the_unload_script_holds_the_targets_numbers():
+    for name, (n, seed, _, stretch) in UNLOAD_SETS.items():
+        s = UNLOAD.SETS[name]
+        assert (s.n, s.seed, s.stretch) == (n, seed, stretch)
+    assert len({PLACE.SET_SPAWN_KEY, PICK.SET_SPAWN_KEY, UNLOAD.SET_SPAWN_KEY}) == 3
+
+
+@pytest.mark.parametrize("name", sorted(UNLOAD_SETS))
+def test_the_unload_sets_are_the_targets_sets(name):
+    n, seed, digest, stretch = UNLOAD_SETS[name]
+    data = _load(name)
+    eps = data["episodes"]
+    assert data["name"] == name and data["n"] == n == len(eps) and data["seed"] == seed
+    assert data["spawn_key"] == UNLOAD.SET_SPAWN_KEY and data["stretch"] == stretch
+    assert UNLOAD.digest_of(eps) == data["digest"] == digest
+    # the testers in turn: a third each (dev 67/67/66)
+    assert [e["tester"] for e in eps] == [("TA", "TB", "TC")[k % 3] for k in range(n)]
+    seeds = [e["noise_seed"] for e in eps]
+    assert len(set(seeds)) == n and min(seeds) >= 1_000_000_000
+    v = data["variation"]
+    cams = [(c["camera_xy"], c["camera_xy_clip"], c["camera_yaw"], c["camera_yaw_clip"])
+            for c in (v, v["insertion"])]
+    want = (0.0015, 0.004, 1.0, 3.0) if stretch else (0.0008, 0.003, 0.5, 2.0)
+    assert cams == [want, want]
+    clip, yaw_clip = want[1], want[3]
+    assert max(np.hypot(*e["seen_err"]["xy"]) for e in eps) <= clip + 1e-12
+    assert max(abs(np.degrees(e["seen_err"]["yaw"])) for e in eps) <= yaw_clip + 1e-9
+
+
+@pytest.mark.parametrize("name", sorted(UNLOAD_SETS))
+def test_an_unload_set_redraws_to_its_digest(name):
+    """make_set in memory (the script refuses to overwrite a set) gives the committed file."""
+    again = _as_written(UNLOAD.make_set(name))
+    assert again["digest"] == _load(name)["digest"] and again == _load(name)
+
+
+def test_the_unload_sets_are_not_training_draws():
+    """No set episode is one the training env draws: the first episodes of env.reset(seed=s)
+    for the training envs' seeds (0-7) and of the validation's fixed stream (eval_seed 100000),
+    nor one of another set."""
+    from polypanda.environments.cell_unload import CellUnloadConfig, CellUnloadEnv
+    env = CellUnloadEnv(CellUnloadConfig())
+    try:
+        train = set()
+        for s in range(8):
+            _, info = env.reset(seed=s)
+            train.add(_unload_key(info["episode"]))
+        rng = np.random.default_rng(100000)
+        train |= {_unload_key(env.draw_episode(rng)) for _ in range(20)}
+    finally:
+        env.close()
+    seen = set()
+    for name in UNLOAD_SETS:
+        keys = {_unload_key(e) for e in _load(name)["episodes"]}
+        assert not keys & train and not keys & seen
+        seen |= keys
+
+
+def test_the_dev_evaluation_refuses_the_unloads_one_shot_sets():
+    ev = _script("evaluate_v42_dev_scripts")
+    assert ev.DEV["unload"] == "unload_dev_v1"
+    assert ev.load_dev("unload_dev_v1")["digest"] == UNLOAD_SETS["unload_dev_v1"][2]
+    for name in ("unload_final_v1", "unload_stretch_v1"):
+        with pytest.raises(ValueError):
+            ev.load_dev(name)
