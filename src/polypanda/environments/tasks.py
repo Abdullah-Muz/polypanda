@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from polypanda.environments import (
     cell_pick,
     cell_place,
+    cell_present,
     door,
     grasp,
     insertion,
@@ -45,6 +46,9 @@ TASKS = {
     # v4.2: the place (sort) skill, control/cell_actors.SKILL_TASKS["place"]
     "cell_place": TaskSpec(cell_place.CellPlaceEnv, cell_place.CellPlaceConfig,
                            cell_place.OBS_SCHEMA),
+    # v4.2: the presentation to the vision camera, control/cell_actors.SKILL_TASKS["present"]
+    "cell_present": TaskSpec(cell_present.CellPresentEnv, cell_present.CellPresentConfig,
+                             cell_present.OBS_SCHEMA),
 }
 
 
