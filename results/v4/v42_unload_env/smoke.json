@@ -1,0 +1,28 @@
+{
+ "config": "configs/cell_unload_ppo_smoke.yaml",
+ "total_timesteps": 4096,
+ "n_envs": 1,
+ "vec_env": "dummy",
+ "train_wall_s": 58.9,
+ "steps_per_s": 69.5,
+ "process_wall": "1:22.67",
+ "peak_rss_gb": 0.766,
+ "validation": "2 episodes, success 0 (an untrained policy)",
+ "machine": "shared, load average ~10 on 16 cores",
+ "env_alone": {
+  "scripted": {
+   "episodes": 20,
+   "steps": 2327,
+   "ms_per_step": 8.780421850042995,
+   "reset_s": 0.032782983779907224
+  },
+  "random_training": {
+   "steps": 3000,
+   "episodes": 32,
+   "steps_per_s": 102.59421181145913,
+   "ms_per_step_incl_resets": 9.747138579686483,
+   "reset_s": 0.13349492847919464
+  },
+  "max_rss_gb": 0.421208
+ }
+}

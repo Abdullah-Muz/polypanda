@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from polypanda.environments import (
     cell_pick,
     cell_place,
+    cell_unload,
     door,
     grasp,
     insertion,
@@ -45,6 +46,9 @@ TASKS = {
     # v4.2: the place (sort) skill, control/cell_actors.SKILL_TASKS["place"]
     "cell_place": TaskSpec(cell_place.CellPlaceEnv, cell_place.CellPlaceConfig,
                            cell_place.OBS_SCHEMA),
+    # v4.2: the unload skill (docs/v4_2_unload_env.md), control/cell_actors.SKILL_TASKS["unload"]
+    "cell_unload": TaskSpec(cell_unload.CellUnloadEnv, cell_unload.CellUnloadConfig,
+                            cell_unload.OBS_SCHEMA),
 }
 
 
