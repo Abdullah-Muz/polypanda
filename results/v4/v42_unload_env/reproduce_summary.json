@@ -1,0 +1,223 @@
+{
+ "n": 300,
+ "cell": {
+  "n": 300,
+  "success": 300,
+  "wilson": [
+   0.9874,
+   1.0
+  ],
+  "failures": {},
+  "time_s": {
+   "median": 5.8,
+   "p90": 7.6,
+   "max": 7.6,
+   "n": 300
+  },
+  "nest_force": {
+   "median": 8.909,
+   "p90": 19.089,
+   "max": 30.818,
+   "n": 300
+  },
+  "nest_force_held": {
+   "median": 6.218,
+   "p90": 10.351,
+   "max": 14.146,
+   "n": 300
+  },
+  "nest_force_50ms": {
+   "median": 2.657,
+   "p90": 3.981,
+   "max": 6.279,
+   "n": 300
+  },
+  "over_30N": 2,
+  "over_50N": 0,
+  "tilt_in_hand": {
+   "median": 0.332,
+   "p90": 0.738,
+   "max": 0.957,
+   "n": 300
+  },
+  "tilt_in_nest": {
+   "median": 0.47,
+   "p90": 0.759,
+   "max": 1.312,
+   "n": 300
+  },
+  "stretch_mm": {
+   "median": 0.169,
+   "p90": 0.215,
+   "max": 0.792,
+   "n": 300
+  },
+  "cocked_in_hand": 0,
+  "cocked_in_nest": 0,
+  "jammed": 0,
+  "time_by_tester": {
+   "TA": {
+    "median": 5.7,
+    "p90": 5.85,
+    "max": 5.9,
+    "n": 101
+   },
+   "TB": {
+    "median": 7.5,
+    "p90": 7.6,
+    "max": 7.6,
+    "n": 107
+   },
+   "TC": {
+    "median": 5.65,
+    "p90": 5.8,
+    "max": 5.9,
+    "n": 92
+   }
+  }
+ },
+ "env": {
+  "n": 300,
+  "success": 300,
+  "wilson": [
+   0.9874,
+   1.0
+  ],
+  "failures": {},
+  "time_s": {
+   "median": 5.95,
+   "p90": 7.7,
+   "max": 7.8,
+   "n": 300
+  },
+  "nest_force": {
+   "median": 8.832,
+   "p90": 19.274,
+   "max": 30.942,
+   "n": 300
+  },
+  "nest_force_held": {
+   "median": 6.157,
+   "p90": 10.018,
+   "max": 14.11,
+   "n": 300
+  },
+  "nest_force_50ms": {
+   "median": 2.649,
+   "p90": 3.942,
+   "max": 6.28,
+   "n": 300
+  },
+  "over_30N": 2,
+  "over_50N": 0,
+  "tilt_in_hand": {
+   "median": 0.304,
+   "p90": 0.726,
+   "max": 0.82,
+   "n": 300
+  },
+  "tilt_in_nest": {
+   "median": 0.463,
+   "p90": 0.75,
+   "max": 1.214,
+   "n": 300
+  },
+  "stretch_mm": {
+   "median": 0.164,
+   "p90": 0.21,
+   "max": 0.772,
+   "n": 300
+  },
+  "cocked_in_hand": 0,
+  "cocked_in_nest": 0,
+  "jammed": 0,
+  "time_by_tester": {
+   "TA": {
+    "median": 5.85,
+    "p90": 6.0,
+    "max": 6.1,
+    "n": 101
+   },
+   "TB": {
+    "median": 7.65,
+    "p90": 7.75,
+    "max": 7.8,
+    "n": 107
+   },
+   "TC": {
+    "median": 5.8,
+    "p90": 6.0,
+    "max": 6.1,
+    "n": 92
+   }
+  }
+ },
+ "env_minus_cell": {
+  "time_diff_s": {
+   "median": 0.15,
+   "p90": 0.2,
+   "max": 0.25,
+   "n": 300
+  },
+  "time_diff_p10": 0.1,
+  "force_diff_N": {
+   "median": -0.001,
+   "p90": 0.112,
+   "max": 10.261,
+   "n": 300
+  },
+  "force_diff_p10": -0.234,
+  "a_only": 0,
+  "b_only": 0,
+  "grasp_mm": {
+   "median": 0.002,
+   "p90": 0.042,
+   "max": 0.394,
+   "n": 300
+  }
+ },
+ "cell_minus_baseline": {
+  "n": 300,
+  "time_diff_s": {
+   "median": 0.0,
+   "min": -0.1,
+   "max": 0.1,
+   "same_time": 298
+  },
+  "force_diff_N": {
+   "median": 0.0,
+   "abs_median": 0.076,
+   "abs_p90": 2.67,
+   "abs_max": 14.877
+  }
+ },
+ "env_minus_baseline": {
+  "n": 300,
+  "time_diff_s": {
+   "median": 0.15,
+   "min": 0.05,
+   "max": 0.3,
+   "same_time": 0
+  },
+  "force_diff_N": {
+   "median": -0.001,
+   "abs_median": 0.129,
+   "abs_p90": 2.795,
+   "abs_max": 14.879
+  }
+ },
+ "baseline": {
+  "n": 300,
+  "success": 300,
+  "time_s": {
+   "median": 5.8,
+   "p90": 7.6,
+   "max": 7.6
+  },
+  "nest_force": {
+   "median": 9.0,
+   "p90": 19.259,
+   "max": 31.97
+  }
+ }
+}

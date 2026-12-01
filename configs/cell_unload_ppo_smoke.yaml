@@ -1,0 +1,35 @@
+# v4.2 unload from the nest: a SMOKE RUN only (docs/v4_2_unload_env.md, section 5): a few thousand
+# PPO steps in one process, to show the env trains end to end (rollouts, updates, the reverse
+# curriculum's callback, validation, checkpoints, the run directory) and to measure its speed and
+# memory. Not a training round: its policy means nothing. The PPO settings are the insertion's
+# round 2 (configs/insertion_ppo_r2.yaml), one log std per action [dx, dy, dz, dyaw, grip].
+algorithm: ppo
+task: cell_unload
+env_config: configs/cell_unload_v1.yaml
+seed: 0
+n_envs: 1
+vec_env: dummy
+total_timesteps: 4096
+normalize_obs: true
+normalize_reward: true
+eval_freq: 4096
+eval_episodes: 2
+eval_seed: 100000
+checkpoint_freq: 4096
+torch_threads: 1
+
+ppo:
+  learning_rate: 0.0001
+  learning_rate_final: null
+  n_steps: 1024
+  batch_size: 256
+  n_epochs: 5
+  gamma: 0.995
+  gae_lambda: 0.95
+  clip_range: 0.2
+  ent_coef: 0.001
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  target_kl: 0.02
+  net_arch: [256, 256]
+  log_std_init: [-1.6, -1.6, -1.6, -1.6, -1.0]
