@@ -244,6 +244,12 @@ class CellPlaceConfig:
     # scripted aim at the start and the scripted place (evaluation/cell_place.run_script) as the
     # cell runs them with TestCellController(fast_scripts=True); off by default
     fast_scripts: bool = False
+    # v4.2 place round 1 (user, 2026-12-01; docs/v4_2_place_r1.md): the release-and-retract's
+    # built-in rise inside the place's speed-matched scope (`retract`), the same FastScripts
+    # profile as the scripted place's own rise to the carry height (control/tray_place
+    # .place_from_aim), then the hand let arrive. Needs fast_scripts. Off by default: the rise
+    # at the cell's phase-1 pace, as InsertionEnv.retract runs it
+    fast_retract: bool = False
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> CellPlaceConfig:
@@ -333,6 +339,8 @@ class CellPlaceEnv(InsertionEnv):
             if self.config.speed_limit is None:
                 raise ValueError("fast_scripts needs the speed limits on (speed_limit)")
             self.ctl.fast = FastScripts()
+        if self.config.fast_retract and not self.config.fast_scripts:
+            raise ValueError("fast_retract needs the speed-matched scripts (fast_scripts)")
         self.cell_cfg = self.line.cell_config
         self._collide = (m.geom_contype > 0) | (m.geom_conaffinity > 0)
         hand_root = m.body_rootid[m.body("hand").id]
@@ -799,6 +807,20 @@ class CellPlaceEnv(InsertionEnv):
             terminated = True
             out = self.outcome()
         return terms, terminated, out, now
+
+    def retract(self) -> None:
+        """Release-and-retract (InsertionEnv.retract: the fingers open for the cell's grip_steps,
+        then the hand rises straight to the carry height). With `fast_retract` the whole of it
+        runs inside the place's speed-matched scope, as the scripted place's own release and
+        rise do (control/tray_place.place_from_aim: the same ScriptedCell.vertical, so the same
+        FastScripts profile under the shared limits), and ends as that rise ends, the hand let
+        arrive at the carry height (ScriptedCell.arrive)."""
+        if not self.config.fast_retract:
+            super().retract()
+            return
+        with self.ctl.moving("place"):
+            super().retract()
+            self.ctl.arrive()
 
     # --- the action layer's release interlock ------------------------------------------------
     def believed_part(self) -> np.ndarray:

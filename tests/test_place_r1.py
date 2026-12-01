@@ -1,14 +1,16 @@
 """v4.2 the place skill's development round 1 (docs/v4_2_place_r1.md): its validation rows and
-summary (training/fixed_eval.py, PLACE) and its configs (configs/cell_place_r1*.yaml,
-configs/cell_place_ppo_r1*.yaml)."""
+summary (training/fixed_eval.py, PLACE), its configs (configs/cell_place_r1*.yaml,
+configs/cell_place_ppo_r1*.yaml) and the speed-matched release-and-retract
+(CellPlaceConfig.fast_retract, user 2026-12-01)."""
 
 import json
 from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
+import pytest
 
-from polypanda.environments.cell_place import CellPlaceConfig, CellPlaceEnv
+from polypanda.environments.cell_place import CellPlaceConfig, CellPlaceEnv, standin_policy
 from polypanda.environments.tasks import task_spec
 from polypanda.training.config import TrainConfig
 from polypanda.training.fixed_eval import (
@@ -73,10 +75,10 @@ def test_round_1s_configs_keep_the_envs_v4_2_conditions():
     v1 = CellPlaceConfig.from_yaml(ROOT / "configs" / "cell_place_v1.yaml")
     r1 = CellPlaceConfig.from_yaml(ROOT / "configs" / "cell_place_r1.yaml")
     # round 1 = the env as built + the speed-matched aim + the speed-matched training pool + the
-    # FAIL bin's larger training share (pilot 1)
+    # FAIL bin's larger training share and the speed-matched retract (both after pilot 1)
     assert r1.fast_scripts and r1.variation.handoff_pool.endswith("_train_v2.json")
-    assert tuple(r1.variation.target_weights) == (0.5, 0.25, 0.25)
-    assert replace(r1, fast_scripts=False,
+    assert tuple(r1.variation.target_weights) == (0.5, 0.25, 0.25) and r1.fast_retract
+    assert replace(r1, fast_scripts=False, fast_retract=False,
                    variation=replace(r1.variation, handoff_pool=v1.variation.handoff_pool,
                                      target_weights=v1.variation.target_weights)) == v1
     pool = json.loads((ROOT / r1.variation.handoff_pool).read_text())
@@ -98,3 +100,89 @@ def test_round_1s_configs_keep_the_envs_v4_2_conditions():
     # the pilot is the round's run but for its length and its validation's pace
     assert replace(pt, total_timesteps=r1t.total_timesteps,
                    eval_freq=r1t.eval_freq, checkpoint_freq=r1t.checkpoint_freq) == r1t
+
+
+# --- the speed-matched release-and-retract (user, 2026-12-01) -----------------------------------
+# the stand-in policy's episodes as the env ran them before fast_retract existed (main 437eed6):
+# (fast_scripts, where, pocket) -> (success, steps, time_s, peak tray force)
+RETRACT_GOLDEN = {
+    (False, "pass_tray", 3): (True, 107, 5.35, 28.94),
+    (False, "rework_tray", 1): (True, 107, 5.35, 27.027),
+    (False, "fail_bin", None): (True, 52, 2.6, 0.0),
+    (True, "pass_tray", 3): (True, 107, 5.35, 29.853),
+    (True, "rework_tray", 1): (True, 107, 5.35, 24.922),
+    (True, "fail_bin", None): (True, 52, 2.6, 0.0),
+}
+
+
+def _standin_episode(env, where, pocket, spy=None):
+    ep = env.draw_episode(np.random.default_rng(21), where, pocket)
+    obs, _ = env.reset(seed=5, options={"episode": ep})
+    done = False
+    while not done:
+        obs, _, term, trunc, info = env.step(standin_policy(obs))
+        done = term or trunc
+    return info["outcome"]
+
+
+@pytest.mark.parametrize("fast", [False, True])
+def test_the_retract_as_built_is_unchanged_with_fast_retract_off(fast):
+    cfg = replace(CellPlaceConfig().for_evaluation(), fast_scripts=fast)
+    assert not cfg.fast_retract                                  # off by default
+    env = CellPlaceEnv(cfg)
+    try:
+        for where, pocket in (("pass_tray", 3), ("rework_tray", 1), ("fail_bin", None)):
+            o = _standin_episode(env, where, pocket)
+            got = (o["success"], o["steps"], o["time_s"], round(float(o["peak_force"]), 3))
+            assert got == RETRACT_GOLDEN[(fast, where, pocket)], (where, got)
+    finally:
+        env.line.close()
+
+
+def test_fast_retract_needs_the_speed_matched_scripts():
+    with pytest.raises(ValueError, match="fast_retract"):
+        CellPlaceEnv(replace(CellPlaceConfig(), fast_retract=True))
+
+
+def test_the_fast_retract_rises_on_the_fair_scripts_own_profile():
+    """The retract's rise runs inside the place's speed-matched scope and takes exactly the
+    profile the scripted place's own rise to the carry height takes for the same move
+    (control/tray_place.place_from_aim: ScriptedCell.vertical inside ctl.moving("place")),
+    commanded step by step; it ends with the hand at the carry height, sooner than as built."""
+    cfg = replace(CellPlaceConfig().for_evaluation(), fast_scripts=True, fast_retract=True)
+    env = CellPlaceEnv(cfg)
+    try:
+        ctl = env.ctl
+        rises, orig = [], ctl._vertical_fast
+
+        def spy(xy, z0, z_to, quat, fr, track):
+            heights = []
+            solve = ctl._solve
+
+            def record(target, q, q0):
+                heights.append(float(target[2]))
+                return solve(target, q, q0)
+            ctl._solve = record
+            try:
+                orig(xy, z0, z_to, quat, fr, track)
+            finally:
+                ctl._solve = solve
+            rises.append({"job": ctl._fast_job, "z0": z0, "z1": z_to, "fr": list(fr),
+                          "heights": heights})
+        ctl._vertical_fast = spy
+        for where, pocket in (("pass_tray", 3), ("rework_tray", 1)):
+            rises.clear()
+            o = _standin_episode(env, where, pocket)
+            assert o["success"] and o["hand_up"]
+            # the aim's moves are the place's too; the retract's rise is the last, upward one
+            r = rises[-1]
+            assert r["job"] == "place" and r["z1"] == ctl.config.carry_height > r["z0"]
+            with ctl.moving("place"):                          # the fair script's own rise
+                script = ctl._fast_profile(hand=abs(r["z1"] - r["z0"]), z0=r["z0"], z1=r["z1"])
+            assert script is not None and r["fr"] == script
+            want = [r["z0"] + (r["z1"] - r["z0"]) * s for s in script]
+            assert np.allclose(r["heights"], want, atol=1e-12)
+            assert o["steps"] < RETRACT_GOLDEN[(True, where, pocket)][1]
+            assert abs(env.data.site_xpos[env.arm.tcp_site][2] - ctl.config.carry_height) < 0.01
+    finally:
+        env.line.close()
