@@ -142,6 +142,11 @@ K3, K4 and K5 are the win (at least one).
 
 **Honest expectation:** the compliant pull already clears 300/300 at the limits; a near-tie, with any win on the grip's force peak or the pull's time.
 
+*Decided by the user on 2026-12-01, the unload's distribution and round-1 choices ([v4_2_unload_env.md](v4_2_unload_env.md) section 6; the sets not yet drawn when decided):*
+- **The distribution** of `unload_dev_v1`, `unload_final_v1` and `unload_stretch_v1` as proposed there: testers A/B/C in turn; the tester placed ±1.5 cm and turned ±10°, clearance 0.25–0.5 mm, chamfer 0.5–1 mm; the nest camera σ 0.8 mm (clipped at 3 mm) and 0.5° (clipped at 2°); **the module seated uniformly within ±0.8 of the clearance** per nest axis, key in the slot (the fair baselines' seated start; the locked learned insertion seats within 0.79 in 60 of 60); the module camera as the nest camera; each episode its own noise seed from `SeedSequence(seed, spawn_key=(0x91A2,))`. The stretch: the insertion's stretch camera (σ 1.5 mm clipped at 4 mm, 1° clipped at 3°) **on both the module and the nest**.
+- **The script paired with the learned unload (U1–U3):** the env's speed-matched scripted unload through the env's own action layer (`ScriptedUnloadPolicy`; 5.95 s median on the baselines' stream), as the pick is paired; the cell-level comparison (section 6) runs the cell's own unload. The 10 mm-per-step action cap stays, for both.
+- **Round 1:** the reverse start curriculum as built; trained with the camera widened to the stretch level (evaluated on the cell's); the reward terms as proposed; **a 15 s budget** judging the script and the policy alike; `fast_scripts: true`.
+
 ### 4.4 Present to the vision camera: fourth
 
 **The environment (to be built):** a small env on the cell's scene: the module in the hand as the unload leaves it; bring it to the vision camera and show its label and defect face, then move on. The reward comes from geometry; the cell's own inspection rule on the rendered image judges it. The capture speed limit (0.02 m/s at the capture) holds for every actor.
@@ -160,6 +165,8 @@ K3, K4 and K5 are the win (at least one).
 | V2 | Faster | paired median time at least 0.5 s shorter (the script: 5.10 s) |
 
 **Honest expectation:** a tie. The script already shows every label and takes 5.1 s, of which the swing and the capture wait are all a policy can shorten.
+
+*Decided by the user on 2026-12-01, before the presentation's distribution is set:* **a presentation succeeds only if the vision window lies on the module's front (at least 98 %) with the whole label and the largest mark inside it**, besides the cell's own inspection rule, for the script and the policy alike. The cell's rule reads any white in the window as a label: with the hand 3–5° or the wrist about 20° off it sees a white finger or the robot's white links (it called "label seen" in 482 of 492 perturbed poses without the label wholly in view), so without this condition a policy could pass, and a module with no label would pass ([v4_2_present_env.md](v4_2_present_env.md)). The speed-matched script meets it on every pose measured. The rest of the presentation's distribution comes back for approval with its env.
 
 ## 5. Training rules (every skill)
 
