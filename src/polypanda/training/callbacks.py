@@ -177,20 +177,29 @@ class LogStdCeilingCallback(BaseCallback):
     the mouth, the noise let go on the first allowed steps whatever the policy's mean. Training
     succeeded 99 % while the deterministic policy, its mean release at -0.15 to -0.29, never
     asked to let go (5/24 bin episodes). A shrinking noise makes the release depend on the mean.
+
+    `begin` (after pilot 3, docs/v4_2_place_r1.md section 8): no ceiling before `begin`
+    transitions, then the fall over `steps` from there. Pilot 3's ceiling from step 0 kept the
+    trays from being learned at all; a late one leaves the first `begin` steps as pilot 2's.
     """
 
-    def __init__(self, start, final, steps: int) -> None:
+    def __init__(self, start, final, steps: int, begin: int = 0) -> None:
         super().__init__()
         if len(start) != len(final):
             raise ValueError(f"log_std_final has {len(final)} values for {len(start)} actions")
         if steps <= 0:
             raise ValueError("log_std_anneal_steps must be positive with log_std_final")
+        if begin < 0:
+            raise ValueError("log_std_anneal_start must not be negative")
         self.start = tuple(float(s) for s in start)
         self.final = tuple(None if f is None else float(f) for f in final)
         self.steps = int(steps)
+        self.begin = int(begin)
 
     def ceiling(self, timesteps: int) -> list[float | None]:
-        frac = min(1.0, timesteps / self.steps)
+        if timesteps < self.begin:
+            return [None] * len(self.final)
+        frac = min(1.0, (timesteps - self.begin) / self.steps)
         return [None if f is None else s + (f - s) * frac
                 for s, f in zip(self.start, self.final, strict=True)]
 
@@ -206,10 +215,12 @@ class LogStdCeilingCallback(BaseCallback):
     def _on_rollout_start(self) -> None:
         ceiling = self.apply(self.model.policy.log_std, self.num_timesteps)
         std = self.model.policy.log_std.detach().exp()
-        for i, c in enumerate(ceiling):
+        for i, (c, f) in enumerate(zip(ceiling, self.final, strict=True)):
+            if f is None:
+                continue
+            self.logger.record(f"train/std_{i}", float(std[i]))
             if c is not None:
                 self.logger.record(f"train/std_ceiling_{i}", float(np.exp(c)))
-                self.logger.record(f"train/std_{i}", float(std[i]))
 
     def _on_training_end(self) -> None:
         self.apply(self.model.policy.log_std, self.num_timesteps)

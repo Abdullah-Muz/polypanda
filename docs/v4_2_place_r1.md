@@ -11,7 +11,7 @@
 
 ## 0. The short version
 
-- **Update, 2026-12-01 late (section 8):** pilot 3 (the release's falling noise) **failed the other way**: the bin 16/19 at every validation (2.55 s median at 350k), but **no tray placed at any checkpoint (0/41)**, deterministic or stochastic. Training stalled at 54-65 % success. Round 1's three pilots are spent; the next step is the user's decision (section 8 lists the options).
+- **Update, 2026-12-01 late (section 8):** pilot 3 (the release's falling noise) **failed the other way**: the bin 16/19 at every validation (2.55 s median at 350k), but **no tray placed at any checkpoint (0/41)**, deterministic or stochastic. Training stalled at 54-65 % success. Round 1's three pilots are spent. **The user's decision:** a fourth pilot with a late ceiling (pilot 2's noise until 300k, then falling to std 0.05 by 600k), 700k steps.
 - **Update, 2026-12-01 (section 7):** pilot 2 (the bin share 0.25) learned the trays again (40/41 at 350k, 5.0 s median) but **failed the gate on the bin** (3/19 at 300k and 350k; the 24-episode probe 5/24 deterministic, 24/24 stochastic). The release's noise never shrank (std 0.37), so it let go over the bin whatever the mean. **The user's change:** the release's noise from std 0.20, under a ceiling falling to 0.05 over 300k steps. **Pilot 3** (the last allowed) tests it.
 - **The design:** pure PPO from scratch, v4.1's insertion round-2 recipe (reverse curriculum, release interlock with release-and-retract, compliant axis-split layer, keypoint progress reward), on the place env with every v4.2 condition. It uses the speed-matched training hand-offs (v2, seed 20261220) and the speed-matched aim. There are 4 envs × 1024 steps per update. Validation is deterministic, and the final checkpoint is the policy used.
 - **Pilot 1 learned the place, with no hovering.** It used the v2 pool, ran 500k steps in 4 h 16 min, and was the only pilot.
@@ -274,6 +274,10 @@ The env's release-and-retract (`InsertionEnv.retract`, inherited) opens the fing
 1. **Late ceiling:** pilot 2's noise (std 0.37, free) until the trays are learned (about 300k), then a ceiling falling to 0.05 (for example over 300k-600k), inside the 1M-step round. Pilot 2's 300k checkpoint already places the trays, so the change only acts after that.
 2. **A held release:** pilot 2's recipe, with a release that must be asked for on a few consecutive steps (about 0.1 s per place), so a single noisy step cannot let go.
 3. **The round on pilot 2's recipe as it stands,** accepting the bin risk (3/19 at 350k).
+
+**The user's decision (2026-12-01): option 1, as a fourth pilot** (beyond the 3 allowed, the user's call).
+- The release back to pilot 2's log std −1.0 (std 0.37), learned freely, **no ceiling until 300k**; then the ceiling from −1.0 falling linearly to −3.0 (std 0.05) **by 600k**, then held (`PPOParams.log_std_anneal_start`, `LogStdCeilingCallback(begin=...)`). The code otherwise is pilot 2's (`4102537`; only the ceiling's training code changed since), so its first 300k steps are pilot 2's recipe.
+- **Pilot 4:** 700k steps, validation every 50k as before. **Its gate:** the trays by about 300k as pilot 2 (a check that the first 300k reproduce it); then, with the noise falling, the bin at least 14 of about 15 (here of 19) at each validation from 600k, the trays kept; then the 24-episode bin probe on the final checkpoint, deterministic and stochastic.
 
 ## Files
 

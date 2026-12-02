@@ -5,14 +5,16 @@
 # episodes (eval_seed 100000), never an evaluation set. Pilot 1 ran this file at 2577ed7 (the
 # env's FAIL bin share then 0.1); from then on it runs the round's env as it now stands. Pilot 2
 # ran it at 4102537 (350k steps; the release's noise learned freely from log std -1.0); pilot 3
-# runs the release's falling noise ceiling (the round's, user 2026-12-01), 350k steps.
+# at ef24263 (the release from log std -1.6 under a ceiling falling to -3.0 from step 0, 350k
+# steps: no tray learned). Pilot 4 (user, 2026-12-01, after pilot 3) runs the late ceiling:
+# pilot 2's noise, no ceiling until 300k, then falling to -3.0 by 600k; 700k steps.
 algorithm: ppo
 task: cell_place
 env_config: configs/cell_place_r1.yaml
 seed: 0
 n_envs: 4
 vec_env: subproc
-total_timesteps: 500000
+total_timesteps: 700000
 normalize_obs: true
 normalize_reward: true
 eval_freq: 50000
@@ -36,6 +38,7 @@ ppo:
   max_grad_norm: 0.5
   target_kl: 0.02
   net_arch: [256, 256]
-  log_std_init: [-1.6, -1.6, -1.6, -1.6, -1.6]
-  log_std_final: [null, null, null, null, -3.0]   # the release only: std 0.20 -> 0.05
-  log_std_anneal_steps: 300000
+  log_std_init: [-1.6, -1.6, -1.6, -1.6, -1.0]
+  log_std_final: [null, null, null, null, -3.0]   # the release only: std 0.37 -> 0.05
+  log_std_anneal_start: 300000                    # no ceiling before (pilot 2's noise)
+  log_std_anneal_steps: 300000                    # falling 300k -> 600k, then held

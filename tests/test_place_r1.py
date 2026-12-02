@@ -104,13 +104,15 @@ def test_round_1s_configs_keep_the_envs_v4_2_conditions():
 
 
 # --- the release's falling noise ceiling (user, 2026-12-01, after pilot 2) ----------------------
-def test_round_1_caps_only_the_release_noise():
+def test_round_1_caps_only_the_release_noise_and_only_late():
     for name in ("cell_place_ppo_r1.yaml", "cell_place_ppo_r1_pilot.yaml"):
         p = TrainConfig.from_yaml(ROOT / "configs" / name).ppo
-        assert p.log_std_init == (-1.6, -1.6, -1.6, -1.6, -1.6)
+        assert p.log_std_init == (-1.6, -1.6, -1.6, -1.6, -1.0)   # pilot 2's noise
         assert p.log_std_final == (None, None, None, None, -3.0)
+        assert p.log_std_anneal_start == 300_000
         assert p.log_std_anneal_steps == 300_000
     assert PPOParams().log_std_final is None            # every earlier run: no ceiling
+    assert PPOParams().log_std_anneal_start == 0        # pilot 3's: from step 0
 
 
 def test_the_ceiling_falls_linearly_then_holds():
@@ -119,6 +121,25 @@ def test_the_ceiling_falls_linearly_then_holds():
     assert cb.ceiling(150_000) == [None, pytest.approx(-2.3)]
     assert cb.ceiling(300_000) == [None, pytest.approx(-3.0)]
     assert cb.ceiling(1_000_000) == [None, pytest.approx(-3.0)]
+
+
+def test_a_late_ceiling_is_absent_until_it_starts_falling():
+    import torch
+
+    cb = LogStdCeilingCallback((-1.6, -1.0), (None, -3.0), 300_000, begin=300_000)
+    assert cb.ceiling(0) == [None, None]
+    assert cb.ceiling(299_999) == [None, None]
+    assert cb.ceiling(300_000) == [None, pytest.approx(-1.0)]
+    assert cb.ceiling(450_000) == [None, pytest.approx(-2.0)]
+    assert cb.ceiling(600_000) == [None, pytest.approx(-3.0)]
+    assert cb.ceiling(1_000_000) == [None, pytest.approx(-3.0)]
+    log_std = torch.nn.Parameter(torch.tensor([-1.6, -0.5]))   # noise grown above its start
+    cb.apply(log_std, 100_000)                                 # before: untouched
+    np.testing.assert_allclose(log_std.detach().numpy(), [-1.6, -0.5])
+    cb.apply(log_std, 300_000)                                 # from then on: capped
+    np.testing.assert_allclose(log_std.detach().numpy(), [-1.6, -1.0])
+    with pytest.raises(ValueError):
+        LogStdCeilingCallback((-1.0,), (-3.0,), 100, begin=-1)
 
 
 def test_the_ceiling_only_lowers_and_leaves_uncapped_actions():
@@ -156,6 +177,8 @@ def test_ppo_trains_under_the_ceiling():
     assert noise_ceiling(TrainConfig()) is None
     with pytest.raises(ValueError):
         noise_ceiling(replace(cfg, ppo=replace(cfg.ppo, log_std_init=-1.6)))
+    late = noise_ceiling(replace(cfg, ppo=replace(cfg.ppo, log_std_anneal_start=1000)))
+    assert late.begin == 1000 and late.ceiling(999) == [None]
 
 
 # --- the speed-matched release-and-retract (user, 2026-12-01) -----------------------------------

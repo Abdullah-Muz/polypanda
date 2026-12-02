@@ -89,6 +89,7 @@ def build_model(cfg: TrainConfig, env, tensorboard_log: str | None):
         if params.pop("log_std_final") is not None and not per_action:
             raise ValueError("log_std_final needs log_std_init per action")
         params.pop("log_std_anneal_steps")
+        params.pop("log_std_anneal_start")
         policy_kwargs = {"net_arch": {"pi": arch, "vf": arch},
                          "log_std_init": 0.0 if per_action else log_std}
         final = params.pop("learning_rate_final")
@@ -113,7 +114,8 @@ def noise_ceiling(cfg: TrainConfig) -> LogStdCeilingCallback | None:
         return None
     if not isinstance(p.log_std_init, tuple | list):
         raise ValueError("log_std_final needs log_std_init per action")
-    return LogStdCeilingCallback(p.log_std_init, p.log_std_final, p.log_std_anneal_steps)
+    return LogStdCeilingCallback(p.log_std_init, p.log_std_final, p.log_std_anneal_steps,
+                                 p.log_std_anneal_start)
 
 
 def renormalize_inputs(policy, old_rms, new_rms, epsilon: float) -> None:

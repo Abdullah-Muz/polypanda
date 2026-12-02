@@ -25,9 +25,11 @@ class PPOParams:
     # linearly from log_std_init to this value over log_std_anneal_steps transitions, then held
     # (training/callbacks.LogStdCeilingCallback). One value per action (log_std_init per action
     # too); None for an action leaves its noise learned freely, as before. PPO still learns the
-    # noise below the ceiling. None: no ceiling (every earlier run).
+    # noise below the ceiling. None: no ceiling (every earlier run). log_std_anneal_start (after
+    # pilot 3, user 2026-12-01): no ceiling before this many transitions; the fall starts there.
     log_std_final: tuple[float | None, ...] | None = None
     log_std_anneal_steps: int = 0
+    log_std_anneal_start: int = 0
     # Generalized state-dependent exploration (gSDE, Raffin et al. 2022): the action noise is a
     # function of the state, redrawn every sde_sample_freq steps (-1: once per rollout), so a
     # whole alternative motion gets tried instead of per-step noise that averages out. With it,
