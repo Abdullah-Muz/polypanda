@@ -11,7 +11,7 @@
 
 ## 0. The short version
 
-- **Update, 2026-12-01 late (section 8):** pilot 3 (the release's falling noise) **failed the other way**: the bin 16/19 at every validation (2.5 s median), but **no tray placed at any checkpoint (0/41)**, deterministic or stochastic. Training stalled at 54-65 % success. Round 1's three pilots are spent; the next step is the user's decision (section 8 lists the options).
+- **Update, 2026-12-01 late (section 8):** pilot 3 (the release's falling noise) **failed the other way**: the bin 16/19 at every validation (2.55 s median at 350k), but **no tray placed at any checkpoint (0/41)**, deterministic or stochastic. Training stalled at 54-65 % success. Round 1's three pilots are spent; the next step is the user's decision (section 8 lists the options).
 - **Update, 2026-12-01 (section 7):** pilot 2 (the bin share 0.25) learned the trays again (40/41 at 350k, 5.0 s median) but **failed the gate on the bin** (3/19 at 300k and 350k; the 24-episode probe 5/24 deterministic, 24/24 stochastic). The release's noise never shrank (std 0.37), so it let go over the bin whatever the mean. **The user's change:** the release's noise from std 0.20, under a ceiling falling to 0.05 over 300k steps. **Pilot 3** (the last allowed) tests it.
 - **The design:** pure PPO from scratch, v4.1's insertion round-2 recipe (reverse curriculum, release interlock with release-and-retract, compliant axis-split layer, keypoint progress reward), on the place env with every v4.2 condition. It uses the speed-matched training hand-offs (v2, seed 20261220) and the speed-matched aim. There are 4 envs × 1024 steps per update. Validation is deterministic, and the final checkpoint is the policy used.
 - **Pilot 1 learned the place, with no hovering.** It used the v2 pool, ran 500k steps in 4 h 16 min, and was the only pilot.
@@ -260,9 +260,9 @@ The env's release-and-retract (`InsertionEnv.retract`, inherited) opens the fing
 | PASS tray | 0/30 | 0/30 | 0/30 | 0/30 | 0/30 | 0/30 | **0/30** |
 | REWORK tray | 0/11 | 0/11 | 0/11 | 0/11 | 0/11 | 0/11 | **0/11** |
 | FAIL bin | 16/19 | 16/19 | 16/19 | 16/19 | 16/19 | 16/19 | **16/19** |
-| Time of successes (median, all bin) | 6.05 s | 3.75 s | 3.1 s | 2.85 s | 2.7 s | 2.575 s | **2.5 s** |
+| Time of successes (median / max, all bin) | 5.85 / 6.1 s | 3.65 / 3.75 s | 3.05 / 3.2 s | 2.8 / 2.9 s | 2.65 / 2.75 s | 2.55 / 2.6 s | **2.55 / 2.6 s** |
 
-- **Against section 5's gate: NO-GO,** the other way from pilot 2. The bin passed from the first validation (16/19 at each, getting faster: 6.05 → 2.5 s); **no tray module was placed at any checkpoint** (pilot 2: 40/41 by 300k). Every tray failure is `not_released`, the module never seated.
+- **Against section 5's gate: NO-GO,** the other way from pilot 2. The bin passed from the first validation (16/19 at each, getting faster: 5.85 → 2.55 s median); **no tray module was placed at any checkpoint** (pilot 2: 40/41 by 300k). Every tray failure is `not_released`, the module never seated.
 - **Training's own success stalled at 54-65 %** (pilot 2: 98-99 % by about 340k). The reverse curriculum only reached 38 mm (`pilot3_curriculum.jsonl`): from inside the pocket or within 5 mm the place still worked (77-100 %), from 20-50 mm about 40 %.
 - **The final checkpoint on 12 PASS-tray episodes** (seeds 730000-730011, `pilot3_probe_tray12_final_{det,sto}.json`): **0/12 deterministic, and 0/12 stochastic too.** The module never came within 270 mm of the pocket floor; the hand ended about 0.5 m up and about 1 m off the pocket, its release requests (52-107 per episode) all blocked by the interlock. The policy does not carry a tray module to its tray at all, with or without noise; this is not the release's threshold problem of pilots 1 and 2.
 - **The release's noise sat on the ceiling all run** (`pilot3_noise.txt`: 0.161 at 50k down to 0.049 at 350k, equal to the ceiling throughout): PPO kept pushing it up, so the ceiling was binding at every update.
