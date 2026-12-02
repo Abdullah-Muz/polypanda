@@ -11,6 +11,7 @@
 
 ## 0. The short version
 
+- **Update, 2026-12-02 (section 9): pilot 4 is a GO.** The late noise ceiling (pilot 2's noise to 300k, then falling to std 0.05 by 600k) fixed the bin without losing the trays: **60/60 at the final 700k validation** (19/19 bin at every validation from 400k), the 24-episode bin probe **24/24 deterministic**, and **100/100 on 100 fresh training-stream episodes** (4.55 s median; tray force 21.8 N median, 47.0 N max). Next: the 3-seed round 1, the user's go.
 - **Update, 2026-12-01 late (section 8):** pilot 3 (the release's falling noise) **failed the other way**: the bin 16/19 at every validation (2.55 s median at 350k), but **no tray placed at any checkpoint (0/41)**, deterministic or stochastic. Training stalled at 54-65 % success. Round 1's three pilots are spent. **The user's decision:** a fourth pilot with a late ceiling (pilot 2's noise until 300k, then falling to std 0.05 by 600k), 700k steps.
 - **Update, 2026-12-01 (section 7):** pilot 2 (the bin share 0.25) learned the trays again (40/41 at 350k, 5.0 s median) but **failed the gate on the bin** (3/19 at 300k and 350k; the 24-episode probe 5/24 deterministic, 24/24 stochastic). The release's noise never shrank (std 0.37), so it let go over the bin whatever the mean. **The user's change:** the release's noise from std 0.20, under a ceiling falling to 0.05 over 300k steps. **Pilot 3** (the last allowed) tests it.
 - **The design:** pure PPO from scratch, v4.1's insertion round-2 recipe (reverse curriculum, release interlock with release-and-retract, compliant axis-split layer, keypoint progress reward), on the place env with every v4.2 condition. It uses the speed-matched training hand-offs (v2, seed 20261220) and the speed-matched aim. There are 4 envs × 1024 steps per update. Validation is deterministic, and the final checkpoint is the policy used.
@@ -279,6 +280,48 @@ The env's release-and-retract (`InsertionEnv.retract`, inherited) opens the fing
 - The release back to pilot 2's log std −1.0 (std 0.37), learned freely, **no ceiling until 300k**; then the ceiling from −1.0 falling linearly to −3.0 (std 0.05) **by 600k**, then held (`PPOParams.log_std_anneal_start`, `LogStdCeilingCallback(begin=...)`). The code otherwise is pilot 2's (`4102537`; only the ceiling's training code changed since), so its first 300k steps are pilot 2's recipe.
 - **Pilot 4:** 700k steps, validation every 50k as before. **Its gate:** the trays by about 300k as pilot 2 (a check that the first 300k reproduce it); then, with the noise falling, the bin at least 14 of about 15 (here of 19) at each validation from 600k, the trays kept; then the 24-episode bin probe on the final checkpoint, deterministic and stochastic.
 
+## 9. Pilot 4 (the late noise ceiling): GO
+
+*`runs/cell_place_r1_pilot4_seed0`, `c6cd37e`, 700k steps, `configs/cell_place_ppo_r1_pilot.yaml --timesteps 700000`; 4 h 35 min (22:45-03:21, beside other work on the machine).*
+
+**Validation (60 training-stream episodes, deterministic, the carry start; `pilot4_validation_cells.jsonl`; time and tray force of the successes as median / p90 / max):**
+
+| Steps | All | PASS tray | REWORK tray | FAIL bin | Damage | Time (s) | Tray force (N) | Release std |
+|---|---|---|---|---|---|---|---|---|
+| 50k | 4/60 | 0/30 | 0/11 | 4/19 | 0 | | | 0.367 |
+| 100k | 12/60 | 0/30 | 0/11 | 12/19 | 0 | | | 0.371 |
+| 150k | 20/60 | 1/30 | 0/11 | 19/19 | 0 | 8.28 / 14.06 / 15.35 | 25.9 (one) | 0.372 |
+| 200k | 39/60 | 13/30 | 7/11 | 19/19 | 1 | 7.9 / 10.51 / 11.45 | 25.6 / 29.9 / 36.3 | 0.368 |
+| 250k | 50/60 | 27/30 | 11/11 | 12/19 | 1 | 6.05 / 9.06 / 9.45 | 23.8 / 27.6 / 34.4 | 0.365 |
+| 300k | 43/60 | 29/30 | 11/11 | 3/19 | 1 | 5.2 / 5.71 / 7.5 | 22.7 / 27.5 / 36.1 | 0.365 (the fall starts) |
+| 350k | 44/60 | 30/30 | 11/11 | 3/19 | 0 | 4.9 / 5.29 / 7.2 | 21.9 / 28.0 / 31.2 | 0.267 |
+| 400k | **60/60** | 30/30 | 11/11 | **19/19** | 0 | 4.95 / 7.23 / 9.25 | 22.4 / 28.2 / 40.5 | 0.192 |
+| 450k | 60/60 | 30/30 | 11/11 | 19/19 | 0 | 4.58 / 5.06 / 5.35 | 22.3 / 30.0 / 47.8 | 0.139 |
+| 500k | 60/60 | 30/30 | 11/11 | 19/19 | 0 | 4.5 / 4.9 / 5.3 | 21.5 / 29.4 / 44.9 | 0.097 |
+| 550k | 60/60 | 30/30 | 11/11 | 19/19 | 0 | 4.55 / 4.81 / 5.1 | 20.6 / 27.9 / 40.2 | 0.070 |
+| 600k | 60/60 | 30/30 | 11/11 | 19/19 | 0 | 4.5 / 4.81 / 5.3 | 22.0 / 27.6 / 30.0 | 0.050 |
+| 650k | 59/60 | 29/30 | 11/11 | 19/19 | 1 | 4.45 / 4.8 / 4.9 | 20.4 / 27.5 / 31.8 | 0.050 |
+| **700k (final)** | **60/60** | **30/30** | **11/11** | **19/19** | 0 | **4.55 / 4.91 / 5.35** | **20.8 / 26.8 / 46.1** | 0.050 |
+
+- **The first 300k reproduced pilot 2 exactly** (the same success and per-target counts at every validation to 300k), as the code and config said they should.
+- **The bin recovered within 100k of the fall starting:** 3/19 at 300k and 350k, **19/19 at every validation from 400k to 700k.** The trays held through the fall (41/41 at each but 650k: 40/41, one damage episode).
+- **Against the gate: GO.** The trays by 300k (40/41); the bin 19/19 at 600k, 650k and 700k (the gate: at least 14 of about 15).
+- **The release's noise** (`pilot4_noise.txt`) stayed at 0.365-0.372 with no ceiling (as pilot 2), then sat on the ceiling all the way down to 0.050.
+
+**The final checkpoint on fresh training-stream episodes** (`probes/pr1_probe_ckpt.py`):
+
+| Probe | Result | Time of successes (median / p90 / max) | Tray force (median / p90 / max) |
+|---|---|---|---|
+| 24 bin episodes (730000+), deterministic | **24/24** | 2.95 / 3.05 / 3.05 s | |
+| 24 bin episodes (730000+), stochastic | 24/24 | 2.88 / 3.05 / 3.1 s | |
+| 100 episodes (700000+), deterministic | **100/100** (96.3-100 %): PASS 48/48, REWORK 28/28, bin 24/24 | 4.55 / 4.86 / 5.9 s | 21.8 / 27.2 / 47.0 N |
+
+- **Pilots 1 and 2's bin problem is gone at the final checkpoint:** the deterministic release lets go over the bin as fast as the stochastic one (2.95 against 2.88 s median).
+- **Tray force (a watch, not a failure):** the median is about pilot 1's (21.8 against 20.6 N), but the largest tray forces reach 44.9-47.8 N at some validations and 47.0 N in the 100-episode probe, near the 50 N success limit. Pilot 1's maximum was 37.4 N.
+- **Not a comparison with the script** (the scope note at the top): the times are the policy's alone.
+
+**For the 3-seed round 1** (`configs/cell_place_ppo_r1.yaml`, already the pilot's recipe at 1M steps, the late ceiling included): pilot 4 ran at about 42 steps/s beside other work, so about 6.5 h per seed alone, longer with two seeds at once (the targets' limit).
+
 ## Files
 
 - **Configs:** `configs/cell_place_r1.yaml` (the round's env), `configs/cell_place_ppo_r1.yaml` (the round), `configs/cell_place_ppo_r1_pilot.yaml` (its pilots).
@@ -298,6 +341,7 @@ The env's release-and-retract (`InsertionEnv.retract`, inherited) opens the fing
   - `pilot2_validation_cells.jsonl`, `pilot2_curriculum.jsonl`, `pilot2_noise.txt`
   - `pilot2_final_bin24.json`, `pilot2_final_bin24_stochastic.json`, `pilot2_250k_bin24.json`, `pilot2_250k_bin24_stochastic.json`, `pilot2_bin24_by_checkpoint.txt`
   - `pilot3_validation_cells.jsonl`, `pilot3_curriculum.jsonl`, `pilot3_noise.txt`, `pilot3_probe_tray12_final_det.json`, `pilot3_probe_tray12_final_sto.json`
+  - `pilot4_validation_cells.jsonl`, `pilot4_curriculum.jsonl`, `pilot4_noise.txt`, `pilot4_final_bin24_det.json`, `pilot4_final_bin24_sto.json`, `pilot4_final_det100.json`
 - **The run** (untracked): `runs/cell_place_r1_pilot1_seed0` (checkpoints every 50k, `final_model.zip`).
 - **Re-run:**
   - `uv run python scripts/train.py --config configs/cell_place_ppo_r1_pilot.yaml --name <name>`
