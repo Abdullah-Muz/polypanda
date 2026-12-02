@@ -11,6 +11,7 @@
 
 ## 0. The short version
 
+- **Update, 2026-12-01 (section 7):** pilot 2 (the bin share 0.25) learned the trays again (40/41 at 350k, 5.0 s median) but **failed the gate on the bin** (3/19 at 300k and 350k; the 24-episode probe 5/24 deterministic, 24/24 stochastic). The release's noise never shrank (std 0.37), so it let go over the bin whatever the mean. **The user's change:** the release's noise from std 0.20, under a ceiling falling to 0.05 over 300k steps. **Pilot 3** (the last allowed) tests it.
 - **The design:** pure PPO from scratch, v4.1's insertion round-2 recipe (reverse curriculum, release interlock with release-and-retract, compliant axis-split layer, keypoint progress reward), on the place env with every v4.2 condition. It uses the speed-matched training hand-offs (v2, seed 20261220) and the speed-matched aim. There are 4 envs × 1024 steps per update. Validation is deterministic, and the final checkpoint is the policy used.
 - **Pilot 1 learned the place, with no hovering.** It used the v2 pool, ran 500k steps in 4 h 16 min, and was the only pilot.
   - **Validation (60 training-stream episodes):** 0/60 at 50k, 14/60 at 150k, 51/60 at 250k, 59/60 at 300k, **60/60 at 500k**.
@@ -208,11 +209,49 @@ The env's release-and-retract (`InsertionEnv.retract`, inherited) opens the fing
 - **Small numbers:** the gate (6 episodes per cell) and the retract probe (12 episodes) are small. They decide nothing binding.
 - **The hand-off pool v2** comes from the scripted unload and presentation. A learned unload changes the hand-offs (targets section 5: measured in the cell, not retrained for).
 
+## 7. Pilot 2 (the bin share), and the release's noise (user, 2026-12-01)
+
+*Pilot 2: `runs/cell_place_r1_pilot2_seed0`, `4102537` (the bin share 0.25 and the speed-matched retract), 350k steps, `configs/cell_place_ppo_r1_pilot.yaml --timesteps 350000`. A first attempt died at about 99k when Windows crashed (kept as `runs/cell_place_r1_pilot2_seed0_crashed_20261201`); this one ran from scratch, the same commit and config. Validation as section 3, now with 19 bin episodes of the 60.*
+
+**Validation (60 training-stream episodes, deterministic, the carry start; `pilot2_validation_cells.jsonl`):**
+
+| Steps | 50k | 100k | 150k | 200k | 250k | 300k | **350k (final)** |
+|---|---|---|---|---|---|---|---|
+| All | 4/60 | 12/60 | 20/60 | 39/60 | 50/60 | 43/60 | **43/60** |
+| PASS tray | 0/30 | 0/30 | 1/30 | 13/30 | 27/30 | 29/30 | **29/30** |
+| REWORK tray | 0/11 | 0/11 | 0/11 | 7/11 | 11/11 | 11/11 | **11/11** |
+| FAIL bin | 4/19 | 12/19 | 19/19 | 19/19 | 12/19 | 3/19 | **3/19** |
+| Damage episodes | 0 | 0 | 0 | 1 | 1 | 1 | 0 |
+| Time of successes (median) | | | 8.3 s | 7.9 s | 6.05 s | 5.2 s | **5.0 s** |
+| Tray force of successes (median / p90) | | | 25.9 / 25.9 N | 25.6 / 29.9 N | 23.8 / 27.6 N | 22.7 / 27.5 N | **20.3 / 25.7 N** |
+
+- **Against section 5's gate: NO-GO.** The trays were learned by 300k (40/41), but the bin fell to 12/19, 3/19 and 3/19 at 250k, 300k and 350k (the gate: at least 14 of about 15 at each).
+- **Training's own success was 98-99 % from about 340k** (the curriculum's last windows, `pilot2_curriculum.jsonl`), carry starts included: the gap is the deterministic policy's.
+
+**The bin, 24 episodes per checkpoint** (seeds 730000-730023 as section 4, `pilot2_bin24_by_checkpoint.txt`):
+
+| Checkpoint | Deterministic | Stochastic |
+|---|---|---|
+| 250k | 19/24 (5 not released) | 24/24, 2.98 s median |
+| 350k (final) | **5/24** (19 not released) | 24/24, 3.17 s median |
+
+- **The failures:** the module carried to about 14 mm over the bin's floor, **no release requested** in the whole episode (the mean release action −0.15 to −0.29, the threshold 0).
+- **The release's noise never shrank** (`pilot2_noise.txt`): its std was 0.367 at 50k and 0.364 at 350k, against 0.19-0.20 for the hand's moves. So the stochastic release kept letting go on the first allowed steps over the bin whatever the mean, as in pilot 1 (section 4), and the bin's 2.5 times larger share did not change it.
+
+**The change (the user, 2026-12-01; the option section 4 listed as not tried):** a smaller release noise that keeps falling.
+- `log_std_init` for the release −1.0 → **−1.6** (std 0.37 → 0.20, the hand's moves' value), under a **ceiling falling linearly to −3.0 (std 0.05) over the first 300k steps, then held** (`PPOParams.log_std_final` and `log_std_anneal_steps`, `training/callbacks.LogStdCeilingCallback`). PPO still learns the noise below the ceiling; the hand's four moves are not capped.
+- **Why it should work:** with the noise small, the stochastic release lets go only where the mean is near or over the threshold, so the bin's training success depends on the mean, as the trays' already does.
+- **The ceiling counts steps, not a share of the run,** so a pilot is still exactly the first steps of a seed's run (section 5's rule).
+- **It touches the trays too** (their release noise falls the same way): their deterministic release already works (40/41 at 300-350k), so this should not hurt them; pilot 3 shows it.
+- **If it is not enough:** a release that must be held for a few steps (about 0.1 s per place) is the next option, the user's decision.
+
+**Pilot 3 (the last of the 3 allowed):** 350k steps, section 5's gate unchanged (trays by about 300k; the bin at least 14 of about 15 of its validation at each of 250k, 300k and 350k, here 19 episodes), then the 24-episode bin probe, deterministic and stochastic.
+
 ## Files
 
 - **Configs:** `configs/cell_place_r1.yaml` (the round's env), `configs/cell_place_ppo_r1.yaml` (the round), `configs/cell_place_ppo_r1_pilot.yaml` (its pilots).
 - **Data:** `data/handoff/cell_place_handoffs_train_v2.json` (from `v42-sets` `8d03794`, unchanged).
-- **Code:** `src/polypanda/training/fixed_eval.py` (the place's validation rows). **Tests:** `tests/test_place_r1.py`.
+- **Code:** `src/polypanda/training/fixed_eval.py` (the place's validation rows); `src/polypanda/training/callbacks.py` `LogStdCeilingCallback` with `PPOParams.log_std_final` / `log_std_anneal_steps` (the release's falling noise ceiling, section 7). **Tests:** `tests/test_place_r1.py`.
 - **Probes** (diagnostics on training-stream episodes, never an evaluation set):
   - `probes/pr1_place_gate.py` (the gate)
   - `probes/pr1_retract_diag.py` (the retract's time)
@@ -224,6 +263,8 @@ The env's release-and-retract (`InsertionEnv.retract`, inherited) opens the fing
   - `pilot1_validation_cells.jsonl`, `pilot1_curriculum.jsonl`
   - `pilot1_final_det100.json`, `pilot1_final_bin24.json`, `pilot1_final_bin24_stochastic.json`, `pilot1_bin24_by_checkpoint.txt`
   - `pilot1_final_force24.jsonl`, `pilot1_final_force24_summary.txt`
+  - `pilot2_validation_cells.jsonl`, `pilot2_curriculum.jsonl`, `pilot2_noise.txt`
+  - `pilot2_final_bin24.json`, `pilot2_final_bin24_stochastic.json`, `pilot2_250k_bin24.json`, `pilot2_250k_bin24_stochastic.json`, `pilot2_bin24_by_checkpoint.txt`
 - **The run** (untracked): `runs/cell_place_r1_pilot1_seed0` (checkpoints every 50k, `final_model.zip`).
 - **Re-run:**
   - `uv run python scripts/train.py --config configs/cell_place_ppo_r1_pilot.yaml --name <name>`

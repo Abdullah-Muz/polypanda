@@ -21,6 +21,13 @@ class PPOParams:
     net_arch: tuple[int, ...] = (128, 128)
     # initial log of the action noise std (0 -> std 1, SB3 default); v4.1: or one per action
     log_std_init: float | tuple[float, ...] = 0.0
+    # v4.2 place round 1 (user, 2026-12-01): a ceiling on chosen actions' log std, falling
+    # linearly from log_std_init to this value over log_std_anneal_steps transitions, then held
+    # (training/callbacks.LogStdCeilingCallback). One value per action (log_std_init per action
+    # too); None for an action leaves its noise learned freely, as before. PPO still learns the
+    # noise below the ceiling. None: no ceiling (every earlier run).
+    log_std_final: tuple[float | None, ...] | None = None
+    log_std_anneal_steps: int = 0
     # Generalized state-dependent exploration (gSDE, Raffin et al. 2022): the action noise is a
     # function of the state, redrawn every sde_sample_freq steps (-1: once per rollout), so a
     # whole alternative motion gets tried instead of per-step noise that averages out. With it,

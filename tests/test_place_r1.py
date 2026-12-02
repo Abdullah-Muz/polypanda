@@ -12,7 +12,8 @@ import pytest
 
 from polypanda.environments.cell_place import CellPlaceConfig, CellPlaceEnv, standin_policy
 from polypanda.environments.tasks import task_spec
-from polypanda.training.config import TrainConfig
+from polypanda.training.callbacks import LogStdCeilingCallback
+from polypanda.training.config import PPOParams, TrainConfig
 from polypanda.training.fixed_eval import (
     INSERTION,
     PLACE,
@@ -100,6 +101,61 @@ def test_round_1s_configs_keep_the_envs_v4_2_conditions():
     # the pilot is the round's run but for its length and its validation's pace
     assert replace(pt, total_timesteps=r1t.total_timesteps,
                    eval_freq=r1t.eval_freq, checkpoint_freq=r1t.checkpoint_freq) == r1t
+
+
+# --- the release's falling noise ceiling (user, 2026-12-01, after pilot 2) ----------------------
+def test_round_1_caps_only_the_release_noise():
+    for name in ("cell_place_ppo_r1.yaml", "cell_place_ppo_r1_pilot.yaml"):
+        p = TrainConfig.from_yaml(ROOT / "configs" / name).ppo
+        assert p.log_std_init == (-1.6, -1.6, -1.6, -1.6, -1.6)
+        assert p.log_std_final == (None, None, None, None, -3.0)
+        assert p.log_std_anneal_steps == 300_000
+    assert PPOParams().log_std_final is None            # every earlier run: no ceiling
+
+
+def test_the_ceiling_falls_linearly_then_holds():
+    cb = LogStdCeilingCallback((-1.6, -1.6), (None, -3.0), 300_000)
+    assert cb.ceiling(0) == [None, pytest.approx(-1.6)]
+    assert cb.ceiling(150_000) == [None, pytest.approx(-2.3)]
+    assert cb.ceiling(300_000) == [None, pytest.approx(-3.0)]
+    assert cb.ceiling(1_000_000) == [None, pytest.approx(-3.0)]
+
+
+def test_the_ceiling_only_lowers_and_leaves_uncapped_actions():
+    import torch
+
+    cb = LogStdCeilingCallback((-1.6, -1.6, -1.6), (None, -3.0, -3.0), 100)
+    log_std = torch.nn.Parameter(torch.tensor([-0.5, -1.0, -4.0]))
+    cb.apply(log_std, 50)                                # ceiling -2.3
+    np.testing.assert_allclose(log_std.detach().numpy(), [-0.5, -2.3, -4.0], atol=1e-6)
+    assert log_std.requires_grad                         # still PPO's to learn
+
+
+def test_the_ceiling_rejects_bad_settings():
+    with pytest.raises(ValueError):
+        LogStdCeilingCallback((-1.6, -1.6), (-3.0,), 100)
+    with pytest.raises(ValueError):
+        LogStdCeilingCallback((-1.6,), (-3.0,), 0)
+
+
+def test_ppo_trains_under_the_ceiling():
+    """End to end on a cheap env: the ceiling's settings do not reach PPO's constructor, and
+    the noise ends at or under the held ceiling."""
+    import gymnasium as gym
+    from stable_baselines3.common.vec_env import DummyVecEnv
+
+    from polypanda.training.runner import build_model, noise_ceiling
+
+    cfg = TrainConfig(seed=0, ppo=PPOParams(n_steps=64, batch_size=64, n_epochs=1,
+                                            log_std_init=(-1.6,), log_std_final=(-3.0,),
+                                            log_std_anneal_steps=128))
+    model = build_model(cfg, DummyVecEnv([lambda: gym.make("Pendulum-v1")]), None)
+    assert float(model.policy.log_std.detach()[0]) == pytest.approx(-1.6)
+    model.learn(total_timesteps=256, callback=noise_ceiling(cfg))
+    assert float(model.policy.log_std.detach()[0]) <= -3.0 + 1e-6
+    assert noise_ceiling(TrainConfig()) is None
+    with pytest.raises(ValueError):
+        noise_ceiling(replace(cfg, ppo=replace(cfg.ppo, log_std_init=-1.6)))
 
 
 # --- the speed-matched release-and-retract (user, 2026-12-01) -----------------------------------

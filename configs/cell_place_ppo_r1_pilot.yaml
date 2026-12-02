@@ -3,7 +3,9 @@
 # speed-matched v2 hand-off pool), except its length (500k steps) and validation and checkpoints
 # every 50k (validation does not touch training). Validation on 60 fixed training-stream
 # episodes (eval_seed 100000), never an evaluation set. Pilot 1 ran this file at 2577ed7 (the
-# env's FAIL bin share then 0.1); from then on it runs the round's env as it now stands.
+# env's FAIL bin share then 0.1); from then on it runs the round's env as it now stands. Pilot 2
+# ran it at 4102537 (350k steps; the release's noise learned freely from log std -1.0); pilot 3
+# runs the release's falling noise ceiling (the round's, user 2026-12-01), 350k steps.
 algorithm: ppo
 task: cell_place
 env_config: configs/cell_place_r1.yaml
@@ -34,4 +36,6 @@ ppo:
   max_grad_norm: 0.5
   target_kl: 0.02
   net_arch: [256, 256]
-  log_std_init: [-1.6, -1.6, -1.6, -1.6, -1.0]
+  log_std_init: [-1.6, -1.6, -1.6, -1.6, -1.6]
+  log_std_final: [null, null, null, null, -3.0]   # the release only: std 0.20 -> 0.05
+  log_std_anneal_steps: 300000
