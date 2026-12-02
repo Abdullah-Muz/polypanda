@@ -11,6 +11,7 @@
 
 ## 0. The short version
 
+- **Update, 2026-12-01 late (section 8):** pilot 3 (the release's falling noise) **failed the other way**: the bin 16/19 at every validation (2.5 s median), but **no tray placed at any checkpoint (0/41)**, deterministic or stochastic. Training stalled at 54-65 % success. Round 1's three pilots are spent; the next step is the user's decision (section 8 lists the options).
 - **Update, 2026-12-01 (section 7):** pilot 2 (the bin share 0.25) learned the trays again (40/41 at 350k, 5.0 s median) but **failed the gate on the bin** (3/19 at 300k and 350k; the 24-episode probe 5/24 deterministic, 24/24 stochastic). The release's noise never shrank (std 0.37), so it let go over the bin whatever the mean. **The user's change:** the release's noise from std 0.20, under a ceiling falling to 0.05 over 300k steps. **Pilot 3** (the last allowed) tests it.
 - **The design:** pure PPO from scratch, v4.1's insertion round-2 recipe (reverse curriculum, release interlock with release-and-retract, compliant axis-split layer, keypoint progress reward), on the place env with every v4.2 condition. It uses the speed-matched training hand-offs (v2, seed 20261220) and the speed-matched aim. There are 4 envs × 1024 steps per update. Validation is deterministic, and the final checkpoint is the policy used.
 - **Pilot 1 learned the place, with no hovering.** It used the v2 pool, ran 500k steps in 4 h 16 min, and was the only pilot.
@@ -247,6 +248,33 @@ The env's release-and-retract (`InsertionEnv.retract`, inherited) opens the fing
 
 **Pilot 3 (the last of the 3 allowed):** 350k steps, section 5's gate unchanged (trays by about 300k; the bin at least 14 of about 15 of its validation at each of 250k, 300k and 350k, here 19 episodes), then the 24-episode bin probe, deterministic and stochastic.
 
+## 8. Pilot 3 (the release's falling noise): NO-GO, the trays were never learned
+
+*`runs/cell_place_r1_pilot3_seed0`, `ef24263`, 350k steps, `configs/cell_place_ppo_r1_pilot.yaml --timesteps 350000`; 2 h 12 min (20:08-22:20, beside other work on the machine). Validation as section 7.*
+
+**Validation (60 training-stream episodes, deterministic, the carry start; `pilot3_validation_cells.jsonl`):**
+
+| Steps | 50k | 100k | 150k | 200k | 250k | 300k | **350k (final)** |
+|---|---|---|---|---|---|---|---|
+| All | 16/60 | 16/60 | 16/60 | 16/60 | 16/60 | 16/60 | **16/60** |
+| PASS tray | 0/30 | 0/30 | 0/30 | 0/30 | 0/30 | 0/30 | **0/30** |
+| REWORK tray | 0/11 | 0/11 | 0/11 | 0/11 | 0/11 | 0/11 | **0/11** |
+| FAIL bin | 16/19 | 16/19 | 16/19 | 16/19 | 16/19 | 16/19 | **16/19** |
+| Time of successes (median, all bin) | 6.05 s | 3.75 s | 3.1 s | 2.85 s | 2.7 s | 2.575 s | **2.5 s** |
+
+- **Against section 5's gate: NO-GO,** the other way from pilot 2. The bin passed from the first validation (16/19 at each, getting faster: 6.05 → 2.5 s); **no tray module was placed at any checkpoint** (pilot 2: 40/41 by 300k). Every tray failure is `not_released`, the module never seated.
+- **Training's own success stalled at 54-65 %** (pilot 2: 98-99 % by about 340k). The reverse curriculum only reached 38 mm (`pilot3_curriculum.jsonl`): from inside the pocket or within 5 mm the place still worked (77-100 %), from 20-50 mm about 40 %.
+- **The final checkpoint on 12 PASS-tray episodes** (seeds 730000-730011, `pilot3_probe_tray12_final_{det,sto}.json`): **0/12 deterministic, and 0/12 stochastic too.** The module never came within 270 mm of the pocket floor; the hand ended about 0.5 m up and about 1 m off the pocket, its release requests (52-107 per episode) all blocked by the interlock. The policy does not carry a tray module to its tray at all, with or without noise; this is not the release's threshold problem of pilots 1 and 2.
+- **The release's noise sat on the ceiling all run** (`pilot3_noise.txt`: 0.161 at 50k down to 0.049 at 350k, equal to the ceiling throughout): PPO kept pushing it up, so the ceiling was binding at every update.
+- **The bin probe was not run:** the bin passed validation; the trays are what failed.
+
+**What it says (a reading, not tested):** the release's noise is what let pilots 1 and 2 discover the tray place from the carry start. The interlock allows a tray release only within 5 mm of the pocket floor, so the first tray successes came from noisy releases there; with the noise held small from the start, those successes were too rare for the policy to learn the long carry to the trays, while the bin (allowed anywhere over its mouth) was easy. Pilot 2 shows the opposite end: enough noise to learn the trays, too much for the bin's deterministic release.
+
+**Round 1's pilots are spent** (3 of 3). What comes next is the user's decision; the options as I see them:
+1. **Late ceiling:** pilot 2's noise (std 0.37, free) until the trays are learned (about 300k), then a ceiling falling to 0.05 (for example over 300k-600k), inside the 1M-step round. Pilot 2's 300k checkpoint already places the trays, so the change only acts after that.
+2. **A held release:** pilot 2's recipe, with a release that must be asked for on a few consecutive steps (about 0.1 s per place), so a single noisy step cannot let go.
+3. **The round on pilot 2's recipe as it stands,** accepting the bin risk (3/19 at 350k).
+
 ## Files
 
 - **Configs:** `configs/cell_place_r1.yaml` (the round's env), `configs/cell_place_ppo_r1.yaml` (the round), `configs/cell_place_ppo_r1_pilot.yaml` (its pilots).
@@ -265,6 +293,7 @@ The env's release-and-retract (`InsertionEnv.retract`, inherited) opens the fing
   - `pilot1_final_force24.jsonl`, `pilot1_final_force24_summary.txt`
   - `pilot2_validation_cells.jsonl`, `pilot2_curriculum.jsonl`, `pilot2_noise.txt`
   - `pilot2_final_bin24.json`, `pilot2_final_bin24_stochastic.json`, `pilot2_250k_bin24.json`, `pilot2_250k_bin24_stochastic.json`, `pilot2_bin24_by_checkpoint.txt`
+  - `pilot3_validation_cells.jsonl`, `pilot3_curriculum.jsonl`, `pilot3_noise.txt`, `pilot3_probe_tray12_final_det.json`, `pilot3_probe_tray12_final_sto.json`
 - **The run** (untracked): `runs/cell_place_r1_pilot1_seed0` (checkpoints every 50k, `final_model.zip`).
 - **Re-run:**
   - `uv run python scripts/train.py --config configs/cell_place_ppo_r1_pilot.yaml --name <name>`
