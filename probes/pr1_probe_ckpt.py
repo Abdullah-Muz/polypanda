@@ -4,7 +4,7 @@ at the carry start (no curriculum), deterministic and/or stochastic. Per episode
 time, tray force, the module's lowest gap over the floor, where it stopped (gap, offset, tilt),
 release requests (blocked / taken), the policy's mean release action in the last 20 steps.
 usage: uv run python probes/pr1_probe_ckpt.py <run_dir> <steps|final> [--n 30]
-       [--stochastic] [--out json]"""
+       [--stochastic] [--out json] [--where fail_bin] [--flipped yes|no]"""
 import argparse
 import json
 import pickle
@@ -26,7 +26,14 @@ p.add_argument("--stochastic", action="store_true")
 p.add_argument("--seed0", type=int, default=700000)
 p.add_argument("--out")
 p.add_argument("--where")
+# round 2: only the pool's flipped (rib at pi) hand-offs, or only the others
+p.add_argument("--flipped", choices=["yes", "no"])
 args = p.parse_args()
+options = {}
+if args.where:
+    options["where"] = args.where
+if args.flipped:
+    options["flipped"] = args.flipped == "yes"
 run = Path(args.run)
 if args.which == "final":
     mz, vn = run / "final_model.zip", run / "final_vecnormalize.pkl"
@@ -43,7 +50,7 @@ env = CellPlaceEnv(from_dict(CellPlaceConfig, cfg_dict).for_evaluation())
 torch.manual_seed(0)
 rows = []
 for i in range(args.n):
-    obs, info = env.reset(seed=args.seed0 + i, options={"where": args.where} if args.where else None)
+    obs, info = env.reset(seed=args.seed0 + i, options=options or None)
     done, k, rel_req, mins, acts = False, 0, 0, 1.0, []
     while not done:
         x = np.clip((obs - mean) / np.sqrt(var + eps), -clip, clip).astype(np.float32)
