@@ -10,17 +10,20 @@ from polypanda.config import from_dict
 from polypanda.environments.cell_place import CellPlaceConfig, CellPlaceEnv
 
 R = Path("/home/fwdev/projects/polypanda/runs/cell_place_r1_seed2")
-O = Path("results/v4/v42_place_r1")
+OUT = Path("results/v4/v42_place_r1")
 cfg = from_dict(CellPlaceConfig, yaml.safe_load((R / "env_config.yaml").read_text())).for_evaluation()
 env = CellPlaceEnv(cfg)
 pool = env.pool
 print("pool size", len(pool), "keys", sorted(pool[0].keys()))
-key = lambda h: json.dumps(h["arm_q"])
+def key(h):
+    return json.dumps(h["arm_q"])
+
+
 index = {key(h): i for i, h in enumerate(pool)}
 
 runs = []
 for name, seed0, where in (("seed2_900k_bin24_det", 730000, "fail_bin"), ("seed2_900k_det100", 700000, None)):
-    rows = json.load(open(O / f"{name}.json"))
+    rows = json.load(open(OUT / f"{name}.json"))
     for i, r in enumerate(rows):
         if r["where"] != "fail_bin":
             continue
@@ -38,4 +41,4 @@ for name, seed0, where in (("seed2_900k_bin24_det", 730000, "fail_bin"), ("seed2
 for r in sorted(runs, key=lambda r: (r["ok"], r["pool"] if r["pool"] is not None else -1)):
     print(("OK  " if r["ok"] else "FAIL"), r["seed"], "pool", r["pool"], "rib", r["rib"], "q0", r["base_q0"],
           "belief", r["belief_off_mm"], "cam", r["cam_err_mm"], "aim", r["aim_yaw"], "tcp_z", r["tcp_z"], r["other"])
-json.dump(runs, open(O / "seed2_bin_handoffs_diag.json", "w"), indent=1)
+json.dump(runs, open(OUT / "seed2_bin_handoffs_diag.json", "w"), indent=1)
