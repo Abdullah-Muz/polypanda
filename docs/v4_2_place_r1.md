@@ -11,6 +11,7 @@
 
 ## 0. The short version
 
+- **Update, 2026-12-03 (section 10): round 1's three seeds.** Seeds 0 and 1 (1M steps) passed every check: **100/100 each** on fresh training-stream episodes, the bin 24/24 deterministic, 4.35-4.55 s median, tray force about 21 N median and at most 40.4 N. **Seed 2 stopped at 937k** (the WSL VM went down); by the user's decision its **900k checkpoint is its policy**, no rerun. Its trays are perfect (76/76), but in **about a fifth of the bin episodes it never carries the module to the bin** (95/100; bin 19/24). Across the three: 295/300.
 - **Update, 2026-12-02 (section 9): pilot 4 is a GO.** The late noise ceiling (pilot 2's noise to 300k, then falling to std 0.05 by 600k) fixed the bin without losing the trays: **60/60 at the final 700k validation** (19/19 bin at every validation from 400k), the 24-episode bin probe **24/24 deterministic**, and **100/100 on 100 fresh training-stream episodes** (4.55 s median; tray force 21.8 N median, 47.0 N max). Next: the 3-seed round 1, the user's go.
 - **Update, 2026-12-01 late (section 8):** pilot 3 (the release's falling noise) **failed the other way**: the bin 16/19 at every validation (2.55 s median at 350k), but **no tray placed at any checkpoint (0/41)**, deterministic or stochastic. Training stalled at 54-65 % success. Round 1's three pilots are spent. **The user's decision:** a fourth pilot with a late ceiling (pilot 2's noise until 300k, then falling to std 0.05 by 600k), 700k steps.
 - **Update, 2026-12-01 (section 7):** pilot 2 (the bin share 0.25) learned the trays again (40/41 at 350k, 5.0 s median) but **failed the gate on the bin** (3/19 at 300k and 350k; the 24-episode probe 5/24 deterministic, 24/24 stochastic). The release's noise never shrank (std 0.37), so it let go over the bin whatever the mean. **The user's change:** the release's noise from std 0.20, under a ceiling falling to 0.05 over 300k steps. **Pilot 3** (the last allowed) tests it.
@@ -322,6 +323,43 @@ The env's release-and-retract (`InsertionEnv.retract`, inherited) opens the fing
 
 **For the 3-seed round 1** (`configs/cell_place_ppo_r1.yaml`, already the pilot's recipe at 1M steps, the late ceiling included): pilot 4 ran at about 42 steps/s beside other work, so about 6.5 h per seed alone, longer with two seeds at once (the targets' limit).
 
+## 10. Round 1: three seeds (seed 2 stopped at 937k; its 900k checkpoint is its policy, the user's decision)
+
+*`configs/cell_place_ppo_r1.yaml` at `de50ac7`, 1M steps per seed, `runs/cell_place_r1_seed{0,1,2}`. Seeds 0 and 1 together from 2026-12-02 09:46 (7 h 54 min and 8 h 14 min, part of it beside other work on the machine); seed 2 from 17:40.*
+
+**Seed 2 did not finish.** It stopped at about 937k steps at 23:21 on 2026-12-02, with no error and no exit in its log, after its 900k validation and checkpoint. The most likely cause is the WSL VM shutting down: the session that held it open was stopped when Windows ran low on memory. **The user's decision (2026-12-03): no rerun from scratch; seed 2's policy is its 900k checkpoint,** the last one it saved. This departs from the round's rule (the final checkpoint of a 1M run). A rerun would most likely retrace the same run: seed 0 repeated pilot 4's validations exactly.
+
+**Validation (60 training-stream episodes, deterministic, the carry start; `seed{0,1,2}_validation_cells.jsonl`):**
+
+| Steps | Seed 0 | Seed 1 | Seed 2 |
+|---|---|---|---|
+| 100k | 12/60 | 23/60 | 15/60 |
+| 200k | 39/60 | 56/60 | 16/60 (bin 3/19) |
+| 300k | 43/60 (bin 3/19) | 43/60 (bin 3/19) | 53/60 (bin 14/19) |
+| 400k | 60/60 | 45/60 (bin 4/19) | 57/60 (bin 16/19) |
+| 500k | 60/60 | 60/60 | 57/60 (bin 16/19) |
+| 600k | 60/60 | 60/60 | 57/60 (bin 16/19) |
+| 700k | 60/60 | 60/60 | 56/60 (bin 16/19, PASS 29/30) |
+| 800k | 60/60 | 60/60 | 57/60 (bin 16/19) |
+| 900k | 60/60 | 60/60 | **56/60** (bin 16/19, PASS 29/30): its policy |
+| 1M (final) | **60/60** | **59/60** (PASS 29/30, not seated) | (stopped at 937k) |
+
+**Each seed's policy on fresh training-stream episodes** (`probes/pr1_probe_ckpt.py`; seed 0 and 1 the final checkpoint, seed 2 its 900k one):
+
+| Probe | Seed 0 (1M) | Seed 1 (1M) | Seed 2 (900k) |
+|---|---|---|---|
+| 24 bin episodes (730000+), deterministic | **24/24**, 2.95 s median | **24/24**, 2.9 s | **19/24**, 2.8 s |
+| 24 bin episodes, stochastic | 24/24, 2.88 s | 24/24, 2.8 s | 19/24 (the same 5 episodes) |
+| 100 episodes (700000+), deterministic | **100/100** | **100/100** | **95/100**: trays 76/76, bin 19/24 |
+| Time of successes (median / p90 / max) | 4.55 / 4.8 / 5.1 s | 4.35 / 4.65 / 5.45 s | 4.45 / 4.85 / 5.3 s |
+| Tray force (median / p90 / max) | 21.4 / 28.3 / 39.2 N | 20.8 / 29.2 / 40.4 N | 22.3 / 27.6 / 32.2 N |
+| Tray places over 30 N / 40 N (of 76) | 5 / 0 | 7 / 1 | 4 / 0 |
+
+- **Seeds 0 and 1: every check passed.** 200/200 on fresh episodes between them (Wilson 95 %: 98.1-100 %), every tray seated, every bin release made by the deterministic policy.
+- **Seed 2: the trays are perfect (76/76), the bin is not (19/24 in each probe; 16/19 at every validation from 400k to 900k).** It is **not** the release-threshold problem of pilots 1 and 2. In the failed bin episodes (the same ones deterministic and stochastic) the module never goes down to the bin. The lowest gap is about 286 mm, the carry start's height. The hand ends about 610 mm up, with the moves' mean actions about zero and a few release requests, all blocked. In about a fifth of the bin hand-offs the policy rises and stays instead of carrying to the bin. Which hand-offs and why has not been looked at.
+- **Across the round's three policies:** 295/300 on fresh training-stream episodes (98.3 %), all 5 failures seed 2's bin. The trays: 228/228.
+- **Not a comparison with the script** (the scope note at the top), and **no evaluation set touched**.
+
 ## Files
 
 - **Configs:** `configs/cell_place_r1.yaml` (the round's env), `configs/cell_place_ppo_r1.yaml` (the round), `configs/cell_place_ppo_r1_pilot.yaml` (its pilots).
@@ -342,6 +380,7 @@ The env's release-and-retract (`InsertionEnv.retract`, inherited) opens the fing
   - `pilot2_final_bin24.json`, `pilot2_final_bin24_stochastic.json`, `pilot2_250k_bin24.json`, `pilot2_250k_bin24_stochastic.json`, `pilot2_bin24_by_checkpoint.txt`
   - `pilot3_validation_cells.jsonl`, `pilot3_curriculum.jsonl`, `pilot3_noise.txt`, `pilot3_probe_tray12_final_det.json`, `pilot3_probe_tray12_final_sto.json`
   - `pilot4_validation_cells.jsonl`, `pilot4_curriculum.jsonl`, `pilot4_noise.txt`, `pilot4_final_bin24_det.json`, `pilot4_final_bin24_sto.json`, `pilot4_final_det100.json`
+  - Round 1: `seed{0,1,2}_validation_cells.jsonl`, `seed{0,1,2}_curriculum.jsonl`; `seed{0,1}_final_bin24_{det,sto}.json`, `seed{0,1}_final_det100.json`; `seed2_900k_bin24_{det,sto}.json`, `seed2_900k_det100.json`
 - **The run** (untracked): `runs/cell_place_r1_pilot1_seed0` (checkpoints every 50k, `final_model.zip`).
 - **Re-run:**
   - `uv run python scripts/train.py --config configs/cell_place_ppo_r1_pilot.yaml --name <name>`
