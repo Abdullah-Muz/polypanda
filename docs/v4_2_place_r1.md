@@ -360,6 +360,23 @@ The env's release-and-retract (`InsertionEnv.retract`, inherited) opens the fing
 - **Across the round's three policies:** 295/300 on fresh training-stream episodes (98.3 %), all 5 failures seed 2's bin. The trays: 228/228.
 - **Not a comparison with the script** (the scope note at the top), and **no evaluation set touched**.
 
+### 10.1 Seed 2's bin failures: the flipped hand-off (`probes/pr1_bin_handoffs.py`, `seed2_bin_handoffs_diag.json`)
+
+A bin episode varies only in its hand-off (one of the training pool's 600) and the bin's camera error. Comparing seed 2's 48 bin episodes in the two probes:
+
+- **All 10 failures are hand-offs with the module's rib at π** (`belief_rib` 3.142, the module turned half a turn in the hand: `present_turn_deg` −90 against +90). The bin's aim then keeps the wrist (as the cell's reject does), so the hand faces the bin half a turn round from the usual (`aim_yaw` 2.095 against −1.047). **All 38 successes are rib 0.** The camera error, the belief offset and the unload's force do not separate them.
+- **103 of the pool's 600 hand-offs (17 %) are flipped,** so flipped bin starts are about 4 % of the training episodes (the bin's share 0.25).
+
+| Fresh 100 episodes (700000+) | Seed 0 (1M) | Seed 1 (1M) | Seed 2 (900k) |
+|---|---|---|---|
+| Bin, rib 0 | 19/19 | 19/19 | 19/19 |
+| **Bin, flipped (rib π)** | 5/5 | 5/5 | **0/5** |
+| Trays, rib 0 | 66/66 | 66/66 | 66/66 |
+| Trays, flipped | 10/10 | 10/10 | 10/10 |
+
+- **What the policy sees:** the observation carries the arm's joint angles and the hand's orientation in the target's frame. The tray's aim turns the hand to the pocket, but the bin's keeps the wrist, so a flipped bin start looks unlike any other start: the wrist half a turn round, the hand's axes reversed in the bin's frame. Seeds 0 and 1 learned it from its 4 % share; seed 2 did not (16/19 from 400k to 900k, the same 3 validation episodes).
+- **So the round's weakness is one narrow, rare case,** learned or not by the luck of the seed. It is not the release's noise.
+
 ## Files
 
 - **Configs:** `configs/cell_place_r1.yaml` (the round's env), `configs/cell_place_ppo_r1.yaml` (the round), `configs/cell_place_ppo_r1_pilot.yaml` (its pilots).
@@ -371,6 +388,7 @@ The env's release-and-retract (`InsertionEnv.retract`, inherited) opens the fing
   - `probes/pr1_probe_ckpt.py` (a checkpoint on N episodes, deterministic or stochastic, `--where`)
   - `probes/pr1_force_trace.py` (where the force peaks and the time goes)
   - `probes/pr1_bin_trace.py` (the bin's release decision step by step)
+  - `probes/pr1_bin_handoffs.py` (seed 2's bin episodes: the hand-off, belief and camera error of each, failed or not)
 - **Results** (`results/v4/v42_place_r1/`):
   - `gate.json`, `gate.txt`, `retract_diag.json`
   - `pilot1_validation_cells.jsonl`, `pilot1_curriculum.jsonl`
