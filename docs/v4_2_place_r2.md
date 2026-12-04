@@ -208,6 +208,8 @@ The probes' rows: `results/v4/v42_place_r2/noise_draws/seed{s}_{shifts}.json`.
 
 ## 9. Round 2 locked; what a round 3 could have tried (not run)
 
+**The one-shot, as it came** (at the lock `dbf9f6d`; [v4_2_targets.md](v4_2_targets.md) section 4.1): on `place_final_v1` seeds 0, 1 and 2 seated 620, 619 and 623 of 624 against the script's 624, each about 1.5 s faster: **every seed a win** (P1 and P2; P3 met by none). Seed 0 did better than the development estimate below (4 failures against about 9.6 expected), seed 1 worse (5, at the limit). On the stretch set (no bar): 297, 293 and 308 of 312 against the script's 299.
+
 **The user (2026-12-04):** round 3 is not needed; round 2 is locked as it is (the lock: [v4_2_targets.md](v4_2_targets.md) section 4.1). A round 3 was estimated at about 18-20 h (a change and its tests 1 h, a seed-0 pilot 4 h, seeds 0 and 1 together 6-6.5 h, seed 2 6 h, the checks 1 h); it would retrain all three seeds, and would have put seeds 1 and 2 (each over 99 % likely to hold P1 at the measured rates) at risk to repair one.
 
 What could have fixed seed 0's failures, recorded for a later version:
