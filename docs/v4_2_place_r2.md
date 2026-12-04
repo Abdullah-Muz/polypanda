@@ -104,7 +104,49 @@ Round 1 for comparison (section 10 there, the same 100 episodes): seeds 0 and 1 
 
 **The two seeds' other failures:** seed 0, 1 pass tray not seated (7 mm over the floor, 60 of 61 release requests blocked, then seated at 4.3 mm too late, 1.2 mm off); seed 1, 1 rework tray not released (down to 0.4 mm, its one request blocked, then carried 188 mm up).
 
-Seed 2: running, then its probes (section 5 when done).
+## 5. Round 2: seed 2 (2026-12-04)
+
+Launched 04:46 when seeds 0 and 1 ended, at `67074fb`; 5:54 h, exit 0 (10:41).
+
+**Validation** (bin of 19 / pass tray of 30 / rework tray of 11 / all of 60; `results/v4/v42_place_r2/seed2_validation_cells.jsonl`). Its first 700k repeat the pilot's exactly (section 3.1: the same seed and config, runs deterministic per seed):
+
+| steps | seed 2 | time of the successes (median, p90, max) s |
+|---|---|---|
+| 100k / 200k | 19 / 0 / 0 / 19 | |
+| 300k | 16 / 1 / 0 / 17 | |
+| 400k | 0 / 17 / 7 / 24 | |
+| 500k | 16 / 30 / 11 / 57 | |
+| 600k | 19 / 30 / 11 / **60** | 4.90, 5.25, 5.65 |
+| 700k | 19 / 30 / 11 / **60** | 4.70, 5.10, 5.70 |
+| 800k | 19 / 30 / 11 / **60** | 4.55, 4.71, 5.20 |
+| 900k | 19 / 30 / 11 / **60** | 4.50, 4.76, 5.10 |
+| 1M | 19 / 30 / 11 / **60** | 4.45, 4.66, 4.85 |
+
+**The final checkpoint:**
+
+| probe | seed 2 |
+|---|---|
+| flipped bin, 24, deterministic (730000+) | **24/24** (2.95 s each) |
+| flipped bin, 24, stochastic | 24/24 |
+| other bin, 24, deterministic (730000+) | **24/24** |
+| 100 fresh, deterministic (700000+) | **100/100**: bin 24/24, pass 48/48, rework 28/28; time 4.43, 4.66, 5.05 s; tray force 23.8, 29.5, 44.8 N |
+
+Round 1's seed 2 (900k): 0/10 on the flipped bin, 95/100. Its bin releases here are clear of the threshold, as seed 1's: every one on the first request, the mean release action -0.10 to -0.16 after it.
+
+## 6. Round 2 in all
+
+| 100 fresh episodes (700000+), deterministic | seed 0 | seed 1 | seed 2 | all |
+|---|---|---|---|---|
+| round 1 (seed 2 at 900k) | 100 | 100 | 95 | 295/300 |
+| **round 2** | 98 | 99 | **100** | **297/300** |
+
+| bin, deterministic (flipped 24 + other 24 + the 100's 24) | seed 0 | seed 1 | seed 2 |
+|---|---|---|---|
+| round 2 | **65/72** | 72/72 | 72/72 |
+
+- **The one change worked for what it was for:** seed 2 learned the flipped start (24/24 deterministic, against 0/10), and with it every check.
+- **Seed 0's bin release is marginal** (section 4): its 7 bin failures are all "carried over the bin, never let go", its deterministic release action near the threshold; stochastically 24/24.
+- **Against the targets (section 4.1 there: per seed, at most 5 failures in `place_final_v1`'s 624):** 100 episodes cannot resolve a rate under 1 %. Seed 0's 2/100 and seed 1's 1/100 do not rule the bar in or out; the training stream's mix (bin 25 %) is not the set's (bin 48 of 624, about 8 %).
 
 ## Files
 
