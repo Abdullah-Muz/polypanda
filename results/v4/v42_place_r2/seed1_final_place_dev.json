@@ -1,0 +1,8773 @@
+{
+ "what": "the learned place cell_place_r2_seed1@final (deterministic) on place_dev_v1, paired with the fair script (place_dev.json)",
+ "git": "6c165b9",
+ "run": "/home/fwdev/projects/polypanda/runs/cell_place_r2_seed1",
+ "which": "final",
+ "wall_s": 436,
+ "summary": {
+  "set": "place_dev_v1",
+  "set_digest": "34225fd88c65",
+  "n": 312,
+  "success": "311/312 = 99.7 % (98.2-99.9)",
+  "failures": {
+   "not_released": 1
+  },
+  "failed_episodes": [
+   {
+    "i": 59,
+    "where": "pass_tray",
+    "pocket": 7,
+    "handoff": 42,
+    "tester": "TB",
+    "failure": "not_released",
+    "seated": false,
+    "camera": {
+     "seated": false,
+     "tilt_deg": 0.921,
+     "off_mm": 20.944,
+     "raised_mm": 263.336
+    },
+    "peak_force": 39.873,
+    "time_s": 15.0,
+    "seat": {
+     "seated": false,
+     "gap": 263.34,
+     "offset": 22.48,
+     "tilt": 0.92
+    }
+   }
+  ],
+  "by_target": {
+   "fail_bin": "24/24",
+   "pass_tray:0": "24/24",
+   "pass_tray:1": "24/24",
+   "pass_tray:2": "24/24",
+   "pass_tray:3": "24/24",
+   "pass_tray:4": "24/24",
+   "pass_tray:5": "24/24",
+   "pass_tray:6": "24/24",
+   "pass_tray:7": "23/24",
+   "rework_tray:0": "24/24",
+   "rework_tray:1": "24/24",
+   "rework_tray:2": "24/24",
+   "rework_tray:3": "24/24"
+  },
+  "time_s_p50_p90_max": {
+   "all": [
+    4.5,
+    4.75,
+    15.0
+   ],
+   "trays": [
+    4.525,
+    4.75,
+    15.0
+   ],
+   "bin": [
+    3.0,
+    3.15,
+    3.2
+   ]
+  },
+  "tray_force_n_p50_p90_max": [
+   21.419,
+   27.162,
+   39.873
+  ],
+  "tray_force_over_30_50": [
+   11,
+   0
+  ],
+  "paired_with_script": {
+   "script_success": "312/312",
+   "P1_only_policy_failed": 1,
+   "P1_only_script_failed": 0,
+   "P1_mcnemar_exact_p": 1.0,
+   "P2_time": {
+    "all": {
+     "n": 311,
+     "median_policy_minus_script_s": -1.5
+    },
+    "trays": {
+     "n": 287,
+     "median_policy_minus_script_s": -1.55
+    },
+    "bin": {
+     "n": 24,
+     "median_policy_minus_script_s": -0.15
+    }
+   },
+   "P3_tray_force_p90": {
+    "policy": 27.16,
+    "script": 15.76,
+    "policy_over_script": 1.723
+   }
+  }
+ },
+ "rows": [
+  {
+   "i": 0,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 181,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.948,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 16.099,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.79,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 1,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 225,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.583,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.65,
+   "steps": 93,
+   "peak_force": 22.2,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.36,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 2,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 174,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.306,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 19.272,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.71,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 3,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 105,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.814,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 19.231,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.67,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 4,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 217,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.347,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 17.159,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.89,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 5,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 3,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.313,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.25,
+   "steps": 85,
+   "peak_force": 18.085,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.47,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 6,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 63,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.697,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 16.003,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.79,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 7,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 171,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.697,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 23.419,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.83,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 8,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 116,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.352,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.65,
+   "steps": 93,
+   "peak_force": 25.664,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.61,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 9,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 92,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.311,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.95,
+   "steps": 99,
+   "peak_force": 28.804,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.46,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 10,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 128,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.258,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.65,
+   "steps": 93,
+   "peak_force": 27.96,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.56,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 11,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 160,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.463,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 22.574,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.78,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 12,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 192,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 3.1,
+   "steps": 62,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 13,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 177,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.217,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 20.901,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.64,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 14,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 191,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.697,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 22.912,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.81,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 15,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 156,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.711,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.7,
+   "steps": 94,
+   "peak_force": 25.579,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.6,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 16,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 204,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.724,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 22.774,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.7,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 17,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 211,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.862,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.75,
+   "steps": 95,
+   "peak_force": 23.312,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.97,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 18,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 144,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.614,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.7,
+   "steps": 94,
+   "peak_force": 23.163,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.91,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 19,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 133,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.933,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 18.527,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.75,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 20,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 180,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.252,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 16.204,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.6,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 21,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 6,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.272,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 24.067,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.72,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 22,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 143,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.139,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 24.687,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.87,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 23,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 92,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.837,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 27.036,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.31,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 24,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 51,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.886,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.75,
+   "steps": 95,
+   "peak_force": 25.716,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.96,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 25,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 84,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 3.15,
+   "steps": 63,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 26,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 283,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 3.008,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 19.83,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.79,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 27,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 29,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.009,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 20.814,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.71,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 28,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 258,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.375,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.7,
+   "steps": 94,
+   "peak_force": 20.947,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.67,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 29,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 125,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.445,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 23.763,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.78,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 30,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 15,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.489,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 21.04,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.76,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 31,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 132,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.179,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 5.05,
+   "steps": 101,
+   "peak_force": 21.475,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.39,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 32,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 16,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.869,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.25,
+   "steps": 85,
+   "peak_force": 5.206,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.82,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 33,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 235,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.531,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.3,
+   "steps": 86,
+   "peak_force": 7.077,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.63,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 34,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 16,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.233,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 25.859,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.59,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 35,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 18,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.422,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 17.094,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.81,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 36,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 212,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.512,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 23.014,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.65,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 37,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 166,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.471,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.75,
+   "steps": 95,
+   "peak_force": 22.762,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.95,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 38,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 242,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 2.85,
+   "steps": 57,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 39,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 199,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.617,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 29.701,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.07,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 40,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 183,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.56,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 24.651,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.95,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 41,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 134,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.437,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 17.765,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 1.0,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 42,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 106,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.571,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.65,
+   "steps": 93,
+   "peak_force": 26.914,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.71,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 43,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 27,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 3.102,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 17.265,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.82,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 44,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 116,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.692,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.3,
+   "steps": 86,
+   "peak_force": 6.651,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.91,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 45,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 165,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.01,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 22.869,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.63,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 46,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 187,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.964,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 20.285,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.86,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 47,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 60,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.308,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 20.845,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.97,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 48,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 294,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.368,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 34.436,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.27,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 49,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 108,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.014,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 20.807,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.81,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 50,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 173,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.688,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 20.573,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.37,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 51,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 26,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 3.1,
+   "steps": 62,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 52,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 211,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.443,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 19.354,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.65,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 53,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 21,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.104,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.65,
+   "steps": 93,
+   "peak_force": 23.915,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.56,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 54,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 37,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.98,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 20.122,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.65,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 55,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 176,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.42,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.65,
+   "steps": 93,
+   "peak_force": 20.478,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.97,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 56,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 34,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.943,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 20.189,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.7,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 57,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 53,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.064,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.3,
+   "steps": 86,
+   "peak_force": 21.858,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.5,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 58,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 138,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.945,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 25.025,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.87,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 59,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 42,
+   "tester": "TB",
+   "success": false,
+   "failure": "not_released",
+   "seated": false,
+   "camera": {
+    "seated": false,
+    "tilt_deg": 0.921,
+    "off_mm": 20.944,
+    "raised_mm": 263.336
+   },
+   "released": false,
+   "hand_up": false,
+   "time_s": 15.0,
+   "steps": 300,
+   "peak_force": 39.873,
+   "knocked": 0,
+   "seat": {
+    "seated": false,
+    "gap": 263.34,
+    "offset": 22.48,
+    "tilt": 0.92
+   }
+  },
+  {
+   "i": 60,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 54,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.049,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 18.309,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.61,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 61,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 133,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.605,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.65,
+   "steps": 93,
+   "peak_force": 21.21,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.74,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 62,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 238,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.391,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 7.718,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.6,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 63,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 195,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.62,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 8.911,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.9,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 64,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 80,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 2.95,
+   "steps": 59,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 65,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 167,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.175,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 6.841,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.97,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 66,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 105,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.876,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 22.542,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.81,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 67,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 281,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.448,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.7,
+   "steps": 94,
+   "peak_force": 23.041,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.91,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 68,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 20,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.767,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.7,
+   "steps": 94,
+   "peak_force": 22.92,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.59,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 69,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 107,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.012,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.25,
+   "steps": 85,
+   "peak_force": 17.951,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.56,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 70,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 16,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.105,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 25.796,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.45,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 71,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 203,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.6,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 22.958,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.39,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 72,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 44,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.546,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.3,
+   "steps": 86,
+   "peak_force": 25.502,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.77,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 73,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 166,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.501,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 21.172,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.77,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 74,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 202,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.408,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 26.567,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.48,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 75,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 272,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.736,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 5.651,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.58,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 76,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 115,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.553,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.8,
+   "steps": 96,
+   "peak_force": 17.515,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.99,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 77,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 242,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 3.0,
+   "steps": 60,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 78,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 9,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.978,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.9,
+   "steps": 98,
+   "peak_force": 21.099,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.99,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 79,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 198,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.729,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 22.022,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.72,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 80,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 82,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.758,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 19.368,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.91,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 81,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 203,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.912,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 22.257,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.56,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 82,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 107,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.617,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 23.07,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.62,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 83,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 83,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.293,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.3,
+   "steps": 86,
+   "peak_force": 17.571,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.71,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 84,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 111,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.581,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.25,
+   "steps": 85,
+   "peak_force": 4.457,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.89,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 85,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 58,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.858,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.85,
+   "steps": 97,
+   "peak_force": 26.773,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.47,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 86,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 230,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.406,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.8,
+   "steps": 96,
+   "peak_force": 27.131,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.26,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 87,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 155,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.403,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.8,
+   "steps": 96,
+   "peak_force": 25.207,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.98,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 88,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 134,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.421,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.65,
+   "steps": 93,
+   "peak_force": 22.001,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.69,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 89,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 262,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.274,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 22.449,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.83,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 90,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 195,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 2.9,
+   "steps": 58,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 91,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 2,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.857,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.75,
+   "steps": 95,
+   "peak_force": 25.6,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.76,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 92,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 1,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.898,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 19.483,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.63,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 93,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 291,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.418,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.75,
+   "steps": 95,
+   "peak_force": 21.653,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.5,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 94,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 165,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.989,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 21.881,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.59,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 95,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 8,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.067,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.25,
+   "steps": 85,
+   "peak_force": 3.897,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.66,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 96,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 296,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.704,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.7,
+   "steps": 94,
+   "peak_force": 21.054,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.82,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 97,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 45,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.013,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 9.911,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.94,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 98,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 195,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.128,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 22.809,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.91,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 99,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 173,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.942,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 22.413,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.84,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 100,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 158,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.237,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 10.167,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.93,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 101,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 113,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.216,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 12.797,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.83,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 102,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 31,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.714,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 3.808,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.76,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 103,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 74,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 3.1,
+   "steps": 62,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 104,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 217,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.678,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 24.141,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.86,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 105,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 259,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.504,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.65,
+   "steps": 93,
+   "peak_force": 32.705,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.37,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 106,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 32,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.395,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 20.581,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.25,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 107,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 249,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.872,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 15.551,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.82,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 108,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 288,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.658,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 16.114,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.8,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 109,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 185,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.121,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 24.12,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.62,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 110,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 296,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.173,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.65,
+   "steps": 93,
+   "peak_force": 19.101,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.76,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 111,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 158,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.884,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 19.368,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.43,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 112,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 200,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.823,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.65,
+   "steps": 93,
+   "peak_force": 21.698,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.83,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 113,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 53,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.045,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 24.514,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.15,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 114,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 299,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.623,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 22.819,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.76,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 115,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 115,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.812,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 20.972,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.82,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 116,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 271,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 3.2,
+   "steps": 64,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 117,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 133,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.646,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 22.987,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.99,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 118,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 212,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.982,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.7,
+   "steps": 94,
+   "peak_force": 20.583,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.92,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 119,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 151,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.276,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 20.52,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.85,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 120,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 279,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.918,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 21.455,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.9,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 121,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 282,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.589,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.25,
+   "steps": 85,
+   "peak_force": 22.74,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.26,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 122,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 177,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.101,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 25.655,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.6,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 123,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 182,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.27,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 21.621,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.51,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 124,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 181,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.204,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 21.448,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.88,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 125,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 246,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.724,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 18.045,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.35,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 126,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 149,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.299,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 19.691,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.67,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 127,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 153,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.609,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 25.953,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.66,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 128,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 175,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.657,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 20.948,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.45,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 129,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 146,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 2.9,
+   "steps": 58,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 130,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 233,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.16,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 16.135,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.35,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 131,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 238,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.513,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 5.05,
+   "steps": 101,
+   "peak_force": 28.336,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.59,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 132,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 150,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.476,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 21.997,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.86,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 133,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 128,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.816,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 18.407,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.86,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 134,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 144,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.65,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.2,
+   "steps": 84,
+   "peak_force": 8.027,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.76,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 135,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 254,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.019,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.25,
+   "steps": 85,
+   "peak_force": 7.691,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.68,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 136,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 242,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.97,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 20.902,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.87,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 137,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 171,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.361,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 12.002,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.86,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 138,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 40,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.278,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 21.379,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.31,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 139,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 30,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.397,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.25,
+   "steps": 85,
+   "peak_force": 21.391,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.58,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 140,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 240,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.959,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 18.111,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.68,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 141,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 21,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.537,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 8.758,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.58,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 142,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 225,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 3.2,
+   "steps": 64,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 143,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 177,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.036,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 24.195,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.54,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 144,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 233,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.02,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 29.136,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.95,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 145,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 187,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.96,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.8,
+   "steps": 96,
+   "peak_force": 19.255,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.82,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 146,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 236,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.395,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 21.302,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.63,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 147,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 99,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.536,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 22.126,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.42,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 148,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 117,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.349,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 25.188,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.87,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 149,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 200,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.062,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 24.185,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.28,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 150,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 69,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.607,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.3,
+   "steps": 86,
+   "peak_force": 7.502,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.93,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 151,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 84,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.889,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 20.291,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.97,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 152,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 277,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.084,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.65,
+   "steps": 93,
+   "peak_force": 23.582,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.49,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 153,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 168,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.764,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 7.803,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.24,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 154,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 188,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.939,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 5.0,
+   "steps": 100,
+   "peak_force": 19.656,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.78,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 155,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 52,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 3.15,
+   "steps": 63,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 156,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 248,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.589,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 18.808,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.4,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 157,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 174,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.533,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 19.971,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.76,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 158,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 35,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.887,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 20.875,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.56,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 159,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 26,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.443,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.65,
+   "steps": 93,
+   "peak_force": 22.404,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.91,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 160,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 40,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.588,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.7,
+   "steps": 94,
+   "peak_force": 24.765,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.64,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 161,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 196,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.893,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 5.05,
+   "steps": 101,
+   "peak_force": 25.084,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.77,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 162,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 289,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.316,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.25,
+   "steps": 85,
+   "peak_force": 23.962,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.6,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 163,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 59,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.294,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 27.334,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.5,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 164,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 16,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.329,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 24.47,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.74,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 165,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 35,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.106,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 20.761,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.99,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 166,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 110,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.169,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 21.619,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.64,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 167,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 106,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.575,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 25.235,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.65,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 168,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 228,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 3.1,
+   "steps": 62,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 169,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 205,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.596,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 21.834,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.57,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 170,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 15,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.447,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 22.207,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.53,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 171,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 45,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.335,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.65,
+   "steps": 93,
+   "peak_force": 24.011,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.77,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 172,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 25,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.773,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 23.061,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.47,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 173,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 134,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.977,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 19.786,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.07,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 174,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 38,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.501,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 26.136,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.39,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 175,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 253,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.165,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.25,
+   "steps": 85,
+   "peak_force": 21.377,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.87,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 176,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 264,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.424,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 21.622,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.61,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 177,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 249,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.038,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 9.605,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.61,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 178,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 186,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.704,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 21.984,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.64,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 179,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 9,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.69,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 21.799,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.79,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 180,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 183,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.244,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 10.231,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.81,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 181,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 57,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 2.7,
+   "steps": 54,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 182,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 36,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.695,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 15.471,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.94,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 183,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 200,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.518,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 20.53,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.83,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 184,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 190,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.435,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.85,
+   "steps": 97,
+   "peak_force": 24.262,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.83,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 185,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 253,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.522,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 16.918,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.16,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 186,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 209,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.385,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 13.355,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.59,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 187,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 242,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.425,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.3,
+   "steps": 86,
+   "peak_force": 24.309,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.29,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 188,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 116,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.043,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 11.678,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.85,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 189,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 279,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.326,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.3,
+   "steps": 86,
+   "peak_force": 7.742,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.96,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 190,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 50,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.528,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.7,
+   "steps": 94,
+   "peak_force": 25.264,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.96,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 191,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 275,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.371,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 20.867,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.62,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 192,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 101,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.148,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 20.361,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.67,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 193,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 51,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.854,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 9.786,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.88,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 194,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 179,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 3.0,
+   "steps": 60,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 195,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 79,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.963,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 26.062,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.27,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 196,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 170,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.951,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.95,
+   "steps": 99,
+   "peak_force": 30.184,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.96,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 197,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 19,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.928,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 26.479,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.83,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 198,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 193,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.74,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 30.579,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.3,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 199,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 84,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.603,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.7,
+   "steps": 94,
+   "peak_force": 18.144,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.65,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 200,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 209,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.675,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.3,
+   "steps": 86,
+   "peak_force": 21.982,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.89,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 201,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 225,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.777,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 25.464,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.34,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 202,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 156,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.811,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 19.525,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.75,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 203,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 277,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.286,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.65,
+   "steps": 93,
+   "peak_force": 20.895,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.76,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 204,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 20,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.245,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 23.164,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.81,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 205,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 125,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.868,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.95,
+   "steps": 99,
+   "peak_force": 23.941,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.81,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 206,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 194,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.039,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 12.85,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.91,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 207,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 56,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 3.0,
+   "steps": 60,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 208,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 220,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.412,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 22.834,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.73,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 209,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 280,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.976,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 18.904,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.79,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 210,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 122,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.291,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 16.586,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.32,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 211,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 104,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.46,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 28.44,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.62,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 212,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 165,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.66,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.3,
+   "steps": 86,
+   "peak_force": 21.515,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.67,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 213,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 55,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.382,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.3,
+   "steps": 86,
+   "peak_force": 23.466,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.79,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 214,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 15,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.338,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 22.837,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.54,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 215,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 133,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.767,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 5.05,
+   "steps": 101,
+   "peak_force": 33.006,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.75,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 216,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 202,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.227,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 23.383,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.18,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 217,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 149,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.758,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.7,
+   "steps": 94,
+   "peak_force": 29.734,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.9,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 218,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 255,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.055,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 21.368,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.48,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 219,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 22,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.067,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 5.7,
+   "steps": 114,
+   "peak_force": 34.197,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.7,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 220,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 227,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 2.9,
+   "steps": 58,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 221,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 189,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.929,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 20.657,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.53,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 222,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 250,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.23,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 21.277,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.71,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 223,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 299,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.717,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.8,
+   "steps": 96,
+   "peak_force": 32.429,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.62,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 224,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 178,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.008,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 18.371,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.99,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 225,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 21,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.162,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 9.346,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.89,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 226,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 13,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.71,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.3,
+   "steps": 86,
+   "peak_force": 5.117,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.56,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 227,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 132,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.837,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 25.645,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.79,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 228,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 77,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.477,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 5.05,
+   "steps": 101,
+   "peak_force": 24.263,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.76,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 229,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 67,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.123,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 20.834,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.75,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 230,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 133,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.54,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 6.518,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.24,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 231,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 169,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.548,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 27.847,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.35,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 232,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 73,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.501,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.65,
+   "steps": 93,
+   "peak_force": 22.839,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.9,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 233,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 41,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 2.8,
+   "steps": 56,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 234,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 223,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.371,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 26.365,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.37,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 235,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 27,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.239,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 21.248,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.37,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 236,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 98,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.345,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.85,
+   "steps": 97,
+   "peak_force": 31.795,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.22,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 237,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 224,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.171,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.75,
+   "steps": 95,
+   "peak_force": 15.589,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.89,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 238,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 154,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.638,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.75,
+   "steps": 95,
+   "peak_force": 36.944,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.85,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 239,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 111,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.498,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 22.823,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.82,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 240,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 282,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.372,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 12.621,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.86,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 241,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 285,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.125,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 21.379,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.84,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 242,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 232,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.296,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.7,
+   "steps": 94,
+   "peak_force": 26.732,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.93,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 243,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 178,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.476,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 23.563,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.79,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 244,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 49,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.646,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.65,
+   "steps": 93,
+   "peak_force": 20.783,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.97,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 245,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 213,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.276,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.65,
+   "steps": 93,
+   "peak_force": 27.62,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.28,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 246,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 177,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 2.75,
+   "steps": 55,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 247,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 131,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.676,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 23.91,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.58,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 248,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 92,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.098,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 26.892,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.74,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 249,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 52,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.302,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 5.2,
+   "steps": 104,
+   "peak_force": 35.295,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.94,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 250,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 121,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.839,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 8.606,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.59,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 251,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 22,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.051,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.3,
+   "steps": 86,
+   "peak_force": 18.344,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.55,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 252,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 8,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.633,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.25,
+   "steps": 85,
+   "peak_force": 23.206,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.82,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 253,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 248,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.732,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.3,
+   "steps": 86,
+   "peak_force": 17.651,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.8,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 254,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 69,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.493,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.3,
+   "steps": 86,
+   "peak_force": 12.61,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.47,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 255,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 144,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.33,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.9,
+   "steps": 98,
+   "peak_force": 29.526,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.98,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 256,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 124,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.045,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 27.827,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.76,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 257,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 58,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.485,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 20.052,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.76,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 258,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 124,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.687,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.35,
+   "steps": 87,
+   "peak_force": 13.753,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.68,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 259,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 273,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 3.0,
+   "steps": 60,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 260,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 182,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.799,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 18.048,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.62,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 261,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 48,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.069,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 21.051,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.33,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 262,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 71,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.072,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.85,
+   "steps": 97,
+   "peak_force": 15.871,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.69,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 263,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 258,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.994,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.7,
+   "steps": 94,
+   "peak_force": 22.332,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.47,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 264,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 76,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.216,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 14.601,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.88,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 265,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 19,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.845,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 19.423,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.95,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 266,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 283,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.249,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 18.657,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.93,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 267,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 21,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.168,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 8.941,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.09,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 268,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 247,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.669,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.65,
+   "steps": 93,
+   "peak_force": 24.108,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.19,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 269,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 2,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.998,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 18.641,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.35,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 270,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 220,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.74,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.9,
+   "steps": 98,
+   "peak_force": 25.693,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.77,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 271,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 216,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.395,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 12.541,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.81,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 272,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 155,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 3.15,
+   "steps": 63,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 273,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 238,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.329,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 25.46,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.83,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 274,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 19,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.308,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.6,
+   "steps": 92,
+   "peak_force": 27.59,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.85,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 275,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 169,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.385,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 29.277,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.07,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 276,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 247,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.765,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 5.0,
+   "steps": 100,
+   "peak_force": 20.212,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.78,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 277,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 201,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.909,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.2,
+   "steps": 84,
+   "peak_force": 18.604,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.94,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 278,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 27,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.793,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.3,
+   "steps": 86,
+   "peak_force": 9.45,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.65,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 279,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 56,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.766,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 24.434,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.76,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 280,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 157,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.889,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 23.031,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.23,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 281,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 266,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.927,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.7,
+   "steps": 94,
+   "peak_force": 21.325,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.44,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 282,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 111,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.146,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 5.1,
+   "steps": 102,
+   "peak_force": 19.937,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.96,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 283,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 38,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 2.091,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.8,
+   "steps": 96,
+   "peak_force": 29.077,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.7,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 284,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 212,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.508,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.8,
+   "steps": 96,
+   "peak_force": 21.386,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.77,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 285,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 201,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 2.9,
+   "steps": 58,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 286,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 69,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.827,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 23.821,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.64,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 287,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 13,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.705,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.25,
+   "steps": 85,
+   "peak_force": 8.811,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.87,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 288,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 294,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.563,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 27.233,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.2,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 289,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 247,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.353,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 21.232,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.69,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 290,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 7,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.573,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 26.182,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.93,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 291,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 245,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.841,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 20.878,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.77,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 292,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 295,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.566,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.3,
+   "steps": 86,
+   "peak_force": 18.991,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.49,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 293,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 219,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.611,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.3,
+   "steps": 86,
+   "peak_force": 9.245,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.84,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 294,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 208,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.605,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 24.583,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.44,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 295,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 277,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.532,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.65,
+   "steps": 93,
+   "peak_force": 20.446,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.42,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 296,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 145,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.641,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 27.418,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.3,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 297,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 299,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.965,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.45,
+   "steps": 89,
+   "peak_force": 25.834,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.47,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 298,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 123,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 3.1,
+   "steps": 62,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  },
+  {
+   "i": 299,
+   "where": "pass_tray",
+   "pocket": 0,
+   "handoff": 19,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.52,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.7,
+   "steps": 94,
+   "peak_force": 21.159,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.77,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 300,
+   "where": "pass_tray",
+   "pocket": 1,
+   "handoff": 133,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.791,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.75,
+   "steps": 95,
+   "peak_force": 27.294,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.74,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 301,
+   "where": "pass_tray",
+   "pocket": 2,
+   "handoff": 143,
+   "tester": "TA",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.869,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 22.72,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.67,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 302,
+   "where": "pass_tray",
+   "pocket": 3,
+   "handoff": 181,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.478,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 19.275,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.83,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 303,
+   "where": "pass_tray",
+   "pocket": 4,
+   "handoff": 154,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.507,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.3,
+   "steps": 86,
+   "peak_force": 22.833,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.52,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 304,
+   "where": "pass_tray",
+   "pocket": 5,
+   "handoff": 103,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.757,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.65,
+   "steps": 93,
+   "peak_force": 22.559,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.53,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 305,
+   "where": "pass_tray",
+   "pocket": 6,
+   "handoff": 192,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.256,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 18.655,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.74,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 306,
+   "where": "pass_tray",
+   "pocket": 7,
+   "handoff": 193,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.818,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.3,
+   "steps": 86,
+   "peak_force": 19.299,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.82,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 307,
+   "where": "rework_tray",
+   "pocket": 0,
+   "handoff": 99,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.521,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.65,
+   "steps": 93,
+   "peak_force": 21.741,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.74,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 308,
+   "where": "rework_tray",
+   "pocket": 1,
+   "handoff": 210,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 0.195,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.55,
+   "steps": 91,
+   "peak_force": 6.006,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.57,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 309,
+   "where": "rework_tray",
+   "pocket": 2,
+   "handoff": 199,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.757,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.5,
+   "steps": 90,
+   "peak_force": 11.498,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.95,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 310,
+   "where": "rework_tray",
+   "pocket": 3,
+   "handoff": 155,
+   "tester": "TB",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true,
+    "tilt_deg": 0.0,
+    "off_mm": 1.055,
+    "raised_mm": -0.0
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 4.4,
+   "steps": 88,
+   "peak_force": 8.444,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.0,
+    "offset": 0.82,
+    "tilt": 0.0
+   }
+  },
+  {
+   "i": 311,
+   "where": "fail_bin",
+   "pocket": null,
+   "handoff": 3,
+   "tester": "TC",
+   "success": true,
+   "failure": null,
+   "seated": true,
+   "camera": {
+    "seated": true
+   },
+   "released": true,
+   "hand_up": true,
+   "time_s": 2.45,
+   "steps": 49,
+   "peak_force": 0.0,
+   "knocked": 0,
+   "seat": {
+    "seated": true,
+    "gap": -0.01,
+    "offset": 0.0,
+    "tilt": 0.02
+   }
+  }
+ ]
+}

@@ -148,10 +148,39 @@ Round 1's seed 2 (900k): 0/10 on the flipped bin, 95/100. Its bin releases here 
 - **Seed 0's bin release is marginal** (section 4): its 7 bin failures are all "carried over the bin, never let go", its deterministic release action near the threshold; stochastically 24/24.
 - **Against the targets (section 4.1 there: per seed, at most 5 failures in `place_final_v1`'s 624):** 100 episodes cannot resolve a rate under 1 %. Seed 0's 2/100 and seed 1's 1/100 do not rule the bar in or out; the training stream's mix (bin 25 %) is not the set's (bin 48 of 624, about 8 %).
 
+## 7. Round 2 on the development set (the user, 2026-12-04)
+
+The first named set this skill's policies have run on: `place_dev_v1` (312 episodes, 24 per target: 8 PASS pockets, 4 REWORK pockets and the bin, so the bin about 8 % as in `place_final_v1`), the one the targets' development comparisons are made on. The final and stretch sets untouched. `scripts/evaluate_place_policy_dev.py` (at `6c165b9`): each round 2 seed's final checkpoint, deterministic, in its own run's env, each episode from its own start and noise seed, judged by the env; paired episode by episode with the fair script's run on the same set (`results/v4/v42_sets/place_dev.json`, 312/312 at `ce33a69`). Results: `results/v4/v42_place_r2/seed{0,1,2}_final_place_dev.json`.
+
+| on `place_dev_v1` | seed 0 | seed 1 | seed 2 | the script |
+|---|---|---|---|---|
+| success | **305/312** (95.4-98.9 %) | **311/312** (98.2-99.9 %) | **312/312** (98.8-100 %) | 312/312 |
+| failures | not seated 4, not released 3 | not released 1 | none | none |
+| only this failed / only the script (McNemar exact p) | 7 / 0 (**p 0.016**) | 1 / 0 (p 1.0) | 0 / 0 | |
+| time, median, p90, max s | 4.60, 4.95, 15.0 | 4.50, 4.75, 15.0 | 4.50, 4.70, 5.40 | 6.10, 6.35, 15.80 |
+| **P2:** paired median time, policy - script | **-1.45 s** | **-1.50 s** | **-1.55 s** | |
+| tray force, median, p90, max N | 22.9, 30.1, 43.0 | 21.4, 27.2, 39.9 | 23.5, 31.2, **49.8** | 9.8, 15.8, 30.4 |
+| **P3:** p90 tray force, policy / script | 1.91 | 1.72 | 1.98 | |
+| tray modules over 30 N / over 50 N | 30 / 0 | 11 / 0 | 40 / 0 | 1 / 0 |
+
+**Against the targets** (section 4.1 there; per seed on `place_final_v1`'s 624, and P2 **or** P3):
+- **P1, at most 5 failures in 624:** seed 2 (0 in 312) and seed 1 (1 in 312, about 2 in 624) are on course; **seed 0 is not**: 7 in 312 is about 14 in 624, and significantly more than the script (p 0.016).
+- **P2, at least 0.5 s faster:** all three, by about 1.5 s (the trays about 1.5-1.6 s, the bin 0.15-0.75 s).
+- **P3, 20 % gentler:** none; every seed's p90 tray force is 1.7-2.0 times the script's. P2 is enough (the targets: faster **or** gentler).
+- **The force's tail:** no module over 50 N, but seed 2's highest is 49.8 N, at the damage limit.
+
+**Seed 0's 7 failures:**
+- **5 tray modules not seated, tilted about 10°** (gap 3.2-4.8 mm, 1.3-2.6 mm off): rework pocket 0 three times, pass pocket 6 twice. Released at the floor's height but tilted on the pocket's edge; the camera's call and the physical rule both say not seated. Not seen in the training-stream probes (2 of its 100 failed there: 1 not seated, 1 bin).
+- **2 bin modules not released** (section 4's kind: carried over the bin, never let go).
+- **(1 rework module** carried away unreleased, 242 mm up.)
+
+Seed 1's one failure: a pass tray module carried away unreleased (263 mm up, peak 39.9 N on the way).
+
 ## Files
 
 - **Code:** `src/polypanda/environments/cell_place.py` (`PlaceVariationConfig.bin_flip_share`, `flipped_handoff`, `draw_episode(flipped=...)`).
 - **Configs:** `configs/cell_place_r2.yaml` (the env), `configs/cell_place_ppo_r2.yaml` (the round), `configs/cell_place_ppo_r2_pilot.yaml` (its pilot).
 - **Tests:** `tests/test_place_r2.py`.
+- **The development-set check:** `scripts/evaluate_place_policy_dev.py`; `results/v4/v42_place_r2/seed{0,1,2}_final_place_dev.json`.
 - **The pilot's results:** `results/v4/v42_place_r2/pilot_validation_cells.jsonl`, `pilot_curriculum.jsonl`, `pilot_final_flipbin24_{det,sto}.json`, `pilot_final_otherbin24_det.json`, `pilot_final_det100.json`.
 - **The round's results:** `results/v4/v42_place_r2/seed{s}_validation_cells.jsonl`, `seed{s}_curriculum.jsonl`, `seed{s}_final_flipbin24_{det,sto}.json`, `seed{s}_final_otherbin24_det.json`, `seed{s}_final_det100.json`.
