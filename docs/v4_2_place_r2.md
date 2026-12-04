@@ -206,6 +206,24 @@ No training; the policies and the env unchanged. Probes: `probes/pr2_dev_trace.p
 
 The probes' rows: `results/v4/v42_place_r2/noise_draws/seed{s}_{shifts}.json`.
 
+## 9. Round 2 locked; what a round 3 could have tried (not run)
+
+**The user (2026-12-04):** round 3 is not needed; round 2 is locked as it is (the lock: [v4_2_targets.md](v4_2_targets.md) section 4.1). A round 3 was estimated at about 18-20 h (a change and its tests 1 h, a seed-0 pilot 4 h, seeds 0 and 1 together 6-6.5 h, seed 2 6 h, the checks 1 h); it would retrain all three seeds, and would have put seeds 1 and 2 (each over 99 % likely to hold P1 at the measured rates) at risk to repair one.
+
+What could have fixed seed 0's failures, recorded for a later version:
+
+1. **The interlock's height is fooled on a wall (10 of seed 0's 24 failures in 1560).** Pressing the module down on a pocket's wall pushes it about 2.5 mm up in the fingers, so the interlock's believed bottom (TCP plus the in-hand belief) reads under the 5 mm window while the true bottom is 7.0-7.4 mm up (section 8.3).
+   - **Over the pocket, not just near the floor:** the tray's interlock could also require the module believed within a few mm of the believed pocket's centre in x and y, as the bin's already requires the module over its mouth. A release on the wall's top would then be refused and the policy would have to centre first, which seeds 1 and 2 learned on their own.
+   - **Or read the height from the hand's force:** while the arm presses down (the measured vertical force above the module's weight), the believed height is not trusted, or a release is refused.
+   - Either changes the env's rule for the policy only; the script's place has its own seat check (the camera's), so the comparison is unchanged in kind. Needs a pilot: a stricter interlock can also slow the release or leave modules held (pilot 3's lesson: a change to the release can stop the trays being learned).
+2. **The bin's release decision near its threshold (12 of the 24).** Seed 0's deterministic release action over the bin sits about 0.01 from the threshold (section 4); stochastically it releases 24/24.
+   - **The ceiling to the end of training, or lower:** the release's noise ceiling falls to std 0.05 by 600k and holds; a ceiling falling further (or the whole run's last 200k at std 0.02) would make the deterministic release what training rewards.
+   - **A margin in the reward:** a small cost for a release action between 0 and a margin (say 0.2) while over the bin's mouth, so the mean is pushed clear of the threshold either way.
+   - **The share again:** the flipped-bin share fixed seed 2's bin (24/24 from 0/10); a higher bin share overall (0.25 to 0.35) gives the release more updates late in training.
+3. **The force's tail (seed 2: 3 damage failures in 1560, up to 69.7 N).** Every seed presses 1.7-2.0 times the script's p90 (P3 met by none). A force cost above 30 N in the reward, or the contact reflex's threshold lowered from 35 N, would trade some of the 1.5 s for force; P3 might then be met as well as P2.
+4. **The seed's luck.** Two of three seeds in each round were strong (round 1: seeds 0 and 1; round 2: seeds 1 and 2), and the seed that failed differed. More seeds per round (with a pre-registered rule for which are reported) would not be allowed by the targets as fixed (every seed reported, none chosen after the results), so the fixes above are the honest route.
+5. **Evaluation's noise stream (no fix needed, noted):** `evaluation/cell_place.run_policy` starts from a second observation after the reset's, so its sensor noise is one draw on from a plain reset-and-step loop's (section 8.1). Every comparison here used it the same way; a later version could start from the reset's observation, as training does.
+
 ## Files
 
 - **Code:** `src/polypanda/environments/cell_place.py` (`PlaceVariationConfig.bin_flip_share`, `flipped_handoff`, `draw_episode(flipped=...)`).

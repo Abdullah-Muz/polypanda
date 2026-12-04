@@ -99,6 +99,15 @@ Training hand-offs: seed 20261220; no evaluation episode starts from a training 
 
 **Where the room is:** the script's descent into the tray had to stay slow (every fast descent tried lost reliability or raised the force tail), so a fast set-down that still seats every module is the opening. The script's p90 tray force is 13.6–15.5 N.
 
+#### The place lock (2026-12-04, approved by the user)
+
+Round 2 is the last place round: round 3 is not used (the user, after the diagnosis in [v4_2_place_r2.md](v4_2_place_r2.md) section 8; what it would have tried: section 9 there). `place_final_v1` and `place_stretch_v1` are untouched until this commit.
+
+- **The policy, per seed:** the final checkpoint of round 2, `runs/cell_place_r2_seed{0,1,2}/final_model.zip` with `final_vecnormalize.pkl`, trained at `67074fb` from `configs/cell_place_ppo_r2.yaml` on `configs/cell_place_r2.yaml` (sha256 prefixes: seed 0 `354ef438210851d2` / `d4e02a7b0a2c29dd`, seed 1 `25e17f30cf2a7748` / `8c35d139c3018c58`, seed 2 `f5b68d7087eb927d` / `ed618138e9cc8c6b`; `env_config.yaml` `3cd34fcb369098ad` for all three). Deterministic (binding). Evaluated in its own run's environment for evaluation (`for_evaluation`: no curriculum, no flipped-bin oversampling, the carry start); on the stretch set with the stretch's changes to the distribution (`make_cell_place_sets.STRETCH`), as the script's.
+- **The baseline:** the speed-matched fair script (`evaluation/cell_place.run_script` with `FAIR`, `fast_scripts`), its code unchanged since `4ba466d`, on the same episodes.
+- **Round 2 on `place_dev_v1`** ([v4_2_place_r2.md](v4_2_place_r2.md) sections 7-8, deterministic): 305, 311 and 312 of 312, each about 1.5 s faster (paired median), p90 tray force 1.7-2.0 times the script's. Dev read: seeds 1 and 2 win on P2 (P1 held); **seed 0 misses P1** (7 failures, McNemar p 0.016; over 1560 episodes with other noise draws, 1.54 %, about 9.6 expected in 624); P3 met by none.
+- **The one-shot run, once:** `scripts/evaluate_place_v42.py --one-shot` on `place_final_v1` for each seed's locked policy and the script, then on `place_stretch_v1` (reported, no bar); `scripts/place_v42_report.py` pairs them by sections 3 and 4.1 (P1 with the Wilson bound and exact McNemar; P2 and P3 with 10,000-resample paired bootstraps from a fixed seed), the verdict per seed win / tie / miss. The evaluator refuses a one-shot set without `--one-shot`, a partial run, and overwriting a result. Checked before the lock on `place_dev_v1`: its rows are the development evaluators' exactly (40 of 40, the policy's and the script's), and the report gives the dev read above. A crashed job only is rerun alone.
+
 ### 4.2 Pick for insertion: second
 
 **The environment:** `cell_pick` ([v4_2_pick_env.md](v4_2_pick_env.md)): the module at the indexed belt's stop, seen by the camera; grasp it the right way round for its keyed nest, lift it, hand it over in the carry posture, centred in the fingers. Training: pure PPO with a hover-start curriculum, the camera error widened to the stretch level, the centring cost 1.5 per mm (decision 7). Evaluation is on the cell's own camera error.
