@@ -27,10 +27,45 @@ One seed, **seed 2** (the seed round 1 lost the flipped bin with; the new draw c
 - As round 1's pilot 4: the trays by about 300k; the bin at least 14 of about 15 (here of 19) at each validation from 600k, the trays kept.
 - **The flipped bin on the final checkpoint:** 24 flipped bin episodes (`--where fail_bin --flipped yes`, seeds 730000+), deterministic, at least 23/24. Also the 24 others, and 100 fresh episodes as round 1.
 
-Then the 3-seed round 2, the user's go.
+### 3.1 Its result: GO (2026-12-03)
+
+Run `cell_place_r2_pilot_seed2`, 11:03 to 14:44 (700k steps), clean exit.
+
+**Validation** (60 training-stream episodes, deterministic; `results/v4/v42_place_r2/pilot_validation_cells.jsonl`):
+
+| steps | bin (19) | pass tray (30) | rework tray (11) | all (60) | main failures |
+|---|---|---|---|---|---|
+| 50k-250k | 19 | 0 | 0 | 19 | the trays not released (hover) or not seated |
+| 300k | 16 | 1 | 0 | 17 | not released 16, not seated 19 |
+| 350k | 3 | 9 | 0 | 12 | not released 21, not seated 17, damage 3 |
+| 400k | 0 | 17 | 7 | 24 | not released 20, not seated 16 |
+| 450k | 2 | 26 | 11 | 39 | not released 17 (the bin), not seated 4 |
+| 500k | 16 | 30 | 11 | 57 | not released 3 |
+| 550k | 19 | 30 | 11 | **60** | none |
+| 600k | 19 | 30 | 11 | **60** | none |
+| 650k | 19 | 30 | 11 | **60** | none |
+| 700k | 19 | 30 | 11 | **60** | none |
+
+As round 1's pilot 4: the bin by the noise first, the trays from 350k once the ceiling falls, the bin lost while the release learns to wait for the floor (400k-450k), then back as the ceiling closes. At 700k: time median 4.7 s, tray force median 25.2 N (max 39.7), no damage, nothing knocked.
+
+**The final checkpoint** (`probes/pr1_probe_ckpt.py`, training-stream episodes, the pool as it is):
+
+| probe | result | time (median, p90, max) s |
+|---|---|---|
+| flipped bin, 24, deterministic (seeds 730000+), **the gate: >= 23/24** | **24/24** | 3.25, 3.30, 3.70 |
+| flipped bin, 24, stochastic | 24/24 | 2.82, 3.19, 3.55 |
+| other bin, 24, deterministic (seeds 730000+) | 24/24 | 4.28, 4.94, 5.25 |
+| 100 fresh episodes, deterministic (seeds 700000+) | **99/100**: bin 24/24, pass tray 47/48, rework tray 28/28 | 4.60, 4.96, 5.40 |
+
+Round 1's seed 2 (900k) was 0/10 on the flipped bin; this pilot, the same seed with the oversampled draw, 24/24 deterministic.
+
+The one failure of the 100 (episode 10, a pass tray): not released. The module came to 7 mm over the floor (the interlock: 5 mm), its 233 release requests were all blocked, and it ended 308 mm up, moving away. Not a bin episode and not the flipped start; round 1's seeds 0 and 1 passed the same episode.
+
+**Every part of the gate met: GO** for the 3-seed round 2 (`configs/cell_place_ppo_r2.yaml`, seeds 0, 1, 2, 1M steps), on the user's go.
 
 ## Files
 
 - **Code:** `src/polypanda/environments/cell_place.py` (`PlaceVariationConfig.bin_flip_share`, `flipped_handoff`, `draw_episode(flipped=...)`).
 - **Configs:** `configs/cell_place_r2.yaml` (the env), `configs/cell_place_ppo_r2.yaml` (the round), `configs/cell_place_ppo_r2_pilot.yaml` (its pilot).
 - **Tests:** `tests/test_place_r2.py`.
+- **The pilot's results:** `results/v4/v42_place_r2/pilot_validation_cells.jsonl`, `pilot_curriculum.jsonl`, `pilot_final_flipbin24_{det,sto}.json`, `pilot_final_otherbin24_det.json`, `pilot_final_det100.json`.
