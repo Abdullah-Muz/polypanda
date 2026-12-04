@@ -170,11 +170,41 @@ The first named set this skill's policies have run on: `place_dev_v1` (312 episo
 - **The force's tail:** no module over 50 N, but seed 2's highest is 49.8 N, at the damage limit.
 
 **Seed 0's 7 failures:**
-- **5 tray modules not seated, tilted about 10°** (gap 3.2-4.8 mm, 1.3-2.6 mm off): rework pocket 0 three times, pass pocket 6 twice. Released at the floor's height but tilted on the pocket's edge; the camera's call and the physical rule both say not seated. Not seen in the training-stream probes (2 of its 100 failed there: 1 not seated, 1 bin).
+- **4 tray modules not seated, tilted about 10°** (gap 3.2-4.8 mm, 1.3-2.6 mm off): rework pocket 0 twice (episodes 34, 86), pass pocket 6 twice (123, 253). Released, then tilted on the pocket's edge; the camera's call and the physical rule both say not seated. Not seen in the training-stream probes (2 of its 100 failed there: 1 not seated, 1 bin). Why: section 8.
 - **2 bin modules not released** (section 4's kind: carried over the bin, never let go).
-- **(1 rework module** carried away unreleased, 242 mm up.)
+- **1 rework module** (pocket 0, episode 203) carried away unreleased, 242 mm up.
+
+*(Corrected 2026-12-04, section 8's diagnosis: this list first said 5 tilted, 3 of them at rework pocket 0; the rows say 4, as above.)*
 
 Seed 1's one failure: a pass tray module carried away unreleased (263 mm up, peak 39.9 N on the way).
+
+## 8. Diagnosis: seed 0's failures and how much is chance (the user, 2026-12-04)
+
+No training; the policies and the env unchanged. Probes: `probes/pr2_dev_trace.py` (step-by-step traces of chosen `place_dev_v1` episodes), `probes/pr2_dev_noise.py` (the set's episodes with other noise draws).
+
+**1. The outcomes depend on the noise draw, not on the run's order or machine.** Replayed alone, seed 0's episodes 34 and 86 succeeded. The cause: every observation draws the force sensor's noise from the env's rng, and `evaluation/cell_place.run_policy` (which the evaluator uses) starts from a second observation after the reset's, so its noise stream is one draw on from a plain reset-and-step loop's. With that one extra draw the trace reproduces the evaluator exactly (all four tilted failures). Ruled out on the way: the episode order (the env's state after a reset is the same, the physics bit for bit; the few scratch values that survive a reset are cleared or recomputed before use), and torch's thread count. The evaluator itself is deterministic (its first 90 episodes rerun identically). So one pass of the set is one sample of each episode's sensor noise, and for seed 0 some episodes flip with it.
+
+**2. How seed 0 tilts a module** (episodes 34 and 253, against seed 2 on the same and seed 0's own success on episode 8):
+- It brings the module down about 6 mm off the pocket's centre (x -5 to -7 mm), onto the pocket's wall: the module rests 7.4 mm over the floor.
+- It hovers there, up to 15 steps, without moving to the centre, then lets go; the module drops onto the edge and ends about 10° tilted, 4-5 mm up.
+- Seed 2 on the same episode arrives 1-3 mm off, slides the module across the wall's top into the pocket and releases it flat (gap 0). Seed 0's own success (episode 8) arrived 5 mm off on the other side and slid in.
+
+**3. Why the interlock let it go:** the interlock judges the module's bottom from the TCP and the in-hand belief. Pressed down on the wall, the module rides up in the fingers: its true bottom is 7.0-7.4 mm over the floor while the interlock's view is 4.5-5.0 mm, under the 5 mm window. Seed 0 releases as soon as the interlock allows (in its success on episode 8 as well: believed 4.6 mm, true 6.3 mm, but centred), centred or not; seeds 1 and 2 centre first.
+
+**4. How often, over more noise draws:** each round 2 seed on the set's 312 starts with 4 more noise draws (reset seed + 1000003·k, k = 1-4), 1248 more episodes per seed, with the original pass 1560:
+
+| | seed 0 | seed 1 | seed 2 |
+|---|---|---|---|
+| failures, original pass / 4 new passes | 7 / 5, 4, 3, 5 | 1 / 1, 0, 0, 0 | 0 / 0, 0, 1, 2 |
+| failures in 1560 | **24 (1.54 %)** | **2 (0.13 %)** | **3 (0.19 %)** |
+| expected in `place_final_v1`'s 624 (the bar: at most 5) | **about 9.6** | about 0.8 | about 1.2 |
+| what failed | bin not released 12 (of 120 bin episodes, 10 %); not seated 10 (rework 0: 4, pass 6: 4, pass 7, rework 1); not released on a tray 2 | not released on a tray 2 | **damage 3** (tray force over 50 N, highest 69.7 N; pass pockets 0, 1, 2) |
+
+- **Seed 0 would very likely fail P1** (a Poisson mean of 9.6 gives at most 5 about 8 % of the time). Half its failures are the bin's marginal release (section 4), most of the rest the wall release above.
+- **Seeds 1 and 2 are on course** (at most 5 in 624 with over 99 % chance each at these rates).
+- **Seed 2's failures are all the force tail** flagged in section 7: three tray modules over 50 N in 1248 new episodes.
+
+The probes' rows: `results/v4/v42_place_r2/noise_draws/seed{s}_{shifts}.json`.
 
 ## Files
 
