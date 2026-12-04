@@ -1,0 +1,79 @@
+# v4.2 the place skill, development ROUND 2 of 3 (docs/v4_2_place_r2.md): round 1's run
+# (configs/cell_place_ppo_r1.yaml, its notes below kept as they were) on round 2's env
+# (configs/cell_place_r2.yaml: half the FAIL-bin training episodes from flipped hand-offs, the
+# user's one change on 2026-12-03 after round 1's seed 2 never learned that start). Nothing
+# else changed: the same PPO settings, the late release-noise ceiling, 1M steps per seed.
+#
+# (Round 1's notes:) v4.2 the place skill (the sort), development ROUND 1 of 3 (docs/v4_2_targets.md sections 4.1
+# and 5; the design and the pilots: docs/v4_2_place_r1.md). PURE PPO from scratch: no
+# demonstrations, no cloning. The recipe is v4.1's insertion round 2 (configs/insertion_ppo_r2.yaml,
+# the one pure-PPO recipe that learned a tight placement in this project; why each setting:
+# docs/v4_1_insertion_r1_rca.md), pointed at a tray pocket by the env (configs/cell_place_r1.yaml:
+# the reverse start curriculum, the release interlock and release-and-retract, the compliant
+# axis-split action layer with its contact reflex, the keypoint progress reward, all as the
+# insertion's). The v4.2 conditions are the env's: real 1 mm pockets, torque scale 5, the shared
+# speed limits, the cell's camera error and in-hand belief; success = the physical in-pocket rule
+# AND the tray camera's call, released, hand up, no neighbour knocked, tray force <= 50 N, 15 s.
+#
+# What differs from the insertion's round 2, and why:
+# - n_envs 4 x n_steps 1024 (the insertion: 8 x 512): the same 4,096 transitions per update and
+#   the same minibatches, with half the worker processes, so up to two seeds (the targets'
+#   limit, section 8) fit beside the other trainings on this machine (measured in pilot 1: 2.8-
+#   3.5 GB per run, the learner, its validation env and 4 env processes of about 0.55 GB).
+# - Validation every 100k as the insertion's, on 60 fixed TRAINING-STREAM episodes (eval_seed
+#   100000: the env's own draw_episode from that seed, hand-offs from the training pool; never an
+#   evaluation set), at the carry start (for_evaluation turns the curriculum off), deterministic.
+#   Its rows are the place's (training/fixed_eval.place_row): success per target, each failure
+#   kind, contact / seated / released / hovering episodes, time and tray force of the successes.
+# - Steps: 1M per seed (docs/v4_2_place_r1.md section 5): pilot 1 seated every tray module of
+#   its validation from 350k and was still getting faster at 500k; about 8-9 h per seed here.
+# - The env's FAIL bin share 0.1 -> 0.25 (configs/cell_place_r1.yaml; pilot 1's bin release).
+# - The release's noise (user, 2026-12-01, after pilots 2 and 3; docs/v4_2_place_r1.md
+#   sections 7-8): the insertion's log std -1.0 (std 0.37), learned freely until 300k, then
+#   under a ceiling falling to -3.0 (std 0.05) by 600k, then held (PPOParams.log_std_final,
+#   log_std_anneal_start). Pilot 2's release std stayed at 0.37, so over the bin the noise let
+#   go whatever the policy's mean and the deterministic policy never learned to (5/24 bin
+#   episodes); pilot 3's ceiling from step 0 (from std 0.20) kept the trays from being learned
+#   at all (0/41). The late fall acts once the trays are learned (pilot 2: by 300k). The
+#   ceiling is in steps, not a share of the run, so a pilot is still exactly the first steps
+#   of a seed's run.
+# Unchanged from the insertion's round 2: lr 1e-4 constant (so a pilot is exactly the first
+# steps of a seed's run), 5 epochs, target KL 0.02, entropy 0.001, gamma 0.995, gae 0.95, clip
+# 0.2, 256x256, log std -1.6 for the hand's moves and turn (learned freely); the release's
+# threshold at 0.
+# The seed's policy = this run's FINAL checkpoint (if this is the last round); the binding
+# evaluation is deterministic.
+algorithm: ppo
+task: cell_place
+env_config: configs/cell_place_r2.yaml
+seed: 0
+n_envs: 4
+vec_env: subproc
+total_timesteps: 1000000
+normalize_obs: true
+normalize_reward: true
+eval_freq: 100000
+eval_episodes: 60
+eval_seed: 100000
+eval_fixed_episodes: true
+checkpoint_freq: 100000
+torch_threads: 1
+
+ppo:
+  learning_rate: 0.0001
+  learning_rate_final: null
+  n_steps: 1024
+  batch_size: 256
+  n_epochs: 5
+  gamma: 0.995
+  gae_lambda: 0.95
+  clip_range: 0.2
+  ent_coef: 0.001
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  target_kl: 0.02
+  net_arch: [256, 256]
+  log_std_init: [-1.6, -1.6, -1.6, -1.6, -1.0]
+  log_std_final: [null, null, null, null, -3.0]   # the release only: std 0.37 -> 0.05
+  log_std_anneal_start: 300000                    # no ceiling before (pilot 2's noise)
+  log_std_anneal_steps: 300000                    # falling 300k -> 600k, then held

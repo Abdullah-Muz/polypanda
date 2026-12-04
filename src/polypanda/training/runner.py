@@ -30,6 +30,7 @@ from polypanda.control.action_adapter import action_schema
 from polypanda.environments.tasks import task_spec
 from polypanda.simulation.assets import MENAGERIE_COMMIT
 from polypanda.training.callbacks import (
+    LogStdCeilingCallback,
     ReverseCurriculumCallback,
     RewardTermsCallback,
     SaveVecNormalizeCallback,
@@ -84,6 +85,11 @@ def build_model(cfg: TrainConfig, env, tensorboard_log: str | None):
     if cfg.algorithm == "ppo":
         log_std = params.pop("log_std_init")
         per_action = isinstance(log_std, tuple | list)      # (v4.1: one value per action)
+        # the noise ceiling is a callback (train: noise_ceiling), not a PPO argument
+        if params.pop("log_std_final") is not None and not per_action:
+            raise ValueError("log_std_final needs log_std_init per action")
+        params.pop("log_std_anneal_steps")
+        params.pop("log_std_anneal_start")
         policy_kwargs = {"net_arch": {"pi": arch, "vf": arch},
                          "log_std_init": 0.0 if per_action else log_std}
         final = params.pop("learning_rate_final")
@@ -99,6 +105,17 @@ def build_model(cfg: TrainConfig, env, tensorboard_log: str | None):
         return model
     return SAC("MlpPolicy", env, policy_kwargs={"net_arch": {"pi": arch, "qf": arch}},
                **common, **params)
+
+
+def noise_ceiling(cfg: TrainConfig) -> LogStdCeilingCallback | None:
+    """PPOParams.log_std_final as its callback (None without one)."""
+    p = cfg.algo_params
+    if cfg.algorithm != "ppo" or p.log_std_final is None:
+        return None
+    if not isinstance(p.log_std_init, tuple | list):
+        raise ValueError("log_std_final needs log_std_init per action")
+    return LogStdCeilingCallback(p.log_std_init, p.log_std_final, p.log_std_anneal_steps,
+                                 p.log_std_anneal_start)
 
 
 def renormalize_inputs(policy, old_rms, new_rms, epsilon: float) -> None:
@@ -245,6 +262,8 @@ def train(cfg: TrainConfig, env_config, run_dir: Path) -> Path:
         cb = (ReverseCurriculumCallback if getattr(curriculum, "mode", "") == "reverse"
               else StartCurriculumCallback)
         extra.append(cb(curriculum, log_path=run_dir / "curriculum.jsonl"))
+    if (ceiling := noise_ceiling(cfg)) is not None:  # (v4.2 place round 1)
+        extra.append(ceiling)
     callbacks = CallbackList([
         *extra,
         RewardTermsCallback(),
