@@ -120,6 +120,7 @@ from polypanda.control.sensing import CameraModel
 from polypanda.control.speed_limit import PROPOSED, SpeedGovernor, SpeedLimitConfig, cosine_steps
 from polypanda.environments.grasp import GRIPPER_CLOSED, GRIPPER_OPEN
 from polypanda.environments.insertion import (
+    STRETCH,
     InsertionConfig,
     InsertionCurriculumConfig,
     InsertionEnv,
@@ -308,6 +309,12 @@ class CellUnloadConfig:
     # (ScriptedUnloadPolicy) and its finish move as the fair cell runs them
     # (TestCellController(fast_scripts=True)); off by default
     fast_scripts: bool = False
+    # v4.2 unload round 1 (user, 2026-12-01; docs/v4_2_targets.md 4.3): train with the camera
+    # widened to the stretch level (insertion.STRETCH: sigma 1.5 mm clipped at 4 mm, 1 deg
+    # clipped at 3 deg) on both the module and the nest, while validation and evaluation keep
+    # the variation as written (the cell's): the env's own episodes take `stretched()`, and
+    # for_evaluation turns it off. A live env (the cell's scene) never widens its camera.
+    train_stretch_camera: bool = False
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> CellUnloadConfig:
@@ -315,8 +322,18 @@ class CellUnloadConfig:
 
     def for_evaluation(self) -> CellUnloadConfig:
         """The task as evaluated: no training curriculum (every episode starts at the carry
-        posture, the hand open); everything else kept."""
-        return replace(self, curriculum=replace(self.curriculum, enabled=False))
+        posture, the hand open), the camera as written (no training-only stretch); everything
+        else kept."""
+        return replace(self, curriculum=replace(self.curriculum, enabled=False),
+                       train_stretch_camera=False)
+
+    def stretched(self) -> CellUnloadConfig:
+        """This config with the module's and the nest's cameras at the stretch level
+        (insertion.STRETCH, as unload_stretch_v1 draws them), the flag consumed."""
+        v = self.variation
+        return replace(self, train_stretch_camera=False,
+                       variation=replace(v, insertion=replace(v.insertion, **STRETCH),
+                                         **STRETCH))
 
 
 # --- the environment ----------------------------------------------------------------------------
@@ -329,6 +346,8 @@ class CellUnloadEnv(InsertionEnv):
 
     def __init__(self, config: CellUnloadConfig | None = None, scene: Line | None = None) -> None:
         cfg = config or CellUnloadConfig()
+        if cfg.train_stretch_camera and scene is None:      # (training: the widened camera)
+            cfg = cfg.stretched()
         self.ins_config = InsertionConfig(variation=cfg.variation.insertion)
         super().__init__(self.ins_config, scene=scene)
         self.config = cfg

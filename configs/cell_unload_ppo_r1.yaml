@@ -1,0 +1,47 @@
+# v4.2 unload from the nest, development ROUND 1 of 3 (docs/v4_2_targets.md sections 4.3 and 5).
+# PURE PPO from scratch: no demonstrations, no cloning. The recipe is v4.1's insertion round 2
+# (configs/insertion_ppo_r2.yaml; why each setting: docs/v4_1_insertion_r1_rca.md), as the place's
+# round 1 takes it (configs/cell_place_ppo_r1.yaml): the same PPO settings, one log std per action
+# [dx, dy, dz, dyaw, grip] (-1.6 for the hand, -1.0 for the grip, its threshold at 0), the env's
+# reverse curriculum (configs/cell_unload_r1.yaml).
+# - n_envs 4 x n_steps 1024 (the insertion: 8 x 512): the same 4,096 transitions per update with
+#   half the worker processes, for the machine's memory (two trainings at once at most).
+# - Validation every 100k on 60 fixed TRAINING-STREAM episodes (eval_seed 100000: the env's own
+#   draw_episode, at the cell's camera: for_evaluation drops the training-only stretch camera and
+#   the curriculum), deterministic; never an evaluation set.
+# - Steps: 1M per seed, PROVISIONAL: no unload pilot has run. As for the place, a one-seed pilot
+#   on training-stream validation comes first and sets it (docs/v4_2_place_r1.md: the place
+#   learned its trays by about 300k).
+# The seed's policy = this run's FINAL checkpoint (if this is the last round); the binding
+# evaluation is deterministic. NOT TRAINED (2026-12-01).
+algorithm: ppo
+task: cell_unload
+env_config: configs/cell_unload_r1.yaml
+seed: 0
+n_envs: 4
+vec_env: subproc
+total_timesteps: 1000000
+normalize_obs: true
+normalize_reward: true
+eval_freq: 100000
+eval_episodes: 60
+eval_seed: 100000
+eval_fixed_episodes: true
+checkpoint_freq: 100000
+torch_threads: 1
+
+ppo:
+  learning_rate: 0.0001
+  learning_rate_final: null
+  n_steps: 1024
+  batch_size: 256
+  n_epochs: 5
+  gamma: 0.995
+  gae_lambda: 0.95
+  clip_range: 0.2
+  ent_coef: 0.001
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  target_kl: 0.02
+  net_arch: [256, 256]
+  log_std_init: [-1.6, -1.6, -1.6, -1.6, -1.0]

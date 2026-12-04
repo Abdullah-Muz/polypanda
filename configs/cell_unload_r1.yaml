@@ -1,0 +1,121 @@
+# v4.2 unload from the nest, development ROUND 1's env (docs/v4_2_targets.md 4.3, the round-1
+# choices decided by the user on 2026-12-01; trained by configs/cell_unload_ppo_r1.yaml).
+# configs/cell_unload_v1.yaml (the env as built, docs/v4_2_unload_env.md) with two changes, both
+# decided: fast_scripts on (the start's and the finish's scripted moves speed-matched, as the
+# fair unload it is paired with runs them) and the camera widened to the stretch level for
+# TRAINING only (train_stretch_camera; the variation below stays the cell's, which validation and
+# the evaluation sets use). Unchanged: the reverse start curriculum as built, the reward terms as
+# proposed, the 15 s budget (judging the script and the policy alike), the 10 mm-per-step cap,
+# torque scale 5, the proposed speed limits, the 50 N nest-force limit.
+variation:
+  insertion:
+    testers: [TA, TB, TC]
+    clearance: [0.00025, 0.0005]    # m per side
+    chamfer: [0.0005, 0.001]        # m
+    position: 0.015                 # m either way, each axis of the station frame
+    turn: 10.0                      # deg either way
+    camera_xy: 0.0008               # the nest's estimate
+    camera_xy_clip: 0.003
+    camera_yaw: 0.5
+    camera_yaw_clip: 2.0
+    pick_lateral: 0.003             # (the insertion's belt draw: drawn, unused here)
+    pick_yaw: 5.0
+  seat: 0.8                         # the module within +-0.8 x clearance along each nest axis
+  camera_xy: 0.0008                 # the module's estimate (the cell's CameraModel)
+  camera_xy_clip: 0.003
+  camera_yaw: 0.5
+  camera_yaw_clip: 2.0
+action:
+  max_step: 0.01                    # m per step per axis (the insertion's)
+  max_rot: 0.08                     # rad per step (the pick's; the fast unload turns 0.076)
+  max_lead: 0.03
+  box_xy: 0.05
+  box_low: -0.005
+  box_high: 0.03
+  wrist_margin: 0.05
+  grip_above: 0.0                   # "close the gripper"
+  open_below: -0.5                  # a regrip, only with the module still on its seat
+  grip_low: -0.005
+  grip_high: 0.02
+  regrip_rise: 0.002
+compliance:                         # before the hold: the pick's lead limit; while held: the
+  enabled: true                     # insertion's axis-split admittance at the compliant pull's
+  contact_force: 2.0                # values (control/extraction.CompliantPullConfig)
+  lead: 0.001
+  gain: 0.00005
+  max_backoff: 0.001
+  twist: 0.2
+  yaw_gain: 0.0002
+  max_yaw_step: 0.005
+  yaw_lead: 0.0005
+  hold_force: 15.0
+sensing:
+  force_noise: 0.1
+  torque_noise: 0.002
+  ext_force_noise: 0.5
+  ext_torque_noise: 0.01
+success:                            # U1 (docs/v4_2_targets.md section 4.3)
+  force_limit: 50.0                 # N, the nest force every 2 ms
+  jam_stretch: 0.002                # m, the weld's stretch in the nest (the baselines' jam)
+  cocked: 2.0                       # deg, the module's axis from the hand's at the end
+  out_margin: 0.002
+  carry_margin: 0.01
+  knock_rise: 0.005
+  knock_tilt: 10.0
+  floor_gap: 0.001                  # (the insertion's seated rule: the start's check)
+  tilt: 2.0
+  slack: 0.0002
+reward:                             # proposed (docs/v4_2_unload_env.md section 2.6)
+  approach: 10.0
+  turn: 1.0
+  grasp: 2.0
+  extract: 100.0
+  out: 3.0
+  lift: 10.0
+  success: 10.0
+  force: 0.05
+  force_soft: 10.0
+  tilt: 0.05
+  tilt_soft: 1.0
+  collision: 0.02
+  collision_soft: 20.0
+  damage: 10.0
+  jammed: 5.0
+  knocked: 5.0
+  dropped: 5.0
+  failure: 5.0
+  time: 0.01
+  action: 0.001
+  non_finite: 10.0
+curriculum:                         # the insertion's reverse curriculum, run backwards (training)
+  enabled: true
+  low: -0.015                       # held, pulled 15 mm (to the rim)
+  low_min: -0.015
+  step_up: 0.005
+  step_down: 0.003
+  raise_above: 0.7
+  lower_below: 0.2
+  window: 100
+  mode: reverse
+  high: 0.005                       # the open hand 5 mm over the grip point, growing x1.5
+  high_min: 0.005
+  grow: 1.5
+  carry_share: 0.15
+horizon: 300                        # 15 s
+settle_steps: 10
+grasp_torquescale: 5.0
+speed_limit:
+  hand_speed: 0.65
+  hand_accel: 3.0
+  reach_speed: 0.2
+  reach_height: 0.27
+  rail_speed: 0.8
+  rail_accel: 3.0
+  capture_speed: 0.02
+  capture_wait: 1.0
+fast_scripts: true                  # the speed-matched scripted unload and finish move, as the
+#                                     fair cell runs them (decided 2026-12-01)
+train_stretch_camera: true          # training only: the module's and the nest's camera at the
+#                                     stretch level (sigma 1.5 mm clipped at 4 mm, 1 deg clipped
+#                                     at 3 deg); validation and evaluation take the cell's,
+#                                     written above (CellUnloadConfig.for_evaluation)

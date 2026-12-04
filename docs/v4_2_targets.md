@@ -147,6 +147,18 @@ K3, K4 and K5 are the win (at least one).
 - **The script paired with the learned unload (U1–U3):** the env's speed-matched scripted unload through the env's own action layer (`ScriptedUnloadPolicy`; 5.95 s median on the baselines' stream), as the pick is paired; the cell-level comparison (section 6) runs the cell's own unload. The 10 mm-per-step action cap stays, for both.
 - **Round 1:** the reverse start curriculum as built; trained with the camera widened to the stretch level (evaluated on the cell's); the reward terms as proposed; **a 15 s budget** judging the script and the policy alike; `fast_scripts: true`.
 
+*Recorded 2026-12-01 (after approval; no target changed):*
+- **How the sets were generated:** by `scripts/make_cell_unload_sets.py` at `437eed6`, the approved distribution. `CellUnloadEnv.draw_episode` draws from `SeedSequence(seed, spawn_key=(0x91A2,))`, with the testers A, B, C in turn; each episode carries its own `noise_seed`, from `SeedSequence(seed, spawn_key=(0x91A2, 1))`.
+- **The digests:** `unload_dev_v1` `6680b25a8ce7` (200; A/B/C 67/67/66), `unload_final_v1` `105d3ec223ab` (300; 100 each), `unload_stretch_v1` `95834bbdad81` (300; the stretch camera on the module and the nest).
+- **The tests** (`tests/test_v42_sets.py`): each set redraws in memory to its committed file, and no set episode is one the training env draws.
+- **The speed-matched scripted unload on `unload_dev_v1`**:
+  - **How it ran:** `ScriptedUnloadPolicy` through the env's action layer, `fast_scripts`, the 15 s budget; each episode from its own noise seed. `scripts/evaluate_v42_dev_scripts.py unload` at `46ac25a`, which refuses the final and stretch sets; `results/v4/v42_sets/unload_dev.json`.
+  - **Reliability:** **200/200 out and held (98.1–100 %)**: A 67/67, B 67/67, C 66/66. None jammed, cocked, knocked or over budget.
+  - **Time:** **5.95 / 7.70 / 7.80 s** (median / p90 / max). By tester (median): A 5.85 s, the drawer B 7.65 s, C 5.85 s.
+  - **Nest force (2 ms):** **8.1 / 17.6 / 29.4 N**, none over 30 N. Once held: 5.1 / 9.8 / 12.9 N.
+  - **Tilt in the hand:** 0.23 / 0.72 / 0.81°.
+- **Round 1's configs**, committed and not trained: `configs/cell_unload_r1.yaml` is `cell_unload_v1.yaml` with `fast_scripts` and the training-only stretch camera (`train_stretch_camera`; validation and evaluation keep the cell's camera). `configs/cell_unload_ppo_r1.yaml` is the insertion's round-2 PPO at 4 envs × 1024 steps; its 1M steps are provisional until a pilot.
+
 ### 4.4 Present to the vision camera: fourth
 
 **The environment (to be built):** a small env on the cell's scene: the module in the hand as the unload leaves it; bring it to the vision camera and show its label and defect face, then move on. The reward comes from geometry; the cell's own inspection rule on the rendered image judges it. The capture speed limit (0.02 m/s at the capture) holds for every actor.
