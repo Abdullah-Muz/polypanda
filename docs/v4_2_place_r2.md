@@ -63,9 +63,53 @@ The one failure of the 100 (episode 10, a pass tray): not released. The module c
 
 **Every part of the gate met: GO** for the 3-seed round 2 (`configs/cell_place_ppo_r2.yaml`, seeds 0, 1, 2, 1M steps), on the user's go.
 
+## 4. Round 2: seeds 0 and 1 (2026-12-03 to 04)
+
+`configs/cell_place_ppo_r2.yaml` at `67074fb`, 1M steps each, launched together 22:28. Seed 0 6:01 h, seed 1 6:18 h, both exit 0. Seed 2 started after them, 04:46 (the user: seeds 0 and 1, then seed 2 and every seed's final probes, automatically).
+
+**Validation** (60 training-stream episodes, deterministic; bin of 19 / pass tray of 30 / rework tray of 11 / all of 60; `results/v4/v42_place_r2/seed{0,1}_validation_cells.jsonl`):
+
+| steps | seed 0 | seed 1 |
+|---|---|---|
+| 100k | 19 / 0 / 0 / 19 | 19 / 0 / 0 / 19 |
+| 200k | 19 / 1 / 0 / 20 | 19 / 0 / 0 / 19 |
+| 300k | 19 / 1 / 0 / 20 | 19 / 23 / 10 / 52 |
+| 400k | 19 / 20 / 7 / 46 | 19 / 29 / 11 / 59 |
+| 500k | 19 / 30 / 11 / **60** | 19 / 30 / 11 / **60** |
+| 600k | 17 / 30 / 10 / 57 | 19 / 30 / 11 / **60** |
+| 700k | 17 / 30 / 11 / 58 | 19 / 30 / 11 / **60** |
+| 800k | 18 / 30 / 11 / 59 | 19 / 30 / 11 / **60** |
+| 900k | 19 / 30 / 11 / **60** | 19 / 30 / 11 / **60** |
+| 1M | 18 / 30 / 10 / 58 | 19 / 29 / 11 / 59 |
+
+Unlike the pilot, neither seed lost the bin while the trays were learned. Seed 0 loses one or two bin episodes from 600k (not released).
+
+**The final checkpoints** (`probes/pr1_probe_ckpt.py`, training-stream episodes, the pool as it is; times median, p90, max):
+
+| probe | seed 0 | seed 1 |
+|---|---|---|
+| flipped bin, 24, deterministic (730000+) | **20/24** (2.85, 3.10, 3.20 s) | **24/24** (3.10, 3.15, 3.20 s) |
+| flipped bin, 24, stochastic | 24/24 | 24/24 |
+| other bin, 24, deterministic (730000+) | **22/24** | 24/24 |
+| 100 fresh, deterministic (700000+) | **98/100**: bin 23/24, pass 47/48, rework 28/28 | **99/100**: bin 24/24, pass 48/48, rework 27/28 |
+| 100 fresh: time; tray force (median, p90, max) | 4.53, 4.85, 6.00 s; 22.7, 28.2, 36.3 N | 4.45, 4.61, 5.15 s; 21.2, 26.9, 30.3 N |
+
+Round 1 for comparison (section 10 there, the same 100 episodes): seeds 0 and 1 100/100 each, seed 2 (900k) 95/100.
+
+**Seed 0's bin failures (7 of its 148 deterministic bin episodes above) are all one kind: the module carried over the bin and never let go.**
+- The 4 flipped: at the release point (offset 0), no release request at all; the policy's mean release action stayed about -0.35, then it carried the module up and away (ending about 300 mm up).
+- The 3 others (2 of the other 24, 1 of the 100): 6-7 release requests, every one refused by the interlock, then carried away likewise.
+- Its successful bin releases show why: the deterministic release action sits close to the threshold (0). Flipped successes release on the first request with a mean of about -0.12 over the last steps; the others need 10-11 requests with the mean at -0.01 to +0.01. A small change in the start decides it. Stochastically (the same flipped 24) it is 24/24.
+- Seed 1's bin releases are well clear (first request, the mean -0.27 to -0.30 after it).
+
+**The two seeds' other failures:** seed 0, 1 pass tray not seated (7 mm over the floor, 60 of 61 release requests blocked, then seated at 4.3 mm too late, 1.2 mm off); seed 1, 1 rework tray not released (down to 0.4 mm, its one request blocked, then carried 188 mm up).
+
+Seed 2: running, then its probes (section 5 when done).
+
 ## Files
 
 - **Code:** `src/polypanda/environments/cell_place.py` (`PlaceVariationConfig.bin_flip_share`, `flipped_handoff`, `draw_episode(flipped=...)`).
 - **Configs:** `configs/cell_place_r2.yaml` (the env), `configs/cell_place_ppo_r2.yaml` (the round), `configs/cell_place_ppo_r2_pilot.yaml` (its pilot).
 - **Tests:** `tests/test_place_r2.py`.
 - **The pilot's results:** `results/v4/v42_place_r2/pilot_validation_cells.jsonl`, `pilot_curriculum.jsonl`, `pilot_final_flipbin24_{det,sto}.json`, `pilot_final_otherbin24_det.json`, `pilot_final_det100.json`.
+- **The round's results:** `results/v4/v42_place_r2/seed{s}_validation_cells.jsonl`, `seed{s}_curriculum.jsonl`, `seed{s}_final_flipbin24_{det,sto}.json`, `seed{s}_final_otherbin24_det.json`, `seed{s}_final_det100.json`.
