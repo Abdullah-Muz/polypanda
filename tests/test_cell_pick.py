@@ -6,6 +6,7 @@ episode is tests/test_cell_actors.py's per-skill test.)"""
 
 import json
 import os
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -22,6 +23,7 @@ from polypanda.environments.cell_pick import (
     OBS_SLICES,
     CellPickConfig,
     CellPickEnv,
+    CellPickTrainingConfig,
     ScriptedPickPolicy,
 )
 from polypanda.environments.insertion import InsertionConfig, InsertionEnv
@@ -199,3 +201,51 @@ def test_a_learned_pick_runs_live_in_the_cells_pick_slot_and_keeps_its_contract(
         assert actor._env.live and actor._env.line is cell
     finally:
         cell.close()
+
+
+# --- round 1's training-only options (docs/v4_2_pick_r1.md) ------------------------------------
+def test_the_round_1_config_is_v1_with_the_training_options_which_evaluation_drops():
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    r1 = CellPickConfig.from_yaml(os.path.join(root, "configs", "cell_pick_r1.yaml"))
+    assert r1.training == CellPickTrainingConfig(hover_share=0.3,
+                                                 camera=(0.0015, 0.004, 1.0, 3.0))
+    assert r1.fast_scripts
+    # everything else is v1's (the env as built)
+    assert replace(r1, training=CellPickTrainingConfig(), fast_scripts=False) == CellPickConfig()
+    # evaluated: no hover start, the cell's camera; everything else kept
+    assert r1.for_evaluation() == replace(r1, training=CellPickTrainingConfig())
+    assert CellPickEnv(r1.for_evaluation()).camera == CellPickConfig().variation.camera()
+
+
+def test_the_hover_start_puts_the_open_hand_over_the_believed_module():
+    """A drawn training episode with the hover start: the same episode (the hover draws come
+    after it), the hand open and at rest 4-8 cm over the believed centre (the arm's give: a few
+    mm), the yaw near the commanded one, the module untouched where the ordinary start leaves
+    it, the clock at zero. An episode given explicitly never hovers."""
+    cfg = CellPickConfig(training=CellPickTrainingConfig(hover_share=1.0))
+    env, ref = CellPickEnv(cfg), CellPickEnv()
+    for seed in range(4):
+        obs, info = env.reset(seed=seed)
+        r_obs, r_info = ref.reset(seed=seed)
+        assert info["hover"] and not r_info["hover"]
+        assert json.dumps(info["episode"]) == json.dumps(r_info["episode"])
+        tcp = obs[OBS_SLICES["tcp"]]
+        assert np.abs(tcp[:2]).max() < 0.016 and 0.03 < tcp[2] < 0.085
+        assert abs(obs[OBS_SLICES["turn"]][0]) < np.radians(26)
+        assert abs(obs[OBS_SLICES["target_yaw"]][0]) < np.radians(26)
+        assert env.ctl.finger_gap() > 0.07 and not env.held and env.steps == 0
+        assert obs[OBS_SLICES["time"]][0] == 0.0 and np.linalg.norm(obs[OBS_SLICES["force"]]) < 1
+        moved = env.data.xpos[env.part.body] - ref.data.xpos[ref.part.body]
+        assert np.linalg.norm(moved) < 2e-4
+        assert np.isclose(env.yaw_cmd, ref.yaw_cmd, atol=1e-9) and np.array_equal(env.origin,
+                                                                          ref.origin)
+        _, info = env.reset(seed=seed, options={"episode": info["episode"]})
+        assert not info["hover"]
+
+
+def test_the_training_camera_widens_the_drawn_error():
+    wide = CellPickEnv(CellPickConfig(training=CellPickTrainingConfig(
+        camera=(0.0015, 0.004, 1.0, 3.0))))
+    errs = [wide.draw_episode(np.random.default_rng(s))["seen_err"] for s in range(200)]
+    xy = np.array([np.hypot(*e["xy"]) for e in errs])
+    assert xy.max() <= 0.004 + 1e-12 and xy.max() > 0.003 and np.median(xy) > 0.0013
