@@ -54,6 +54,42 @@ Go to the three seeds if the pilot's deterministic validation (as evaluated) doe
 
 Otherwise I diagnose first, from the pilot's checkpoints on the dev set.
 
-## 4. Pilot
+## 4. Pilot (seed 0, 700k steps): GO
 
-*(to come)*
+Run `runs/cell_pick_r1_pilot_seed0` took 1 h 03 min (about 240 steps/s alongside other jobs) and peaked at 0.65 GB resident.
+
+**Validation** (60 fixed episodes, deterministic, as evaluated):
+
+| Steps | 50k | 100k | 150k | 200k | 300k | 400k | 500k | 600k | 700k |
+|---|---|---|---|---|---|---|---|---|---|
+| Picked | 22 | 40 | **60** | 60 | 60 | 60 | 60 | 60 | 60 |
+| Median episode, steps | 400 | 232 | 194 | 143 | 101 | 87 | 79 | 78 | 76 |
+
+There were no knocks or wrong-way grasps after 50k (one knock at 50k).
+
+**Paired with the speed-matched script** (the final checkpoint, 60 probe-stream episodes from `SeedSequence(777001)`; not an evaluation set):
+
+| | Pilot | Script |
+|---|---|---|
+| Picked | 60/60 | 60/60 |
+| Time, p10 / median / p90 | 4.75 / **4.90** / 4.95 s | 6.90 / 7.00 / 7.05 s |
+| Paired time difference, median | **−2.15 s** | |
+| Offset in the hand, p10 / median / p90 | 0.36 / 1.21 / 2.90 mm | 0.08 / 0.60 / 1.33 mm |
+| Peak external force, median | **20.9 N** (before the grasp) | 10.5 N (after it) |
+| Module moved on the belt before the weld, median / p90 | 11.7 / 24.4 mm | 0.5 / 1.3 mm |
+| Downstream: the locked learned insertion from its grasps | 59/60 | 58/60 (paired: 2 gained, 1 lost) |
+
+**How it is faster:** the policy descends at full speed, about 0.2 m/s, and starts the grip about 10 mm above the believed centre while still moving down. The fingers meet the module at about 21 N vertical, which is the reward's `force_soft` of 20 N: no cost below it. The hand then keeps moving, up and sideways, through the 0.6 s grip cycle, carrying the module by friction before the grasp assist welds it. The grip and the lift overlap; the script does them one after the other.
+
+**Against the targets** (a dev-free reading, for the go only):
+- K1: plausible (60/60).
+- K2: holds here.
+- K3: a large win.
+- K4: a miss, since the force is about 2× the script's.
+- K5: a miss.
+
+Under section 4.2 of the targets, K3 alone makes a win, as the place's time did with its force higher.
+
+**Go** by the rule written before the pilot: 60/60, median time under 6.95 s, no knocks or wrong-way grasps. Seeds 0 and 1 started first, then seed 2.
+
+**Not changed, noted for a round 2 if wanted:** a force cost on contact before the grasp from a lower threshold (for example `force_soft` 10 N before the grasp), and a cost on moving the module before the weld. Either would aim at K4 and the push. Both cost time, and neither is needed for a win.
