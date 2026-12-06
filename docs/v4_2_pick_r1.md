@@ -129,3 +129,23 @@ Trained by the round's config (`configs/cell_pick_ppo_r1.yaml`, 1.5M steps) at `
 - K1 and K3 hold for every seed; K4 is missed by every seed (the 20 N `force_soft`, as in the pilot).
 - K2: seeds 1 and 2 hold; **seed 0 fails** (17 against 1). Downstream failures shared between seeds: episodes 23, 41 and 109 fail from all three seeds' grasps; 13 and 24 from seeds 0 and 2. Seed 0's own: 35, 40, 67, 88, 92, 102, 142, 154, 162, 163, 180, 190.
 - Seed 0's K2 is diagnosed next (section 6), before deciding between locking round 1 and a round 2.
+
+## 6. Why seed 0 fails K2: the drawer, and the offset along the pads
+
+From the dev results alone (`probes/pk1_downstream_by_tester.py`, which runs nothing):
+
+- **Every downstream failure from a learned pick is on tester TB, the drawer** (26 over the three seeds: 17, 4 and 5). From TA (lid) and TC (pneumatic) the learned insertion succeeded on every learned grasp (59/59 and 63/63 for each seed); the script's one failure is on TC (episode 57).
+- **TB's module is grasped the other way round.** Its keyed nest needs the hand turned half a turn about the vertical against TA and TC (the script's grasp quaternion `[-0.004, -0.707, 0.707, 0.004]` against `[-0.004, -0.707, -0.707, -0.004]`).
+- **On TB every seed leaves the module off-centre along the pads, in one direction:** median +1.33 / +1.32 / +1.38 mm (p90 2.72 / 2.16 / 2.34) against the script's +0.18 (p90 1.02). On TA and TC seeds 0 and 1 stay near zero (medians −0.6 to −0.1 mm); seed 2 is about +1.1 mm on every tester.
+- **On TB the insertion fails more the further off-centre the module is** (the three seeds pooled):
+
+| Along the pads | below 0 | 0–1 | 1–1.5 | 1.5–2 | 2–2.5 | 2.5–3 | 3 mm and over |
+|---|---|---|---|---|---|---|---|
+| Insertions failed | 0/10 | 2/71 (3 %) | 4/54 (7 %) | 6/47 (13 %) | 7/34 (21 %) | 3/11 (27 %) | 4/7 (57 %) |
+
+  On TA and TC no offset failed, though few learned grasps there are beyond 2 mm (16).
+- **Seed 0 has the widest spread on TB** (p90 2.72 mm), hence its 17. Its failures also came on the tighter nests (median clearance 0.31 mm against 0.40 mm for its TB successes); its tilt does not differ (1.22° against 1.19° median).
+- **The offset is not from how far the module was pushed** (for seed 0 the correlation between the push and the offset is 0.12 on TB). It comes with the grasp: the policy starts the grip while still moving and carries the module by friction before the weld (section 4). With the hand turned the other way for TB, the slip most likely lands on one side of the pads; this is a reading of the numbers, not checked in a rollout.
+- **Why the drawer's insertion is less tolerant than the lid's and the pneumatic's** is not settled here. The locked insertion was trained with the module centred in the hand, so an offset is an aiming error it cannot see; why that error matters more in the drawer's nest is left open.
+
+**For the decision** (lock round 1, or a round 2): the pick's own K1 and K3 hold, and K2's failures come from one tester and one measurable quantity, the offset along the pads on TB. A round 2 aimed at K2 would weigh the offset along the pads on the flipped grasp, for example a larger or one-sided centring cost, or a cost on the module's slip before the weld. Seeds 1 and 2 already pass K2 on dev with the same habit, only less of it.
