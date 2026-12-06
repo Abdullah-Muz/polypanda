@@ -92,4 +92,40 @@ Under section 4.2 of the targets, K3 alone makes a win, as the place's time did 
 
 **Go** by the rule written before the pilot: 60/60, median time under 6.95 s, no knocks or wrong-way grasps. Seeds 0 and 1 started first, then seed 2.
 
-**Not changed, noted for a round 2 if wanted:** a force cost on contact before the grasp from a lower threshold (for example `force_soft` 10 N before the grasp), and a cost on moving the module before the weld. Either would aim at K4 and the push. Both cost time, and neither is needed for a win.
+**A stretch-like probe** (asked for by the user after the go, to check that the sliding does not knock modules under harder conditions). It used 60 episodes of the stretch set's distribution drawn from a probe stream (`SeedSequence(777101)`, **not** `cell_pick_stretch_v1`): 7 unreadable; rib turns 0/1/2/3: 16/14/14/16.
+
+| | Pilot | Script |
+|---|---|---|
+| Picked | 54/60: 4 wrong way, 2 not held | 60/60 |
+| Median time | 4.8 s | 6.75 s |
+| Offset, median / p90 | 1.64 / 4.28 mm | 1.06 / 2.01 mm |
+| Furthest from the pick point before the grasp, median / p90 / max | 12.3 / 24.3 / 29.4 mm | 2.8 / 4.9 / 6.7 mm |
+
+- **No knocks:** the module was never pushed past 29.4 mm, against the 40 mm limit.
+- **The six failures** were all on modules lying a quarter turn round (rib turn 1 or 3: 6 of 30). There were none at turn 0 or 2, and none on the unreadable modules. Training kept the cell's feeder (`rib_turns` (0,)), so the policy never met a quarter-turned module. The cell's feeder never presents one, so this is a stretch-only weakness. The stretch set is reported with no bar.
+- **Decision:** carry on, by the rule set for the probe.
+
+**Not changed, noted for a round 2 if wanted:**
+- Training on every quarter turn (`variation.rib_turns` (0, 1, 2, 3)), for the stretch.
+- A force cost on contact before the grasp from a lower threshold (for example `force_soft` 10 N before the grasp), and a cost on moving the module before the weld. Either would aim at K4 and the push. Both cost time, and neither is needed for a win.
+
+## 5. The three seeds on `cell_pick_dev_v1`
+
+Trained by the round's config (`configs/cell_pick_ppo_r1.yaml`, 1.5M steps) at `999b675`; each final checkpoint run deterministic on the 200 dev episodes by `scripts/evaluate_pick_policy_dev.py`, paired with the speed-matched script (`results/v4/v42_sets/pick_dev.json`). Results in `results/v4/v42_pick_r1/dev_seed{0,1,2}.json`.
+
+**Seed 2 was trained twice.** Its first run stopped at about 600k steps when WSL restarted (2026-12-04, about 20:01), before any final checkpoint. It was started again from scratch on 2026-12-05 at 14:38, same commit, config and seed, and its validation matched the stopped run's exactly (reward −2.59 at 100k, 0.11 at 200k). The stopped run is kept outside `runs/` (`~/scratch/logs/v42_pick_r1/seed2_interrupted_run`) and was not evaluated.
+
+| | Seed 0 | Seed 1 | Seed 2 | Script |
+|---|---|---|---|---|
+| K1 held the right way round | 200/200 | 200/200 | 200/200 | 200/200 |
+| K2 the learned insertion from the grasps | **183/200** (17 only from the policy's grasps, 1 only from the script's; p = 0.0001) | 196/200 (4 / 1; p = 0.38) | 195/200 (5 / 1; p = 0.22) | 199/200 |
+| K3 paired median time difference | −2.40 s | −2.15 s | −2.10 s | (7.0 s median) |
+| K4 median peak force | 20.4 N (1.95×) | 20.1 N (1.92×) | 19.9 N (1.90×) | 10.5 N |
+| K5 median offset in the hand (p90) | 0.73 (2.16) mm | 0.87 (1.97) mm | 1.19 (2.24) mm | 0.56 mm |
+| Module moved on the belt before the weld, median / p90 | 15.2 / 20.6 mm | 21.2 / 25.0 mm | 16.9 / 19.3 mm | 0.5 / 1.3 mm |
+| Time, median / p90 | 4.55 / 4.65 s | 4.80 / 5.00 s | 5.00 / 5.00 s | |
+
+**Read (development only, no target changed):**
+- K1 and K3 hold for every seed; K4 is missed by every seed (the 20 N `force_soft`, as in the pilot).
+- K2: seeds 1 and 2 hold; **seed 0 fails** (17 against 1). Downstream failures shared between seeds: episodes 23, 41 and 109 fail from all three seeds' grasps; 13 and 24 from seeds 0 and 2. Seed 0's own: 35, 40, 67, 88, 92, 102, 142, 154, 162, 163, 180, 190.
+- Seed 0's K2 is diagnosed next (section 6), before deciding between locking round 1 and a round 2.
