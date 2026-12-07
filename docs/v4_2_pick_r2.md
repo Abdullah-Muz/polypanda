@@ -106,3 +106,31 @@ Paired against round 1: pilot 2 lost one insertion round 1 made (TB, episode 26)
 **Watch in the three seeds:** seeds 1 and 2 were not piloted. They already met K2 in round 1, and their TA and TC grasps sit high (+2.1 and +3.15 mm), so the height cost will move them. If that costs either of them, the fallback returns every seed to round 1. The pick time rose with training (4.6 → 4.9 s at 500k, the round trains 1M); K3's margin is about 1.5 s.
 
 **Launched** 2026-12-07: seeds 0 and 1 together, then seed 2, each from its own round-1 final, 1M steps (`configs/cell_pick_ppo_r2.yaml`, `runs/cell_pick_r2_seed{0,1,2}`), each final then on `cell_pick_dev_v1`.
+
+## 7. The three seeds on dev: the fallback is triggered, every seed keeps its round-1 final
+
+**Run** 2026-12-07 at 18906e4: seeds 0 and 1 trained 09:59-11:22, seed 2 11:28-12:36, all three to 1M steps with exit 0; dev scoring finished 12:41. Results: `results/v4/v42_pick_r2/dev_seed{0,1,2}.json`.
+
+| `cell_pick_dev_v1`, 200 episodes | Seed 0 r1 → r2 | Seed 1 r1 → r2 | Seed 2 r1 → r2 |
+|---|---|---|---|
+| K1 picked, right way round | 200 → 200 | 200 → 200 | 200 → 200 |
+| K2 downstream insertions (script's grasps: 199) | 183 → **196** (p 0.0001 → 0.25) | 196 → **171** (p 0.375 → <0.0001) | 195 → 195 (p 0.22) |
+| K3 median time, policy − script | -2.4 → -1.85 s | -2.15 → **+0.85 s** | -2.1 → -1.75 s |
+| K4 force, policy / script | 1.95 → 2.06 | 1.92 → 2.07 | 1.90 → 1.93 |
+| K5 offset median | 0.73 → 0.68 mm | 0.87 → 0.86 mm | 1.19 → 0.95 mm |
+| Tilt median (diagnostic) | 0.94 → 0.68° | 0.87 → 0.60° | 0.68 → 0.61° |
+| Fallback | clear | **triggered** (K3 missed; 25 fewer insertions) | clear |
+
+By tester (downstream insertions; median pick time; median height in the hand):
+
+| | TA (59) | TB (78) | TC (63) |
+|---|---|---|---|
+| Seed 0 r1 → r2 | 59 → 57; 4.55 → 5.20 s; -0.5 → +0.6 mm | 61 → **77**; 4.65 → 5.00 s; +3.2 → +1.4 mm | 63 → 62; 4.55 → 5.20 s; -0.9 → +0.4 mm |
+| Seed 1 r1 → r2 | 59 → **44**; 4.75 → **7.95 s**; +2.1 → **-3.6 mm** | 74 → 77; 4.95 → 5.40 s; -1.6 → +0.7 mm | 63 → **50**; 4.75 → **7.95 s**; +2.1 → **-3.4 mm** |
+| Seed 2 r1 → r2 | 59 → 56; 4.95 → 5.15 s; +3.15 → -1.9 mm | 73 → **78**; 4.75 → 5.55 s; -1.5 → +0.4 mm | 63 → 61; 4.95 → 5.15 s; +3.1 → -2.0 mm |
+
+**The rule (section 4) applies as written: seed 1's round-2 final misses K3 and makes 3 or more fewer downstream insertions than its round-1 final, so all three seeds keep their round-1 finals.** Round 2 is spent; one round remains of the three allowed.
+
+**What happened.** Seeds 0 and 2 did what pilot 2 did: TB fixed (77 and 78 of 78), TA and TC about level, the pick about 0.4-0.6 s slower. Seed 1 went past the height it was pulled toward: its TA and TC grasps moved from +2.1 to -3.5 mm, 2.5 mm under the reference (-1.0 mm) and as low as pilot 1's, which failed the insertion the same way (pilot 1: below -3.7 mm, 14 of 33 failed). Its TA and TC picks also slowed by 3.2 s. The slowdown showed in training: the validation's median steps went 71, 71, 75, 93.5, 106.5, 94.5, 111.5, 177, 148, 137 over the ten checks (seeds 0 and 2 ended at 80 and 76), while validation success stayed 60/60. Why seed 1 overshot and slowed is not yet diagnosed.
+
+**Where the targets stand, with the round-1 finals:** K1 met for every seed; K2 met for seeds 1 and 2, not seed 0 (183 against 199, p 0.0001); K3 met for every seed; K4 and K5 missed for every seed. The held-out sets have not been touched.
