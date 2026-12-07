@@ -75,7 +75,8 @@ weld: the module's pose in the hand, as InsertionEnv's episodes take it), time, 
 force, how far the module was pushed on the belt before the grasp.
 
 **Reward** (CellPickRewardConfig; terms in info["reward_terms"]), judged downstream: the success
-bonus less a cost per mm of the module's final offset in the hand (what the insertion needs),
+bonus less a cost per mm of the module's final offset in the hand (what the insertion needs;
+optionally, `centre_height`, also per mm of its height in the hand off `centre_height_ref`),
 potential terms toward the grasp (the hand to the module, the wrist to the commanded yaw) and the
 lift, a bonus for the first grasp the right way round, penalties for a knock, a drop or a wrong
 grasp lifted, for pressing above `force_soft`, per step (time) and per action.
@@ -225,6 +226,11 @@ class CellPickRewardConfig:
     success: float = 10.0           # once, at success
     centre: float = 1.5             # per mm of the module's offset in the hand, at success
     centre_cap: float = 4.0         # mm
+    # per mm of the module's height in the hand (outcome height_mm) off centre_height_ref, at
+    # success (pick round 2's pilot 2, docs/v4_2_pick_r2.md; 0: off, as v1 and round 1)
+    centre_height: float = 0.0
+    centre_height_ref: float = 0.0  # mm
+    centre_height_cap: float = 5.0  # mm
     knocked: float = 5.0            # once (ends)
     dropped: float = 5.0            # once (ends)
     wrong_way: float = 5.0          # once (ends)
@@ -773,6 +779,9 @@ class CellPickEnv(InsertionEnv):
             if out["success"]:
                 terms["success"] = r.success
                 terms["centre"] = -r.centre * min(out["offset_mm"], r.centre_cap)
+                if r.centre_height:
+                    terms["centre_height"] = -r.centre_height * min(
+                        abs(out["height_mm"] - r.centre_height_ref), r.centre_height_cap)
         truncated = not terminated and self.steps >= self.config.horizon
         if out is None and (terminated or truncated):
             out = self.outcome()

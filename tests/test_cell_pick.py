@@ -217,6 +217,34 @@ def test_the_round_1_config_is_v1_with_the_training_options_which_evaluation_dro
     assert CellPickEnv(r1.for_evaluation()).camera == CellPickConfig().variation.camera()
 
 
+def test_the_round_2_config_is_round_1_with_the_centring_cost_changed():
+    """Round 2 (docs/v4_2_pick_r2.md): round 1's env with only the centring cost at success
+    changed: 4.0 per mm across the pads, and the height in the hand off -1.0 mm (the insertion's
+    training grasps) at 2.0 per mm, capped at 5 mm."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    r1 = CellPickConfig.from_yaml(os.path.join(root, "configs", "cell_pick_r1.yaml"))
+    r2 = CellPickConfig.from_yaml(os.path.join(root, "configs", "cell_pick_r2.yaml"))
+    assert r2 == replace(r1, reward=replace(r1.reward, centre=4.0, centre_height=2.0,
+                                            centre_height_ref=-1.0, centre_height_cap=5.0))
+    assert CellPickConfig().reward.centre_height == 0.0          # off in v1 and round 1
+
+
+def test_the_height_cost_prices_the_height_in_the_hand_at_success(env):
+    """With centre_height set, a success also costs centre_height per mm of the module's height
+    in the hand off centre_height_ref (capped); off (v1, round 1) there is no such term."""
+    ep = baseline_episode(env, 0)
+    out = run_actor(env, ep, ScriptedPickPolicy(env.config), seed=0)
+    assert out["success"] and "centre_height" not in out["reward_terms"]
+    for ref, cap in ((-1.0, 5.0), (out["height_mm"] + 9.0, 3.0)):     # in range, and capped
+        cfg = replace(env.config, reward=replace(env.config.reward, centre_height=2.0,
+                                                 centre_height_ref=ref, centre_height_cap=cap))
+        o = run_actor(CellPickEnv(cfg), ep, ScriptedPickPolicy(cfg), seed=0)
+        assert o["success"] and np.isclose(o["height_mm"], out["height_mm"], atol=1e-3)
+        want = -2.0 * min(abs(o["height_mm"] - ref), cap)
+        assert np.isclose(o["reward_terms"]["centre_height"], want, atol=6e-4)   # (rounded)
+        assert o["reward_terms"]["centre"] == out["reward_terms"]["centre"]
+
+
 def test_the_hover_start_puts_the_open_hand_over_the_believed_module():
     """A drawn training episode with the hover start: the same episode (the hover draws come
     after it), the hand open and at rest 4-8 cm over the believed centre (the arm's give: a few

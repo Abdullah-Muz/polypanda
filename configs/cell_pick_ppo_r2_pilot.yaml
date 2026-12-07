@@ -1,5 +1,6 @@
-# v4.2 the pick skill, round 2's one-seed PILOT (docs/v4_2_pick_r2.md): PPO on configs/cell_pick_r2.yaml
-# (round 1's env with the centring weight 4.0 per mm), WARM-STARTED from each seed's round-1
+# v4.2 the pick skill, round 2's one-seed PILOTS (docs/v4_2_pick_r2.md): PPO on configs/cell_pick_r2.yaml
+# (round 1's env with the centring weight 4.0 per mm; from pilot 2 also the height in the hand,
+# 2.0 per mm off -1.0 mm; pilot 1 ran at 511cb06, without it), WARM-STARTED from each seed's round-1
 # FINAL checkpoint (runs/cell_pick_r1_seed{seed}: weights, observation and return normalization,
 # action noise; absolute path, as training runs from the branch's worktree). The PILOT: seed 0, 500k
 # steps, validation and checkpoints every 50k; seed 0's round-2 run starts again from round 1.

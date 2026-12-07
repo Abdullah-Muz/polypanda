@@ -30,7 +30,7 @@ The project's usual rules hold:
 | 4 | Tray pockets 1 mm per side with a 1.5 mm lead-in; the scripted place strengthened first | plan §9, [v4_2_trays.md](v4_2_trays.md) |
 | 5 | The grasp assist stiffened in rotation (torque scale 5) for every actor | plan §9 |
 | 6 | Option A: all four learned; "as reliable, and faster or gentler, at equal speed limits"; ties reported; a realistic seat check for the scripted place | plan §9, [v4_2_place_env.md](v4_2_place_env.md) |
-| 7 | The pick: pure PPO with a hover-start curriculum; trained with the camera error widened to the stretch level; the centring weight 1.5 per mm (**round 2: 4.0**, section 4.2, amended 2026-12-06) | [v4_2_pick_env.md](v4_2_pick_env.md) §8 |
+| 7 | The pick: pure PPO with a hover-start curriculum; trained with the camera error widened to the stretch level; the centring weight 1.5 per mm (**round 2: 4.0, plus 2.0 per mm of the height in the hand off -1.0 mm**, section 4.2, amended 2026-12-06) | [v4_2_pick_env.md](v4_2_pick_env.md) §8 |
 | 8 | Shortest visit first (svf) as the scheduler of both v4.2 cells, checked on physics shifts first (+4.8 % median, lead time −66 s) | [v4_3_headroom.md](v4_3_headroom.md), [v4_2_fair_baselines.md](v4_2_fair_baselines.md) |
 | 9 | Every script speed-matched to the shared limits before the final baselines | [v4_2_fair_baselines.md](v4_2_fair_baselines.md) |
 | 10 | The tray camera reads the module's height (a module on a wall's top is not "seated"); the place env's success needs the physical rule **and** the camera's call | [v4_2_fair_baselines.md](v4_2_fair_baselines.md) §9 |
@@ -174,6 +174,8 @@ K3, K4 and K5 are the win (at least one).
 *No target and no set changes.* After round 1's dev diagnosis ([v4_2_pick_r1.md](v4_2_pick_r1.md) section 6: on tester TB every seed left the module about 1.3 mm off-centre along the pads, and seed 0 failed K2), round 2 changes **one training choice of decision 7: the centring weight, 1.5 → 4.0 per mm** of the offset in the hand at success (cap 4 mm unchanged; `configs/cell_pick_r2.yaml`). Each seed is warm-started from its own round-1 final checkpoint (`configs/cell_pick_ppo_r2.yaml`, 1M steps). Plan, pilot and go rule: [v4_2_pick_r2.md](v4_2_pick_r2.md).
 
 **The fallback, fixed now:** if any seed's round-2 final checkpoint, against its own round-1 final on `cell_pick_dev_v1`, holds fewer picks (K1), or misses K3 (paired median time not at least 0.5 s shorter than the script's), or has 3 or more fewer downstream insertion successes (K2's count), then **every seed keeps its round-1 final checkpoint** and round 2 is not used.
+
+**Second amendment (2026-12-06, agreed with the user, after round 2's pilot 1 and before any round-2 seed trains):** pilot 1 centred TB but gripped TA and TC about 4 mm lower in the hand, which the centring cost did not price, and the locked insertion lost 14 of 60 there. Round 2's centring cost at success also prices **the height in the hand: 2.0 per mm of |height_mm - (-1.0)|, capped at 5 mm** (-1.0 mm is where every grasp of the insertion's training pool sits). Same round, same fallback; the pilot's go rule now also requires the downstream insertions on every tester (docs/v4_2_pick_r2.md section 5). The targets, the sets and K5's measure (the offset across the gripper face) are unchanged.
 
 ### 4.3 Unload from the nest: third
 

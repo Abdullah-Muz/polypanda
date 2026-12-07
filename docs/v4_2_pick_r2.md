@@ -19,6 +19,8 @@ Why this and not more:
 - The script reaches 0.18 mm on TB, so a centred grasp on TB is physically there to be learned. The policy's speed comes from gripping while still moving (round 1, section 4), and a stronger cost lets it trade a little of that for centring. K3's margin is large (2.1-2.4 s faster against a bar of 0.5 s).
 - One change, so any effect can be traced to it. Training on every quarter turn for the stretch set and a cost on contact force before the grasp (both noted in round 1) stay out.
 
+After pilot 1, the change gained a second part, a cost on the module's height in the hand (section 5). It is still the one change: the centring cost at success.
+
 **Training** (`configs/cell_pick_ppo_r2.yaml`): each seed warm-started from **its own round-1 final checkpoint** (weights, observation and return normalization, action noise), 1M steps, round 1's PPO settings. The grip's noise ceiling stays at round 1's final log std -3.0 from the first step; the hand keeps its learned noise (log std about -1.7). Validation every 100k on round 1's 60 fixed training-stream episodes.
 
 ## 3. The pilot and its go / no-go
@@ -45,3 +47,36 @@ Seeds 0 and 1 together, then seed 2 (two trainings at once at most), each from i
 - has **3 or more fewer** downstream insertion successes (K2's count),
 
 then **every seed keeps its round-1 final checkpoint** and round 2 is not used.
+
+## 5. Pilot 1: TB fixed, TA and TC broken; pilot 2
+
+**Pilot 1** (2026-12-06 20:48-21:34, at 511cb06, `runs/cell_pick_r2_pilot_seed0`; reading `results/v4/v42_pick_r2/reading_pilot1.json`). Its training-time validation held 60/60 at every check (70-72 steps, about 20 N, no damage). On the probe, against round 1's seed 0 final:
+
+| | Round 1 seed 0 | Pilot 1 |
+|---|---|---|
+| Picked | 120/120 | 120/120 |
+| Median time (all) | 4.6 s | 4.7 s |
+| TB along offset, median (p90) | 1.51 mm (2.56) | **0.05 mm** (1.17) |
+| TB downstream insertions | 49/60 | **60/60** |
+| TA downstream insertions | 30/30 | **22/30** |
+| TC downstream insertions | 29/30 | **24/30** |
+| All downstream insertions | 108 | **106** |
+
+The written go rule (section 3) passed on all four counts. But it watched TB's insertions and not the others', and the pilot lost 14 insertions on TA and TC (all `not_released`: the module never seated and the insertion timed out at 30 s). Training the three seeds on it would very likely trip the fallback (3 or more fewer insertions). **Treated as a no-go**, with the user (2026-12-06).
+
+**Why.** On TA and TC the pilot grips the module about **4 mm lower in the hand**: `height_mm` median -3.6 where the insertion still succeeds and -4.6 where it fails, against about 0 for round 1 (pushed on the belt 9.6 mm against 14.6). The centring cost measures the offset across the gripper face only (`offset_mm` = along and across the pads), so the height was free to move, and it moved. The along offset is not the cause there: several new failures are within 0.2 mm of centre.
+
+The height the insertion needs: **every grasp in its training pool** (`data/handoff/insertion_picks_train_v1.json`, 1000 script picks, used to train `insertion_ppo_r2`) sits at `height_mm` **about -1.0** on every tester (-0.93 on TA and TC, -1.04 on TB, each within ±0.01). Round 1's grasps on dev ran from -2.7 to +3.9 mm on TA and TC with no downstream failure. The pilot's TA and TC grasps below -3.7 mm (more than 2.7 mm under the pool's height) failed 14 of 33 times, those above it 0 of 27. (Scripts read only the dev results already scored, the pool and the probe readings.)
+
+**The change for pilot 2**, added to the centring cost at success (`reward.centre_height` in `configs/cell_pick_r2.yaml`; off by default, so v1 and round 1 are unchanged):
+- **2.0 per mm of |height_mm - (-1.0)|, capped at 5 mm.** Its own term, not folded into the across-the-face offset: folded in under the 4 mm cap, seed 2's round-1 grasps (+3.15 mm, 4.15 mm off) would start beyond the cap, where the cost is flat and pulls nothing. The cap covers every grasp seen (round 1 at most 4.9 mm off, the pilot at most 3.7). Half the along weight: the height is not blurred by the camera's error (the camera's error is in the plane), and the insertion tolerated a few mm either way in round 1.
+
+**Pilot 2:** as pilot 1, from round 1's seed 0 final again (not from pilot 1), 500k steps, `runs/cell_pick_r2_pilot2_seed0`. Same probe episodes; the reading now also records the median height in the hand.
+
+**Go to the three seeds** if pilot 2's final, against round 1's seed 0 final on the same episodes, does all of:
+- TB's median offset along the pads at most 0.5 mm;
+- picks at least as many (120/120);
+- median pick time (all testers) at most 6.45 s;
+- downstream insertions **at least round 1's 108 in all**, and on each tester **at most one fewer** than round 1's (TA at least 29, TC at least 28, TB at least 48).
+
+Otherwise no-go: diagnose before anything trains. Pilots are not rounds. Section 4 (the three seeds and the fallback) is unchanged.

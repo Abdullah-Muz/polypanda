@@ -1,5 +1,6 @@
 # v4.2 the pick skill, development ROUND 2 (docs/v4_2_pick_r2.md): PPO on configs/cell_pick_r2.yaml
-# (round 1's env with the centring weight 4.0 per mm), WARM-STARTED from each seed's round-1
+# (round 1's env with the centring weight 4.0 per mm and the height in the hand at 2.0 per mm
+# off -1.0 mm), WARM-STARTED from each seed's round-1
 # FINAL checkpoint (runs/cell_pick_r1_seed{seed}: weights, observation and return normalization,
 # action noise; absolute path, as training runs from the branch's worktree). 1M steps per seed.
 # PPO settings as round 1 (configs/cell_pick_ppo_r1.yaml), except the grip's noise: round 1 ends

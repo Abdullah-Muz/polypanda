@@ -6,7 +6,8 @@ that order), each with its own noise seed from SeedSequence(777201, spawn_key=(1
 given is played on the same episodes, deterministic, in its own run's env for evaluation (as
 scripts/evaluate_pick_policy_dev.py), and the locked learned insertion then runs from each held
 pick's grasp (noise NOISE_SEED + the episode's index). Per tester: picks held the right way
-round, the median time, the offset along the pads (median, p90), the downstream insertions.
+round, the median time, the offset along the pads (median, p90), the height in the hand
+(median; added for pilot 2), the downstream insertions.
 
 Run it from the main checkout (the one holding runs/), with the branch's interpreter:
 
@@ -58,6 +59,8 @@ def summary(rows: list[dict]) -> dict:
             "time_s_median": float(np.median([r["actor"]["time_s"] for r in held])) if held else None,
             "along_mm_median": round(float(np.median(al)), 3) if al else None,
             "along_mm_p90": round(float(np.percentile(al, 90)), 3) if al else None,
+            "height_mm_median": (round(float(np.median([r["actor"]["height_mm"] for r in held])), 3)
+                                 if held else None),
             "insertion": sum(bool(r.get("insert_policy", {}).get("success")) for r in rs),
         }
     times = [r["actor"]["time_s"] for r in rows if r["actor"]["success"]]
