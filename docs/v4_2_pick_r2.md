@@ -80,3 +80,29 @@ The height the insertion needs: **every grasp in its training pool** (`data/hand
 - downstream insertions **at least round 1's 108 in all**, and on each tester **at most one fewer** than round 1's (TA at least 29, TC at least 28, TB at least 48).
 
 Otherwise no-go: diagnose before anything trains. Pilots are not rounds. Section 4 (the three seeds and the fallback) is unchanged.
+
+## 6. Pilot 2, and the gate changed after it failed
+
+**Pilot 2** (2026-12-06 22:56-23:40, at ffba7c3, `runs/cell_pick_r2_pilot2_seed0`; reading `results/v4/v42_pick_r2/reading_pilot2.json`). Validation 60/60 at every check; its median steps crept from 70 to 76 over the run. On the probe:
+
+| | Round 1 seed 0 | Pilot 1 | Pilot 2 |
+|---|---|---|---|
+| Downstream insertions, all | 108 | 106 | **119** |
+| TB / TA / TC insertions | 49 / 30 / 29 | 60 / 22 / 24 | **59 / 30 / 30** |
+| Picked | 120/120 | 120/120 | 120/120 |
+| Median time (all) | 4.6 s | 4.7 s | 4.9 s |
+| TA / TC height in the hand, median | +0.0 / -0.9 mm | -3.9 / -3.8 mm | -2.1 / -2.5 mm |
+| TB along offset, median (p90) | 1.51 mm (2.59) | 0.05 mm (1.18) | **0.74 mm** (2.24) |
+| TB tilt in the hand, median | 1.17° | 0.78° | 0.81° |
+
+Paired against round 1: pilot 2 lost one insertion round 1 made (TB, episode 26) and made 12 that round 1 lost.
+
+**By section 5's rule this was a no-go**: TB's median offset along the pads was 0.74 mm, over 0.5. Every other condition passed, the downstream ones by a wide margin.
+
+**Why the gate was changed.** The offset condition stood in for TB's insertion failures, because in round 1 they rose with the offset. In pilot 2 they do not: TB grasps 2 mm or more off along the pads failed 0 of 13 times (round 1: 5 of 16). In episode 6 round 1 and pilot 2 grasp almost alike (along +2.10 / +1.94 mm, height -1.39 / -1.40 mm), with the same insertion noise; round 1's fails and pilot 2's seats. What differs is the tilt in the hand, 1.10° against 0.83°. On the probe round 1's TB failures rose with tilt (4 of 38 from 1.0 to 1.2°, 7 of 21 from 1.2 to 1.5°), and both pilots grip TB at about 0.8°. So the tilt is likely what mattered and the offset went with it in round 1. This is a reading of small numbers, not checked in a rollout, and section 6 of [v4_2_pick_r1.md](v4_2_pick_r1.md) found no tilt difference within TB on dev.
+
+**The change, made with the user on 2026-12-07 after pilot 2 had failed the rule as written:** the offset condition is dropped from the pilot's gate. The downstream insertions it stood for are the measure (119 against 108, every tester at or above round 1's). Pilot 2 is treated as a go. Nothing binding moves: the gate was a pilot's, not a target, and round 2 is still judged on `cell_pick_dev_v1` by the fallback written before it trained (section 4). The dev results also report the tilt, as a diagnostic.
+
+**Watch in the three seeds:** seeds 1 and 2 were not piloted. They already met K2 in round 1, and their TA and TC grasps sit high (+2.1 and +3.15 mm), so the height cost will move them. If that costs either of them, the fallback returns every seed to round 1. The pick time rose with training (4.6 → 4.9 s at 500k, the round trains 1M); K3's margin is about 1.5 s.
+
+**Launched** 2026-12-07: seeds 0 and 1 together, then seed 2, each from its own round-1 final, 1M steps (`configs/cell_pick_ppo_r2.yaml`, `runs/cell_pick_r2_seed{0,1,2}`), each final then on `cell_pick_dev_v1`.

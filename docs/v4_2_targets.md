@@ -177,6 +177,8 @@ K3, K4 and K5 are the win (at least one).
 
 **Second amendment (2026-12-06, agreed with the user, after round 2's pilot 1 and before any round-2 seed trains):** pilot 1 centred TB but gripped TA and TC about 4 mm lower in the hand, which the centring cost did not price, and the locked insertion lost 14 of 60 there. Round 2's centring cost at success also prices **the height in the hand: 2.0 per mm of |height_mm - (-1.0)|, capped at 5 mm** (-1.0 mm is where every grasp of the insertion's training pool sits). Same round, same fallback; the pilot's go rule now also requires the downstream insertions on every tester (docs/v4_2_pick_r2.md section 5). The targets, the sets and K5's measure (the offset across the gripper face) are unchanged.
 
+**Pilot gate changed (2026-12-07, agreed with the user, after pilot 2 failed it as written):** pilot 2 failed only the gate's TB offset condition (0.74 mm against 0.5) while its downstream insertions rose from 108 to 119 of 120 on the probe, every tester at or above round 1's; the offset had stopped predicting TB's failures (docs/v4_2_pick_r2.md section 6). The condition is dropped and pilot 2 treated as a go. The gate is a pilot's, not a target; the fallback above, written before round 2 trained, still decides on `cell_pick_dev_v1`.
+
 ### 4.3 Unload from the nest: third
 
 **The environment (to be built):** the insertion's environment in reverse, as the plan says (§4.3): the module seated and released in a tight nest on tester A, B or C, the nest's pose and the camera's estimate of the module drawn per episode; grip, pull it out without jamming, cocking or overloading the nest, and hand it over straight in the hand. The force watch runs every 2 ms. The skill also gets the insertion's curriculum from the start.
