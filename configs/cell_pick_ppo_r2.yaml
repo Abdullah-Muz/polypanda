@@ -1,0 +1,47 @@
+# v4.2 the pick skill, development ROUND 2 (docs/v4_2_pick_r2.md): PPO on configs/cell_pick_r2.yaml
+# (round 1's env with the centring weight 4.0 per mm), WARM-STARTED from each seed's round-1
+# FINAL checkpoint (runs/cell_pick_r1_seed{seed}: weights, observation and return normalization,
+# action noise; absolute path, as training runs from the branch's worktree). 1M steps per seed.
+# PPO settings as round 1 (configs/cell_pick_ppo_r1.yaml), except the grip's noise: round 1 ends
+# with its ceiling at log std -3.0 (std 0.05), and the ceiling stays there from the first step
+# (the place's lesson: a free grip noise makes decisions the deterministic policy never learned).
+# The hand's moves keep the source's learned noise (log std about -1.7, std 0.18).
+# - Validation every 100k on round 1's 60 fixed training-stream episodes (eval_seed 100000).
+# The seed's policy = this run's FINAL checkpoint, unless the fallback in docs/v4_2_targets.md
+# applies (then every seed keeps its round-1 final).
+algorithm: ppo
+task: cell_pick
+env_config: configs/cell_pick_r2.yaml
+seed: 0
+n_envs: 4
+vec_env: subproc
+total_timesteps: 1000000
+normalize_obs: true
+normalize_reward: true
+eval_freq: 100000
+eval_episodes: 60
+eval_seed: 100000
+eval_fixed_episodes: true
+checkpoint_freq: 100000
+torch_threads: 1
+init_from: /home/fwdev/projects/polypanda/runs/cell_pick_r1_seed{seed}
+init_checkpoint: final
+
+ppo:
+  learning_rate: 0.0001
+  learning_rate_final: null
+  n_steps: 1024
+  batch_size: 256
+  n_epochs: 5
+  gamma: 0.995
+  gae_lambda: 0.95
+  clip_range: 0.2
+  ent_coef: 0.001
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  target_kl: 0.02
+  net_arch: [256, 256]
+  log_std_init: [-1.6, -1.6, -1.6, -1.6, -3.0]   # overwritten by the warm start's own
+  log_std_final: [null, null, null, null, -3.0]   # the grip's ceiling held at -3.0 (std 0.05),
+  log_std_anneal_start: 0                         # round 1's end value, from the first step
+  log_std_anneal_steps: 1
