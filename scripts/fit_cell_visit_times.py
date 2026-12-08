@@ -12,10 +12,12 @@ question 1).
 Refuses: a shift of another cell (its recorded actors and conditions against the cell's
 definition, evaluation/v42_cell.config_problems), a seed outside the development shifts (4-99:
 not the svf check's 1-3, never a final shift's), and a fit that leaves any tester's door, load,
-unload or camera trip unmeasured. The Timing records where it came from (`observed.source`: the
-cell, the files and their sha256, the seeds, the commits, the schedulers, and whether every
-shift was binding); only a binding fit can go into the cell lock (evaluation/v42_cell
-.visit_times_problems).
+unload or camera trip unmeasured (a short shift may never make some rail drive: `--fill-from`
+other shifts fills only those medians, for a smoke fit, which is then non-binding).
+The Timing records where it came
+from (`observed.source`: the cell, the files and their sha256, the seeds, the commits, the
+schedulers, any fill, and whether it is binding); only a binding fit can go into the cell lock
+(evaluation/v42_cell.visit_times_problems).
 
   uv run python scripts/fit_cell_visit_times.py --cell fair \
       --results results/v4/v42_cell/dev/fair_lw_n30_seeds4-5-6.json \
@@ -30,7 +32,7 @@ import sys
 from pathlib import Path
 
 from polypanda.evaluation import v42_cell as vc
-from polypanda.scheduling.timing import TESTERS, Timing, fit
+from polypanda.scheduling.timing import TESTERS, Timing, collect, fit
 
 
 def check_results(paths: list[str | Path], cell: str, dev_seeds=vc.DEV_SEEDS) -> dict:
@@ -87,19 +89,33 @@ def gaps(tm: Timing) -> list[str]:
     return out
 
 
-def fit_cell(paths: list[str | Path], cell: str, dev_seeds=vc.DEV_SEEDS) -> Timing:
-    """`cell`'s Timing from its development shifts `paths` (ValueError: why not)."""
+def fit_cell(paths: list[str | Path], cell: str, dev_seeds=vc.DEV_SEEDS,
+             fill_from: list[str | Path] = ()) -> Timing:
+    """`cell`'s Timing from its development shifts `paths` (ValueError: why not).
+    `fill_from`: other shifts whose medians fill only what `paths` never logged (timing.fit's
+    `other`: e.g. a rail drive a short shift never made). A filled fit is not binding: the cell
+    lock takes a fit from the cell's own shifts only."""
     chk = check_results(paths, cell, dev_seeds)
     if chk["problems"]:
         raise ValueError("\n".join(chk["problems"]))
+    for f in fill_from:
+        if any(s in vc.FINAL_SEEDS or s in vc.V41_FINAL_SEEDS
+               for s in (sh["config"]["seed"] for sh in json.loads(Path(f).read_text())["shifts"])):
+            raise ValueError(f"{f}: a final shift's")
     try:
-        tm = fit([str(p) for p in paths], cell)
+        other = collect([str(f) for f in fill_from]) if fill_from else None
+        tm = fit([str(p) for p in paths], cell, other)
     except (KeyError, ValueError) as exc:          # (a place or a time never measured)
-        raise ValueError(f"the shifts leave a visit unmeasured: {exc!r}") from exc
+        raise ValueError(f"the shifts leave a visit unmeasured: {exc!r} (a longer shift, or "
+                         "--fill-from for a smoke fit)") from exc
     missing = gaps(tm)
     if missing:
         raise ValueError("the shifts leave visits unmeasured: " + "; ".join(missing))
-    tm.observed["source"] = chk["source"]
+    src = chk["source"]
+    if fill_from:
+        src["filled_from"] = [{"file": str(f), "sha256": vc.sha16(f)} for f in fill_from]
+        src["binding"] = False
+    tm.observed["source"] = src
     return tm
 
 
@@ -108,13 +124,16 @@ def main(argv=None) -> None:
     p.add_argument("--cell", required=True, help=f"one of {', '.join(vc.cell_names())}")
     p.add_argument("--results", nargs="+", required=True,
                    help="the cell's development shifts (scripts/run_v42_cell.py results)")
+    p.add_argument("--fill-from", nargs="+", default=[],
+                   help="SMOKE ONLY: other shifts whose medians fill what the cell's own never "
+                        "logged (the fit is then non-binding)")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--force", action="store_true")
     a = p.parse_args(argv)
     if a.out.exists() and not a.force:
         p.error(f"{a.out} exists (--force to refit)")
     try:
-        tm = fit_cell(a.results, a.cell)
+        tm = fit_cell(a.results, a.cell, fill_from=a.fill_from)
     except ValueError as exc:
         print(f"REFUSED: {exc}", file=sys.stderr)
         sys.exit(2)

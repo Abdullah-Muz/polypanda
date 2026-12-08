@@ -265,6 +265,16 @@ def test_the_fit_is_the_svf_checks_and_refuses_other_cells_and_seeds():
         fitter.fit_cell(files, "fair")
     with pytest.raises(ValueError, match="door"):
         fitter.fit_cell(files, "v41style_seed0", dev_seeds=range(1, 4))
+    # a fit filled from other shifts is never binding (smoke only)
+    filled = fitter.fit_cell(files[:1], "fair", dev_seeds=range(1, 4), fill_from=files[1:])
+    assert filled.observed["source"]["binding"] is False
+    assert len(filled.observed["source"]["filled_from"]) == 2
+
+
+def test_the_runner_refuses_svf_without_readable_visit_times(tmp_path):
+    with pytest.raises(SystemExit):
+        runner.main(["--cell", "fair", "--seeds", "4", "--n", "2", "--dry-run",
+                     "--visit-times", str(tmp_path / "missing.json")])
 
 
 def test_a_fit_with_a_visit_unmeasured_is_refused():

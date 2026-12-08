@@ -54,9 +54,10 @@ TRUTH = ("serial", "good", "electrical_pass", "defect", "electrical_defect", "se
 JOBS = ("pick", "insertion", "door", "unload", "present", "place")
 
 
-def load_cells(results_dir: Path) -> tuple[dict[str, dict], list[str]]:
+def load_cells(results_dir: Path | None = None,
+               files: list[Path] | None = None) -> tuple[dict[str, dict], list[str]]:
     cells, problems = {}, []
-    for f in sorted(Path(results_dir).glob("*.json")):
+    for f in files or sorted(Path(results_dir).glob("*.json")):
         d = json.loads(f.read_text())
         name = (d.get("cell") or {}).get("name")
         if name is None:
@@ -348,12 +349,16 @@ def markdown(rep: dict, dev: bool) -> str:
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("results", nargs="?", type=Path, default=RESULTS)
+    p.add_argument("--files", nargs="+", type=Path,
+                   help="these result files instead of a directory's (with --dev)")
     p.add_argument("--json", type=Path)
     p.add_argument("--md", type=Path)
     p.add_argument("--dev", action="store_true",
                    help="development or smoke shifts: never a final result")
     a = p.parse_args(argv)
-    cells, dup = load_cells(a.results)
+    if a.files and not a.dev:
+        p.error("--files is for development shifts (--dev); the final shifts are read whole")
+    cells, dup = load_cells(a.results, a.files)
     rep = report(cells, a.dev)
     rep["integrity"]["problems"] = dup + rep["integrity"]["problems"]
     md = markdown(rep, a.dev)

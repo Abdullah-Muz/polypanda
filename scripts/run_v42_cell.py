@@ -121,6 +121,12 @@ def plan(args, p: argparse.ArgumentParser) -> tuple[vc.Cell, dict, dict, Path, l
             visit = entry["file"]
         if sched == "lw" and visit is not None:
             p.error("--visit-times is svf's")
+        if visit is not None:
+            from polypanda.scheduling.timing import Timing
+            try:
+                Timing.read(visit)
+            except (OSError, TypeError, ValueError) as exc:
+                p.error(f"the visit times {visit}: {exc}")
     where = "final" if args.final_shift else "dev"
     seeds = "-".join(str(s) for s in args.seeds)
     out = args.out or OUT / where / (f"{cell.name}{'_lw' if sched == 'lw' else ''}"
