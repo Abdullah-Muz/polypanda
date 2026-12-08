@@ -95,6 +95,73 @@ def test_a_set_like_stream_draws_as_proposed():
         env.line.close()
 
 
+# --- the sets as drawn (2026-12-08, at 961460c) -------------------------------------------------
+# docs/v4_2_targets.md 4.4: the set's digest, its pool's digest
+PRESENT_DIGESTS = {"present_dev_v1": ("4924207ba0f9", "93e58e938e13"),
+                   "present_final_v1": ("f9726923d297", "40e19ccfbf70"),
+                   "present_stretch_v1": ("b8eb3d7cce67", "4f5bfcf507b3")}
+
+
+def _load(name: str) -> dict:
+    return json.loads((ROOT / "eval_sets" / f"{name}.json").read_text())
+
+
+def _as_written(obj: dict) -> dict:
+    return json.loads(json.dumps(obj, sort_keys=True))
+
+
+@pytest.mark.parametrize("name", sorted(PRESENT_SETS))
+def test_the_present_sets_are_the_targets_sets(name):
+    n, seed, stretch, pool_seed = PRESENT_SETS[name]
+    digest, pool_digest = PRESENT_DIGESTS[name]
+    data = _load(name)
+    eps = data["episodes"]
+    assert data["name"] == name and data["n"] == n == len(eps) and data["seed"] == seed
+    assert data["spawn_key"] == PRESENT.SET_SPAWN_KEY and data["stretch"] == stretch
+    assert PRESENT.digest_of(eps) == data["digest"] == digest
+    pool = PRESENT.load_pool(PRESENT.SETS[name])
+    assert data["pool"] == {"path": PRESENT.SETS[name].pool, "seed": pool_seed,
+                            "digest": pool_digest, "used": n}
+    assert PRESENT.digest_of(pool) == pool_digest
+    # the k-th episode on the k-th hand-off; each its own noise seed
+    assert [e["handoff"] for e in eps] == pool[:n]
+    seeds = [e["noise_seed"] for e in eps]
+    assert len(set(seeds)) == n and min(seeds) >= 1_000_000_000
+    v = data["variation"]
+    if stretch:
+        assert (v["hand_shift"], v["hand_tilt"], v["belief_follows"]) == (0.004, 2.0, True)
+        assert max(max(abs(x) for x in e["shift"]) for e in eps) <= 0.004
+        assert max(abs(e["tilt"]) for e in eps) <= 2.0
+    else:
+        assert (v["hand_shift"], v["hand_tilt"]) == (0.0, 0.0)
+        assert all(e["shift"] == [0.0, 0.0] and e["tilt"] == 0.0 for e in eps)
+
+
+@pytest.mark.parametrize("name", sorted(PRESENT_SETS))
+def test_a_present_set_redraws_to_its_digest(name):
+    """make_set in memory (the script refuses to overwrite a set) gives the committed file."""
+    again = _as_written(PRESENT.make_set(name))
+    assert again["digest"] == _load(name)["digest"] and again == _load(name)
+
+
+def test_no_two_present_sets_share_a_hand_off():
+    key = lambda h: json.dumps(h, sort_keys=True)  # noqa: E731
+    seen: set = set()
+    for name in PRESENT_SETS:
+        keys = {key(e["handoff"]) for e in _load(name)["episodes"]}
+        assert len(keys) == PRESENT_SETS[name][0] and not keys & seen
+        seen |= keys
+
+
+def test_the_dev_evaluation_refuses_the_presentations_one_shot_sets():
+    ev = _script("evaluate_v42_dev_scripts")
+    assert ev.DEV["present"] == "present_dev_v1"
+    assert ev.load_dev("present_dev_v1")["digest"] == PRESENT_DIGESTS["present_dev_v1"][0]
+    for name in ("present_final_v1", "present_stretch_v1"):
+        with pytest.raises(ValueError):
+            ev.load_dev(name)
+
+
 @pytest.mark.parametrize("name", sorted(PRESENT_SETS))
 def test_a_sets_pool_once_made_shares_no_hand_off_with_training(name):
     spec = PRESENT.SETS[name]

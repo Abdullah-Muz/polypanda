@@ -292,9 +292,9 @@ def unload(a) -> None:
 
 
 # --- the presentation ---------------------------------------------------------------------------
-PRESENT_KEYS = ("success", "failure", "time_s", "drive_s", "capture_speed", "capture_wait_s",
-                "white", "label_render", "label_proxy", "premise", "front_held", "steps",
-                "wait_steps", "capture_blocked", "view")
+PRESENT_KEYS = ("success", "failure", "time_s", "drive_s", "steps", "captured", "held",
+                "hand_ok", "front_held", "capture_speed", "capture_wait_s", "judge", "premise",
+                "label_proxy", "white", "label_render", "view")
 
 
 def present(a) -> None:
@@ -364,6 +364,7 @@ def present(a) -> None:
                             "budget_s": cfg.success.budget_s,
                             "torquescale": cfg.grasp_torquescale},
                  "wall_s": round(time.time() - t0), "summary": summary, "rows": rows})
+    env.line.close()
 
 
 def main() -> None:
