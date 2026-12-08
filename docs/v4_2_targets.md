@@ -206,6 +206,11 @@ K3, K4 and K5 are the win (at least one).
   - **Tilt in the hand:** 0.23 / 0.72 / 0.81°.
 - **Round 1's configs**, committed and not trained: `configs/cell_unload_r1.yaml` is `cell_unload_v1.yaml` with `fast_scripts` and the training-only stretch camera (`train_stretch_camera`; validation and evaluation keep the cell's camera). `configs/cell_unload_ppo_r1.yaml` is the insertion's round-2 PPO at 4 envs × 1024 steps; its 1M steps are provisional until a pilot.
 
+*Decided by the user on 2026-12-08 (no target changed): **the unload's round 1 is spent.*** Round 1 is the one-seed run `runs/cell_unload_r1_pilot_seed0` (seed 0 of `configs/cell_unload_ppo_r1.yaml`, 1M steps, at `dc7d7ab`).
+- **Why it counts as a round:** its final checkpoint was read on `unload_dev_v1`, paired with the script, because the round's brief asked for it. Section 5 keeps one-seed pilots to training-stream validation, never the dev set. This pilot's dev read was against that rule and informed the diagnosis, so it counts as a development round: the unload has **2 rounds left** (2 and 3).
+- **What it showed** ([v4_2_unload_r1.md](v4_2_unload_r1.md) sections 4-5): 125/200 on `unload_dev_v1` (the drawer 0/67, 7 over 50 N; the script 200/200); 1.30 s faster where it succeeds; nest-force p90 1.79× the script's. A dev read of miss.
+- **Round 2's pilot is judged on training-stream validation and probes only**, as section 5 says.
+
 ### 4.4 Present to the vision camera: fourth
 
 **The environment (to be built):** a small env on the cell's scene: the module in the hand as the unload leaves it; bring it to the vision camera and show its label and defect face, then move on. The reward comes from geometry; the cell's own inspection rule on the rendered image judges it. The capture speed limit (0.02 m/s at the capture) holds for every actor.

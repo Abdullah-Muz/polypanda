@@ -130,6 +130,12 @@ Probes: `probes/ur1_start_probe.py` runs a checkpoint from the curriculum's own 
   - The targets' section 5 describes one-seed pilots read on training-stream validation, never the dev set. This pilot's dev read was asked for, and it is recorded here as round 1's seed-0 dev read.
   - `configs/cell_unload_ppo_r1.yaml` keeps the grip's log std free (−1.0). The pick and the place needed a late ceiling for their one-shot grip/release decisions. Nothing here shows the grip noise to be a problem yet: the deterministic policy closes once when it gets there.
 
+## 7. The user's decision (2026-12-08): this pilot is round 1
+
+**Round 1 is spent; it is this one-seed run** (`cell_unload_r1_pilot_seed0`). It was read on `unload_dev_v1` because the brief asked for it, against the targets' section 5 rule that one-seed pilots are read on training-stream validation only. That dev read informed the diagnosis, so the run counts as a development round. The unload has **rounds 2 and 3** left. Recorded in [v4_2_targets.md](v4_2_targets.md) section 4.3; no target changed.
+
+**Round 2** takes the three changes of section 6, and its one-seed pilot is judged on training-stream validation and probes only ([v4_2_unload_r2.md](v4_2_unload_r2.md), branch `v42-unload-r2`).
+
 ## Files
 
 - **Code:** `scripts/evaluate_unload_policy_dev.py` (the dev evaluator), `probes/ur1_start_probe.py` (start-height probe).
