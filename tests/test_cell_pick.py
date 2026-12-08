@@ -245,6 +245,37 @@ def test_the_height_cost_prices_the_height_in_the_hand_at_success(env):
         assert o["reward_terms"]["centre"] == out["reward_terms"]["centre"]
 
 
+def test_the_round_3_config_is_round_1_with_the_centring_and_time_costs_changed():
+    """Round 3 (docs/v4_2_pick_r3.md): round 1's env with the centring weight 4.0 per mm (round
+    2's), the height in the hand costed 2.0 per mm only outside [-2.5, 3.5] mm (cap 5), and the
+    time cost 0.03 per step."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    r1 = CellPickConfig.from_yaml(os.path.join(root, "configs", "cell_pick_r1.yaml"))
+    r3 = CellPickConfig.from_yaml(os.path.join(root, "configs", "cell_pick_r3.yaml"))
+    assert r3 == replace(r1, reward=replace(r1.reward, centre=4.0, centre_height=2.0,
+                                            centre_height_band=(-2.5, 3.5),
+                                            centre_height_cap=5.0, time=0.03))
+    assert CellPickConfig().reward.centre_height_band is None    # off in v1, rounds 1 and 2
+
+
+def test_the_height_band_prices_only_the_height_outside_it(env):
+    """With centre_height_band set, the height in the hand costs centre_height per mm beyond the
+    band's nearer edge (capped), nothing inside it, whatever centre_height_ref is."""
+    ep = baseline_episode(env, 0)
+    out = run_actor(env, ep, ScriptedPickPolicy(env.config), seed=0)
+    h = out["height_mm"]
+    for band, cap, want in (((h - 1.0, h + 1.0), 5.0, 0.0),            # inside
+                            ((h + 1.5, h + 4.0), 5.0, -2.0 * 1.5),     # below the band
+                            ((h - 4.0, h - 2.5), 5.0, -2.0 * 2.5),     # above it
+                            ((h + 9.0, h + 12.0), 3.0, -2.0 * 3.0)):   # capped
+        cfg = replace(env.config, reward=replace(env.config.reward, centre_height=2.0,
+                                                 centre_height_ref=h + 50.0,
+                                                 centre_height_band=band, centre_height_cap=cap))
+        o = run_actor(CellPickEnv(cfg), ep, ScriptedPickPolicy(cfg), seed=0)
+        assert o["success"] and np.isclose(o["height_mm"], h, atol=1e-3)
+        assert np.isclose(o["reward_terms"]["centre_height"], want, atol=6e-4)   # (rounded)
+
+
 def test_the_hover_start_puts_the_open_hand_over_the_believed_module():
     """A drawn training episode with the hover start: the same episode (the hover draws come
     after it), the hand open and at rest 4-8 cm over the believed centre (the arm's give: a few

@@ -76,7 +76,8 @@ force, how far the module was pushed on the belt before the grasp.
 
 **Reward** (CellPickRewardConfig; terms in info["reward_terms"]), judged downstream: the success
 bonus less a cost per mm of the module's final offset in the hand (what the insertion needs;
-optionally, `centre_height`, also per mm of its height in the hand off `centre_height_ref`),
+optionally, `centre_height`, also per mm of its height in the hand off `centre_height_ref`, or
+outside `centre_height_band`),
 potential terms toward the grasp (the hand to the module, the wrist to the commanded yaw) and the
 lift, a bonus for the first grasp the right way round, penalties for a knock, a drop or a wrong
 grasp lifted, for pressing above `force_soft`, per step (time) and per action.
@@ -231,6 +232,9 @@ class CellPickRewardConfig:
     centre_height: float = 0.0
     centre_height_ref: float = 0.0  # mm
     centre_height_cap: float = 5.0  # mm
+    # (low, high) mm: if set, the height costs only outside this band, per mm beyond its nearer
+    # edge, and centre_height_ref is unused (pick round 3, docs/v4_2_pick_r3.md)
+    centre_height_band: tuple[float, float] | None = None
     knocked: float = 5.0            # once (ends)
     dropped: float = 5.0            # once (ends)
     wrong_way: float = 5.0          # once (ends)
@@ -780,8 +784,13 @@ class CellPickEnv(InsertionEnv):
                 terms["success"] = r.success
                 terms["centre"] = -r.centre * min(out["offset_mm"], r.centre_cap)
                 if r.centre_height:
-                    terms["centre_height"] = -r.centre_height * min(
-                        abs(out["height_mm"] - r.centre_height_ref), r.centre_height_cap)
+                    h = out["height_mm"]
+                    if r.centre_height_band is None:
+                        off = abs(h - r.centre_height_ref)
+                    else:
+                        low, high = r.centre_height_band
+                        off = max(low - h, h - high, 0.0)
+                    terms["centre_height"] = -r.centre_height * min(off, r.centre_height_cap)
         truncated = not terminated and self.steps >= self.config.horizon
         if out is None and (terminated or truncated):
             out = self.outcome()

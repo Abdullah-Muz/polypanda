@@ -134,3 +134,25 @@ By tester (downstream insertions; median pick time; median height in the hand):
 **What happened.** Seeds 0 and 2 did what pilot 2 did: TB fixed (77 and 78 of 78), TA and TC about level, the pick about 0.4-0.6 s slower. Seed 1 went past the height it was pulled toward: its TA and TC grasps moved from +2.1 to -3.5 mm, 2.5 mm under the reference (-1.0 mm) and as low as pilot 1's, which failed the insertion the same way (pilot 1: below -3.7 mm, 14 of 33 failed). Its TA and TC picks also slowed by 3.2 s. The slowdown showed in training: the validation's median steps went 71, 71, 75, 93.5, 106.5, 94.5, 111.5, 177, 148, 137 over the ten checks (seeds 0 and 2 ended at 80 and 76), while validation success stayed 60/60. Why seed 1 overshot and slowed is not yet diagnosed.
 
 **Where the targets stand, with the round-1 finals:** K1 met for every seed; K2 met for seeds 1 and 2, not seed 0 (183 against 199, p 0.0001); K3 met for every seed; K4 and K5 missed for every seed. The held-out sets have not been touched.
+
+## 8. Diagnosis: why seed 1 failed
+
+Done 2026-12-07 after the dev results, with the user's go; on the probe stream (`probes/pk2_pilot_reading.py`'s 120 episodes), never on dev or the held-out sets. Nothing trained.
+
+**Seed 1, checkpoint by checkpoint** (round-1 final, then round 2's checkpoints; downstream insertions TB/TA/TC; TA and TC medians):
+
+| Reading | Insertions | TA/TC height | TA/TC pick time | TB pick time |
+|---|---|---|---|---|
+| Round 1 final | 118 (58/30/30) | +2.0 mm | 4.75 s | 5.00 s |
+| 100k-300k | 117-119 | +2.0 to +2.2 mm | 4.75-4.80 s | 4.95-5.10 s |
+| 400k | 117 (60/29/28) | +2.5 mm | **6.12 s** | 5.20 s |
+| 500k | 114 (56/30/28) | +2.3 mm | 6.65 s | 5.40 s |
+| 600k | 116 (56/30/30) | **-2.9 mm** | 5.95 s | 5.43 s |
+| 700k / 800k / 900k | 110 / 97 / 92 | -3.3 / -1.7 / -4.3 mm | 6.80 / 10.10 / 8.57 s | 5.35-5.55 s |
+| Final | 109 (60/25/24) | -3.6 mm | 7.95 s | 5.40 s |
+
+**1. The slowdown is in the lift, and the reward did not pay for it.** Traced step by step on probe episodes, seed 1's round-2 final approaches, closes the grip (step 29) and holds the module (step 40) exactly when its round-1 final does (28, 39); all the extra time is after the grasp, 94-100 steps from held to the carry posture on TA and TC against 31. It lifts with the vertical action at about 0.3 (round 1: 1.0, the limit; round 2's seeds 0 and 2: 0.7-0.9), and drifts sideways into the box's edge on the way (its 52-65 box clips). Forcing the vertical action to 1.0 while held, the same policy on the same 26 episodes moves the module in the hand by at most 0.14 mm (offset), 0.03 mm (height) and 0.02° (tilt), is 3.1 s faster on TA and TC, and earns 0.75 more return per episode: the module is held rigidly once grasped, so the slow lift buys nothing. It is drift the reward did not correct: the only pull toward a fast lift is the time cost, 0.01 per step, and 65 steps cost 0.65, what 0.16 mm of offset costs. Every round-2 seed's validation episodes lengthened (seed 0: 70 to 80 steps, seed 2: 72 to 76, seed 1: 71 to 137-177), and seed 1's own training return fell (5.4 to 1.2): it got worse by its own objective. The slowdown began at 400k, before the height moved.
+
+**2. The height cost pulled a good seed into the failure zone.** Seed 1's TA and TC grasps sat at +2.0 mm in round 1 and inserted 30/30 on each. The cost (2.0 per mm off -1.0 mm) held them there for 500k steps, then they jumped past -1.0 to -2.9 mm and swung between -1.7 and -4.3 mm; the TA and TC insertions failed from 700k. The jump comes from closing deeper: the grip closes 4.5-6.5 mm above the module's centre against round 1's 9.5-9.8. The insertion's tolerance is one-sided: on TA and TC it failed only below about -3.5 mm (pilot 1, seed 1 here), and round 1's grasps from -2.7 to +3.9 mm all inserted. A cost pulling every grasp to -1.0 mm moved grasps that were fine.
+
+**What round 3 changes** (agreed with the user 2026-12-07): [v4_2_pick_r3.md](v4_2_pick_r3.md). The counterfactual: `probes/pk2_lift_counterfactual.py`. The checkpoint readings (`probes/pk2_pilot_reading.py`) are in `~/scratch/logs/v42_pick_r2/diag/`, not committed; `probes/pk3_pilot_gate.py` reproduces the table from them (and flags the drift from 400k).

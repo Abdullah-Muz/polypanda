@@ -30,7 +30,7 @@ The project's usual rules hold:
 | 4 | Tray pockets 1 mm per side with a 1.5 mm lead-in; the scripted place strengthened first | plan §9, [v4_2_trays.md](v4_2_trays.md) |
 | 5 | The grasp assist stiffened in rotation (torque scale 5) for every actor | plan §9 |
 | 6 | Option A: all four learned; "as reliable, and faster or gentler, at equal speed limits"; ties reported; a realistic seat check for the scripted place | plan §9, [v4_2_place_env.md](v4_2_place_env.md) |
-| 7 | The pick: pure PPO with a hover-start curriculum; trained with the camera error widened to the stretch level; the centring weight 1.5 per mm (**round 2: 4.0, plus 2.0 per mm of the height in the hand off -1.0 mm**, section 4.2, amended 2026-12-06) | [v4_2_pick_env.md](v4_2_pick_env.md) §8 |
+| 7 | The pick: pure PPO with a hover-start curriculum; trained with the camera error widened to the stretch level; the centring weight 1.5 per mm (**round 2: 4.0, plus 2.0 per mm of the height in the hand off -1.0 mm**, section 4.2, amended 2026-12-06; **round 3: 4.0, plus 2.0 per mm of the height outside [-2.5, 3.5] mm, and the time cost 0.03 per step**, amended 2026-12-07) | [v4_2_pick_env.md](v4_2_pick_env.md) §8 |
 | 8 | Shortest visit first (svf) as the scheduler of both v4.2 cells, checked on physics shifts first (+4.8 % median, lead time −66 s) | [v4_3_headroom.md](v4_3_headroom.md), [v4_2_fair_baselines.md](v4_2_fair_baselines.md) |
 | 9 | Every script speed-matched to the shared limits before the final baselines | [v4_2_fair_baselines.md](v4_2_fair_baselines.md) |
 | 10 | The tray camera reads the module's height (a module on a wall's top is not "seated"); the place env's success needs the physical rule **and** the camera's call | [v4_2_fair_baselines.md](v4_2_fair_baselines.md) §9 |
@@ -178,6 +178,14 @@ K3, K4 and K5 are the win (at least one).
 **Second amendment (2026-12-06, agreed with the user, after round 2's pilot 1 and before any round-2 seed trains):** pilot 1 centred TB but gripped TA and TC about 4 mm lower in the hand, which the centring cost did not price, and the locked insertion lost 14 of 60 there. Round 2's centring cost at success also prices **the height in the hand: 2.0 per mm of |height_mm - (-1.0)|, capped at 5 mm** (-1.0 mm is where every grasp of the insertion's training pool sits). Same round, same fallback; the pilot's go rule now also requires the downstream insertions on every tester (docs/v4_2_pick_r2.md section 5). The targets, the sets and K5's measure (the offset across the gripper face) are unchanged.
 
 **Pilot gate changed (2026-12-07, agreed with the user, after pilot 2 failed it as written):** pilot 2 failed only the gate's TB offset condition (0.74 mm against 0.5) while its downstream insertions rose from 108 to 119 of 120 on the probe, every tester at or above round 1's; the offset had stopped predicting TB's failures (docs/v4_2_pick_r2.md section 6). The condition is dropped and pilot 2 treated as a go. The gate is a pilot's, not a target; the fallback above, written before round 2 trained, still decides on `cell_pick_dev_v1`.
+
+#### Pick round 3, the last (amended 2026-12-07, agreed with the user, after round 2 and before round 3 trains)
+
+*No target and no set changes.* **Round 2 is not used:** its fallback applied as written (seed 1's round-2 final missed K3, +0.85 s, and made 171 downstream insertions against its round-1 final's 196), so every seed keeps its round-1 final ([v4_2_pick_r2.md](v4_2_pick_r2.md) section 7). The diagnosis (section 8 there): every seed's lift slowed after the grasp, seed 1's to a third of full speed, which the reward did not pay for and the time cost was too weak to pull back; and the height cost's pull to -1.0 mm moved seed 1's TA and TC grasps from +2.1 mm, where they inserted, to -3.6 mm, where the insertion fails.
+
+Round 3 changes, from round 2's env (`configs/cell_pick_r3.yaml`): **the height in the hand costs 2.0 per mm only outside [-2.5, 3.5] mm** (cap 5 mm), and **the time cost 0.01 → 0.03 per step**. The centring weight stays 4.0. Each seed is warm-started again from its own **round-1** final (`configs/cell_pick_ppo_r3.yaml`, 1M steps). A one-seed pilot on seed 1 comes first, with a go rule that also checks every checkpoint for drift (fixed in `probes/pk3_pilot_gate.py`). Plan: [v4_2_pick_r3.md](v4_2_pick_r3.md).
+
+**The fallback, as round 2's:** if any seed's round-3 final checkpoint, against its own round-1 final on `cell_pick_dev_v1`, holds fewer picks (K1), or misses K3, or has 3 or more fewer downstream insertion successes (K2's count), then **every seed keeps its round-1 final checkpoint**. There is no round 4.
 
 ### 4.3 Unload from the nest: third
 
