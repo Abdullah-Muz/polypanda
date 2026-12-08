@@ -19,7 +19,7 @@ From round 2's env (`configs/cell_pick_r3.yaml`; test: `test_the_round_3_config_
 - **The height in the hand costs only outside a band:** 2.0 per mm beyond [-2.5, 3.5] mm, capped at 5 mm (`reward.centre_height_band`; off by default, so v1, rounds 1 and 2 are unchanged; test: `test_the_height_band_prices_only_the_height_outside_it`). The lower edge sits about 1 mm above where the insertion starts failing and just above round 1's lowest grasp that inserted (-2.7 mm); it still stops pilot 1's drift down (-3.9 mm). The upper edge is just under round 1's highest TA/TC grasps (+3.9 mm): nothing above failed, but nothing much higher was seen, so the cost keeps grasps from wandering up into the unknown. Inside the band a grasp costs nothing, so a seed whose grasps already insert is not moved.
 - **The time cost 0.01 → 0.03 per step.** A 65-step slow lift now costs about 2.0, what 0.5 mm of offset costs, instead of 0.65. The centring weight stays 4.0 per mm: 1 mm of offset still costs as much as 133 steps. The finish move (scripted, a fixed number of steps) also costs three times more, a constant that teaches nothing.
 
-The centring weight (4.0 per mm), the warm start, the PPO settings and the training options are round 2's.
+The centring weight (4.0 per mm), the warm start, the PPO settings and the training options are round 2's, except that from pilot 2 on the learning rate falls linearly from 1e-4 to 0 over the run (section 6; test: `test_round_3_trains_as_round_2_with_the_learning_rate_decayed_to_zero`).
 
 ## 3. The pilot and its go / no-go
 
@@ -37,8 +37,44 @@ The centring weight (4.0 per mm), the warm start, the PPO settings and the train
 
 On round 2's seed 1 checkpoints the rule says no-go from 400k (the pick time), which is the drift it is meant to catch.
 
-**No-go:** nothing more trains. Diagnose, and bring it to the user; with no round left after this one, the likely end is the round-1 finals locked.
+**No-go:** nothing more trains. Diagnose, and bring it to the user; with no round left after this one, the likely end is the round-1 finals locked. (Pilot 1 was a no-go, section 5; pilot 2 followed, section 6.)
 
 ## 4. After a go
 
 As round 2: seeds 0 and 1 together, then seed 2, each from its own round-1 final for 1M steps (`configs/cell_pick_ppo_r3.yaml`, `runs/cell_pick_r3_seed{0,1,2}`), each final then on `cell_pick_dev_v1` (`scripts/evaluate_pick_policy_dev.py`, run from the main checkout). The fallback in [v4_2_targets.md](v4_2_targets.md) decides: any seed's round-3 final, against its own round-1 final, with fewer K1 picks, a K3 miss, or 3 or more fewer downstream insertions, and every seed keeps its round-1 final. The dev results also report the tilt in the hand, as a diagnostic. Then the lock and the one-shot on the held-out sets, with the user.
+
+## 5. Pilot 1: no-go, at the final only
+
+Pilot 1 trained 2026-12-07 16:02 to 18:07 (commit 80a403d; constant learning rate 1e-4). The gate as written (`results/v4/v42_pick_r3/pilot1_gate.txt`):
+
+| reading | picked | insertions TB / TA / TC | TA/TC time (s) | TB time (s) | TA/TC height (mm) | TB tilt (°) |
+|---|---|---|---|---|---|---|
+| round 1, seed 1 final (base) | 120/120 | 58 / 30 / 30 | 4.75 | 5.00 | +2.03 | 0.92 |
+| 100k | 120/120 | 41 / 30 / 30 | 4.85 | 5.00 | +2.10 | 0.67 |
+| 200k to 800k | 120/120 | 59-60 / 30 / 29-30 | 4.70-4.85 | 4.93-5.05 | +2.11 to +2.76 | 0.63-0.83 |
+| 900k | 120/120 | 59 / 30 / 29 | 4.80 | 5.00 | +2.48 | 0.70 |
+| 1M (one update before the final; read after the gate) | 120/120 | 58 / 30 / 28 | 4.80 | 4.95 | +2.18 | 1.00 |
+| **final** | 120/120 | **56 / 26 / 27** | 4.75 | 5.00 | +2.12 | 1.01 |
+
+**What round 3 aimed at worked.** Every checkpoint passed the drift check: the pick time stayed within 0.1 s of round 1's, and the TA/TC height inside the band, near round 1's +2 mm. Round 2's slowdown and height drift did not recur.
+
+**The final failed on the insertions** (TB 56, TA 26, TC 27; needed 57, 29, 29), and the diagnosis says it was the last update, not a trend:
+- `model_1000000_steps`, saved one PPO update (4,096 steps) before the final (1,003,520 steps), read on the same 120 episodes (`results/v4/v42_pick_r3/pilot1_reading.json`): 116 insertions (58 / 30 / 28) against the final's 109. **Not one of the 120 grasps is the same** between the two: a single update at the full rate moves every grasp. (Had it been the final it would still have missed the gate, by one TC insertion: the gate's margin, one per tester, is about the size of this jitter.)
+- The final's medians are unchanged (height +2.12 mm, time 4.75 s). Its failures are in the tails: the 9 episodes 900k inserted and the final did not have grasps up to 4.3 mm along the pads, down to -4.9 mm in height, and about 1.0° of tilt.
+- The swings run through the whole run: TB's median height moves by mm from checkpoint to checkpoint, and 100k inserted only 41 of 60 on TB.
+
+So which checkpoint ends the run is luck at a constant learning rate: the final is whichever update came last. Nothing more trained; the user was asked (2026-12-08).
+
+## 6. Pilot 2: the learning rate decayed to zero
+
+Agreed with the user (2026-12-08) after section 5. Pilots are not rounds; round 3 is still unused.
+
+**The one change:** the learning rate falls linearly from 1e-4 at the start to 0 at the end of the 1M steps (`ppo.learning_rate_final: 0.0` in `configs/cell_pick_ppo_r3.yaml`, a trainer option added in d2, when a constant rate let validation drift down after early peaks; the door's v3 round 3 also used a decay). The late updates get small, so the policy settles instead of ending on a swing. The reward, the warm start and every other setting are pilot 1's. The three seeds, after a go, use the same config.
+
+**The pilot:** seed 1 again, from its round-1 final, 1M steps, run name `runs/cell_pick_r3_pilot2_seed1`, read as pilot 1 was (round 1's seed 1 final and every checkpoint, 100k to 900k and the final, on the probe stream).
+
+**The gate is section 3's, unchanged** (`probes/pk3_pilot_gate.py`, the same file and limits): every checkpoint's TA/TC and TB time and TA/TC height; at the final, 120/120 picked and insertions TB ≥ 57, TA ≥ 29, TC ≥ 29.
+
+**Go:** section 4. **No-go:** nothing more trains, and the round-1 finals are locked (with seed 0 missing K2); there is no pilot 3.
+
+**The risk, known before it trains:** seeds 1 and 2's round-1 finals already make 196 and 195 downstream insertions on `cell_pick_dev_v1` against the script's 199, so the fallback (3 or more fewer on any seed) leaves little room even after a go.

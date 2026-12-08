@@ -258,6 +258,21 @@ def test_the_round_3_config_is_round_1_with_the_centring_and_time_costs_changed(
     assert CellPickConfig().reward.centre_height_band is None    # off in v1, rounds 1 and 2
 
 
+def test_round_3_trains_as_round_2_with_the_learning_rate_decayed_to_zero():
+    """Round 3's PPO (docs/v4_2_pick_r3.md sections 5 and 6): round 2's, on round 3's env, with
+    the learning rate falling linearly from 1e-4 to 0 over the run."""
+    from polypanda.training.config import TrainConfig
+    from polypanda.training.runner import linear_schedule
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    t2 = TrainConfig.from_yaml(os.path.join(root, "configs", "cell_pick_ppo_r2.yaml"))
+    t3 = TrainConfig.from_yaml(os.path.join(root, "configs", "cell_pick_ppo_r3.yaml"))
+    assert t2.algo_params.learning_rate_final is None
+    assert t3.algo_params.learning_rate_final == 0.0
+    assert t3 == replace(t2, env_config="configs/cell_pick_r3.yaml",
+                         ppo=replace(t2.ppo, learning_rate_final=0.0))
+    assert linear_schedule(1e-4, 0.0, 1.0) == 1e-4 and linear_schedule(1e-4, 0.0, 0.0) == 0.0
+
+
 def test_the_height_band_prices_only_the_height_outside_it(env):
     """With centre_height_band set, the height in the hand costs centre_height per mm beyond the
     band's nearer edge (capped), nothing inside it, whatever centre_height_ref is."""

@@ -8,8 +8,12 @@
 # (the place's lesson: a free grip noise makes decisions the deterministic policy never learned).
 # The hand's moves keep the source's learned noise (log std about -1.7, std 0.18).
 # - Validation every 100k on round 1's 60 fixed training-stream episodes (eval_seed 100000).
-# The PILOT (docs/v4_2_pick_r3.md section 3) is this config for seed 1 under its own run name
-# (cell_pick_r3_pilot_seed1); it is not seed 1's round-3 run, which starts again from round 1.
+# - The learning rate falls linearly from 1e-4 to 0 over the 1M steps (added after pilot 1,
+#   docs/v4_2_pick_r3.md section 5: at a constant 1e-4 the last update alone took the final's
+#   downstream insertions from 116 to 109 on the probe; the final was whichever update came last).
+# The PILOTS (docs/v4_2_pick_r3.md sections 3 and 6) are this config for seed 1 under their own
+# run names (pilot 1, constant rate: cell_pick_r3_pilot_seed1; pilot 2, this file:
+# cell_pick_r3_pilot2_seed1); neither is seed 1's round-3 run, which starts again from round 1.
 # The seed's policy = this run's FINAL checkpoint, unless the fallback in docs/v4_2_targets.md
 # applies (then every seed keeps its round-1 final).
 algorithm: ppo
@@ -32,7 +36,7 @@ init_checkpoint: final
 
 ppo:
   learning_rate: 0.0001
-  learning_rate_final: null
+  learning_rate_final: 0.0        # linear decay (pilot 1 ran at a constant 1e-4)
   n_steps: 1024
   batch_size: 256
   n_epochs: 5

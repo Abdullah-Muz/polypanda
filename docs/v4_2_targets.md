@@ -187,6 +187,8 @@ Round 3 changes, from round 2's env (`configs/cell_pick_r3.yaml`): **the height 
 
 **The fallback, as round 2's:** if any seed's round-3 final checkpoint, against its own round-1 final on `cell_pick_dev_v1`, holds fewer picks (K1), or misses K3, or has 3 or more fewer downstream insertion successes (K2's count), then **every seed keeps its round-1 final checkpoint**. There is no round 4.
 
+**Round 3's learning rate decayed (2026-12-08, agreed with the user, after pilot 1 and before any seed trains):** pilot 1 passed every checkpoint's drift check but failed the gate at its final only, on the insertions (TB 56, TA 26, TC 27 against 57, 29, 29); the checkpoint one update earlier made 116 insertions against the final's 109, with no grasp the same ([v4_2_pick_r3.md](v4_2_pick_r3.md) section 5). Round 3's PPO now lowers the learning rate linearly from 1e-4 to 0 over the run (`configs/cell_pick_ppo_r3.yaml`); nothing else changes. Pilot 2 (seed 1, the same gate unchanged) decides; on a no-go the round-1 finals are locked, with no pilot 3 (section 6 there). *No target, set or fallback changes.*
+
 ### 4.3 Unload from the nest: third
 
 **The environment (to be built):** the insertion's environment in reverse, as the plan says (§4.3): the module seated and released in a tight nest on tester A, B or C, the nest's pose and the camera's estimate of the module drawn per episode; grip, pull it out without jamming, cocking or overloading the nest, and hand it over straight in the hand. The force watch runs every 2 ms. The skill also gets the insertion's curriculum from the start.
