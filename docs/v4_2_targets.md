@@ -251,6 +251,8 @@ K3, K4 and K5 are the win (at least one).
   - **The cell's own:** the same success and the same time in 100 of 100; the final joint commands differ by at most 4.4e-08 rad.
 - **Round 1's configs**, committed and not trained: `configs/cell_present_r1.yaml` and `configs/cell_present_ppo_r1.yaml` (as decided above). The one-seed pilot waits for free CPU.
 
+*Env amendment, decided by the user on 2026-12-08 after round 1's first pilot (no target changed):* "the reward as built" above now has its swing and turn shaping measured along the joints' legal path. As built, the wrapped terms paid a policy for swinging the short way into the base's limit, and the pilot sat there at 0/60 ([v4_2_present_env.md](v4_2_present_env.md) section 11; [v4_2_present_r1.md](v4_2_present_r1.md) section 4). That pilot was judged on training-stream validation only, so it is a pilot, not a round: the presentation keeps its 3 rounds.
+
 ## 5. Training rules (every skill)
 
 - **Pure PPO**, no demonstrations and no cloning (the project's rule since v4.1). Curricula and the compliant action layer are allowed, as for the insertion; each is stated beside the result.

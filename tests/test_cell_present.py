@@ -55,7 +55,7 @@ def _episode(env, k: int = 0) -> dict:
 def test_the_task_is_registered_with_its_spaces_limits_and_stiff_grasp(env):
     spec = TASKS["cell_present"]
     assert spec.env_cls is CellPresentEnv and spec.config_cls is CellPresentConfig
-    assert spec.obs_schema == OBS_SCHEMA == f"cell-present-v1-{OBS_DIM}d"
+    assert spec.obs_schema == OBS_SCHEMA == f"cell-present-v2-{OBS_DIM}d"     # (2026-12-08)
     assert CellPresentEnv.ACTION_SCHEMA == ACTION_SCHEMA
     assert env.observation_space.shape == (OBS_DIM,) and env.action_space.shape == (4,)
     assert sum(s.stop - s.start for s in OBS_SLICES.values()) == OBS_DIM
@@ -151,6 +151,55 @@ def test_the_capture_waits_for_the_capture_limit_and_the_interlock_holds_far_off
     out = info["outcome"]
     assert term and out["capture_speed"] <= 0.02 and out["wait_steps"] >= 1
     assert out["success"] and out["label_proxy"] and out["premise"]
+
+
+def test_the_shaping_rises_along_the_scripts_path_from_training_stream_starts():
+    """The env amendment of 2026-12-08 (docs/v4_2_present_env.md section 11): the swing and turn
+    potentials measure the way still to go along the joints' legal path (the base 240 deg the
+    long way round), so the scripted presentation's potential rises at every step, from every
+    tester's hand-offs, by the whole swing and turn."""
+    e = CellPresentEnv(CellPresentConfig.from_yaml(os.path.join(ROOT, "configs",
+                                                                "cell_present_r1.yaml")))
+    try:
+        rng = np.random.default_rng(7)
+        testers = set()
+        for k in range(5):
+            ep = e.draw_episode(rng)
+            testers.add(ep["handoff"]["tester"])
+            pol = ScriptedPresentPolicy(e)
+            obs, _ = e.reset(seed=700 + k, options={"episode": ep})
+            go = obs[OBS_SLICES["swing"]] * np.pi
+            assert go[0] == pytest.approx(e.q_goal[0] - e.swing) and go[0] > np.radians(230)
+            phis = [e._phi]
+            while True:
+                obs, _, term, trunc, info = e.step(pol(obs))
+                phis.append(e._phi)
+                if term or trunc:
+                    break
+            assert info["outcome"]["captured"], info["outcome"]
+            d = np.diff(phis)
+            assert d.min() > -1e-3, (k, d.min())                    # (near-)monotone
+            assert phis[-1] - phis[0] > np.radians(240)               # the whole swing at least
+            assert abs(phis[-1]) < 0.2
+        assert len(testers) >= 2
+    finally:
+        e.line.close()
+
+
+def test_the_short_way_into_the_base_limit_no_longer_pays(env):
+    """The pilot's trap (docs/v4_2_present_r1.md section 4): swinging the short way to the
+    base's limit raised the old (wrapped) potential by about 1.1 and the long way first lowered
+    it by about 2.1. Now the short way only lowers it, and the observation says the way to go is
+    the long way, growing."""
+    env.reset(seed=8, options={"episode": _episode(env, 5)})
+    phi0, go0 = env._phi, env.to_go(commanded=True)[0]
+    progress = 0.0
+    for _ in range(40):
+        obs, _, _, _, info = env.step(np.array([-1.0, 0.0, 0.0, -1.0]))
+        progress += info["reward_terms"]["progress"]
+    assert env.swing == pytest.approx(-2.89)
+    assert env._phi < phi0 - 1.0 and progress < -1.0
+    assert obs[OBS_SLICES["swing"]][0] * np.pi > go0 > 0
 
 
 def test_no_image_by_the_budget_fails(env):

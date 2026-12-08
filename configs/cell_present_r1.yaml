@@ -10,9 +10,10 @@
 #   evaluation sets keep the variation below (the cell's).
 # Unchanged: the training pool (the speed-matched unload's hand-offs, seed 20261220), the action
 # layer and the capture interlock, the 8 s budget (judging the script and the policy alike), the
-# reward terms as built, judged by the geometric proxy in training and by the rendered rule with
-# the premise in validation and evaluation, torque scale 5, the proposed speed limits with the
-# capture limit.
+# reward terms as built (their swing and turn shaping amended in the env's code on 2026-12-08:
+# along the joints' legal path, docs/v4_2_present_env.md section 11; the weights here unchanged),
+# judged by the geometric proxy in training and by the rendered rule with the premise in
+# validation and evaluation, torque scale 5, the proposed speed limits with the capture limit.
 variation:
   handoff_pool: data/handoff/cell_present_handoffs_train_v1.json
   hand_shift: 0.0

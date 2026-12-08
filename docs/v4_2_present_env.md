@@ -44,7 +44,7 @@ x out from the base axis towards the vision station's point, z up; the origin th
 | Group | Size | What |
 |---|---|---|
 | Arm | 21 | joints, velocities, joint commands |
-| Hand | 10 | TCP position and rotation (6-D); the commanded base swing still to go (sin, cos); the commanded height offset |
+| Hand | 10 | TCP position and rotation (6-D); the commanded base swing still to go (sin, cos) — *since 2026-12-08 (section 11, schema `cell-present-v2-44d`): the commanded base swing and wrist turn still to go along the joints' legal path, rad / π* —; the commanded height offset |
 | The believed front | 4 | from the cell's in-hand belief and its own kinematics: the front's yaw off the camera's bearing (sin, cos), the believed label-and-mark layout's centre in the rule's window (window half-sizes, clipped at ±3) |
 | The in-hand belief | 5 | the module's centre in the TCP frame; the rib's direction from the closing direction (sin, cos) |
 | Speed, time | 2 | the hand's speed (the capture limit's measure); the share of the budget used |
@@ -80,6 +80,8 @@ Failures: `not_captured` (no image by the budget), `over_time`, `blurred` (over 
 | action | -0.001 × \|swing, wrist, height\|² | smooth |
 
 The potential terms are potential-based (they do not change the best policy).
+
+***Amended 2026-12-08 (section 11):** the swing and turn potentials now measure the base swing and the wrist turn still to go along the joints' legal path. As first built they used the wrapped bearing and yaw, which trapped round 1's pilot.*
 
 ## 3. Why the cell's rule alone cannot judge a presentation, and the proxy
 
@@ -254,6 +256,45 @@ The targets already expect a tie. Measured, it is stronger than that: **under th
 - **Every module carries a label**; the presentation is judged on showing it, not on the inspection's verdict about the module.
 - **The presentation is the same move for every hand-off**: the testers all face -90°, so the swing to the vision station is always 240° (section 2.1), and the script's time is 3.85 s in every episode measured. The spread a policy meets is the module's place in the hand (and its belief), not the motion.
 - **The hand-offs come from the scripted unload.** A learned unload would change them (targets section 5): measured in the cell (section 6 of the targets), not retrained for.
+
+## 11. Env amendment, 2026-12-08: the shaping along the joints' legal path
+
+*Approved by the user on 2026-12-08, after round 1's first pilot ([v4_2_present_r1.md](v4_2_present_r1.md) section 4). No target changed. The sets, the success rule, the action layer, the interlock, the budget and the script are unchanged.*
+
+**The defect (in the env as built).**
+- The swing and turn potentials of 2.5 measured the module's bearing about the base off the station's, and the front's yaw off the camera's bearing. Both were **wrapped** to ±π, i.e. measured the short way round.
+- Every presentation must swing the base **240° the long way** (the short 120° would pass the base's ±2.89 rad limit; 9.8). Along that path both wrapped angles grow to π before they shrink. The script's potential **fell from −4.03 to −6.11** over its first ~30 steps and only then rose to −0.07.
+- A policy swinging the short way into the base's limit **gained about +1.1** and stopped there, 0.775 rad short, the layout never in the window. The interlock then ignored every capture request until the budget ran out.
+- The pilot's policy did exactly this: 0/60 at every validation it was read at.
+- The observation's swing-to-go (sin, cos of the wrapped swing) could not tell the long way from the short either.
+- I missed it while building the env: 9.8 states the 240° swing, but the potential along it was never checked.
+
+**The change** (`environments/cell_present.py`):
+- **`presentation_goal`**: the presentation pose `TestCellController.present` computes, moved out of `ScriptedPresentPolicy.goal` into a module function, which the script now calls unchanged.
+  - The base goes to the station within its limit (the long way round when the short way passes it).
+  - The wrist takes the smallest turn within its range that faces the believed front to the camera.
+  - The env fixes it at each episode's start (`_begin`) from the arm's command and the cell's in-hand belief, exactly as the script plans.
+- **The potentials:** `swing` is 1 per rad of the base joint's measured distance still to go to that pose; `turn` is 1 per rad of the wrist joint's. Both follow the legal path, so they shrink monotonically along any move towards the pose.
+  - `layout` is unchanged (the true layout's distance from the window's centre, capped).
+  - The weights are unchanged (1, 1, 0.5).
+- **The observation:** the hand group's 2 swing slots now hold the commanded base swing and wrist turn still to go along the legal path (rad / π).
+  - The schema becomes **`cell-present-v2-44d`** (the same 44 numbers, one slot pair's meaning changed), so a v1 run will not load into the amended env.
+  - The action schema is unchanged.
+- **Not changed:** the script's motion (it reads the arm's command and the believed rib, not the changed slots), the success rule, the judges, the sets and their digests, the training pool.
+
+**Checks** (on the amended code):
+- **The shaping rises along the script's path:** from 6 training-stream starts (testers TB and TC) the potential rises at every step from −6.76 to about −0.05, by the whole 240° swing and the wrist's turn. The smallest step is +0.0046.
+- **The short way no longer pays:** swinging to the base's limit and holding there lowers the potential from −6.76 to −8.08. Over 60 steps the shaped return is −1.98.
+- New tests in `tests/test_cell_present.py`:
+  - `test_the_shaping_rises_along_the_scripts_path_from_training_stream_starts`: 5 training-stream starts of round 1's env, at least 2 testers; every step's change above −0.001; the rise at least 240°; ending within 0.2 of 0.
+  - `test_the_short_way_into_the_base_limit_no_longer_pays`: progress below −1 at the limit; the observed way to go is the long way, and it grows.
+- **The script match is unchanged:**
+  - the 3 exact env-vs-cell tests pass;
+  - `scripts/evaluate_cell_present.py reproduce --n 100 --fast` on the amended code: all 100 rows and the summary identical to `reproduce_train.json`, besides the wall time (`results/v4/v42_present_env/reproduce_after_fix.json`);
+  - `tests/test_cell_actors.py`: 19 passed, including the presentation's equivalence;
+  - `tests/test_cell_present.py` and `tests/test_present_sets.py`: 30 passed, the sets redrawing to their digests.
+
+**What it means for round 1.** The first pilot ran on the env as built. It was judged on training-stream validation only, so under targets section 5 it is a pilot, not a round, and the presentation keeps its 3 rounds. Round 1's configs are otherwise unchanged; pilot 2 runs them on the amended env (`docs/v4_2_present_r1.md` section 6).
 
 ## Files
 

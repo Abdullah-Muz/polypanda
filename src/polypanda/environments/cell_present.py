@@ -33,8 +33,10 @@ docs/v4_2_plan.md section 1: PolicyPresent drives it before the hand-over, as Te
 the base axis towards the vision station's point, z up; origin the presentation point: the
 station's point at the carry height):
 - the arm: joints q, velocities dq, commanded targets q_cmd;
-- the hand: TCP position and rotation (6-D); the commanded base swing still to go (sin, cos)
-  and the commanded height offset;
+- the hand: TCP position and rotation (6-D); the commanded base swing and wrist turn still to
+  go to the presentation pose along the joints' legal path (rad / pi; `presentation_goal`, the
+  pose TestCellController.present computes: the base the long way round when the short way
+  passes its limit) and the commanded height offset;
 - **the believed front** (from the cell's in-hand belief and its own kinematics): the front's
   yaw off the camera's bearing (sin, cos), the believed label-and-mark layout's centre in the
   rule's window (window half-sizes, clipped at +-3);
@@ -71,11 +73,15 @@ Failures: `not_captured` (no image by the budget), `over_time`, `blurred` (over 
 at the image), `front_held`, `off_front` (the premise fails), `label_not_seen`, `dropped`,
 `non_finite`.
 
-**Reward** (PresentRewardConfig; terms in info["reward_terms"]), from geometry (the truth):
-potential terms on the swing still to go (the module's bearing about the base against the
-station's), the front's yaw off the camera's bearing, and the layout's place in the window
-(distance from the window's centre, capped); success +10; a failed image or no image -5; a time
-cost per control step (the capture's wait included) and a small action cost.
+**Reward** (PresentRewardConfig; terms in info["reward_terms"]): potential terms on the base
+swing and the wrist turn still to go, as measured, to the presentation pose along the joints'
+legal path (`presentation_goal`, fixed at the episode's start from the cell's belief), and on the
+true layout's place in the window (distance from the window's centre, capped); success +10; a
+failed image or no image -5; a time cost per control step (the capture's wait included) and a
+small action cost. (Amended 2026-12-08, docs/v4_2_present_env.md section 11: the swing and turn
+terms were the module's wrapped bearing and the front's wrapped yaw, which fall along the only
+legal swing, 240 deg the long way, and paid a policy for swinging the short way into the base's
+limit.)
 """
 
 from __future__ import annotations
@@ -109,7 +115,9 @@ OBS_LAYOUT = (
     ("speed", 1), ("time", 1),
 )
 OBS_DIM = sum(n for _, n in OBS_LAYOUT)
-OBS_SCHEMA = f"cell-present-v1-{OBS_DIM}d"
+# v2 (2026-12-08): the `swing` slot holds the base swing and the wrist turn still to go along the
+# joints' legal path (rad / pi), no longer the wrapped (short-way) swing's sin and cos
+OBS_SCHEMA = f"cell-present-v2-{OBS_DIM}d"
 OBS_SLICES = {
     name: slice(start, start + n)
     for (name, n), start in zip(
@@ -167,8 +175,9 @@ class PresentSuccessConfig:
 class PresentRewardConfig:
     success: float = 10.0
     failure: float = 5.0            # a failed image, or none by the budget
-    swing: float = 1.0              # per rad of the module's bearing off the station's (potential)
-    turn: float = 1.0               # per rad of the front's yaw off the camera's bearing
+    # (amended 2026-12-08: along the joints' legal path, docs/v4_2_present_env.md section 11)
+    swing: float = 1.0              # per rad of base swing still to go to the presentation pose
+    turn: float = 1.0               # per rad of wrist turn still to go to the presentation pose
     layout: float = 0.5             # per window half-size of the layout off the window's centre
     layout_cap: float = 2.0         # window half-sizes
     time: float = 0.01              # per control step (the capture's wait included)
@@ -481,7 +490,14 @@ class CellPresentEnv(gym.Env):
         self.done = False
         self._out = None
         self.stats = {"capture_blocked": 0, "wait_steps": 0, "ik_failures": 0}
+        ctl = self.ctl
+        self.q_goal = presentation_goal(q, belief.rib, ctl.carry, self._carry_closing,
+                                        self.station_angle, *self.wrist_bounds())
         self._phi = self.potential()
+
+    def wrist_bounds(self) -> tuple[float, float]:
+        ik, m = self.ctl.ik, self.ctl.wrist_margin
+        return float(ik.q_low[6] + m), float(ik.q_high[6] - m)
 
     # --- geometry --------------------------------------------------------------------------------
     def to_station(self, v: np.ndarray) -> np.ndarray:
@@ -528,9 +544,20 @@ class CellPresentEnv(gym.Env):
         uv = self.view.window_uv(c) if depth > 0.05 else np.array([9.0, 9.0])
         return _wrap(bearing - self.station_angle), float(np.radians(turn)), uv
 
+    def to_go(self, commanded: bool = False) -> tuple[float, float]:
+        """The base swing and the wrist turn still to go to the presentation pose (rad, signed),
+        along the joints' legal path; `commanded`: from the arm's command, else as measured."""
+        if commanded:
+            base, wrist = self.swing, self.wrist
+        else:
+            q = self.data.qpos[self.arm.arm_qpos]
+            base, wrist = float(q[0]), float(q[6])
+        return float(self.q_goal[0] - base), float(self.q_goal[6] - wrist)
+
     def potential(self) -> float:
         r = self.config.reward
-        swing, turn, uv = self.true_view()
+        swing, turn = self.to_go()
+        _, _, uv = self.true_view()
         return -(r.swing * abs(swing) + r.turn * abs(turn)
                  + r.layout * min(float(np.linalg.norm(uv)), r.layout_cap))
 
@@ -678,12 +705,12 @@ class CellPresentEnv(gym.Env):
         tcp = d.site_xpos[self.arm.tcp_site]
         R = self.station_R.T @ d.site_xmat[self.arm.tcp_site].reshape(3, 3)
         point = np.array([*self._carry_xy, ctl.config.carry_height])
-        go = _wrap(self.station_angle - (self.swing - ctl.carry[0]))
+        go = np.array(self.to_go(commanded=True)) / np.pi
         turn, uv = self.believed_view()
         return np.concatenate([
             d.qpos[self.arm.arm_qpos], d.qvel[self.arm.arm_qvel], ctl.q_cmd,
             self.to_station(tcp - point), R[:, :2].T.flatten(),
-            [np.sin(go), np.cos(go)], [self.height],
+            go, [self.height],
             [np.sin(turn), np.cos(turn)], uv,
             self.belief.offset, [np.sin(self.belief.rib), np.cos(self.belief.rib)],
             [hand_speed(ctl)], [self.steps / self.config.horizon],
@@ -691,6 +718,29 @@ class CellPresentEnv(gym.Env):
 
 
 # --- the cell's presentation as a policy of the env ---------------------------------------------
+def presentation_goal(q_cmd: np.ndarray, rib: float, carry: np.ndarray, carry_closing: float,
+                      angle: float, lo: float, hi: float) -> np.ndarray:
+    """The presentation pose TestCellController.present computes from the arm's command and the
+    believed rib: the base swung to the station (within its limit: the long way round when the
+    short way passes it), the wrist turned so the believed front looks at the camera (the
+    smallest turn within the wrist's range). The env's shaping and its swing-to-go observation
+    measure the way still to go to it; the scripted presentation moves there."""
+    q = np.array(carry, dtype=float).copy()
+    delta = (angle - (q_cmd[0] - carry[0]) + np.pi) % (2 * np.pi) - np.pi
+    q[0] = q_cmd[0] + delta
+    if abs(q[0]) > BASE_LIMIT:
+        q[0] -= np.sign(q[0]) * 2 * np.pi
+    rel = _wrap(rib - np.pi / 2)
+    turn = (angle - (carry_closing + angle) - rel + np.pi) % (2 * np.pi) - np.pi
+    base = (turn + np.pi) % (2 * np.pi) - np.pi
+    turns = sorted((t for t in (base + k * 2 * np.pi for k in (-1, 0, 1))
+                    if lo <= q[6] - t <= hi), key=abs)
+    if turns:
+        turn = turns[0]
+    q[6] = float(np.clip(q[6] - turn, lo, hi))
+    return q
+
+
 class ScriptedPresentPolicy:
     """TestCellController.present (the cell's presentation, the wrist turned from the believed
     rib as its realistic sensing has it) as a policy of this env, from the observation: one
@@ -723,23 +773,9 @@ class ScriptedPresentPolicy:
         self.k = 0
 
     def goal(self, q_cmd: np.ndarray, rib: float) -> np.ndarray:
-        """The presentation pose TestCellController.present computes (the base swung to the
-        station, the wrist turned so the believed front looks at the camera)."""
-        a = self.angle
-        q = self.carry.copy()
-        delta = (a - (q_cmd[0] - self.carry[0]) + np.pi) % (2 * np.pi) - np.pi
-        q[0] = q_cmd[0] + delta
-        if abs(q[0]) > BASE_LIMIT:
-            q[0] -= np.sign(q[0]) * 2 * np.pi
-        rel = _wrap(rib - np.pi / 2)
-        turn = (a - (self.carry_closing + a) - rel + np.pi) % (2 * np.pi) - np.pi
-        base = (turn + np.pi) % (2 * np.pi) - np.pi
-        turns = sorted((t for t in (base + k * 2 * np.pi for k in (-1, 0, 1))
-                        if self.lo <= q[6] - t <= self.hi), key=abs)
-        if turns:
-            turn = turns[0]
-        q[6] = float(np.clip(q[6] - turn, self.lo, self.hi))
-        return q
+        """The presentation pose TestCellController.present computes (`presentation_goal`)."""
+        return presentation_goal(q_cmd, rib, self.carry, self.carry_closing, self.angle,
+                                 self.lo, self.hi)
 
     def fractions(self, q0: np.ndarray, q1: np.ndarray) -> list[float]:
         """The move's profile, as ScriptedCell.move_joints makes it."""
