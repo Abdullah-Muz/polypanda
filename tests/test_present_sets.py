@@ -1,0 +1,107 @@
+"""v4.2: the presentation's proposed evaluation sets (scripts/make_cell_present_sets.py;
+docs/v4_2_present_env.md section 9, docs/v4_2_targets.md section 4.4). **Not drawn:** the
+script refuses to draw a set until the user approves the distribution; these tests draw only
+set-like streams (`preview`, small) from the training pool, never a set's seed."""
+
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _script(name: str):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod             # (its dataclasses look their module up)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+PRESENT = _script("make_cell_present_sets")
+# docs/v4_2_targets.md 4.4: (episodes, seed, stretch); the pools' seeds as proposed
+PRESENT_SETS = {"present_dev_v1": (100, 20261270, False, 20261273),
+                "present_final_v1": (300, 20261271, False, 20261274),
+                "present_stretch_v1": (300, 20261272, True, 20261275)}
+
+
+def test_the_script_holds_the_targets_numbers_and_its_own_streams():
+    for name, (n, seed, stretch, pool_seed) in PRESENT_SETS.items():
+        s = PRESENT.SETS[name]
+        assert (s.n, s.seed, s.stretch, s.pool_seed) == (n, seed, stretch, pool_seed)
+    keys = {_script(m).SET_SPAWN_KEY for m in ("make_cell_place_sets", "make_cell_pick_sets",
+                                               "make_cell_unload_sets")}
+    assert PRESENT.SET_SPAWN_KEY == 0x91A3 and PRESENT.SET_SPAWN_KEY not in keys
+    # every set its own pool, none the training pool's stream nor the place's pools' (20261221-3)
+    pools = [s.pool_seed for s in PRESENT.SETS.values()]
+    assert len(set(pools)) == 3 and PRESENT.TRAINING_POOL_SEED not in pools
+    assert not set(pools) & {20261220, 20261221, 20261222, 20261223}
+    assert len({s.pool for s in PRESENT.SETS.values()}) == 3
+
+
+def test_nothing_is_drawn_before_the_approval(tmp_path, monkeypatch):
+    assert PRESENT.APPROVED is False
+    monkeypatch.setattr(sys, "argv", ["make_cell_present_sets.py", "--name", "present_dev_v1",
+                                      "--out-dir", str(tmp_path)])
+    with pytest.raises(SystemExit, match="not approved"):
+        PRESENT.main()
+    assert not list(tmp_path.iterdir())
+    for name in PRESENT.SETS:
+        assert not (ROOT / "eval_sets" / f"{name}.json").exists()
+    for seed in PRESENT.SET_SEEDS:
+        with pytest.raises(SystemExit):
+            PRESENT.preview(seed, 2, False, PRESENT.DEFAULT_POOL, 0)
+
+
+def test_a_set_refuses_the_training_pool():
+    for pool_seed in (PRESENT.TRAINING_POOL_SEED, 20261273):
+        spec = PRESENT.SetSpec(1, 2, PRESENT.DEFAULT_POOL, pool_seed)
+        with pytest.raises(SystemExit):
+            PRESENT.load_pool(spec)
+
+
+def test_a_set_like_stream_draws_as_proposed():
+    """The k-th episode on the k-th hand-off; its own noise seed; replayable; no widening
+    outside the stretch, within 4 mm and 2 deg in it; the same stream redraws the same."""
+    a = PRESENT.preview(20261278, 4, False, PRESENT.DEFAULT_POOL, 300)
+    b = PRESENT.preview(20261278, 4, False, PRESENT.DEFAULT_POOL, 300)
+    assert a["digest"] == b["digest"] and a["episodes"] == b["episodes"]
+    pool = json.loads((ROOT / PRESENT.DEFAULT_POOL).read_text())["handoffs"]
+    eps = a["episodes"]
+    assert [e["handoff"] for e in eps] == pool[300:304]
+    assert all(e["shift"] == [0.0, 0.0] and e["tilt"] == 0.0 for e in eps)
+    seeds = [e["noise_seed"] for e in eps]
+    assert len(set(seeds)) == 4 and min(seeds) >= 1_000_000_000
+    s = PRESENT.preview(20261278, 4, True, PRESENT.DEFAULT_POOL, 300)
+    assert [e["noise_seed"] for e in s["episodes"]] == seeds     # (the same noise stream)
+    assert s["variation"]["hand_shift"] == 0.004 and s["variation"]["hand_tilt"] == 2.0
+    assert s["variation"]["belief_follows"] is True
+    for e in s["episodes"]:
+        assert max(abs(x) for x in e["shift"]) <= 0.004 and abs(e["tilt"]) <= 2.0
+        assert any(e["shift"]) and e["tilt"] != 0.0
+    # a set's record replays in the env as evaluated
+    from polypanda.environments.cell_present import CellPresentEnv
+    env = CellPresentEnv(PRESENT.config(True))
+    try:
+        o1, info = env.reset(seed=eps[0]["noise_seed"], options={"episode": s["episodes"][0]})
+        o2, _ = env.reset(seed=eps[0]["noise_seed"], options={"episode": s["episodes"][0]})
+        assert np.array_equal(o1, o2) and info["start"] == "explicit"
+        assert env.config.judge == "render"
+    finally:
+        env.line.close()
+
+
+@pytest.mark.parametrize("name", sorted(PRESENT_SETS))
+def test_a_sets_pool_once_made_shares_no_hand_off_with_training(name):
+    spec = PRESENT.SETS[name]
+    path = ROOT / spec.pool
+    if not path.exists():
+        pytest.skip("the set's hand-off pool is made only after the user's approval")
+    pool = PRESENT.load_pool(spec)
+    train = json.loads((ROOT / PRESENT.DEFAULT_POOL).read_text())["handoffs"]
+    key = lambda h: json.dumps({k: v for k, v in h.items() if k != "i"}, sort_keys=True)  # noqa: E731
+    assert len(pool) >= spec.n and not {key(h) for h in pool} & {key(h) for h in train}
