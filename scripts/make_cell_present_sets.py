@@ -1,8 +1,8 @@
 """v4.2: generate the presentation skill's evaluation sets (docs/v4_2_targets.md section 4.4),
-before any presentation training. **Not run on the sets' seeds:** the distribution below is
-proposed in docs/v4_2_present_env.md section 9 and is drawn only after the user approves it (the
-targets' dated amendment); until then `APPROVED` is False and the script refuses to draw a set
-(`--preview` draws a set-like stream from any other seed, never written to eval_sets/).
+before any presentation training. The distribution below was proposed in
+docs/v4_2_present_env.md section 9 and **approved by the user on 2026-12-08** (the targets' dated
+amendment, section 4.4); `APPROVED` was False, refusing to draw a set, until that approval.
+(`--preview` draws a set-like stream from any other seed, never written to eval_sets/.)
 
 Each episode is a full CellPresentEnv.draw_episode record: **its own hand-off** (the k-th entry
 of the set's own hand-off pool, in order: every episode a different module, none from the
@@ -12,7 +12,7 @@ options={"episode": ep}); the vision camera's exposure gain and pixel noise,
 perception/inspection.NOISE, are drawn from it at the image).
 
 - **The hand-off pools:** one per set, made before the set by scripts/make_cell_present_handoffs.py
-  from an unload stream of its own (`POOLS`: seeds 20261273, 20261274, 20261275), with the
+  from an unload stream of its own (`SETS`' pool seeds 20261273, 20261274, 20261275), with the
   speed-matched scripted unload, the fair cell's upstream (as the training pool, seed 20261220,
   and the place's pools); each set takes its pool's first n hand-offs in order.
 - **The episodes' stream:** np.random.SeedSequence(seed, spawn_key=(SET_SPAWN_KEY,)) (the
@@ -53,7 +53,7 @@ from polypanda.environments.cell_present import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-APPROVED = False             # set True only in the commit that records the user's approval
+APPROVED = True              # the user's approval, 2026-12-08 (docs/v4_2_targets.md 4.4)
 SET_SPAWN_KEY = 0x91A3       # the presentation sets' streams (place 0x91A0, pick 0x91A1,
 #                              unload 0x91A2)
 NOISE_KEY = 1                # ... and their episodes' imaging-noise seeds

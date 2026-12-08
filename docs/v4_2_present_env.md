@@ -157,6 +157,8 @@ The untrained policy never takes an image (the interlock ignored its capture req
 
 ## 9. Proposed distribution, evaluation sets and round 1 (for the user's approval)
 
+**Approved by the user on 2026-12-08: all seven decisions of 9.9 as recommended.** The decisions, the sets' digests and the script on `present_dev_v1` are written into [v4_2_targets.md](v4_2_targets.md) section 4.4. The rest of this section is the proposal as it was written before the approval.
+
 *Proposed, **not drawn**. Sizes and seeds are the targets' (section 4.4, fixed); the distribution, the hand-off source, the stretch's widening and round 1 are for the user's approval. `scripts/make_cell_present_sets.py` draws the sets exactly as below once approved (until then `APPROVED = False` and it refuses; a test checks it). Nothing here ran on a set's seed; the numbers of 9.5 come from set-like streams of the training pool.*
 
 ### 9.1 The sets

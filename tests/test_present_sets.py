@@ -1,7 +1,7 @@
-"""v4.2: the presentation's proposed evaluation sets (scripts/make_cell_present_sets.py;
-docs/v4_2_present_env.md section 9, docs/v4_2_targets.md section 4.4). **Not drawn:** the
-script refuses to draw a set until the user approves the distribution; these tests draw only
-set-like streams (`preview`, small) from the training pool, never a set's seed."""
+"""v4.2: the presentation's evaluation sets (scripts/make_cell_present_sets.py; proposed in
+docs/v4_2_present_env.md section 9, approved by the user on 2026-12-08, docs/v4_2_targets.md
+section 4.4). Read only, plus re-drawing in memory and set-like streams (`preview`, small) from
+the training pool: no episode of a set is run here."""
 
 import importlib.util
 import json
@@ -43,15 +43,15 @@ def test_the_script_holds_the_targets_numbers_and_its_own_streams():
     assert len({s.pool for s in PRESENT.SETS.values()}) == 3
 
 
-def test_nothing_is_drawn_before_the_approval(tmp_path, monkeypatch):
-    assert PRESENT.APPROVED is False
-    monkeypatch.setattr(sys, "argv", ["make_cell_present_sets.py", "--name", "present_dev_v1",
-                                      "--out-dir", str(tmp_path)])
-    with pytest.raises(SystemExit, match="not approved"):
-        PRESENT.main()
-    assert not list(tmp_path.iterdir())
-    for name in PRESENT.SETS:
-        assert not (ROOT / "eval_sets" / f"{name}.json").exists()
+def test_a_set_is_drawn_once_and_a_preview_never_takes_a_sets_seed(monkeypatch):
+    """Approved by the user on 2026-12-08 (APPROVED set in that commit): a drawn set is never
+    overwritten, and a preview refuses every set's and pool's seed."""
+    assert PRESENT.APPROVED is True
+    if (ROOT / "eval_sets" / "present_dev_v1.json").exists():
+        monkeypatch.setattr(sys, "argv", ["make_cell_present_sets.py", "--name",
+                                          "present_dev_v1"])
+        with pytest.raises(SystemExit, match="drawn once"):
+            PRESENT.main()
     for seed in PRESENT.SET_SEEDS:
         with pytest.raises(SystemExit):
             PRESENT.preview(seed, 2, False, PRESENT.DEFAULT_POOL, 0)
