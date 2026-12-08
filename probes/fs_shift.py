@@ -25,7 +25,7 @@ from polypanda.control.tray_place import TrayPlaceConfig
 from polypanda.evaluation.test_cell import run_shift
 from polypanda.simulation.test_cell import planned_testers
 
-FINAL_SEEDS = range(1001, 1007)
+FINAL_SEEDS = (*range(1001, 1007), *range(2001, 2007))    # v4.1's and v4.2's final shifts
 
 
 def main() -> None:
@@ -39,7 +39,7 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     if a.seed in FINAL_SEEDS:
-        ap.error("seeds 1001-1006 are the final shifts': not here")
+        ap.error("seeds 1001-1006 and 2001-2006 are the final shifts': not here")
     t0 = time.perf_counter()
     sh = run_shift(a.n, seed=a.seed, door="feel_v2", insertion="search", unload="compliant",
                    cycle_s=a.cycle_s, dressing=False, testers=planned_testers(a.cycle_s),
