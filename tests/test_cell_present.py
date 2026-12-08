@@ -203,6 +203,45 @@ def test_the_stretch_widens_the_place_in_the_hand_and_the_belief_follows():
         e.line.close()
 
 
+def test_the_training_only_widening_is_the_stretchs_and_never_evaluated():
+    """train_stretch (round 1's proposal): a training env draws the stretch's widened place in
+    the hand; the config as evaluated (validation, the sets) keeps the variation as written."""
+    from polypanda.environments.cell_present import STRETCH
+    cfg = CellPresentConfig.from_yaml(os.path.join(ROOT, "configs", "cell_present_r1.yaml"))
+    assert cfg.train_stretch and cfg.fast_scripts
+    assert cfg.for_evaluation().train_stretch is False
+    assert cfg.for_evaluation().variation == CellPresentConfig().variation
+    assert replace(cfg, train_stretch=False, fast_scripts=False) == CellPresentConfig()
+    e = CellPresentEnv(cfg)
+    try:
+        v = e.config.variation
+        assert (v.hand_shift, v.hand_tilt, v.belief_follows) == (
+            STRETCH["hand_shift"], STRETCH["hand_tilt"], STRETCH["belief_follows"])
+        assert not e.config.train_stretch
+        ep = e.draw_episode(np.random.default_rng(0))
+        assert any(ep["shift"]) and ep["tilt"] != 0.0
+    finally:
+        e.line.close()
+
+
+def test_validation_replays_fixed_episodes_with_the_presentations_cells(env):
+    """Round 1's validation (eval_fixed_episodes): the same training-stream episodes each time,
+    summarised per tester (training/fixed_eval.PRESENT)."""
+    from polypanda.training.fixed_eval import PRESENT, FixedEpisodes, cells_for
+    assert cells_for(env) is PRESENT
+    w = FixedEpisodes(env, 2, 100000)
+    pol = ScriptedPresentPolicy(env)
+    for _ in range(2):
+        obs, _ = w.reset()
+        while True:
+            obs, _, term, trunc, _ = w.step(pol(obs))
+            if term or trunc:
+                break
+    s = w.summary()
+    assert s["n"] == 2 and s["captured_episodes"] == 2 and set(s["cells"]) <= {"TA", "TB", "TC"}
+    assert s["success"] == s["premise_episodes"] == 2 and s["failures"] == {}
+
+
 def test_a_learned_presentation_in_the_cells_slot_keeps_the_contract(env):
     """PolicyPresent (its policy the env's scripted presentation) in a TestCellController's
     present slot on the same scene, from a real hand-off: the slot's contract holds before and

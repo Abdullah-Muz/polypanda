@@ -17,6 +17,9 @@ What a row holds and what the cells are is the task's (`CELLS`, chosen by the en
 - **place** (CellPlaceEnv, v4.2): cells per target (PASS tray, REWORK tray, FAIL bin), each
   failure kind, how far the policy gets (touched, seated, released, hovering), and the time and
   tray force of the successes.
+- **presentation** (CellPresentEnv, v4.2): cells per tester (where the hand-off came from), each
+  failure kind, the images taken and the premise held, the time and capture speed of the
+  successes.
 """
 
 from __future__ import annotations
@@ -189,6 +192,51 @@ def summarize_place(rows: list[dict], damage_limit: float = 50.0) -> dict:
     }
 
 
+# --- the presentation (v4.2) ----------------------------------------------------------------------
+def present_row(ep: dict, info: dict) -> tuple[dict, dict]:
+    """A presentation episode (environments/cell_present.py): its tester (where the hand-off came
+    from) and whether the module was widened in the hand; the outcome (judged as evaluated: the
+    rendered rule and the premise), the time from the vision stop to the image, the hand's speed
+    at the image, the capture requests the interlock ignored."""
+    out = info.get("outcome") or {}
+    st = info.get("stats", {})
+    row = {"tester": ep["handoff"]["tester"],
+           "widened": bool(any(ep.get("shift", [0.0, 0.0])) or ep.get("tilt", 0.0))}
+    res = {"success": bool(info.get("is_success", False)), "failure": out.get("failure"),
+           "time_s": out.get("time_s"), "captured": bool(out.get("captured", False)),
+           "premise": bool(out.get("premise", False)),
+           "label_seen": bool(out.get("label_seen", False)),
+           "capture_speed": out.get("capture_speed"),
+           "capture_blocked": int(st.get("capture_blocked", 0))}
+    return row, res
+
+
+def summarize_present(rows: list[dict]) -> dict:
+    """The presentation's validation summary: success per tester, each failure kind, the images
+    taken, the premise held, the time of the successes (median, p90, max) and the hand's speed
+    at their image."""
+    cells = _rate_cells(rows, lambda r: r["tester"])
+    ok = [r for r in rows if r["success"]]
+    failures = defaultdict(int)
+    for r in rows:
+        if not r["success"]:
+            failures[str(r["failure"])] += 1
+    return {
+        "n": len(rows), "success": len(ok),
+        "cells": {c: f"{v[0]}/{v[1]}" for c, v in sorted(cells.items())},
+        "worst_cell_rate": min((v[0] / v[1] for v in cells.values()), default=0.0),
+        "failures": dict(sorted(failures.items())),
+        "captured_episodes": sum(r["captured"] for r in rows),
+        "premise_episodes": sum(r["premise"] for r in rows),
+        "steps_to_success_median": float(np.median([r["steps"] for r in ok])) if ok else None,
+        "time_s_success": _spread([r["time_s"] for r in ok if r["time_s"] is not None]),
+        "capture_speed_success": _spread([r["capture_speed"] for r in ok
+                                          if r["capture_speed"] is not None]),
+        "capture_blocked_median": (float(np.median([r["capture_blocked"] for r in rows]))
+                                   if rows else None),
+    }
+
+
 # --- per task -------------------------------------------------------------------------------------
 @dataclass(frozen=True)
 class TaskCells:
@@ -207,15 +255,20 @@ INSERTION = TaskCells(insertion_row, summarize_insertion,
 PLACE = TaskCells(place_row, summarize_place,
                   ("worst_cell_rate", "damage_episodes", "contact_episodes", "seated_episodes",
                    "released_episodes", "hover_episodes"))
+PRESENT = TaskCells(present_row, summarize_present,
+                    ("worst_cell_rate", "captured_episodes", "premise_episodes"))
 
 
 def cells_for(env: gym.Env) -> TaskCells:
     """The validation cells of the env's task (by its class)."""
     from polypanda.environments.cell_place import CellPlaceEnv
+    from polypanda.environments.cell_present import CellPresentEnv
     from polypanda.environments.door import DoorEnv
     from polypanda.environments.insertion import InsertionEnv
     if isinstance(env, DoorEnv):
         return DOOR
+    if isinstance(env, CellPresentEnv):
+        return PRESENT
     if isinstance(env, CellPlaceEnv):          # (before InsertionEnv: the place subclasses it)
         return PLACE
     if isinstance(env, InsertionEnv):

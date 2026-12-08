@@ -16,6 +16,7 @@ normalize_reward: true
 eval_freq: 4096
 eval_episodes: 2
 eval_seed: 100000
+eval_fixed_episodes: true           # (round 1's validation: fixed training-stream episodes)
 checkpoint_freq: 4096
 torch_threads: 1
 

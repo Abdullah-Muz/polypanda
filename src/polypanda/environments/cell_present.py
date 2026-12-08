@@ -122,6 +122,10 @@ JUDGES = ("proxy", "render")
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_POOL = "data/handoff/cell_present_handoffs_train_v1.json"
 BASE_LIMIT = 2.89                   # rad: the base swing's range (ScriptedCell.swing_to)
+# the stretch's widened place in the hand (present_stretch_v1 as proposed, docs/v4_2_present_env.md
+# section 9; scripts/make_cell_present_sets.py): shifted up to 4 mm along the pads and in height,
+# tilted up to 2 deg about the closing axis, the cell's belief moving with it
+STRETCH = {"hand_shift": 0.004, "hand_tilt": 2.0, "belief_follows": True}
 
 
 # --- configuration ------------------------------------------------------------------------------
@@ -200,6 +204,11 @@ class CellPresentConfig:
     # v4.2: the speed-matched scripts (control/fast_scripts.py): ScriptedPresentPolicy moves as
     # TestCellController(fast_scripts=True) presents; off by default (phase 1's presentation)
     fast_scripts: bool = False
+    # TRAINING only (off by default; a round's choice, as the pick's and the unload's widened
+    # cameras): the module's place in the hand widened to the stretch's (`STRETCH`, as the
+    # proposed present_stretch_v1) in training; validation and evaluation (for_evaluation) keep
+    # the variation as written
+    train_stretch: bool = False
 
     def __post_init__(self) -> None:
         if self.judge not in JUDGES:
@@ -211,8 +220,13 @@ class CellPresentConfig:
 
     def for_evaluation(self) -> CellPresentConfig:
         """The task as evaluated: judged by the cell's own inspection rule on the rendered image
-        (beside the geometric premise)."""
-        return replace(self, judge="render")
+        (beside the geometric premise); no training-only widening."""
+        return replace(self, judge="render", train_stretch=False)
+
+    def stretched(self) -> CellPresentConfig:
+        """This config with the module's place in the hand widened as the stretch set's
+        (`STRETCH`), the training flag consumed."""
+        return replace(self, train_stretch=False, variation=replace(self.variation, **STRETCH))
 
 
 def scene_config(cfg: CellPresentConfig):
@@ -271,6 +285,8 @@ class CellPresentEnv(gym.Env):
         super().__init__()
         self.config = config or CellPresentConfig()
         self.live = scene is not None
+        if self.config.train_stretch and not self.live:       # (training: the widened place)
+            self.config = self.config.stretched()
         self.line = scene if scene is not None else TestCell.build(scene_config(self.config))
         self.model, self.data = self.line.model, self.line.data
         m = self.model
@@ -319,13 +335,16 @@ class CellPresentEnv(gym.Env):
         self._weld = self.model.equality(f"assist{self.line.cubes.index(part)}").id
 
     # --- episodes -------------------------------------------------------------------------------
-    def draw_episode(self, rng: np.random.Generator) -> dict:
-        """One episode (JSON-able): the hand-off (a pool entry, copied in) and, with the stretch
-        options, the widened place in the hand."""
-        if self.pool is None:
+    def draw_episode(self, rng: np.random.Generator, handoff: dict | None = None) -> dict:
+        """One episode (JSON-able): the hand-off (a pool entry, copied in; `handoff`: this one
+        instead of one drawn from the pool, as the evaluation sets take their own pool's in
+        order) and, with the stretch options, the widened place in the hand."""
+        if self.pool is None and handoff is None:
             raise ValueError("a live env draws no episodes")
         v = self.config.variation
-        ep = {"handoff": dict(self.pool[int(rng.integers(len(self.pool)))])}
+        if handoff is None:
+            handoff = self.pool[int(rng.integers(len(self.pool)))]
+        ep = {"handoff": dict(handoff)}
         shift = [0.0, 0.0]
         tilt = 0.0
         if v.hand_shift > 0:

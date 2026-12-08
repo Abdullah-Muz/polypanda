@@ -1,5 +1,5 @@
 """v4.2: the presentation env's scripted presentation against the cell's own, and the geometric
-proxy against the rendered rule (docs/v4_2_present_env.md sections 4 and 5). Never an evaluation
+proxy against the rendered rule (docs/v4_2_present_env.md sections 4 and 3). Never an evaluation
 set: the episodes come from a hand-off pool's entries in order (the training pool, or the fair
 baselines' development stream converted by scripts/make_cell_present_handoffs.py --from-chain).
 
