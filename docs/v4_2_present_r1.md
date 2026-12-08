@@ -73,19 +73,56 @@
 
 **If go:** the pilot is round 1's seed 0 at the round's config and full length, so the round would need seeds 1 and 2. Whether the pilot counts as seed 0 is the user's call; the coordinator launches nothing until then.
 
-## 4. The pilot (seed 0, 500k): interim, still running
+## 4. Pilot 1 (seed 0, 500k, the env as built): NO-GO
 
-*Launched 14:48:43 at clean `817486a`; run `runs/cell_present_r1_pilot_seed0` in main's checkout. The first detach attempt (14:48) died before its first line, so it wrote no marker and no run dir; the second (`setsid -f`) is the run. It takes about 5 min per 50k steps.*
+**How it ran:**
+- Run `runs/cell_present_r1_pilot_seed0` in main's checkout, at clean `817486a`.
+- 14:48:43 to 15:36:14: 47 min 31 s, 170 steps/s (503,808 steps), beside the pick's round-3 seeds; exit 0.
+- Peak memory 0.73 GB (the learner); observation schema `cell-present-v1-44d`.
+- sha256 prefixes: `final_model.zip` `0ac3e6ddf4b1188f`, `final_vecnormalize.pkl` `8f7ede5a07ef3348`, `env_config.yaml` `53cbd24f7ae462c4`.
+- The first detach attempt (14:48) died before its first line, leaving no marker and no run dir. The second (`setsid -f`) is the run.
+- The reading took 13 min (15:36 to 15:49).
+- Files, all in `results/v4/v42_present_r1/`: `pilot1_validation_cells.jsonl`, `pilot1_reading.json`, `pilot1_trace_{50000,200000,final}.json`.
 
-**Validation so far** (60 fixed training-stream episodes, rendered rule with the premise):
+**Judged on training-stream validation and the probe only. Not on `present_dev_v1`, final or stretch, none of which was read.** Under targets section 5 it is therefore a pilot, not a round: the presentation keeps its 3 rounds.
 
-| Steps | 50k | 100k | 150k | 200k |
-|---|---|---|---|---|
-| Success | 0/60 | 0/60 | 0/60 | 0/60 |
-| Failure | not_captured 60 | not_captured 60 | not_captured 60 | not_captured 60 |
-| Capture requests the interlock ignored (median per episode) | 1 | 87 | 136 | 148 |
+### 4.1 Validation (60 fixed training-stream episodes, deterministic, the rendered rule with the premise)
 
-**Interim diagnosis: a reward trap in the env as built.** `probes/pr1_trace.py` traced the 200k checkpoint and the script on 3 training-stream episodes (seed 310000; `~/scratch/logs/v42_present_r1/trace_200000.json`).
+| Steps | 50k | 100k | 150k | 200k | 250k | 300k | 350k | 400k | 450k | 500k |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Success (of 60) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Capture requests the interlock ignored (median per episode) | 1 | 87 | 136 | 148 | 155 | 63 | 104 | 90 | 104 | 102.5 |
+
+Every failure at every validation was `not_captured` (60 of 60): no image was ever taken, so no premise was held and no capture speed was recorded.
+
+### 4.2 The probe (200 training-stream episodes, seed 300000; A/B/C 66/59/75)
+
+| | The script | 450k | Final |
+|---|---|---|---|
+| Success | **200/200** | **0/200** | **0/200** |
+| Failures | none | not_captured 200 | not_captured 200 |
+| Time from the vision stop | 3.85 s, every episode | n/a | n/a |
+| Capture speed | 13.51 mm/s, none over 20 | no capture | no capture |
+| Only this failed / only the script (exact McNemar) | | 200 / 0 (p < 1e-4) | 200 / 0 (p < 1e-4) |
+
+### 4.3 Verdict by section 3's rule: NO-GO
+
+| Item | Result |
+|---|---|
+| 1 (59/60 at 450k and 500k) | fails: 0 and 0 |
+| 2 (final at least 198/200 on the probe) | fails: 0/200 |
+| 3 (the capture limit) | not testable: no captures were taken, so none was over the limit |
+| 4 (58/60 at 400k–500k; 450k at least 196/200) | fails: 0, 0, 0; 0/200 |
+
+- **Not a step-count problem:** the policy was stuck, not improving (section 5). No seeds.
+
+## 5. Diagnosis of pilot 1: a reward trap in the env as built
+
+`probes/pr1_trace.py` traced checkpoints and the script on 3 training-stream episodes (seed 310000; testers A, B, C).
+
+**At 50k** the policy already swings the base the short way, to about −2.5 rad, and stops 1.17 rad of bearing short. **From 200k to the final checkpoint** it swings to the limit, −2.89, within ~25 steps and stays there, 0.775 rad short. In every traced episode it never captures.
+
+The trace of the 200k checkpoint (`pilot1_trace_200000.json`):
 
 - **The script** swings the base the long way, −1.571 → +2.618 rad (240°), since the short way (120°) would take the base past its ±2.89 limit.
   - Along that path the potential **falls** from −4.03 to −6.11 over the first ~30 steps, and only then rises to −0.07.
@@ -96,5 +133,39 @@
   - The 3 episodes behave identically: every presentation starts from the same carry pose and goes to the same station.
 - **Consequence:** reaching the long way means crossing a valley of about −2.1 in shaped reward over ~30 coordinated steps (log std −1.0). That is a local optimum PPO is unlikely to leave.
 - **I missed it before the pilot:** the env's write-up states the 240° swing (section 9.8) but never checked the potential along it.
+- **The observation did not help:** the swing still to go was observed as the sin and cos of the wrapped angle, which cannot tell the legal long way from the short way.
+- **The fix**, approved by the user on 2026-12-08, is the env amendment of [v4_2_present_env.md](v4_2_present_env.md) section 11:
+  - the swing and turn shaping measure the joints' distance still to go along their legal path to the pose the script computes;
+  - the observation's swing slots measure the same (schema `cell-present-v2-44d`).
+  - Checked: the script's potential then rises at every step; the short way into the limit lowers it; the script's motion and the script match are unchanged.
 
-*To be completed: the validations through 500k, the 200-episode probe reading (script, 450k, final), the verdict by section 3's rule.*
+## 6. Pilot 2 on the amended env: plan (written before it ran)
+
+**Why:** the user approved the shaping fix and a re-pilot on 2026-12-08 ([v4_2_present_env.md](v4_2_present_env.md) section 11).
+- The swing and turn potentials now measure the base swing and wrist turn still to go along the joints' legal path, and the observation's swing slots do the same (schema `cell-present-v2-44d`).
+- Pilot 1 was judged on training-stream validation only, so it is a pilot, not a round. Round 1 is still round 1 of 3.
+
+**The run:**
+- Seed 0 of `configs/cell_present_ppo_r1.yaml` exactly (500k, 4 subprocess envs, `torch_threads: 1`), on `configs/cell_present_r1.yaml`. Only the env's code is amended: its weights and options are unchanged.
+- Run `cell_present_r1_pilot2_seed0` in main's `runs/`, from this worktree with its own `.venv`.
+- Launched only after pilot 1's reading has finished, to reuse its CPU slot.
+- Run-once launcher `~/scratch/logs/v42_present_r1/launch_pilot2.sh`: it refuses if the run dir or the `pilot2.started` marker exists, or the worktree is not clean; detached with `setsid -f`.
+- Logs: `pilot2.log`, `chain2.log`, `reading2.json` beside pilot 1's.
+
+**Then:** `probes/pr1_reading.py` runs the script, the 450k checkpoint and the final checkpoint on the **same 200 training-stream probe episodes as pilot 1** (seed 300000).
+
+**Judged only on training-stream validation and this probe.** Never on `present_dev_v1`, final or stretch.
+
+**Go / no-go: section 3's rule, unchanged:**
+1. At least 59/60 at the 450k and 500k validations.
+2. The final checkpoint at least 198/200 on the probe, and not significantly worse than the script (exact McNemar).
+3. No capture over 0.02 m/s.
+4. At least 58/60 at the 400k, 450k and 500k validations, and the 450k checkpoint at least 196/200 on the probe.
+
+Also as in section 3:
+- the time against the script's 3.85 s is reported, flagged if slower;
+- the step count is read from the curve;
+- a failure only because the policy was still improving means a longer run, not a no-go of the config;
+- any other failure is a no-go, diagnosed, with no seeds.
+
+**If go:** pilot 2 is round 1's config at full length on the amended env, so the round would need its seeds. Whether pilot 2 counts as seed 0 is the user's call; nothing is launched until then.
