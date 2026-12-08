@@ -167,15 +167,18 @@ def _stats(xs) -> dict:
 
 
 def tray_forces(res: dict) -> list[float]:
-    """Each PASS or REWORK place's peak module-tray force: the scripted place's TrayForceWatch
-    (`peak_force`), or a learned place's own env watch (`skill.peak_force`)."""
+    """Each PASS or REWORK place's peak module-tray force, one instrument for every actor: the
+    cell's own TrayForceWatch over the whole place job (`tray_force`, the cell's force_watch
+    "2ms": decision 5). (A shift without it: the scripted place's own TrayForceWatch,
+    `peak_force`, or a learned place's env watch, `skill.peak_force`.)"""
     out = []
     for s in res["shifts"]:
         for m in s["modules"]:
             for p in m.get("places", []):
                 if p.get("where") not in ("pass_tray", "rework_tray"):
                     continue
-                f = p.get("peak_force", (p.get("skill") or {}).get("peak_force"))
+                f = p.get("tray_force",
+                          p.get("peak_force", (p.get("skill") or {}).get("peak_force")))
                 if f is not None:
                     out.append(f)
     return out
@@ -207,6 +210,7 @@ def quality(res: dict) -> dict:
         "not_tested": s["not_tested"], "not_tested_by_reason": s["not_tested_by_reason"],
         "operator_interventions": s["operator_interventions"],
         "failures_by_stage": s["failures_by_stage"],
+        # (the insertion's every 2 ms with the cell's force_watch "2ms", decision 6)
         "nest_force": {"insertion": _stats(inserts), "unload_2ms": _stats(unloads)},
         "tray_force": _stats(tray_forces(res)),
         "robot_time_per_job": job_times(res),
@@ -304,8 +308,9 @@ def markdown(rep: dict, dev: bool) -> str:
                  f"{c2['v42']} / {c2['fair']} | **{'MET' if c2['met'] else 'MISSED'}** |")
     L += ["", "## C3 quality (reported, no bar)", "",
           "| cell | judged | escapes | false rejects | sort correct | not tested | not sorted |"
-          " operator | nest force ins. med/max | unload 2 ms med/p90/max (>50) | tray med/p90/"
-          "max (>50) | utilisation |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+          " operator | insertion 2 ms med/p90/max (>50) | unload 2 ms med/p90/max (>50) | tray"
+          " 2 ms med/p90/max (>50) | utilisation |",
+          "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for name, q in rep["C3"].items():
         ins, un, tr = q["nest_force"]["insertion"], q["nest_force"]["unload_2ms"], q["tray_force"]
         f = lambda s: (f"{s['median']}/{s['p90']}/{s['max']} ({s['over_50n']})"  # noqa: E731
@@ -313,7 +318,7 @@ def markdown(rep: dict, dev: bool) -> str:
         L.append(f"| {name} | {q['judged']}/{q['modules']} | {q['escapes']} | "
                  f"{q['false_rejects']} | {q['sort_correct_rate']} | {q['not_tested']} | "
                  f"{q['not_sorted']} | {q['operator_interventions']} | "
-                 f"{ins.get('median', '-')}/{ins.get('max', '-')} | {f(un)} | {f(tr)} | "
+                 f"{f(ins)} | {f(un)} | {f(tr)} | "
                  f"{q['utilization_mean']} |")
     L += ["", "Robot time per job (total s over the shifts; median s per job):", "",
           "| cell | " + " | ".join(JOBS) + " |", "|---|" + "---|" * len(JOBS)]

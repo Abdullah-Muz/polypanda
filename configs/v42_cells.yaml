@@ -27,9 +27,11 @@ conditions:
     guarded: true            # (control/tray_place.TrayPlaceConfig; seat_height on by default)
     retries: 2
     seat_check: camera
-  # the 2 ms force watches: the unload's (every unload) and the tray's (the scripted place's
-  # TrayForceWatch; a learned place's own env watch) are always on
-  scheduler: svf             # shortest visit first, its times fitted per cell (`visit_times`)
+  # the 2 ms force watches (decisions 5 and 6, 2026-12-08): the unload's is always on; "2ms" adds
+  # the cell's own on every insertion (NestForceWatch) and every PASS or REWORK place job
+  # (TrayForceWatch, "tray_force"), whatever actor does it: one instrument per job for C3
+  force_watch: 2ms
+  scheduler: svf            # shortest visit first, its times fitted per cell (`visit_times`)
 
 # the fully scripted fair cell's actor per slot (section 6): the speed-matched pick, unload,
 # presentation and place, the frozen search insertion and the feel_v2 door

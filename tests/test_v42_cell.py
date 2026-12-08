@@ -45,6 +45,7 @@ def test_every_cell_runs_every_v42_condition_and_svf():
         assert kw["tray_walls"] is True and kw["testers"] == "planned" and kw["cycle_s"] == 45
         assert kw["place"] == {"guarded": True, "retries": 2, "seat_check": "camera"}
         assert kw["scheduler"] == "svf" and kw["visit_times"] == "t.json"
+        assert kw["force_watch"] == "2ms"            # (decisions 5 and 6: the cell's 2 ms watches)
         with pytest.raises(ValueError):
             vc.run_kwargs(cell, 30, 4)                     # (svf needs the cell's times)
         lw = vc.run_kwargs(cell, 30, 4, scheduler="lw")
@@ -58,12 +59,15 @@ def test_every_cell_runs_every_v42_condition_and_svf():
 
 def test_the_fair_cell_is_the_svf_checks_fully_fair_scripted_cell():
     """The fair cell is the cell of docs/v4_2_fair_baselines.md section 4 (probes/fs_shift.py),
-    whose recorded configs pass the cell's own check."""
+    whose recorded configs pass the cell's own check, but for the cell's 2 ms force watches
+    (decisions 5 and 6, later: they only measure)."""
     fair = vc.resolve("fair")
     assert fair.actors == FAIR and fair.binding and fair.learned == ()
     for f in ("fair_lw_seed2.json", "fair_svf_seed2.json"):
         config = json.loads((FAIR_SHIFTS / f).read_text())["shifts"][0]["config"]
-        assert vc.config_problems(config, fair) == []
+        assert vc.config_problems(config, fair, check_watches=False) == []
+        assert vc.config_problems(config, fair) == ["force_watch: 'v4.1', the cell's '2ms'"]
+        assert vc.config_problems(config | {"force_watch": "2ms"}, fair) == []
         assert vc.config_problems(config, vc.resolve("v41style_seed0"))   # (another cell)
 
 
@@ -343,11 +347,15 @@ def test_the_report_checks_the_same_truths_and_the_final_shifts():
     assert any("visit times" in p for p in ig["problems"])
 
 
-def test_tray_forces_read_the_scripts_watch_and_a_learned_places_own():
+def test_tray_forces_read_the_cells_one_watch_first():
+    """The cell's own watch over the job (`tray_force`, every actor) before either actor's own
+    (a shift without it: the scripted place's, a learned place's env's)."""
     res = {"shifts": [{"modules": [{"places": [
         {"where": "pass_tray", "peak_force": 12.0},
         {"where": "rework_tray", "skill": {"peak_force": 31.0}},
+        {"where": "pass_tray", "tray_force": 20.0, "skill": {"peak_force": 25.0}},
+        {"where": "pass_tray", "tray_force": 13.0, "peak_force": 12.5},
         {"where": "fail_bin", "skill": {"peak_force": 99.0}}]}]}]}
-    assert report.tray_forces(res) == [12.0, 31.0]
+    assert report.tray_forces(res) == [12.0, 31.0, 20.0, 13.0]
     assert report._stats([12.0, 31.0])["over_30n"] == 1
     assert np.isclose(report._stats([1.0, 2.0, 3.0])["median"], 2.0)

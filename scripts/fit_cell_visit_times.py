@@ -64,7 +64,9 @@ def check_results(paths: list[str | Path], cell: str, dev_seeds=vc.DEV_SEEDS) ->
             scheds.add(c.get("scheduler", "lw"))
             if c["seed"] not in dev_seeds:
                 problems.append(f"{p}: seed {c['seed']} is not a development shift's")
-            problems += [f"{p}, seed {c['seed']}: {x}" for x in vc.config_problems(c, want)]
+            # (the force watches not checked: they only measure, the times are the same)
+            problems += [f"{p}, seed {c['seed']}: {x}"
+                         for x in vc.config_problems(c, want, check_watches=False)]
     if len(set(seeds)) != len(seeds):
         problems.append(f"a shift seed is repeated: {seeds}")
     return {"problems": problems,

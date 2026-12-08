@@ -170,10 +170,12 @@ def build_kwargs(kw: dict) -> dict:
 
 
 # --- the shift's own record, against its cell ---------------------------------------------------
-def config_problems(config: dict, cell: Cell) -> list[str]:
+def config_problems(config: dict, cell: Cell, check_watches: bool = True) -> list[str]:
     """Where a shift's recorded config (run_shift's "config") is not `cell`'s: the actors and
     the conditions the config records (the scheduler is not checked: the visit times are fitted
-    from lw shifts)."""
+    from lw shifts). `check_watches` False: the force watches not checked (they only measure:
+    a shift without them moves exactly as with them; for the visit-time fit's own test on the
+    svf check's shifts, which predate them)."""
     out = []
     a = cell.actors
     slots = config.get("slots") or {}            # (named only when one is not the script)
@@ -190,6 +192,9 @@ def config_problems(config: dict, cell: Cell) -> list[str]:
     for k, v in checks.items():
         if config.get(k) != v:
             out.append(f"{k}: {config.get(k)!r}, the cell's {v!r}")
+    if check_watches and config.get("force_watch", "v4.1") != c.get("force_watch", "v4.1"):
+        out.append(f"force_watch: {config.get('force_watch', 'v4.1')!r}, "
+                   f"the cell's {c.get('force_watch', 'v4.1')!r}")
     if "speed_limit" not in config:
         out.append("no speed limit")
     if "fast_scripts" not in config:
