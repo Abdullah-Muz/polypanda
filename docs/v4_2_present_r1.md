@@ -73,6 +73,28 @@
 
 **If go:** the pilot is round 1's seed 0 at the round's config and full length, so the round would need seeds 1 and 2. Whether the pilot counts as seed 0 is the user's call; the coordinator launches nothing until then.
 
-## 4. The pilot (seed 0, 500k)
+## 4. The pilot (seed 0, 500k): interim, still running
 
-*(Filled in after the run.)*
+*Launched 14:48:43 at clean `817486a`; run `runs/cell_present_r1_pilot_seed0` in main's checkout. The first detach attempt (14:48) died before its first line, so it wrote no marker and no run dir; the second (`setsid -f`) is the run. It takes about 5 min per 50k steps.*
+
+**Validation so far** (60 fixed training-stream episodes, rendered rule with the premise):
+
+| Steps | 50k | 100k | 150k | 200k |
+|---|---|---|---|---|
+| Success | 0/60 | 0/60 | 0/60 | 0/60 |
+| Failure | not_captured 60 | not_captured 60 | not_captured 60 | not_captured 60 |
+| Capture requests the interlock ignored (median per episode) | 1 | 87 | 136 | 148 |
+
+**Interim diagnosis: a reward trap in the env as built.** `probes/pr1_trace.py` traced the 200k checkpoint and the script on 3 training-stream episodes (seed 310000; `~/scratch/logs/v42_present_r1/trace_200000.json`).
+
+- **The script** swings the base the long way, −1.571 → +2.618 rad (240°), since the short way (120°) would take the base past its ±2.89 limit.
+  - Along that path the potential **falls** from −4.03 to −6.11 over the first ~30 steps, and only then rises to −0.07.
+  - The cause: the swing and turn potentials use the **wrapped**, short-way angles (`true_view`: `_wrap(bearing - station_angle)`, and likewise the front's yaw). Both peak at π mid-swing.
+- **The policy** swings the short way, −1.571 → −2.89 (the limit), within ~25 steps.
+  - That gains about +1.1 of potential, then the base sits at the limit with 0.775 rad of bearing still to go.
+  - With the layout never in the window, it requests the capture almost every step, and the interlock ignores every request until the 8 s budget runs out.
+  - The 3 episodes behave identically: every presentation starts from the same carry pose and goes to the same station.
+- **Consequence:** reaching the long way means crossing a valley of about −2.1 in shaped reward over ~30 coordinated steps (log std −1.0). That is a local optimum PPO is unlikely to leave.
+- **I missed it before the pilot:** the env's write-up states the 240° swing (section 9.8) but never checked the potential along it.
+
+*To be completed: the validations through 500k, the 200-episode probe reading (script, 450k, final), the verdict by section 3's rule.*
