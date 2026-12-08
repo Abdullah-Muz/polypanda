@@ -28,8 +28,11 @@ scripts/place_v42_report.py.
   uv run python scripts/evaluate_unload_policy_dev.py <run_dir> --out <json>
       [--which final|best|<steps>] [--n 10]
   # the plumbing check: the env's scripted unload as the actor, in configs/cell_unload_r1.yaml's
-  # env for evaluation, must give the script's own rows
-  uv run python scripts/evaluate_unload_policy_dev.py --check-script --n 3 --out <json>
+  # env for evaluation (or another round's, --env), must give the script's own rows; round 2's
+  # env (its grip stillness rule) is checked so on the whole set before any round-2 policy is
+  # paired with those rows
+  uv run python scripts/evaluate_unload_policy_dev.py --check-script [--env <yaml>] --n 3 \\
+      --out <json>
 
 Paths may be relative to the current directory; nothing else depends on it.
 """
@@ -122,6 +125,7 @@ def actor_summary(rows: list[dict], horizon: int) -> dict:
                                 int(max(r["grip_closes"] for r in rows))] if rows else None,
         "peak_arm_force_n_p50_p90_max": q3([r["peak_arm_force"] for r in rows]),
         "over_budget_steps": sum(r["steps"] > horizon for r in rows),
+        "grip_refused_moving_episodes": sum(bool(r.get("grip_moving")) for r in rows),
     }
 
 
@@ -191,8 +195,9 @@ def main() -> None:
     ap.add_argument("--n", type=int, default=0, help="only the first n episodes (a check)")
     ap.add_argument("--script", default=str(SCRIPT), help="the script's dev run (unload_dev.json)")
     ap.add_argument("--check-script", action="store_true",
-                    help="the env's scripted unload as the actor, in configs/cell_unload_r1.yaml "
-                         "for evaluation; its rows must be the script's")
+                    help="the env's scripted unload as the actor, in --env's env for evaluation; "
+                         "its rows must be the script's")
+    ap.add_argument("--env", default=str(R1_ENV), help="(--check-script) the env config")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     data = the_set(a.set)               # (refuses the one-shot sets before anything is loaded)
@@ -208,7 +213,7 @@ def main() -> None:
     script = json.loads(Path(a.script).read_text())
     if script["summary"]["set_digest"] != data["digest"]:
         raise ValueError("the script's run is not on this set")
-    env_yaml = R1_ENV if a.check_script else Path(a.run) / "env_config.yaml"
+    env_yaml = Path(a.env) if a.check_script else Path(a.run) / "env_config.yaml"
     cfg = from_dict(CellUnloadConfig, yaml.safe_load(env_yaml.read_text())).for_evaluation()
     if data["variation"] != json.loads(json.dumps(asdict(cfg.variation))):
         raise ValueError("the run's evaluated env distribution is not the set's (the cell's)")
@@ -227,7 +232,8 @@ def main() -> None:
     for i, ep in enumerate(eps):
         env.reset(seed=ep["noise_seed"], options={"episode": ep})
         out = run_actor(env, act)
-        rows.append({"i": i, **{k: out.get(k) for k in UNLOAD_KEYS}})
+        rows.append({"i": i, **{k: out.get(k) for k in UNLOAD_KEYS},
+                     "grip_moving": out.get("grip_moving")})       # (round 2's stillness rule)
         r = rows[-1]
         print(i, r["tester"], r["success"], r["failure"], r["time_s"], r["peak_force"],
               r["tilt_deg"], r["grip_closes"], f"{time.time() - t0:.0f}s", flush=True)
