@@ -164,6 +164,19 @@ class PlaceVariationConfig:
     # the hand-offs: a pool of the cell's real states (scripts/make_cell_place_handoffs.py); a
     # relative path is taken from the repository's root
     handoff_pool: str = DEFAULT_POOL
+    # v4.2 place round 2 (user, 2026-12-03; docs/v4_2_place_r2.md): the share of FAIL-bin
+    # episodes whose hand-off is a flipped one (the module's rib at pi, `flipped_handoff`), drawn
+    # from the pool's flipped / other hand-offs; trays unchanged. TRAINING ONLY: for_evaluation
+    # drops it, so validation and every probe draw from the pool as it is. None: the pool as it
+    # is (every earlier run; the draw unchanged). Round 1's seed 2 never learned the flipped bin
+    # start (0/10), 17 % of the pool and so about 4 % of the training episodes.
+    bin_flip_share: float | None = None
+
+
+def flipped_handoff(handoff: dict) -> bool:
+    """A hand-off with the module turned half a turn in the hand (its belief's rib at pi): the
+    bin's aim keeps the wrist, so the hand faces the bin half a turn round from the usual."""
+    return bool(np.cos(float(handoff["belief_rib"])) < -0.5)
 
 
 @dataclass(frozen=True)
@@ -244,6 +257,12 @@ class CellPlaceConfig:
     # scripted aim at the start and the scripted place (evaluation/cell_place.run_script) as the
     # cell runs them with TestCellController(fast_scripts=True); off by default
     fast_scripts: bool = False
+    # v4.2 place round 1 (user, 2026-12-01; docs/v4_2_place_r1.md): the release-and-retract's
+    # built-in rise inside the place's speed-matched scope (`retract`), the same FastScripts
+    # profile as the scripted place's own rise to the carry height (control/tray_place
+    # .place_from_aim), then the hand let arrive. Needs fast_scripts. Off by default: the rise
+    # at the cell's phase-1 pace, as InsertionEnv.retract runs it
+    fast_retract: bool = False
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> CellPlaceConfig:
@@ -251,8 +270,10 @@ class CellPlaceConfig:
 
     def for_evaluation(self) -> CellPlaceConfig:
         """The task as evaluated: no training curriculum (every episode starts at the carry
-        height, aimed); the policy's controller kept."""
-        return replace(self, curriculum=replace(self.curriculum, enabled=False))
+        height, aimed), the hand-offs drawn from the pool as it is (no bin_flip_share); the
+        policy's controller kept."""
+        return replace(self, curriculum=replace(self.curriculum, enabled=False),
+                       variation=replace(self.variation, bin_flip_share=None))
 
 
 def scene_config(cfg: CellPlaceConfig):
@@ -333,6 +354,8 @@ class CellPlaceEnv(InsertionEnv):
             if self.config.speed_limit is None:
                 raise ValueError("fast_scripts needs the speed limits on (speed_limit)")
             self.ctl.fast = FastScripts()
+        if self.config.fast_retract and not self.config.fast_scripts:
+            raise ValueError("fast_retract needs the speed-matched scripts (fast_scripts)")
         self.cell_cfg = self.line.cell_config
         self._collide = (m.geom_contype > 0) | (m.geom_conaffinity > 0)
         hand_root = m.body_rootid[m.body("hand").id]
@@ -425,9 +448,11 @@ class CellPlaceEnv(InsertionEnv):
 
     # --- episodes -------------------------------------------------------------------------------
     def draw_episode(self, rng: np.random.Generator, where: str | None = None,
-                     pocket: int | None = None) -> dict:
+                     pocket: int | None = None, flipped: bool | None = None) -> dict:
         """One episode (JSON-able): the target (where, the pocket), the tray's fill and pose,
-        the hand-off (a pool entry, copied in)."""
+        the hand-off (a pool entry, copied in). `flipped` (a probe's choice) draws the hand-off
+        from the pool's flipped (True) or other (False) ones; else a bin episode's follows
+        `variation.bin_flip_share` if set, and any other draws from the whole pool."""
         v = self.config.variation
         w = np.array([v.target_weights[TARGETS.index(t)] for t in v.targets], dtype=float)
         drawn = str(v.targets[int(rng.choice(len(v.targets), p=w / w.sum()))])
@@ -454,7 +479,13 @@ class CellPlaceEnv(InsertionEnv):
             neighbours, tray = [], {"offset": [0.0, 0.0], "turn": 0.0}
         if self.pool is None:
             raise ValueError("a live env draws no episodes")
-        handoff = dict(self.pool[int(rng.integers(len(self.pool)))])
+        if flipped is None and where == "fail_bin" and v.bin_flip_share is not None:
+            flipped = bool(rng.uniform() < v.bin_flip_share)
+        if flipped is None:                    # the pool as it is (the draw as before)
+            handoff = dict(self.pool[int(rng.integers(len(self.pool)))])
+        else:
+            sub = [h for h in self.pool if flipped_handoff(h) == flipped]
+            handoff = dict(sub[int(rng.integers(len(sub)))])
         xy, floor = self._nominal_target(where, pocket)
         return {"target": {"where": where, "pocket": pocket, "xy": [float(x) for x in xy],
                            "floor": floor},
@@ -475,7 +506,7 @@ class CellPlaceEnv(InsertionEnv):
             ep, how = dict(options["episode"]), "explicit"
         else:
             ep, how = self.draw_episode(self.np_random, options.get("where"),
-                                        options.get("pocket")), "draw"
+                                        options.get("pocket"), options.get("flipped")), "draw"
         cur, height = self.config.curriculum, options.get("start_height")
         frac = None
         tray = ep["target"]["where"] in TRAYS
@@ -799,6 +830,20 @@ class CellPlaceEnv(InsertionEnv):
             terminated = True
             out = self.outcome()
         return terms, terminated, out, now
+
+    def retract(self) -> None:
+        """Release-and-retract (InsertionEnv.retract: the fingers open for the cell's grip_steps,
+        then the hand rises straight to the carry height). With `fast_retract` the whole of it
+        runs inside the place's speed-matched scope, as the scripted place's own release and
+        rise do (control/tray_place.place_from_aim: the same ScriptedCell.vertical, so the same
+        FastScripts profile under the shared limits), and ends as that rise ends, the hand let
+        arrive at the carry height (ScriptedCell.arrive)."""
+        if not self.config.fast_retract:
+            super().retract()
+            return
+        with self.ctl.moving("place"):
+            super().retract()
+            self.ctl.arrive()
 
     # --- the action layer's release interlock ------------------------------------------------
     def believed_part(self) -> np.ndarray:

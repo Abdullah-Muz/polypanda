@@ -264,8 +264,10 @@ def _pick(actor, ctl, env, ep):
 
 
 def _unload(actor, ctl, env, ep):
+    # the cell's camera belief of the tester, and its camera estimate of the module in the nest
+    # (the realistic sensing's `seen`, which the cell hands to the unload slot) is the episode's
     ctl.beliefs = {ep["tester"]: env.camera_belief(ep)}
-    return actor.unload(ctl, env.part, ep["tester"])
+    return actor.unload(ctl, env.part, ep["tester"], seen=env.module_estimate(ep))
 
 
 def _present(actor, ctl, env, ep):

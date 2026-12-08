@@ -17,6 +17,13 @@ script refuses them.
   # locked learned insertion (insertion_ppo_r2_seed0@final, deterministic) and the frozen search,
   # the insertion's noise NOISE_SEED + the episode's index
   uv run python scripts/evaluate_v42_dev_scripts.py pick --out results/v4/v42_sets/pick_dev.json
+  # the unload: the env's speed-matched scripted unload (ScriptedUnloadPolicy, the actor a learned
+  # unload is paired with: docs/v4_2_targets.md 4.3, decided 2026-12-01) inside CellUnloadEnv
+  # with fast_scripts, on every episode of unload_dev_v1, each from its own noise seed, judged by
+  # the env's U1 rule (out and held in the carry posture, no jam, not cocked over 2 deg in the
+  # hand, nest force <= 50 N at every 2 ms step, within 15 s)
+  uv run python scripts/evaluate_v42_dev_scripts.py unload \\
+      --out results/v4/v42_sets/unload_dev.json
 """
 
 from __future__ import annotations
@@ -31,7 +38,7 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-DEV = {"place": "place_dev_v1", "pick": "cell_pick_dev_v1"}
+DEV = {"place": "place_dev_v1", "pick": "cell_pick_dev_v1", "unload": "unload_dev_v1"}
 
 
 def load_dev(name: str) -> dict:
@@ -211,15 +218,80 @@ def pick(a) -> None:
     Path(a.out + ".part").unlink(missing_ok=True)
 
 
+# --- the unload ---------------------------------------------------------------------------------
+UNLOAD_KEYS = ("success", "failure", "held", "out", "finished", "steps", "time_s", "tester",
+               "tilt_deg", "tilt_in_nest_deg", "stretch_mm", "offset_mm", "height_mm",
+               "peak_force", "peak_force_held", "peak_force_ctl", "peak_ext_force",
+               "peak_arm_force", "comply_steps", "grip_closes", "grasps", "missed", "lead_clips",
+               "box_clips", "yaw_clips", "return")
+
+
+def unload(a) -> None:
+    from polypanda.environments.cell_unload import CellUnloadConfig, CellUnloadEnv
+    from polypanda.evaluation.cell_pick import rate
+    from polypanda.evaluation.cell_unload import run_actor
+    data = load_dev(DEV["unload"])
+    cfg = replace(CellUnloadConfig(), fast_scripts=True).for_evaluation()
+    if data["variation"] != json.loads(json.dumps(asdict(cfg.variation))):
+        raise ValueError("the set's distribution is not the env's default (the cell's)")
+    env = CellUnloadEnv(cfg)
+    rows, t0 = [], time.time()
+    eps = data["episodes"][: a.n] if a.n else data["episodes"]
+    for i, ep in enumerate(eps):
+        env.reset(seed=ep["noise_seed"], options={"episode": ep})
+        out = run_actor(env, env.standin_policy)
+        rows.append({"i": i, **{k: out.get(k) for k in UNLOAD_KEYS}})
+        r = rows[-1]
+        print(i, r["tester"], r["success"], r["failure"], r["time_s"], r["peak_force"],
+              r["tilt_deg"], f"{time.time() - t0:.0f}s", flush=True)
+        if (i + 1) % 25 == 0:
+            dump(a.out + ".part", {"rows": rows})
+    n = len(rows)
+    fails: dict = {}
+    for r in rows:
+        if r["failure"]:
+            fails[r["failure"]] = fails.get(r["failure"], 0) + 1
+    testers = sorted({r["tester"] for r in rows})
+    summary = {
+        "set": DEV["unload"], "set_digest": data["digest"], "n": n,
+        "success": rate(sum(bool(r["success"]) for r in rows), n),
+        "failures": fails,
+        "failed_episodes": [{k: r[k] for k in ("i", "tester", "failure", "time_s", "peak_force",
+                                               "tilt_deg", "stretch_mm")}
+                            for r in rows if not r["success"]],
+        "by_tester": {t: f"{sum(bool(r['success']) for r in rows if r['tester'] == t)}/"
+                         f"{sum(r['tester'] == t for r in rows)}" for t in testers},
+        "time_s_p50_p90_max": {"all": q3([r["time_s"] for r in rows]),
+                               **{t: q3([r["time_s"] for r in rows if r["tester"] == t])
+                                  for t in testers}},
+        "nest_force_n_p50_p90_max": q3([r["peak_force"] for r in rows]),
+        "nest_force_held_n_p50_p90_max": q3([r["peak_force_held"] for r in rows]),
+        "nest_force_50ms_n_p50_p90_max": q3([r["peak_force_ctl"] for r in rows]),
+        "nest_force_over_30_50": [sum(r["peak_force"] > 30 for r in rows),
+                                  sum(r["peak_force"] > 50 for r in rows)],
+        "tilt_in_hand_deg_p50_p90_max": q3([r["tilt_deg"] for r in rows]),
+        "tilt_in_nest_deg_p50_p90_max": q3([r["tilt_in_nest_deg"] for r in rows]),
+        "weld_stretch_mm_p50_p90_max": q3([r["stretch_mm"] for r in rows]),
+        "over_budget_steps": sum(r["steps"] > cfg.horizon for r in rows),
+    }
+    print(json.dumps(summary, indent=1))
+    dump(a.out, {"what": "the env's speed-matched scripted unload (ScriptedUnloadPolicy, "
+                         "fast_scripts) on unload_dev_v1", "git": git_head(),
+                 "config": {"fast_scripts": True, "speed_limit": True,
+                            "torquescale": cfg.grasp_torquescale, "horizon": cfg.horizon},
+                 "wall_s": round(time.time() - t0), "summary": summary, "rows": rows})
+    Path(a.out + ".part").unlink(missing_ok=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=("place", "pick"))
+    ap.add_argument("what", choices=("place", "pick", "unload"))
     ap.add_argument("--n", type=int, default=0, help="only the first n episodes (a check)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     import torch
     torch.set_num_threads(1)
-    place(a) if a.what == "place" else pick(a)
+    {"place": place, "pick": pick, "unload": unload}[a.what](a)
 
 
 if __name__ == "__main__":

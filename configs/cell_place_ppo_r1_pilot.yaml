@@ -1,0 +1,44 @@
+# v4.2 the place skill, round 1's one-seed PILOT (docs/v4_2_place_r1.md): configs/
+# cell_place_ppo_r1.yaml exactly (the same env, configs/cell_place_r1.yaml, with the
+# speed-matched v2 hand-off pool), except its length (500k steps) and validation and checkpoints
+# every 50k (validation does not touch training). Validation on 60 fixed training-stream
+# episodes (eval_seed 100000), never an evaluation set. Pilot 1 ran this file at 2577ed7 (the
+# env's FAIL bin share then 0.1); from then on it runs the round's env as it now stands. Pilot 2
+# ran it at 4102537 (350k steps; the release's noise learned freely from log std -1.0); pilot 3
+# at ef24263 (the release from log std -1.6 under a ceiling falling to -3.0 from step 0, 350k
+# steps: no tray learned). Pilot 4 (user, 2026-12-01, after pilot 3) runs the late ceiling:
+# pilot 2's noise, no ceiling until 300k, then falling to -3.0 by 600k; 700k steps.
+algorithm: ppo
+task: cell_place
+env_config: configs/cell_place_r1.yaml
+seed: 0
+n_envs: 4
+vec_env: subproc
+total_timesteps: 700000
+normalize_obs: true
+normalize_reward: true
+eval_freq: 50000
+eval_episodes: 60
+eval_seed: 100000
+eval_fixed_episodes: true
+checkpoint_freq: 50000
+torch_threads: 1
+
+ppo:
+  learning_rate: 0.0001
+  learning_rate_final: null
+  n_steps: 1024
+  batch_size: 256
+  n_epochs: 5
+  gamma: 0.995
+  gae_lambda: 0.95
+  clip_range: 0.2
+  ent_coef: 0.001
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  target_kl: 0.02
+  net_arch: [256, 256]
+  log_std_init: [-1.6, -1.6, -1.6, -1.6, -1.0]
+  log_std_final: [null, null, null, null, -3.0]   # the release only: std 0.37 -> 0.05
+  log_std_anneal_start: 300000                    # no ceiling before (pilot 2's noise)
+  log_std_anneal_steps: 300000                    # falling 300k -> 600k, then held

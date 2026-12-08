@@ -99,6 +99,53 @@ Training hand-offs: seed 20261220; no evaluation episode starts from a training 
 
 **Where the room is:** the script's descent into the tray had to stay slow (every fast descent tried lost reliability or raised the force tail), so a fast set-down that still seats every module is the opening. The script's p90 tray force is 13.6–15.5 N.
 
+#### The place lock (2026-12-04, approved by the user)
+
+Round 2 is the last place round: round 3 is not used (the user, after the diagnosis in [v4_2_place_r2.md](v4_2_place_r2.md) section 8; what it would have tried: section 9 there). `place_final_v1` and `place_stretch_v1` are untouched until this commit.
+
+- **The policy, per seed:** the final checkpoint of round 2, `runs/cell_place_r2_seed{0,1,2}/final_model.zip` with `final_vecnormalize.pkl`, trained at `67074fb` from `configs/cell_place_ppo_r2.yaml` on `configs/cell_place_r2.yaml` (sha256 prefixes: seed 0 `354ef438210851d2` / `d4e02a7b0a2c29dd`, seed 1 `25e17f30cf2a7748` / `8c35d139c3018c58`, seed 2 `f5b68d7087eb927d` / `ed618138e9cc8c6b`; `env_config.yaml` `3cd34fcb369098ad` for all three). Deterministic (binding). Evaluated in its own run's environment for evaluation (`for_evaluation`: no curriculum, no flipped-bin oversampling, the carry start); on the stretch set with the stretch's changes to the distribution (`make_cell_place_sets.STRETCH`), as the script's.
+- **The baseline:** the speed-matched fair script (`evaluation/cell_place.run_script` with `FAIR`, `fast_scripts`), its code unchanged since `4ba466d`, on the same episodes.
+- **Round 2 on `place_dev_v1`** ([v4_2_place_r2.md](v4_2_place_r2.md) sections 7-8, deterministic): 305, 311 and 312 of 312, each about 1.5 s faster (paired median), p90 tray force 1.7-2.0 times the script's. Dev read: seeds 1 and 2 win on P2 (P1 held); **seed 0 misses P1** (7 failures, McNemar p 0.016; over 1560 episodes with other noise draws, 1.54 %, about 9.6 expected in 624); P3 met by none.
+- **The one-shot run, once:** `scripts/evaluate_place_v42.py --one-shot` on `place_final_v1` for each seed's locked policy and the script, then on `place_stretch_v1` (reported, no bar); `scripts/place_v42_report.py` pairs them by sections 3 and 4.1 (P1 with the Wilson bound and exact McNemar; P2 and P3 with 10,000-resample paired bootstraps from a fixed seed), the verdict per seed win / tie / miss. The evaluator refuses a one-shot set without `--one-shot`, a partial run, and overwriting a result. Checked before the lock on `place_dev_v1`: its rows are the development evaluators' exactly (40 of 40, the policy's and the script's), and the report gives the dev read above. A crashed job only is rerun alone.
+
+#### The place one-shot, as it came (2026-12-04)
+
+Run once at clean `dbf9f6d` (the lock), 14:04-14:29, every job complete (none rerun). Results: `results/v4/v42_place_oneshot/` (each actor's rows, `report_place_final_v1.json`, `report_place_stretch_v1.json`).
+
+**`place_final_v1` (624; binding), deterministic, paired with the script:**
+
+| | seed 0 | seed 1 | seed 2 | the script |
+|---|---|---|---|---|
+| success | **620/624** (99.4 %, 98.4-99.8) | **619/624** (99.2 %, 98.1-99.7) | **623/624** (99.8 %, 99.1-100) | 624/624 |
+| failures | not seated 2, not released 1, damage 1 (55.8 N) | not released 3, not seated 1, damage 1 (50.1 N) | damage 1 (54.2 N) | none |
+| failure rate's Wilson upper bound (under 2 %) | 1.64 % | 1.86 % | 0.90 % | |
+| only this failed / only the script (exact McNemar p) | 4 / 0 (0.125) | 5 / 0 (0.0625) | 1 / 0 (1.0) | |
+| **P1** (at most 5 in 624, not significantly worse) | **met** | **met** (at the limit: 5) | **met** | |
+| paired median time, policy - script (95 % bootstrap) | **-1.45 s** (-1.50, -1.45) | **-1.50 s** (-1.55, -1.50) | **-1.55 s** (-1.55, -1.55) | |
+| **P2** (at least 0.5 s faster) | **met** | **met** | **met** | |
+| p90 tray force, policy / script | 31.2 / 16.4 N (1.91×) | 27.7 / 16.4 N (1.69×) | 30.2 / 16.4 N (1.85×) | |
+| **P3** (20 % gentler) | not met | not met | not met | |
+| time median, p90, max | 4.55, 4.85, 15.0 s | 4.55, 4.75, 15.0 s | 4.50, 4.70, 5.40 s | 6.10, 6.35, 10.85 s |
+| tray force median, p90, max; over 30 / 50 N | 22.7, 31.2, 55.8; 76 / 1 | 21.5, 27.7, 50.1; 27 / 1 | 23.4, 30.2, 54.2; 63 / 1 | 9.6, 16.4, 38.1; 1 / 0 |
+| **verdict** | **win** | **win** | **win** | |
+
+- **Every seed wins (P1 and P2), as reliable and about 1.5 s faster than the speed-matched fair script; none is gentler** (p90 tray force 1.7-1.9 times the script's).
+- **Against the dev read:** seed 0 did better than its development estimate (4 failures against about 9.6 expected from 1560 dev episodes; no bin failure in its 48), seed 1 worse (5, at the limit, against about 0.8). Both are within the spread one 624-episode draw allows; seed 1's P1 held by one failure and by McNemar's p 0.0625.
+- **The failures are section 8's kinds** ([v4_2_place_r2.md](v4_2_place_r2.md)): tilted on a pocket's edge (seed 0 twice, seed 1 once, about 9° each), carried away unreleased (seed 0 once, seed 1 three times), and one module over 50 N per seed (the force tail).
+
+**`place_stretch_v1` (312; reported, no bar):** the camera on the pocket at 1.5 mm, the tray's pose doubled, every other pocket filled.
+
+| | seed 0 | seed 1 | seed 2 | the script |
+|---|---|---|---|---|
+| success | 297/312 (95.2 %) | 293/312 (93.9 %) | **308/312 (98.7 %)** | 299/312 (95.8 %) |
+| failures | not released 7, not seated 7, damage 1 | not released 16, damage 2, not seated 1 | not released 2, damage 2 | damage 6, not seated 4, knocked 3 |
+| only this failed / only the script (exact McNemar p) | 13 / 11 (0.84) | 18 / 12 (0.36) | 3 / 12 (**0.035**, fewer) | |
+| paired median time, policy - script | -1.55 s | -1.65 s | -1.60 s | |
+| p90 tray force, policy / script | 31.2 / 29.1 N | 30.8 / 29.1 N | 34.6 / 29.1 N | |
+
+- Under the stretch the script fails too (13 of 312: forces up to 227 N, knocked neighbours, tilted seats). Seed 2 fails significantly less than the script; seeds 0 and 1 are not significantly different from it; all three stay about 1.6 s faster.
+- Seed 1's 16 not released are modules carried away unreleased (ending 140-260 mm up, 13-23 mm off), the kind it showed once on the final set; seed 0's 7 tilted seats are section 8's.
+
 ### 4.2 Pick for insertion: second
 
 **The environment:** `cell_pick` ([v4_2_pick_env.md](v4_2_pick_env.md)): the module at the indexed belt's stop, seen by the camera; grasp it the right way round for its keyed nest, lift it, hand it over in the carry posture, centred in the fingers. Training: pure PPO with a hover-start curriculum, the camera error widened to the stretch level, the centring cost 1.5 per mm (decision 7). Evaluation is on the cell's own camera error.
@@ -142,6 +189,23 @@ K3, K4 and K5 are the win (at least one).
 
 **Honest expectation:** the compliant pull already clears 300/300 at the limits; a near-tie, with any win on the grip's force peak or the pull's time.
 
+*Decided by the user on 2026-12-01, the unload's distribution and round-1 choices ([v4_2_unload_env.md](v4_2_unload_env.md) section 6; the sets not yet drawn when decided):*
+- **The distribution** of `unload_dev_v1`, `unload_final_v1` and `unload_stretch_v1` as proposed there: testers A/B/C in turn; the tester placed ±1.5 cm and turned ±10°, clearance 0.25–0.5 mm, chamfer 0.5–1 mm; the nest camera σ 0.8 mm (clipped at 3 mm) and 0.5° (clipped at 2°); **the module seated uniformly within ±0.8 of the clearance** per nest axis, key in the slot (the fair baselines' seated start; the locked learned insertion seats within 0.79 in 60 of 60); the module camera as the nest camera; each episode its own noise seed from `SeedSequence(seed, spawn_key=(0x91A2,))`. The stretch: the insertion's stretch camera (σ 1.5 mm clipped at 4 mm, 1° clipped at 3°) **on both the module and the nest**.
+- **The script paired with the learned unload (U1–U3):** the env's speed-matched scripted unload through the env's own action layer (`ScriptedUnloadPolicy`; 5.95 s median on the baselines' stream), as the pick is paired; the cell-level comparison (section 6) runs the cell's own unload. The 10 mm-per-step action cap stays, for both.
+- **Round 1:** the reverse start curriculum as built; trained with the camera widened to the stretch level (evaluated on the cell's); the reward terms as proposed; **a 15 s budget** judging the script and the policy alike; `fast_scripts: true`.
+
+*Recorded 2026-12-01 (after approval; no target changed):*
+- **How the sets were generated:** by `scripts/make_cell_unload_sets.py` at `437eed6`, the approved distribution. `CellUnloadEnv.draw_episode` draws from `SeedSequence(seed, spawn_key=(0x91A2,))`, with the testers A, B, C in turn; each episode carries its own `noise_seed`, from `SeedSequence(seed, spawn_key=(0x91A2, 1))`.
+- **The digests:** `unload_dev_v1` `6680b25a8ce7` (200; A/B/C 67/67/66), `unload_final_v1` `105d3ec223ab` (300; 100 each), `unload_stretch_v1` `95834bbdad81` (300; the stretch camera on the module and the nest).
+- **The tests** (`tests/test_v42_sets.py`): each set redraws in memory to its committed file, and no set episode is one the training env draws.
+- **The speed-matched scripted unload on `unload_dev_v1`**:
+  - **How it ran:** `ScriptedUnloadPolicy` through the env's action layer, `fast_scripts`, the 15 s budget; each episode from its own noise seed. `scripts/evaluate_v42_dev_scripts.py unload` at `46ac25a`, which refuses the final and stretch sets; `results/v4/v42_sets/unload_dev.json`.
+  - **Reliability:** **200/200 out and held (98.1–100 %)**: A 67/67, B 67/67, C 66/66. None jammed, cocked, knocked or over budget.
+  - **Time:** **5.95 / 7.70 / 7.80 s** (median / p90 / max). By tester (median): A 5.85 s, the drawer B 7.65 s, C 5.85 s.
+  - **Nest force (2 ms):** **8.1 / 17.6 / 29.4 N**, none over 30 N. Once held: 5.1 / 9.8 / 12.9 N.
+  - **Tilt in the hand:** 0.23 / 0.72 / 0.81°.
+- **Round 1's configs**, committed and not trained: `configs/cell_unload_r1.yaml` is `cell_unload_v1.yaml` with `fast_scripts` and the training-only stretch camera (`train_stretch_camera`; validation and evaluation keep the cell's camera). `configs/cell_unload_ppo_r1.yaml` is the insertion's round-2 PPO at 4 envs × 1024 steps; its 1M steps are provisional until a pilot.
+
 ### 4.4 Present to the vision camera: fourth
 
 **The environment (to be built):** a small env on the cell's scene: the module in the hand as the unload leaves it; bring it to the vision camera and show its label and defect face, then move on. The reward comes from geometry; the cell's own inspection rule on the rendered image judges it. The capture speed limit (0.02 m/s at the capture) holds for every actor.
@@ -160,6 +224,8 @@ K3, K4 and K5 are the win (at least one).
 | V2 | Faster | paired median time at least 0.5 s shorter (the script: 5.10 s) |
 
 **Honest expectation:** a tie. The script already shows every label and takes 5.1 s, of which the swing and the capture wait are all a policy can shorten.
+
+*Decided by the user on 2026-12-01, before the presentation's distribution is set:* **a presentation succeeds only if the vision window lies on the module's front (at least 98 %) with the whole label and the largest mark inside it**, besides the cell's own inspection rule, for the script and the policy alike. The cell's rule reads any white in the window as a label: with the hand 3–5° or the wrist about 20° off it sees a white finger or the robot's white links (it called "label seen" in 482 of 492 perturbed poses without the label wholly in view), so without this condition a policy could pass, and a module with no label would pass ([v4_2_present_env.md](v4_2_present_env.md)). The speed-matched script meets it on every pose measured. The rest of the presentation's distribution comes back for approval with its env.
 
 ## 5. Training rules (every skill)
 

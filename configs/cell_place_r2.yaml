@@ -1,0 +1,157 @@
+# v4.2 the place skill, development ROUND 2's env (docs/v4_2_place_r2.md; trained by
+# configs/cell_place_ppo_r2.yaml): configs/cell_place_r1.yaml (below, its own notes kept) with
+# ONE change, approved by the user on 2026-12-03 after round 1 (docs/v4_2_place_r1.md 10.1):
+# - variation.bin_flip_share 0.5: half the FAIL-bin training episodes get a flipped hand-off
+#   (the module's rib at pi; 17 % of the pool, so about 4 % of round 1's training episodes,
+#   about 12.5 % now). Round 1's seed 2 never learned that start (0/10 bin episodes; seeds 0
+#   and 1: 10/10 each). Training only: for_evaluation drops it, so the validation and the
+#   probes draw from the pool as it is, and the evaluation sets are drawn on their own.
+#
+# v4.2 the place skill, development ROUND 1's env (docs/v4_2_place_r1.md; trained by
+# configs/cell_place_ppo_r1.yaml). configs/cell_place_v1.yaml (the env as built, docs/
+# v4_2_place_env.md) with these changes:
+# - the training hand-offs: the speed-matched pool (data/handoff/cell_place_handoffs_train_v2.json,
+#   seed 20261220: the speed-matched unload and presentation; v1 was drawn from phase 1's
+#   scripts, whose unload holds the module about 0.7 mm higher in the hand);
+# - fast_scripts: the env's start (the scripted aim) speed-matched, as the fair script that the
+#   skill is paired with runs it (docs/v4_2_fair_baselines.md, 1.3);
+# after pilot 1, both approved by the user on 2026-12-01 (docs/v4_2_place_r1.md sections 4, 6):
+# - the FAIL bin's share of the training episodes 0.1 -> 0.25 (PASS 0.5, REWORK 0.25: every
+#   pocket and the bin at 1/16 of the episodes per pocket). Pilot 1 learned every tray but its
+#   deterministic release over the bin flipped between checkpoints (24-episode probes: 18, 5, 5,
+#   5, 24 of 24 at 300-500k): the stochastic release (std 0.36) let go on the first allowed step
+#   whatever its mean, and bin episodes were about 5 % of the training transitions. The
+#   evaluation sets are drawn on their own (24 bin episodes of 312, 48 of 624);
+# - fast_retract: the release-and-retract's built-in rise speed-matched, inside the place's
+#   scope, the same FastScripts profile as the fair script's own rise (pilot 1's env rose at
+#   phase 1's 0.1 m/s: 1.0 s more per place than the script's move, measured on a stand-in).
+# Unchanged (the v4.2 conditions): real 1 mm pockets with a 1.5 mm lead-in, torque scale 5, the
+# proposed speed limits, the cell's camera error on the pocket and the in-hand belief, success =
+# the physical in-pocket rule AND the tray camera's call (environments/cell_place.outcome), the
+# 50 N tray-force limit, 15 s.
+variation:
+  targets: [pass_tray, rework_tray, fail_bin]
+  target_weights: [0.5, 0.25, 0.25] # (v1: 0.6, 0.3, 0.1; pilot 1) all 8 PASS and 4 REWORK
+  #                                   pockets uniformly within a tray
+  fill_cell: 0.5                    # the tray filled as the cell fills it (every earlier pocket)
+  fill_each: 0.5                    # else each other pocket holds a module with this chance
+  tray_offset: 0.002                # m either way along each tray axis (the target tray)
+  tray_turn: 1.0                    # deg either way
+  camera_xy: 0.0008                 # the pocket's estimate (the cell's CameraModel)
+  camera_xy_clip: 0.003
+  camera_yaw: 0.5
+  camera_yaw_clip: 2.0
+  handoff_pool: data/handoff/cell_place_handoffs_train_v2.json   # speed-matched, seed 20261220
+  bin_flip_share: 0.5               # round 2: half the bin episodes from flipped hand-offs
+
+action:
+  max_step: 0.01                    # m per step per axis (the insertion's)
+  max_rot: 0.05
+  max_lead: 0.03
+  max_turn: 0.35
+  release_above: 0.0
+  release_window: 0.005             # m: the module's bottom believed this close to the pocket's
+  #                                   floor (held up on a wall's top it is 7.5 mm or more up)
+  release_retract: true
+  auto_release: false
+
+compliance:                         # configs/insertion_v2.yaml's
+  enabled: true
+  contact_force: 2.0
+  force: 10.0
+  gain: 0.00005
+  max_backoff: 0.001
+  lead: 0.001
+  approach_zone: 0.015              # m over the walls' top: the slow zone
+  approach_lead: 0.003
+  approach_yaw_lead: 0.35
+  reflex_force: 20.0
+  reflex_torque: 3.0
+  reflex_every: 1
+  sense: robot
+  torque_contact: 0.2
+  torque: 0.5
+  rot_gain: 0.0002
+  max_rot_backoff: 0.005
+  yaw_lead: 0.0005
+  axis_split: true
+  z_force: 15.0
+  z_backoff_force: 30.0
+  reflex_z_force: 35.0
+
+curriculum:                         # training only (reverse, as the insertion's round 2)
+  enabled: true
+  mode: reverse
+  low: -0.004                       # m: the deepest start, 4 mm inside the 8 mm walls, engaged
+  low_min: -0.004
+  high: 0.005
+  high_min: 0.005
+  grow: 1.5
+  raise_above: 0.7
+  lower_below: 0.2
+  carry_share: 0.15
+  window: 100
+  step_up: 0.005
+  step_down: 0.003
+
+sensing:
+  force_noise: 0.1
+  torque_noise: 0.002
+  ext_force_noise: 0.5
+
+success:                            # the cell's physical in-pocket rule, and the rest
+  floor_gap: 0.001
+  tilt: 3.0
+  slack: 0.0005
+  force_limit: 50.0                 # N, the tray force every 2 ms
+  neighbour_shift: 0.001
+  neighbour_turn: 2.0
+  carry_margin: 0.01
+
+reward:                             # configs/insertion_v2.yaml's, plus the knocked neighbour
+  progress: keypoints
+  keypoint_scale: 1.0
+  keypoint_scales: [0.1, 0.03, 0.001]
+  keypoint_weights: [4.0, 2.0, 5.0]
+  insert_z: 10.0
+  insert_xy: 100.0
+  seat: 3.0
+  release_seated: 1.0
+  release_unseated: 0.0
+  retreat: 5.0
+  success: 10.0
+  force: 0.02
+  force_soft: 20.0
+  damage: 10.0
+  failure: 5.0
+  collision: 0.02
+  collision_force: true
+  time: 0.005
+  action: 0.0002
+  seated_wait: 0.03
+  non_finite: 10.0
+  knock: 5.0
+
+start:
+  carry_height: 0.32
+  settle_steps: 10
+
+horizon: 300                        # 15 s at 20 Hz
+tray_clearance: 0.001
+tray_chamfer: 0.0015
+grasp_torquescale: 5.0
+n_bodies: 8
+speed_limit:                        # control/speed_limit.PROPOSED
+  hand_speed: 0.65
+  hand_accel: 3.0
+  reach_speed: 0.2
+  reach_height: 0.27
+  rail_speed: 0.8
+  rail_accel: 3.0
+  capture_speed: 0.02
+  capture_wait: 1.0
+fast_scripts: true                # the speed-matched scripts on the env's controller: the
+#                                   start (the scripted aim) as the speed-matched fair script
+#                                   runs it (docs/v4_2_fair_baselines.md, 1.3)
+fast_retract: true                # (user, 2026-12-01) the release-and-retract's rise speed-matched
+#                                   as the fair script's own rise

@@ -114,6 +114,20 @@ def config(name: str) -> CellPlaceConfig:
     return replace(cfg, variation=v)
 
 
+# Training-only fields added to PlaceVariationConfig after the sets were drawn: a set never draws
+# with them (CellPlaceConfig's default and for_evaluation leave them off), so its recorded
+# distribution leaves them out, as the sets were written.
+TRAINING_ONLY = ("bin_flip_share",)     # place round 2 (docs/v4_2_place_r2.md section 2)
+
+
+def set_variation(cfg: CellPlaceConfig) -> dict:
+    v = asdict(cfg.variation)
+    for k in TRAINING_ONLY:
+        if v.pop(k) is not None:
+            raise ValueError(f"a set is drawn without the training-only {k}")
+    return v
+
+
 def make_set(name: str) -> dict:
     spec = SETS[name]
     pool = check_pool(name)
@@ -134,7 +148,7 @@ def make_set(name: str) -> dict:
     env.close()
     return {"name": name, "seed": spec.seed, "spawn_key": SET_SPAWN_KEY, "n": spec.n,
             "per_target": spec.per, "stretch": spec.stretch,
-            "variation": asdict(cfg.variation), "handoffs": pool,
+            "variation": set_variation(cfg), "handoffs": pool,
             "noise": "each episode's own: env.reset(seed=ep['noise_seed'], "
                      "options={'episode': ep})",
             "digest": digest_of(episodes), "episodes": episodes}
