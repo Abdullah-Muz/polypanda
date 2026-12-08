@@ -1,7 +1,7 @@
 # v4.2 present to the vision camera, development ROUND 1's env, AS PROPOSED (docs/v4_2_present_env.md
-# section 9; docs/v4_2_targets.md 4.4). Trained by configs/cell_present_ppo_r1.yaml. NOT APPROVED,
-# NOT TRAINED (2026-12-08): the user's choices of section 9.6 may change it before it trains.
-# configs/cell_present_v1.yaml (the env as built) with two changes, both proposed:
+# section 9; docs/v4_2_targets.md 4.4). Trained by configs/cell_present_ppo_r1.yaml. APPROVED by
+# the user on 2026-12-08 as proposed (targets 4.4); piloted in docs/v4_2_present_r1.md.
+# configs/cell_present_v1.yaml (the env as built) with two changes, both approved:
 # - fast_scripts on (the env's scripted presentation speed-matched: the fair script V1/V2 pair
 #   with; nothing the policy does depends on it);
 # - train_stretch on: the module's place in the hand widened to the stretch's (shifted up to 4 mm

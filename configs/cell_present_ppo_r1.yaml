@@ -1,5 +1,6 @@
 # v4.2 present to the vision camera, development ROUND 1 of 3 (docs/v4_2_targets.md sections 4.4
-# and 5), AS PROPOSED (docs/v4_2_present_env.md section 9). NOT APPROVED, NOT TRAINED (2026-12-08).
+# and 5), as proposed (docs/v4_2_present_env.md section 9) and APPROVED by the user on 2026-12-08
+# (targets 4.4). Its one-seed pilot: docs/v4_2_present_r1.md (seed 0, these settings exactly).
 # PURE PPO from scratch: no demonstrations, no cloning, no curriculum (an episode is short: the
 # script captures at step 73-77 of 160, and every start is the real one). The PPO settings are
 # v4.1's insertion round 2 (configs/insertion_ppo_r2.yaml), as the place's and the unload's round
