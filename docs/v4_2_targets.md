@@ -255,6 +255,12 @@ K3, K4 and K5 are the win (at least one).
 
 *Second env amendment, decided by the user on 2026-12-08 after pilot 2 (no target changed):* the action layer's base and wrist commands may lead the measured joints by at most 0.25 rad, and a failed image also pays the time cost of the budget it leaves unused. Pilot 2 had captured with its command far ahead of a still-moving arm (blurred) and gained by failing early ([v4_2_present_env.md](v4_2_present_env.md) section 12; [v4_2_present_r1.md](v4_2_present_r1.md) sections 7–8). The scripted presentation is unchanged, and pilot 2 is a pilot, not a round.
 
+*Learned presentation stopped, 2026-12-09 (agreed by the user on 2026-12-08, before pilot 3, that a pilot 3 no-go stops it; no target changed):* pilot 3 was a no-go (0/60 at every training-stream validation, 0/200 on the probe; [v4_2_present_r1.md](v4_2_present_r1.md) sections 11–12).
+- After three pilots, all judged on training-stream episodes only, the learned presentation is stopped.
+- No round was spent, and the dev, final and stretch sets were never read.
+- In the v4.2 cell the presentation stays the speed-matched script (dev 100/100, 3.85 s).
+- V1 and V2 above are therefore not evaluated for the presentation, and that is reported openly.
+
 ## 5. Training rules (every skill)
 
 - **Pure PPO**, no demonstrations and no cloning (the project's rule since v4.1). Curricula and the compliant action layer are allowed, as for the insertion; each is stated beside the result.

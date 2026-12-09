@@ -356,3 +356,42 @@ Reported without a bar:
 - The presentation's 3 rounds are untouched: all three pilots were pilots, not rounds. The dev, final and stretch sets were never read.
 - No seeds were launched. The fixes of sections 11 and 12 of the env doc stay on the branch, since they cost the script nothing.
 - If the presentation is ever reopened, the evidence points to the wrist and base stopping at the pose, not to the capture. One way in would be curriculum starts near the pose, so that success's +10 is seen at all.
+
+## 12. Closing: the learned presentation is stopped (2026-12-09)
+
+*Decided by the user on 2026-12-08, before pilot 3: a pilot 3 no-go stops the learned presentation. It is recorded in [v4_2_targets.md](v4_2_targets.md) section 4.4; no target changed.*
+
+- **No round was spent:** all three runs were pilots under targets section 5, judged only on training-stream episodes (the 60-episode validation and the 200-episode probe).
+- **No set was read:** the dev, final and stretch sets were never used to judge a policy.
+- **In the v4.2 cell the presentation stays the speed-matched script:** dev 100/100 at 3.85 s.
+- V1 and V2 are not evaluated for the presentation, and the write-up says so openly.
+
+**The three pilots** (seed 0 each, 500k steps, `configs/cell_present_ppo_r1.yaml`, 4 envs):
+
+| | pilot 1 | pilot 2 | pilot 3 |
+|---|---|---|---|
+| env | as built | amendment 1 (6e07ae0) | amendments 1 + 2 (65aea14) |
+| validation, best of 10 (/60) | 0 | 4 (250k, 300k) | 0 |
+| validation at 450k and 500k | 0, 0 | 0, 0 | 0, 0 |
+| probe, 450k and final (/200; the script 200/200) | 0, 0 | 0, 0 | 0, 0 |
+| main failure | swung the short way into the base's limit | `blurred`: captured with the command about 1 rad ahead of a moving arm | `off_front`: wrist and base overrun the pose to their limits, then capture as soon as the interlock opens with the front not facing the camera |
+| captures over 0.02 m/s (final, probe) | — | most (p50 288 mm/s) | 0 |
+
+**What each fix closed:**
+- **Amendment 1** (the env doc's section 11; shaping along the joints' legal path): closed the short-way swing. Pilots 2 and 3 both swing the 240° long way.
+- **Amendment 2** (section 12): both of pilot 2's shortcuts are gone in pilot 3.
+  - The command may lead the arm by at most 0.25 rad, so there are no blurred images.
+  - A failure pays the unused budget's time, so failing early gains nothing.
+- **Both amendments stay on the branch.** They leave the script's rows identical (100/100 reproduce) and cost it nothing.
+
+**What remains:** stopping the joints at the presentation pose.
+- The policy never learns to stop the wrist (and, in pilot 3, the base) at the pose. It drives them to their limits.
+- So success's +10 is almost never seen, and the shaping alone does not bring the policy to the goal.
+
+**Where to restart, if it is ever reopened:**
+- Start from this branch's env (amendments 1 and 2) and keep the rule and the probe.
+- Work on reaching and holding the pose before the image. For example:
+  - curriculum starts near the pose, so that success is seen early;
+  - or a turn weight high enough that stopping at the wrist's goal pays more than running to its limit (section 9, option 3, kept off for pilot 3).
+- The capture is no longer the problem.
+- A restart is a new decision for the user. Its first runs would again be pilots, judged on training-stream episodes, with the 3 rounds still unspent.
