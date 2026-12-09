@@ -8,6 +8,7 @@ of unload_final_v1 or unload_stretch_v1 is run."""
 
 import importlib.util
 import json
+import math
 import subprocess
 import sys
 from pathlib import Path
@@ -88,3 +89,33 @@ def test_the_scripted_unload_through_it_gives_the_scripts_rows(tmp_path):
     assert got["summary"]["check_script_rows_differ"] == []
     for r, s in zip(got["rows"], SCRIPT_RUN["rows"][:3], strict=True):
         assert {k: r[k] for k in EV.CHECK_KEYS} == {k: s[k] for k in EV.CHECK_KEYS}
+    # the module's place in the hand at the hand-off: the outcome's own offset and height, split
+    # into the pads' and the fingers' axes
+    for r in got["rows"]:
+        x, y, z = r["in_hand_mm"]
+        assert abs(math.hypot(x, y) - r["offset_mm"]) < 1e-3
+        assert abs(z - r["height_mm"]) < 1e-3
+    hand = got["summary"]["in_hand_at_handoff"]["policy"]
+    assert hand["n"] == 3 and hand["off_axis_mm"]["over_3mm"] == 0
+
+
+def _row(i, xyz, success=True, tilt=0.5):
+    return {"i": i, "tester": "TA", "success": success, "in_hand_mm": xyz, "tilt_deg": tilt}
+
+
+def test_the_place_in_the_hand_is_read_over_the_successes_against_a_centred_belief():
+    rows = [_row(0, [0.5, 0.0, -1.0]), _row(1, [-3.5, 0.1, -1.2]),
+            _row(2, [1.0, 0.0, 4.0], tilt=1.5),
+            _row(3, [9.0, 0.0, 9.0], success=False), _row(4, None, success=False),
+            {"i": 5, "tester": "TB", "success": True, "tilt_deg": 0.2}]  # (no measure: skipped)
+    h = EV.in_hand_summary(rows)
+    assert h["n"] == 3
+    assert h["along_pads_x_mm"]["over_3mm"] == 1 and h["along_pads_x_mm"]["median_signed"] == 0.5
+    assert h["along_pads_x_mm"]["abs_p50_p90_max"][2] == 3.5
+    assert h["along_fingers_z_mm"]["over_3mm"] == 1
+    assert h["along_fingers_z_mm"]["median_signed"] == -1.0
+    assert h["off_axis_mm"]["over_3mm"] == 1 and h["pads_or_fingers_over_3mm"] == 2
+    assert h["tilt_in_hand_deg"]["over_1deg"] == 1
+    assert [e["i"] for e in h["episodes_over_3mm"]] == [1, 2]
+    assert [EV._over(r) for r in rows] == [False, True, True, False, False, False]
+    assert EV.in_hand_summary([_row(0, None, success=False)]) == {"n": 0}

@@ -25,8 +25,24 @@ Paired with the script on the same episodes, as the targets (docs/v4_2_targets.m
 Bootstrap: 10,000 resamples of the paired episodes, numpy default_rng(20261204), as
 scripts/place_v42_report.py.
 
+**The module's place in the hand at the hand-off** (a measurement, no gate; asked 2026-12-08 after
+the cell check found the locked learned place failing when the module sits more than about 3 mm
+off-centre in the hand while the cell believes it centred). After every episode the module's
+centre in the TCP frame (CellUnloadEnv.in_hand, at the episode's end: the carry posture, where the
+unload hands the module to the cell) is kept in the row as `in_hand_mm` [x, y, z]: x along the
+pads, y across them (the fingers' closing axis), z along the fingers (the hand's axis). The cell's
+belief after an unload is the module centred: at the TCP (sensing.in_hand_from_grasp of a grasp
+aimed at the believed centre; y is taken as centred by construction), so each value is the true
+place against the belief. `in_hand_summary` reads the successful unloads: per axis the signed
+median and the |value|'s p50/p90/max, the distance off the hand's axis (hypot(x, y), the cell
+check's and the outcome's `offset_mm`), the tilt in the hand, and the counts over 3 mm. The
+committed script rows hold only offset_mm and height_mm, so with a run the evaluator also runs the
+script again on the same episodes in the same env (`--no-script-rerun` skips it); its rerun rows
+must be its committed ones (`script_rerun_rows_differ`), and the pairing still uses the committed
+rows.
+
   uv run python scripts/evaluate_unload_policy_dev.py <run_dir> --out <json>
-      [--which final|best|<steps>] [--n 10]
+      [--which final|best|<steps>] [--n 10] [--no-script-rerun]
   # the plumbing check: the env's scripted unload as the actor, in configs/cell_unload_r1.yaml's
   # env for evaluation (or another round's, --env), must give the script's own rows; round 2's
   # env (its grip stillness rule) is checked so on the whole set before any round-2 policy is
@@ -56,6 +72,9 @@ R1_ENV = ROOT / "configs" / "cell_unload_r1.yaml"
 BOOT_SEED = 20261204
 # what a row compares exactly in the --check-script check (every measure of the outcome)
 CHECK_KEYS = tuple(k for k in UNLOAD_KEYS if k != "return")
+IN_HAND_OVER_MM = 3.0     # the cell check's: the locked place fails beyond about 3 mm off-centre
+IN_HAND_BELIEF = ("the module centred in the hand: its centre at the TCP (x along the pads, y "
+                  "across them, z along the fingers, all 0)")
 
 
 def the_set(name: str) -> dict:
@@ -129,6 +148,75 @@ def actor_summary(rows: list[dict], horizon: int) -> dict:
     }
 
 
+def in_hand_mm(env, out: dict) -> list[float] | None:
+    """The held module's centre in the TCP frame now (mm: x along the pads, y across, z along
+    the fingers), or None if it is not held."""
+    if not out.get("held"):
+        return None
+    return [round(float(v) * 1000, 4) for v in env.in_hand()]
+
+
+def in_hand_summary(rows: list[dict]) -> dict:
+    """The module's place in the hand at the hand-off over the successful unloads (rows with
+    `in_hand_mm`), against the cell's belief (IN_HAND_BELIEF): per axis the signed median and
+    the |value|'s p50/p90/max with the count over IN_HAND_OVER_MM, the distance off the hand's
+    axis (hypot(x, y)), the tilt in the hand; the successful episodes over 3 mm listed."""
+    ok = [r for r in rows if r["success"] and r.get("in_hand_mm") is not None]
+    lim = IN_HAND_OVER_MM
+    if not ok:
+        return {"n": 0}
+    xyz = np.array([r["in_hand_mm"] for r in ok], dtype=float)
+    axis = np.hypot(xyz[:, 0], xyz[:, 1])
+
+    def one(v):
+        return {"median_signed": round(float(np.median(v)), 3), "abs_p50_p90_max": q3(np.abs(v)),
+                f"over_{lim:g}mm": int(np.sum(np.abs(v) > lim))}
+
+    pads, fingers = np.abs(xyz[:, 0]) > lim, np.abs(xyz[:, 2]) > lim
+    return {
+        "n": len(ok),
+        "along_pads_x_mm": one(xyz[:, 0]),
+        "across_y_mm": one(xyz[:, 1]),
+        "along_fingers_z_mm": one(xyz[:, 2]),
+        "off_axis_mm": {"p50_p90_max": q3(axis), f"over_{lim:g}mm": int(np.sum(axis > lim))},
+        f"pads_or_fingers_over_{lim:g}mm": int(np.sum(pads | fingers)),
+        "tilt_in_hand_deg": {"p50_p90_max": q3([r["tilt_deg"] for r in ok]),
+                             "over_1deg": sum((r["tilt_deg"] or 0.0) > 1.0 for r in ok)},
+        f"episodes_over_{lim:g}mm": [
+            {"i": r["i"], "tester": r["tester"], "in_hand_mm": r["in_hand_mm"],
+             "tilt_deg": r["tilt_deg"]}
+            for r, p, f, a in zip(ok, pads, fingers, axis, strict=True) if p or f or a > lim],
+    }
+
+
+def _over(r: dict) -> bool:
+    """A successful unload that left the module over IN_HAND_OVER_MM off along the pads or the
+    fingers."""
+    h = r.get("in_hand_mm")
+    return bool(r["success"] and h is not None
+                and (abs(h[0]) > IN_HAND_OVER_MM or abs(h[2]) > IN_HAND_OVER_MM))
+
+
+def run_rows(env, act, eps: list[dict], label: str, out_part: str | None = None) -> list[dict]:
+    """`act` on each episode from its own noise seed: its outcome's measures and its place in
+    the hand at the end (the hand-off), one row per episode."""
+    from polypanda.evaluation.cell_unload import run_actor
+    rows, t0 = [], time.time()
+    for i, ep in enumerate(eps):
+        env.reset(seed=ep["noise_seed"], options={"episode": ep})
+        out = run_actor(env, act)
+        rows.append({"i": i, **{k: out.get(k) for k in UNLOAD_KEYS},
+                     "grip_moving": out.get("grip_moving"),       # (round 2's stillness rule)
+                     "in_hand_mm": in_hand_mm(env, out)})
+        r = rows[-1]
+        print(label, i, r["tester"], r["success"], r["failure"], r["time_s"], r["peak_force"],
+              r["tilt_deg"], r["grip_closes"], r["in_hand_mm"], f"{time.time() - t0:.0f}s",
+              flush=True)
+        if out_part and (i + 1) % 25 == 0:
+            dump(out_part, {label: rows})
+    return rows
+
+
 def compare(P: list[dict], S: list[dict]) -> dict:
     """The policy's rows P against the script's S on the same episodes (U1-U3 read on dev)."""
     if [p["i"] for p in P] != [s["i"] for s in S] or \
@@ -198,6 +286,8 @@ def main() -> None:
                     help="the env's scripted unload as the actor, in --env's env for evaluation; "
                          "its rows must be the script's")
     ap.add_argument("--env", default=str(R1_ENV), help="(--check-script) the env config")
+    ap.add_argument("--no-script-rerun", action="store_true",
+                    help="(with a run) skip the script's rerun for its place in the hand")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     data = the_set(a.set)               # (refuses the one-shot sets before anything is loaded)
@@ -207,7 +297,6 @@ def main() -> None:
 
     from polypanda.config import from_dict
     from polypanda.environments.cell_unload import CellUnloadConfig, CellUnloadEnv
-    from polypanda.evaluation.cell_unload import run_actor
     torch.set_num_threads(1)
 
     script = json.loads(Path(a.script).read_text())
@@ -227,19 +316,16 @@ def main() -> None:
         act, who = env.standin_policy, "the env's scripted unload (--check-script)"
     else:
         act, who = load_policy(Path(a.run), a.which), f"{Path(a.run).name}@{a.which}"
-    rows, t0 = [], time.time()
+    t0 = time.time()
     eps = data["episodes"][: a.n] if a.n else data["episodes"]
-    for i, ep in enumerate(eps):
-        env.reset(seed=ep["noise_seed"], options={"episode": ep})
-        out = run_actor(env, act)
-        rows.append({"i": i, **{k: out.get(k) for k in UNLOAD_KEYS},
-                     "grip_moving": out.get("grip_moving")})       # (round 2's stillness rule)
-        r = rows[-1]
-        print(i, r["tester"], r["success"], r["failure"], r["time_s"], r["peak_force"],
-              r["tilt_deg"], r["grip_closes"], f"{time.time() - t0:.0f}s", flush=True)
-        if (i + 1) % 25 == 0:
-            dump(a.out + ".part", {"rows": rows})
+    rows = run_rows(env, act, eps, "rows", a.out + ".part")
+    rerun = None
+    if not a.check_script and not a.no_script_rerun:
+        rerun = run_rows(env, env.standin_policy, eps, "script_rerun", a.out + ".script.part")
     env.close()
+
+    def differ(R, S):
+        return [r["i"] for r, s in zip(R, S, strict=True) if any(r[k] != s[k] for k in CHECK_KEYS)]
 
     n = len(rows)
     srows = script["rows"][:n]
@@ -247,15 +333,25 @@ def main() -> None:
                "policy": actor_summary(rows, cfg.horizon),
                "paired_with_script": compare(rows, srows)}
     if a.check_script:
-        diff = [r["i"] for r, s in zip(rows, srows, strict=True)
-                if any(r[k] != s[k] for k in CHECK_KEYS)]
-        summary["check_script_rows_differ"] = diff
+        summary["check_script_rows_differ"] = differ(rows, srows)
+    hand = {"belief": IN_HAND_BELIEF, "at": "the episode's end (the carry posture, the hand-off)",
+            "policy": in_hand_summary(rows)}
+    if rerun is not None:
+        summary["script_rerun_rows_differ"] = differ(rerun, srows)
+        hand["script"] = in_hand_summary(rerun)
+        over = f"pads_or_fingers_over_{IN_HAND_OVER_MM:g}mm"
+        hand[over + "_only_policy_only_script"] = [
+            sum(_over(p) and not _over(s) for p, s in zip(rows, rerun, strict=True)),
+            sum(_over(s) and not _over(p) for p, s in zip(rows, rerun, strict=True))]
+    summary["in_hand_at_handoff"] = hand
     print(json.dumps(summary, indent=1))
     dump(a.out, {"what": f"{who} (deterministic) on {DEV['unload']}, paired with the "
                          f"speed-matched script ({a.script})",
                  "git": git_head(), "run": a.run, "which": None if a.check_script else a.which,
                  "env_config": str(env_yaml), "wall_s": round(time.time() - t0),
-                 "summary": summary, "rows": rows})
+                 "summary": summary, "rows": rows,
+                 **({"script_rerun_rows": rerun} if rerun is not None else {})})
+    Path(a.out + ".script.part").unlink(missing_ok=True)
     Path(a.out + ".part").unlink(missing_ok=True)
     if a.check_script and summary["check_script_rows_differ"]:
         raise SystemExit(f"rows differ from the script's: {summary['check_script_rows_differ']}")

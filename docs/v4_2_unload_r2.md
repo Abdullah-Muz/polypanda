@@ -86,3 +86,32 @@ A new `CellUnloadConfig.train_hover_turn`. The reverse curriculum's hover starts
 - Runs are deterministic per seed, so seed 0 should repeat the pilot exactly. It is run anyway, as decided, which also checks that.
 
 **Recorded beside it, no bar:** U3 (the nest-force p90 against the script's), the refused moving grips, the tilt in the hand, the curriculum's height over training, wall time and memory.
+
+### 3.1 The module's place in the hand at the hand-off (measured, no gate; the user, 2026-12-08)
+
+**Why.** The cell check found that the locked learned place fails when the module sits more than about 3 mm off-centre in the hand while the cell believes it is centred:
+- seed 0 placed 2/14 when off by more than 3 mm;
+- every place succeeded within ±2 mm;
+- the compliant-pull unload left 4.4 mm in 1 of 10 hand-offs.
+
+So the unload's evaluations now report where each successful unload leaves the module. This is reporting only: no gate and no target change.
+
+**What is measured.** At the episode's end (the carry posture, where the unload hands the module to the cell), the module's centre in the TCP frame is kept in each row as `in_hand_mm` = [x, y, z]:
+- x is along the pads;
+- y is across them, the fingers' closing axis;
+- z is along the fingers, the hand's axis.
+
+The cell's belief is the module centred, with its centre at the TCP, so each value is the true place against the belief.
+
+**What the summary gives.** `in_hand_summary` reads the successful unloads and gives:
+- per axis: the signed median, the p50/p90/max of the absolute value, and the count over 3 mm;
+- the distance off the hand's axis, hypot(x, y): the cell check's measure and the outcome's `offset_mm`;
+- the count over 3 mm along the pads or the fingers;
+- the tilt in the hand;
+- the episodes over 3 mm.
+
+**Where it is reported:**
+- `scripts/evaluate_unload_policy_dev.py`, used in the seeds' dev evals. It reports for the policy and for the paired script. The committed script rows lack the per-axis split, so the evaluator reruns the script on the same episodes in the same env. The rerun rows must equal the committed ones (`script_rerun_rows_differ`), and the pairing still uses the committed rows.
+- `probes/ur2_pilot_reading.py`, in the pilot's probes A and B, for both actors.
+
+**A smoke run on round 1's pilot (3 dev episodes, not a reading).** The script left the module within 0.9 mm along the pads and about −1.6 mm along the fingers. Round 1's policy (2 successes, plus 1 probe episode) left it 0.5–5.7 mm along the pads and 6–13 mm along the fingers. Its grip window (−5..+20 mm about the believed centre) allows such grasps, and round 2 keeps that window. Tests: `tests/test_unload_dev_eval.py` (the summary on made-up rows; the check run's split agrees with the outcome's `offset_mm` and `height_mm`).
