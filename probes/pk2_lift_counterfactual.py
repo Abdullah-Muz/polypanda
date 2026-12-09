@@ -11,13 +11,19 @@ differences. Run from the main checkout with the branch's interpreter:
 """
 import sys
 from pathlib import Path
-import numpy as np, yaml, torch
+
+import numpy as np
+import torch
+import yaml
+
 W = Path("/home/fwdev/projects/polypanda_pickr1"); M = Path("/home/fwdev/projects/polypanda")
 sys.path.insert(0, str(W / "scripts")); sys.path.insert(0, str(W / "probes"))
-from evaluate_pick_policy_dev import load_policy
-from pk2_pilot_reading import draw
-from polypanda.config import from_dict
-from polypanda.environments.cell_pick import CellPickConfig, CellPickEnv
+from evaluate_pick_policy_dev import load_policy  # noqa: E402
+from pk2_pilot_reading import draw  # noqa: E402
+
+from polypanda.config import from_dict  # noqa: E402
+from polypanda.environments.cell_pick import CellPickConfig, CellPickEnv  # noqa: E402
+
 torch.set_num_threads(1)
 IDX = list(range(60, 72)) + list(range(90, 96)) + list(range(0, 8))
 for name in sys.argv[1:]:
