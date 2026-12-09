@@ -1,0 +1,456 @@
+{
+ "set": "cell_pick_final_v1",
+ "set_digest": "21f9f3bbf1d0",
+ "bars_apply": true,
+ "script": {
+  "git": "c780907",
+  "pick": {
+   "n": 300,
+   "success": "300/300 = 100.0 % (98.7-100.0)",
+   "held": "300/300 = 100.0 % (98.7-100.0)",
+   "right_way": "300/300 = 100.0 % (98.7-100.0)",
+   "failures": {},
+   "offset_mm_p50_p90_max": [
+    0.524,
+    1.23,
+    2.289
+   ],
+   "along_abs_mm_p50_p90_max": [
+    0.524,
+    1.23,
+    2.289
+   ],
+   "across_abs_mm_p50_p90_max": [
+    0.003,
+    0.007,
+    0.015
+   ],
+   "tilt_deg_p50_p90_max": [
+    0.694,
+    0.712,
+    0.732
+   ],
+   "time_s_p50_p90_max": [
+    6.95,
+    7.05,
+    7.15
+   ],
+   "peak_force_p50_p90_max": [
+    10.493,
+    10.769,
+    11.022
+   ]
+  },
+  "downstream": {
+   "policy": {
+    "n": 300,
+    "success": "298/300 = 99.3 % (97.6-99.8)",
+    "failed_episodes": [
+     87,
+     253
+    ]
+   },
+   "search": {
+    "n": 300,
+    "success": "255/300 = 85.0 % (80.5-88.6)",
+    "failed_episodes": [
+     2,
+     8,
+     13,
+     23,
+     31,
+     32,
+     33,
+     37,
+     49,
+     52,
+     58,
+     61,
+     71,
+     85,
+     91,
+     96,
+     99,
+     100,
+     112,
+     120,
+     122,
+     128,
+     132,
+     135,
+     138,
+     144,
+     165,
+     173,
+     179,
+     182,
+     200,
+     212,
+     213,
+     215,
+     218,
+     227,
+     231,
+     248,
+     251,
+     253,
+     259,
+     270,
+     274,
+     280,
+     286
+    ]
+   }
+  }
+ },
+ "seeds": {
+  "seed0": {
+   "git": "c780907",
+   "actor": {
+    "policy": "/home/fwdev/projects/polypanda/runs/cell_pick_r3_seed0",
+    "which": "final",
+    "deterministic": true,
+    "seed": 0,
+    "model_sha256": "f320f225b8c41825",
+    "vecnormalize_sha256": "014e8c83e668b9ae",
+    "locked": true
+   },
+   "K1": {
+    "success": "300/300",
+    "success_wilson_95": [
+     0.9874,
+     1.0
+    ],
+    "script_success": "300/300",
+    "only_policy_failed": 0,
+    "only_script_failed": 0,
+    "mcnemar_exact_p": 1.0,
+    "knocked_policy_script": [
+     0,
+     0
+    ],
+    "wrong_way_policy_script": [
+     0,
+     0
+    ],
+    "met": true
+   },
+   "K2": {
+    "from_policy": "290/300",
+    "from_script": "298/300",
+    "only_from_policy_failed": 9,
+    "only_from_script_failed": 1,
+    "mcnemar_exact_p": 0.0215,
+    "not_significantly_lower": false,
+    "met": false
+   },
+   "search_downstream": {
+    "from_policy": "253/300",
+    "from_script": "255/300",
+    "only_from_policy_failed": 14,
+    "only_from_script_failed": 12,
+    "mcnemar_exact_p": 0.845,
+    "not_significantly_lower": true
+   },
+   "K3": {
+    "n": 300,
+    "median_policy_minus_script_s": -2.35,
+    "ci95_s": [
+     -2.35,
+     -2.3
+    ],
+    "met": true
+   },
+   "K4": {
+    "median_policy_n": 19.98,
+    "median_script_n": 10.493,
+    "ratio": 1.904,
+    "difference_ci95_n": [
+     9.424,
+     9.553
+    ],
+    "met": false
+   },
+   "K5": {
+    "median_policy_mm": 0.719,
+    "ci95_mm": [
+     0.615,
+     0.796
+    ],
+    "median_script_mm": 0.524,
+    "met": false
+   },
+   "verdict": "miss",
+   "pick": {
+    "n": 300,
+    "success": "300/300 = 100.0 % (98.7-100.0)",
+    "held": "300/300 = 100.0 % (98.7-100.0)",
+    "right_way": "300/300 = 100.0 % (98.7-100.0)",
+    "failures": {},
+    "offset_mm_p50_p90_max": [
+     0.719,
+     1.583,
+     2.942
+    ],
+    "along_abs_mm_p50_p90_max": [
+     0.719,
+     1.583,
+     2.942
+    ],
+    "across_abs_mm_p50_p90_max": [
+     0.009,
+     0.016,
+     0.023
+    ],
+    "tilt_deg_p50_p90_max": [
+     0.583,
+     1.121,
+     1.26
+    ],
+    "time_s_p50_p90_max": [
+     4.65,
+     4.8,
+     4.85
+    ],
+    "peak_force_p50_p90_max": [
+     19.98,
+     21.765,
+     25.433
+    ]
+   },
+   "failed_episodes": []
+  },
+  "seed1": {
+   "git": "c780907",
+   "actor": {
+    "policy": "/home/fwdev/projects/polypanda/runs/cell_pick_r3_seed1",
+    "which": "final",
+    "deterministic": true,
+    "seed": 1,
+    "model_sha256": "445e4232073746f9",
+    "vecnormalize_sha256": "ffbfb26c0033e697",
+    "locked": true
+   },
+   "K1": {
+    "success": "300/300",
+    "success_wilson_95": [
+     0.9874,
+     1.0
+    ],
+    "script_success": "300/300",
+    "only_policy_failed": 0,
+    "only_script_failed": 0,
+    "mcnemar_exact_p": 1.0,
+    "knocked_policy_script": [
+     0,
+     0
+    ],
+    "wrong_way_policy_script": [
+     0,
+     0
+    ],
+    "met": true
+   },
+   "K2": {
+    "from_policy": "298/300",
+    "from_script": "298/300",
+    "only_from_policy_failed": 2,
+    "only_from_script_failed": 2,
+    "mcnemar_exact_p": 1.0,
+    "not_significantly_lower": true,
+    "met": true
+   },
+   "search_downstream": {
+    "from_policy": "252/300",
+    "from_script": "255/300",
+    "only_from_policy_failed": 13,
+    "only_from_script_failed": 10,
+    "mcnemar_exact_p": 0.6776,
+    "not_significantly_lower": true
+   },
+   "K3": {
+    "n": 300,
+    "median_policy_minus_script_s": -2.15,
+    "ci95_s": [
+     -2.15,
+     -2.125
+    ],
+    "met": true
+   },
+   "K4": {
+    "median_policy_n": 20.334,
+    "median_script_n": 10.493,
+    "ratio": 1.938,
+    "difference_ci95_n": [
+     9.756,
+     9.919
+    ],
+    "met": false
+   },
+   "K5": {
+    "median_policy_mm": 0.609,
+    "ci95_mm": [
+     0.532,
+     0.691
+    ],
+    "median_script_mm": 0.524,
+    "met": false
+   },
+   "verdict": "win",
+   "pick": {
+    "n": 300,
+    "success": "300/300 = 100.0 % (98.7-100.0)",
+    "held": "300/300 = 100.0 % (98.7-100.0)",
+    "right_way": "300/300 = 100.0 % (98.7-100.0)",
+    "failures": {},
+    "offset_mm_p50_p90_max": [
+     0.609,
+     1.375,
+     3.156
+    ],
+    "along_abs_mm_p50_p90_max": [
+     0.609,
+     1.375,
+     3.156
+    ],
+    "across_abs_mm_p50_p90_max": [
+     0.011,
+     0.018,
+     0.03
+    ],
+    "tilt_deg_p50_p90_max": [
+     0.732,
+     0.89,
+     1.095
+    ],
+    "time_s_p50_p90_max": [
+     4.85,
+     4.95,
+     5.1
+    ],
+    "peak_force_p50_p90_max": [
+     20.334,
+     22.015,
+     26.061
+    ]
+   },
+   "failed_episodes": []
+  },
+  "seed2": {
+   "git": "c780907",
+   "actor": {
+    "policy": "/home/fwdev/projects/polypanda/runs/cell_pick_r3_seed2",
+    "which": "final",
+    "deterministic": true,
+    "seed": 2,
+    "model_sha256": "298da29ee430cb0d",
+    "vecnormalize_sha256": "8637c79d71e2a5c6",
+    "locked": true
+   },
+   "K1": {
+    "success": "300/300",
+    "success_wilson_95": [
+     0.9874,
+     1.0
+    ],
+    "script_success": "300/300",
+    "only_policy_failed": 0,
+    "only_script_failed": 0,
+    "mcnemar_exact_p": 1.0,
+    "knocked_policy_script": [
+     0,
+     0
+    ],
+    "wrong_way_policy_script": [
+     0,
+     0
+    ],
+    "met": true
+   },
+   "K2": {
+    "from_policy": "297/300",
+    "from_script": "298/300",
+    "only_from_policy_failed": 2,
+    "only_from_script_failed": 1,
+    "mcnemar_exact_p": 1.0,
+    "not_significantly_lower": true,
+    "met": true
+   },
+   "search_downstream": {
+    "from_policy": "254/300",
+    "from_script": "255/300",
+    "only_from_policy_failed": 12,
+    "only_from_script_failed": 11,
+    "mcnemar_exact_p": 1.0,
+    "not_significantly_lower": true
+   },
+   "K3": {
+    "n": 300,
+    "median_policy_minus_script_s": -2.0,
+    "ci95_s": [
+     -2.0,
+     -1.95
+    ],
+    "met": true
+   },
+   "K4": {
+    "median_policy_n": 20.228,
+    "median_script_n": 10.493,
+    "ratio": 1.928,
+    "difference_ci95_n": [
+     9.604,
+     9.855
+    ],
+    "met": false
+   },
+   "K5": {
+    "median_policy_mm": 0.901,
+    "ci95_mm": [
+     0.794,
+     1.029
+    ],
+    "median_script_mm": 0.524,
+    "met": false
+   },
+   "verdict": "win",
+   "pick": {
+    "n": 300,
+    "success": "300/300 = 100.0 % (98.7-100.0)",
+    "held": "300/300 = 100.0 % (98.7-100.0)",
+    "right_way": "300/300 = 100.0 % (98.7-100.0)",
+    "failures": {},
+    "offset_mm_p50_p90_max": [
+     0.901,
+     2.082,
+     3.702
+    ],
+    "along_abs_mm_p50_p90_max": [
+     0.901,
+     2.082,
+     3.701
+    ],
+    "across_abs_mm_p50_p90_max": [
+     0.026,
+     0.034,
+     0.042
+    ],
+    "tilt_deg_p50_p90_max": [
+     0.911,
+     1.207,
+     1.311
+    ],
+    "time_s_p50_p90_max": [
+     5.05,
+     5.1,
+     5.15
+    ],
+    "peak_force_p50_p90_max": [
+     20.228,
+     20.937,
+     22.211
+    ]
+   },
+   "failed_episodes": []
+  }
+ }
+}

@@ -6,6 +6,7 @@ episode is tests/test_cell_actors.py's per-skill test.)"""
 
 import json
 import os
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -22,6 +23,7 @@ from polypanda.environments.cell_pick import (
     OBS_SLICES,
     CellPickConfig,
     CellPickEnv,
+    CellPickTrainingConfig,
     ScriptedPickPolicy,
 )
 from polypanda.environments.insertion import InsertionConfig, InsertionEnv
@@ -199,3 +201,125 @@ def test_a_learned_pick_runs_live_in_the_cells_pick_slot_and_keeps_its_contract(
         assert actor._env.live and actor._env.line is cell
     finally:
         cell.close()
+
+
+# --- round 1's training-only options (docs/v4_2_pick_r1.md) ------------------------------------
+def test_the_round_1_config_is_v1_with_the_training_options_which_evaluation_drops():
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    r1 = CellPickConfig.from_yaml(os.path.join(root, "configs", "cell_pick_r1.yaml"))
+    assert r1.training == CellPickTrainingConfig(hover_share=0.3,
+                                                 camera=(0.0015, 0.004, 1.0, 3.0))
+    assert r1.fast_scripts
+    # everything else is v1's (the env as built)
+    assert replace(r1, training=CellPickTrainingConfig(), fast_scripts=False) == CellPickConfig()
+    # evaluated: no hover start, the cell's camera; everything else kept
+    assert r1.for_evaluation() == replace(r1, training=CellPickTrainingConfig())
+    assert CellPickEnv(r1.for_evaluation()).camera == CellPickConfig().variation.camera()
+
+
+def test_the_round_2_config_is_round_1_with_the_centring_cost_changed():
+    """Round 2 (docs/v4_2_pick_r2.md): round 1's env with only the centring cost at success
+    changed: 4.0 per mm across the pads, and the height in the hand off -1.0 mm (the insertion's
+    training grasps) at 2.0 per mm, capped at 5 mm."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    r1 = CellPickConfig.from_yaml(os.path.join(root, "configs", "cell_pick_r1.yaml"))
+    r2 = CellPickConfig.from_yaml(os.path.join(root, "configs", "cell_pick_r2.yaml"))
+    assert r2 == replace(r1, reward=replace(r1.reward, centre=4.0, centre_height=2.0,
+                                            centre_height_ref=-1.0, centre_height_cap=5.0))
+    assert CellPickConfig().reward.centre_height == 0.0          # off in v1 and round 1
+
+
+def test_the_height_cost_prices_the_height_in_the_hand_at_success(env):
+    """With centre_height set, a success also costs centre_height per mm of the module's height
+    in the hand off centre_height_ref (capped); off (v1, round 1) there is no such term."""
+    ep = baseline_episode(env, 0)
+    out = run_actor(env, ep, ScriptedPickPolicy(env.config), seed=0)
+    assert out["success"] and "centre_height" not in out["reward_terms"]
+    for ref, cap in ((-1.0, 5.0), (out["height_mm"] + 9.0, 3.0)):     # in range, and capped
+        cfg = replace(env.config, reward=replace(env.config.reward, centre_height=2.0,
+                                                 centre_height_ref=ref, centre_height_cap=cap))
+        o = run_actor(CellPickEnv(cfg), ep, ScriptedPickPolicy(cfg), seed=0)
+        assert o["success"] and np.isclose(o["height_mm"], out["height_mm"], atol=1e-3)
+        want = -2.0 * min(abs(o["height_mm"] - ref), cap)
+        assert np.isclose(o["reward_terms"]["centre_height"], want, atol=6e-4)   # (rounded)
+        assert o["reward_terms"]["centre"] == out["reward_terms"]["centre"]
+
+
+def test_the_round_3_config_is_round_1_with_the_centring_and_time_costs_changed():
+    """Round 3 (docs/v4_2_pick_r3.md): round 1's env with the centring weight 4.0 per mm (round
+    2's), the height in the hand costed 2.0 per mm only outside [-2.5, 3.5] mm (cap 5), and the
+    time cost 0.03 per step."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    r1 = CellPickConfig.from_yaml(os.path.join(root, "configs", "cell_pick_r1.yaml"))
+    r3 = CellPickConfig.from_yaml(os.path.join(root, "configs", "cell_pick_r3.yaml"))
+    assert r3 == replace(r1, reward=replace(r1.reward, centre=4.0, centre_height=2.0,
+                                            centre_height_band=(-2.5, 3.5),
+                                            centre_height_cap=5.0, time=0.03))
+    assert CellPickConfig().reward.centre_height_band is None    # off in v1, rounds 1 and 2
+
+
+def test_round_3_trains_as_round_2_with_the_learning_rate_decayed_to_zero():
+    """Round 3's PPO (docs/v4_2_pick_r3.md sections 5 and 6): round 2's, on round 3's env, with
+    the learning rate falling linearly from 1e-4 to 0 over the run."""
+    from polypanda.training.config import TrainConfig
+    from polypanda.training.runner import linear_schedule
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    t2 = TrainConfig.from_yaml(os.path.join(root, "configs", "cell_pick_ppo_r2.yaml"))
+    t3 = TrainConfig.from_yaml(os.path.join(root, "configs", "cell_pick_ppo_r3.yaml"))
+    assert t2.algo_params.learning_rate_final is None
+    assert t3.algo_params.learning_rate_final == 0.0
+    assert t3 == replace(t2, env_config="configs/cell_pick_r3.yaml",
+                         ppo=replace(t2.ppo, learning_rate_final=0.0))
+    assert linear_schedule(1e-4, 0.0, 1.0) == 1e-4 and linear_schedule(1e-4, 0.0, 0.0) == 0.0
+
+
+def test_the_height_band_prices_only_the_height_outside_it(env):
+    """With centre_height_band set, the height in the hand costs centre_height per mm beyond the
+    band's nearer edge (capped), nothing inside it, whatever centre_height_ref is."""
+    ep = baseline_episode(env, 0)
+    out = run_actor(env, ep, ScriptedPickPolicy(env.config), seed=0)
+    h = out["height_mm"]
+    for band, cap, want in (((h - 1.0, h + 1.0), 5.0, 0.0),            # inside
+                            ((h + 1.5, h + 4.0), 5.0, -2.0 * 1.5),     # below the band
+                            ((h - 4.0, h - 2.5), 5.0, -2.0 * 2.5),     # above it
+                            ((h + 9.0, h + 12.0), 3.0, -2.0 * 3.0)):   # capped
+        cfg = replace(env.config, reward=replace(env.config.reward, centre_height=2.0,
+                                                 centre_height_ref=h + 50.0,
+                                                 centre_height_band=band, centre_height_cap=cap))
+        o = run_actor(CellPickEnv(cfg), ep, ScriptedPickPolicy(cfg), seed=0)
+        assert o["success"] and np.isclose(o["height_mm"], h, atol=1e-3)
+        assert np.isclose(o["reward_terms"]["centre_height"], want, atol=6e-4)   # (rounded)
+
+
+def test_the_hover_start_puts_the_open_hand_over_the_believed_module():
+    """A drawn training episode with the hover start: the same episode (the hover draws come
+    after it), the hand open and at rest 4-8 cm over the believed centre (the arm's give: a few
+    mm), the yaw near the commanded one, the module untouched where the ordinary start leaves
+    it, the clock at zero. An episode given explicitly never hovers."""
+    cfg = CellPickConfig(training=CellPickTrainingConfig(hover_share=1.0))
+    env, ref = CellPickEnv(cfg), CellPickEnv()
+    for seed in range(4):
+        obs, info = env.reset(seed=seed)
+        r_obs, r_info = ref.reset(seed=seed)
+        assert info["hover"] and not r_info["hover"]
+        assert json.dumps(info["episode"]) == json.dumps(r_info["episode"])
+        tcp = obs[OBS_SLICES["tcp"]]
+        assert np.abs(tcp[:2]).max() < 0.016 and 0.03 < tcp[2] < 0.085
+        assert abs(obs[OBS_SLICES["turn"]][0]) < np.radians(26)
+        assert abs(obs[OBS_SLICES["target_yaw"]][0]) < np.radians(26)
+        assert env.ctl.finger_gap() > 0.07 and not env.held and env.steps == 0
+        assert obs[OBS_SLICES["time"]][0] == 0.0 and np.linalg.norm(obs[OBS_SLICES["force"]]) < 1
+        moved = env.data.xpos[env.part.body] - ref.data.xpos[ref.part.body]
+        assert np.linalg.norm(moved) < 2e-4
+        assert np.isclose(env.yaw_cmd, ref.yaw_cmd, atol=1e-9) and np.array_equal(env.origin,
+                                                                          ref.origin)
+        _, info = env.reset(seed=seed, options={"episode": info["episode"]})
+        assert not info["hover"]
+
+
+def test_the_training_camera_widens_the_drawn_error():
+    wide = CellPickEnv(CellPickConfig(training=CellPickTrainingConfig(
+        camera=(0.0015, 0.004, 1.0, 3.0))))
+    errs = [wide.draw_episode(np.random.default_rng(s))["seen_err"] for s in range(200)]
+    xy = np.array([np.hypot(*e["xy"]) for e in errs])
+    assert xy.max() <= 0.004 + 1e-12 and xy.max() > 0.003 and np.median(xy) > 0.0013

@@ -30,7 +30,7 @@ The project's usual rules hold:
 | 4 | Tray pockets 1 mm per side with a 1.5 mm lead-in; the scripted place strengthened first | plan §9, [v4_2_trays.md](v4_2_trays.md) |
 | 5 | The grasp assist stiffened in rotation (torque scale 5) for every actor | plan §9 |
 | 6 | Option A: all four learned; "as reliable, and faster or gentler, at equal speed limits"; ties reported; a realistic seat check for the scripted place | plan §9, [v4_2_place_env.md](v4_2_place_env.md) |
-| 7 | The pick: pure PPO with a hover-start curriculum; trained with the camera error widened to the stretch level; the centring weight 1.5 per mm | [v4_2_pick_env.md](v4_2_pick_env.md) §8 |
+| 7 | The pick: pure PPO with a hover-start curriculum; trained with the camera error widened to the stretch level; the centring weight 1.5 per mm (**round 2: 4.0, plus 2.0 per mm of the height in the hand off -1.0 mm**, section 4.2, amended 2026-12-06; **round 3: 4.0, plus 2.0 per mm of the height outside [-2.5, 3.5] mm, and the time cost 0.03 per step**, amended 2026-12-07) | [v4_2_pick_env.md](v4_2_pick_env.md) §8 |
 | 8 | Shortest visit first (svf) as the scheduler of both v4.2 cells, checked on physics shifts first (+4.8 % median, lead time −66 s) | [v4_3_headroom.md](v4_3_headroom.md), [v4_2_fair_baselines.md](v4_2_fair_baselines.md) |
 | 9 | Every script speed-matched to the shared limits before the final baselines | [v4_2_fair_baselines.md](v4_2_fair_baselines.md) |
 | 10 | The tray camera reads the module's height (a module on a wall's top is not "seated"); the place env's success needs the physical rule **and** the camera's call | [v4_2_fair_baselines.md](v4_2_fair_baselines.md) §9 |
@@ -168,6 +168,65 @@ Run once at clean `dbf9f6d` (the lock), 14:04-14:29, every job complete (none re
 | K5 | Better centred | median offset in the hand at most **0.3 mm** (the script: 0.55 mm) |
 
 K3, K4 and K5 are the win (at least one).
+
+#### Pick round 2 (amended 2026-12-06, agreed with the user, before round 2 trains)
+
+*No target and no set changes.* After round 1's dev diagnosis ([v4_2_pick_r1.md](v4_2_pick_r1.md) section 6: on tester TB every seed left the module about 1.3 mm off-centre along the pads, and seed 0 failed K2), round 2 changes **one training choice of decision 7: the centring weight, 1.5 → 4.0 per mm** of the offset in the hand at success (cap 4 mm unchanged; `configs/cell_pick_r2.yaml`). Each seed is warm-started from its own round-1 final checkpoint (`configs/cell_pick_ppo_r2.yaml`, 1M steps). Plan, pilot and go rule: [v4_2_pick_r2.md](v4_2_pick_r2.md).
+
+**The fallback, fixed now:** if any seed's round-2 final checkpoint, against its own round-1 final on `cell_pick_dev_v1`, holds fewer picks (K1), or misses K3 (paired median time not at least 0.5 s shorter than the script's), or has 3 or more fewer downstream insertion successes (K2's count), then **every seed keeps its round-1 final checkpoint** and round 2 is not used.
+
+**Second amendment (2026-12-06, agreed with the user, after round 2's pilot 1 and before any round-2 seed trains):** pilot 1 centred TB but gripped TA and TC about 4 mm lower in the hand, which the centring cost did not price, and the locked insertion lost 14 of 60 there. Round 2's centring cost at success also prices **the height in the hand: 2.0 per mm of |height_mm - (-1.0)|, capped at 5 mm** (-1.0 mm is where every grasp of the insertion's training pool sits). Same round, same fallback; the pilot's go rule now also requires the downstream insertions on every tester (docs/v4_2_pick_r2.md section 5). The targets, the sets and K5's measure (the offset across the gripper face) are unchanged.
+
+**Pilot gate changed (2026-12-07, agreed with the user, after pilot 2 failed it as written):** pilot 2 failed only the gate's TB offset condition (0.74 mm against 0.5) while its downstream insertions rose from 108 to 119 of 120 on the probe, every tester at or above round 1's; the offset had stopped predicting TB's failures (docs/v4_2_pick_r2.md section 6). The condition is dropped and pilot 2 treated as a go. The gate is a pilot's, not a target; the fallback above, written before round 2 trained, still decides on `cell_pick_dev_v1`.
+
+#### Pick round 3, the last (amended 2026-12-07, agreed with the user, after round 2 and before round 3 trains)
+
+*No target and no set changes.* **Round 2 is not used:** its fallback applied as written (seed 1's round-2 final missed K3, +0.85 s, and made 171 downstream insertions against its round-1 final's 196), so every seed keeps its round-1 final ([v4_2_pick_r2.md](v4_2_pick_r2.md) section 7). The diagnosis (section 8 there): every seed's lift slowed after the grasp, seed 1's to a third of full speed, which the reward did not pay for and the time cost was too weak to pull back; and the height cost's pull to -1.0 mm moved seed 1's TA and TC grasps from +2.1 mm, where they inserted, to -3.6 mm, where the insertion fails.
+
+Round 3 changes, from round 2's env (`configs/cell_pick_r3.yaml`): **the height in the hand costs 2.0 per mm only outside [-2.5, 3.5] mm** (cap 5 mm), and **the time cost 0.01 → 0.03 per step**. The centring weight stays 4.0. Each seed is warm-started again from its own **round-1** final (`configs/cell_pick_ppo_r3.yaml`, 1M steps). A one-seed pilot on seed 1 comes first, with a go rule that also checks every checkpoint for drift (fixed in `probes/pk3_pilot_gate.py`). Plan: [v4_2_pick_r3.md](v4_2_pick_r3.md).
+
+**The fallback, as round 2's:** if any seed's round-3 final checkpoint, against its own round-1 final on `cell_pick_dev_v1`, holds fewer picks (K1), or misses K3, or has 3 or more fewer downstream insertion successes (K2's count), then **every seed keeps its round-1 final checkpoint**. There is no round 4.
+
+**Round 3's learning rate decayed (2026-12-08, agreed with the user, after pilot 1 and before any seed trains):** pilot 1 passed every checkpoint's drift check but failed the gate at its final only, on the insertions (TB 56, TA 26, TC 27 against 57, 29, 29); the checkpoint one update earlier made 116 insertions against the final's 109, with no grasp the same ([v4_2_pick_r3.md](v4_2_pick_r3.md) section 5). Round 3's PPO now lowers the learning rate linearly from 1e-4 to 0 over the run (`configs/cell_pick_ppo_r3.yaml`); nothing else changes. Pilot 2 (seed 1, the same gate unchanged) decides; on a no-go the round-1 finals are locked, with no pilot 3 (section 6 there). *No target, set or fallback changes.*
+
+#### The pick lock (2026-12-08, approved by the user)
+
+Round 3 is the last pick round. Pilot 2 was a go, and the fallback above is clear for every seed on `cell_pick_dev_v1` (K1 200/200 each; K2 197, 197, 198 against round 1's 183, 196, 195; K3 -2.3, -2.1, -2.0 s): [v4_2_pick_r3.md](v4_2_pick_r3.md) sections 7 and 8. `cell_pick_final_v1` and `cell_pick_stretch_v1` are untouched until this commit.
+
+- **The policy, per seed:** the final checkpoint of round 3, `runs/cell_pick_r3_seed{0,1,2}/final_model.zip` with `final_vecnormalize.pkl`, trained at `18a858b` from `configs/cell_pick_ppo_r3.yaml` on `configs/cell_pick_r3.yaml`, each warm-started from its own round-1 final (trained at `999b675`) (sha256 prefixes: seed 0 `f320f225b8c41825` / `014e8c83e668b9ae`, seed 1 `445e4232073746f9` / `ffbfb26c0033e697`, seed 2 `298da29ee430cb0d` / `8637c79d71e2a5c6`; `env_config.yaml` `432aacce1a714675` for all three). Deterministic (binding). Evaluated in its own run's environment for evaluation (`for_evaluation`: no hover-start curriculum, the cell's camera error), which is the cell's distribution. Lock table: `configs/cell_locks.yaml`, `pick`.
+- **Prerequisite:** round 3's environment code (`environments/cell_pick.py`: the height band in the reward, 80a403d) and the pick's evaluators live on the branch `v42-pick-r2`; the pick joins the cell when that branch is merged.
+- **The baseline:** the speed-matched fair pick (`environments/cell_pick.ScriptedPickPolicy` with `fast_scripts`), the actor every development result was paired with, on the same episodes; its rows on `cell_pick_dev_v1` at this branch equal the development baseline's (`results/v4/v42_sets/pick_dev.json`, 20 of 20 checked).
+- **Round 3 on `cell_pick_dev_v1`** (deterministic): K1 and K2 met by every seed; K3 met by every seed (-2.0 to -2.3 s); K4 missed by every seed (median peak force about 1.9 times the script's); K5 missed by every seed (0.57-1.12 mm). Dev read: each seed a win on K3.
+- **The one-shot run, once:** `scripts/evaluate_pick_v42.py cell_pick_final_v1 --one-shot` for each seed's locked policy and the script (the insertion from each held pick by the locked learned insertion and the frozen search, `NOISE_SEED + i`); `scripts/pick_v42_report.py` pairs them by sections 3 and 4.2 (K1 with the Wilson interval and exact McNemar, knocks and wrong-way grasps against the script's; K2 by exact McNemar; K3 and K4 with 10,000-resample paired bootstraps from a fixed seed; K5 the median with its bootstrap interval), the verdict per seed win / tie / miss (K1 and K2 must hold; K3, K4 or K5 the win). The evaluator refuses a one-shot set without `--one-shot`, at a tree that is not clean, without this lock, a policy that is not its lock's (run and sha256 prefixes), a partial run, and overwriting a result. Checked before the lock on `cell_pick_dev_v1`'s first 20 episodes: its rows are the development evaluators' exactly (20 of 20, the policy's and the script's). A crashed job only is rerun alone. `cell_pick_stretch_v1` (reported, no bar) runs after the final set, when the user says.
+
+#### The pick one-shot, as it came (2026-12-09)
+
+Run once at clean `c780907` (the lock), 10:25-11:15 (the script and seeds 0 and 1 together, then seed 2; under `nice`, at most 3 at once), every job complete with exit 0 (none rerun); each policy checked against its lock before it ran. Results: `results/v4/v42_pick_oneshot/` (each actor's rows, `report_cell_pick_final_v1.json`; launcher and log `launch_pick_oneshot.sh`, `chain.log`). `cell_pick_stretch_v1` not run (the user has not decided).
+
+**`cell_pick_final_v1` (300; binding), deterministic, paired with the speed-matched script:**
+
+| | seed 0 | seed 1 | seed 2 | the script |
+|---|---|---|---|---|
+| held the right way round | **300/300** (98.7-100) | **300/300** (98.7-100) | **300/300** (98.7-100) | 300/300 |
+| only this failed / only the script (exact McNemar p); knocks, wrong way | 0 / 0 (1.0); 0, 0 | 0 / 0 (1.0); 0, 0 | 0 / 0 (1.0); 0, 0 | 0, 0 |
+| **K1** (at least 297/300, not significantly worse, no more knocks or wrong-way grasps) | **met** | **met** | **met** | |
+| the learned insertion from the grasps (the script's grasps: 298/300) | **290/300** | 298/300 | 297/300 | |
+| only from the policy's grasps failed / only from the script's (exact McNemar p) | **9 / 1 (0.022)** | 2 / 2 (1.0) | 2 / 1 (1.0) | |
+| **K2** (not significantly lower) | **MISSED** | **met** | **met** | |
+| the search from the grasps, reported (the script's: 255/300) | 253/300 (14 / 12, p 0.85) | 252/300 (13 / 10, p 0.68) | 254/300 (12 / 11, p 1.0) | |
+| paired median time, policy - script (95 % bootstrap) | **-2.35 s** (-2.35, -2.30) | **-2.15 s** (-2.15, -2.13) | **-2.00 s** (-2.00, -1.95) | |
+| **K3** (at least 0.5 s faster) | **met** | **met** | **met** | |
+| median peak force, policy / script (difference, 95 % bootstrap) | 19.98 / 10.49 N, 1.90× (+9.42, +9.55) | 20.33 / 10.49 N, 1.94× (+9.76, +9.92) | 20.23 / 10.49 N, 1.93× (+9.60, +9.86) | |
+| **K4** (20 % gentler) | not met | not met | not met | |
+| median offset in the hand (95 % bootstrap) | 0.72 mm (0.62-0.80) | 0.61 mm (0.53-0.69) | 0.90 mm (0.79-1.03) | 0.52 mm |
+| **K5** (at most 0.3 mm) | not met | not met | not met | |
+| time median, p90, max | 4.65, 4.80, 4.85 s | 4.85, 4.95, 5.10 s | 5.05, 5.10, 5.15 s | 6.95, 7.05, 7.15 s |
+| offset p90, max; tilt median | 1.58, 2.94 mm; 0.58° | 1.38, 3.16 mm; 0.73° | 2.08, 3.70 mm; 0.91° | 1.23, 2.29 mm; 0.69° |
+| **verdict** | **miss** (K2) | **win** (K3) | **win** (K3) | |
+
+- **Seeds 1 and 2 win, on K3 alone:** as reliable as the speed-matched fair pick (300/300), their grasps inserting as well as the script's, and 2.0-2.15 s faster. Neither is gentler (median peak force about 1.9 times the script's, the 20 N `force_soft`) nor better centred (0.61 and 0.90 mm against 0.3).
+- **Seed 0 misses, on K2:** every pick held the right way round and 2.35 s faster, but the learned insertion failed from 10 of its 300 grasps against 2 of the script's (9 discordant against 1, p 0.022). Its losses are mostly on the drawer, TB: 85 of 91 against the script's 90, from grasps held 1.9-2.5 mm low in the hand (TB median -2.02 mm, the script's -1.21) and tilted 1.0-1.3°; 3 more on TA (107 of 110 against 110), 1 on TC. Every lost insertion ended "not released". The search from the same grasps is not different (253 against 255).
+- **Against the dev read:** seed 0's K2 held on `cell_pick_dev_v1` (197 against 199, p 0.63) and misses here: round 1's TB weakness, much reduced by round 3 (dev TB 75/78, here 85/91), is not gone. Seeds 1 and 2 did as on dev. K4 and K5 were missed on dev too.
 
 ### 4.3 Unload from the nest: third
 
