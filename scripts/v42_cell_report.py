@@ -3,7 +3,7 @@ written before any final-shift result exists (docs/v4_2_cell.md).
 
 Reads scripts/run_v42_cell.py's results in RESULTS_DIR (default results/v4/v42_cell/final), each
 keyed by its cell's name (`cell.name`): `fair`, and per training seed S `v42_seedS`,
-`v41style_seedS`, `loo_{pick,unload,present,place}_seedS`. Any subset may be present; a result
+`v41style_seedS`, `loo_{pick,unload,place}_seedS`. Any subset may be present; a result
 that needs a missing cell is PENDING.
 
 Definitions (as v4.1's Part III, scripts/v41_cell_report.py):
@@ -302,7 +302,7 @@ def report(cells: dict[str, dict], dev: bool = False, defs: dict | None = None) 
                     throughput(v41, common)["per_hour"] - throughput(fair, common)["per_hour"], 2)
             out["C4"][key] = row
         out["C5"][key] = {}
-        for skill in vc.NEW_SKILLS:
+        for skill in vc.loo_skills(defs):       # (the presentation has none since 2026-12-09)
             loo = cells.get(f"loo_{skill}_seed{seed}")
             if loo is None:
                 out["C5"][key][skill] = "PENDING"

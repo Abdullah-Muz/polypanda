@@ -244,3 +244,21 @@ Module 4's -4.46 mm (read at the place job's start, before the actor) is check 7
 - Check 7's decisions (section 7b'): `control/test_cell.py` (`handoff_error`, `place_job`, `run_slot`), `control/cell_actors.py` (`set_down_held`, `SET_DOWN_CLEARANCE`, `PlaceActor`, `PolicyPlace`), `scripts/v42_cell_report.py` (`handoff_errors`), `docs/v4_2_actors.md` section 2; `probes/c7_setdown_compare.py`; `results/v4/v42_cell/smoke/setdown/`.
 - Tests at check 7's decisions, serially: `uv run ruff check .` passes; `tests/test_v42_cell.py` and `tests/test_cell_watches.py`: 21 passed; `tests/test_cell_actors.py`, `tests/test_fast_scripts.py`, `tests/test_cell_learned.py`, `tests/test_test_cell.py`: 75 passed, 1 skipped (the goldens unchanged).
 - Tests at the commits, serially: `uv run ruff check .` passes. `tests/test_v42_cell.py` and `tests/test_cell_watches.py`: 19 passed. `tests/test_cell_actors.py` (v4.1's golden shifts bit for bit), `tests/test_fast_scripts.py` (the phase-1 golden shift), `tests/test_cell_learned.py`, `tests/test_test_cell.py`: 75 passed, 1 skipped (the presentation's equivalence case: its env is not on main). Before the watches: with `tests/test_v41_cell_report.py` and `tests/test_scheduling.py`, 66 passed, 1 skipped.
+
+## 9. Change of 2026-12-09: the presentation stays scripted in every cell
+
+**Why.** The learned presentation was stopped under its pre-agreed rule (branch `v42-present-env`, 69f9a90; `docs/v4_2_targets.md` section 4.4): it stays scripted and is never locked. The cells above still listed it as learned, and the final shifts' guard required every skill locked, so the v4.2 cell's final shifts could never have run. The user approved the change (2026-12-09). Sections 0-8 are left as they were written; where they say otherwise, this section holds.
+
+**What changed** (`configs/v42_cells.yaml`, `evaluation/v42_cell.py`, `scripts/v42_cell_report.py`):
+- **The v4.2 cell** learns the pick, the insertion, the door, the unload and the place; **the presentation runs the fair cell's speed-matched script** (`present: script`) in it, as in every other cell.
+- **`loo_present` is removed** (not kept as a non-running duplicate). With the presentation scripted it would be the v4.2 cell itself, shift for shift. The other leave-one-out cells drop the presentation from their learned slots too, so each is still the v4.2 cell with exactly one skill scripted (`loo_pick`, `loo_unload`, `loo_place`). No other cell changes: `fair` and `v41style` are as before.
+- **The final shifts' guard** (`missing_locks`, through `final_problems`) now requires a lock only for the skills some cell learns (`learned_skills`: pick, insertion, door, unload, place), not for every skill. Every other check is unchanged: each learned slot must run its lock of the cell's own seed, and a scripted slot that runs a trained policy is refused. The report's C5 lists the leave-one-out cells that exist (`loo_skills`).
+- **Tested** (`tests/test_v42_cell.py`): the cells are the 16 below, and the presentation is the script in every one. With every learned skill locked and no presentation lock, every cell passes the guard. A learned skill with no lock (the unload, today) is refused, in the fair cell too, and so is a lock missing seeds 1 and 2. A trained presentation in a cell where it is scripted is refused.
+
+**The counts, now:** 16 cells: `fair`; and `v42`, `v41style`, `loo_pick`, `loo_unload` and `loo_place` for each of seeds 0-2. The run plan of section 6 becomes 160 shifts of 30 modules instead of 190: 64 development (48 lw fitting, 16 svf check) and 96 final (fair 6, v4.2 18, v4.1-style 18, leave-one-out 54), about 40 CPU-hours instead of 48. The fits are 16 (decision 2: each cell its own).
+
+**The analysis plan is unchanged.** Nothing pre-registered depends on the number of cells:
+- C1 and C2 compare each seed's v4.2 cell with the fair cell, each training seed separately, with no correction across cells.
+- C3, C4 and C5 are reported, with no bar and no test across cells.
+
+What changes is only what C5 can show: it has no presentation row, since there is no learned presentation to leave out. And the v4.2 cell (C1-C3) now measures every v4.2 motion learned except the presentation, which runs the fair script in both cells compared.
