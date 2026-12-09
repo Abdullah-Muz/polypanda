@@ -280,3 +280,61 @@ With `tests/test_unload_r2.py`, `test_insertion_r2.py`, `test_unload_dev_eval.py
 - **Runs:** `cell_unload_r2_seed{0,1,2}` of `configs/cell_unload_ppo_r2p2.yaml`; 0 and 1 together, then 2.
 - **After each:** its final checkpoint on `unload_dev_v1` with `scripts/evaluate_unload_policy_dev.py`, paired with the script's committed rows, with the in-hand offset report (the script rerun on the same episodes).
 - **Report:** the round's dev results.
+
+### 5.4 Pilot 2's reading (2026-12-09): GO
+
+**The run.** `cell_unload_r2p2_pilot_seed0`, git 376f5c6, 2M steps. It started 13:18:19 and ended 15:45:05 (exit 0), 2 h 27 min, 649 MB at most. Probes B and A finished at 15:48:19. `unload_dev_v1` was not read.
+
+**The gate (section 5.3), applied as committed:**
+
+| Item | Bar | Pilot 2 | Met |
+|---|---|---|---|
+| 1. Validation at 1.9M and 2M, none over 50 N | ≥ 58/60 at each | **58/60** (TB 12/14; 2 cocked, 0 damage) and **60/60** (0 damage) | yes |
+| 2. Probe B, the drawer from the carry start | ≥ 29/30 | **30/30** (script 30/30) | yes |
+| 3. No 2 ms spike over 50 N in probes A and B | 0 of 130 | **0** (4 over 30 N in A, 6 in B; the script 0 over 50) | yes |
+| 4a. Probe A reliable | ≥ 99/100, McNemar not worse | **99/100** (1 jammed at TB); McNemar p = 1.0 (1 vs 0) | yes |
+| 4b. Probe A faster | paired median ≤ −0.5 s, 95 % CI below 0 | **−1.50 s**, CI [−1.55, −1.45] (n = 99; TA −1.45, TB −1.75, TC −1.50) | yes |
+
+**GO.** As approved on 2026-12-09, the three round-2 seeds follow (section 5.3).
+
+**The validation history (training stream, 60 episodes each):**
+
+| Steps | 600k | 700k | 800k | 900k | 1.0M | 1.1M | 1.2M | **1.3M** | 1.4M | 1.5M | 1.6M | 1.7M | **1.8M** | 1.9M | 2.0M |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Successes | 3 | 18 | 37 | 46 | 51 | 53 | 60 | **50** | 54 | 59 | 60 | 56 | **44** | 58 | 60 |
+| Over 50 N (damage) | 3 | 11 | 10 | 6 | 4 | 6 | 0 | **7** | 2 | 1 | 0 | 2 | **5** | 0 | 0 |
+
+- **Zero until 600k,** while the curriculum climbed to the carry start.
+- **Two dips:**
+  - 1.3M: 50/60 (7 damage, 3 jammed);
+  - 1.8M: 44/60 (11 cocked, 5 damage; the drawer 6/14).
+- **Every other checkpoint from 1.2M on is 54-60.**
+
+The gate reads the last two checkpoints, and both pass. But the dips show the policy is not settled late in training, and a seed's final checkpoint could land on one. That's a risk for the seeds' dev reads, recorded here, not a gate item. (Pick round 3 decayed its learning rate to zero for this kind of late swing. Nothing is changed here.)
+
+**The curriculum.** Raised by hover rates from 5 mm at 212k to the carry start (0.3 m) at 785k. Its 11 raises came at hover rates 0.52-0.60. Pilot 1 never got past 38 mm. In training the carry starts' success rose from 0.21 at 785k to 0.48 at 1.0M, 0.63 at 1.6M and 0.79-0.83 at 1.8M.
+
+**The step count (read, not gated):**
+- 58/60 was first reached at 1.2M (60/60), within 1.4M;
+- the median steps to success at 2M were 80, against 84 at 1.6M, within 5;
+- **so 2M is right** by the section 3 rule.
+
+**Recorded beside it, no bar:**
+- **U3 (nest-force p90) is not gentler:** 1.19× the script's in probe A (25.5 vs 21.5 N) and 1.82× in probe B (35.0 vs 19.2 N), both intervals above 0.
+- **The stillness rule refused at least one moving grip in every probe episode** (100/100 and 30/30). The policy asks to close while moving, the rule refuses, and it grips once still. So the policy relies on the interlock (a measurement).
+- **Tilt in the hand:** 0.48 / 0.72 / 2.10° in probe A (the 2.10 is the jammed episode).
+- **The module's place in the hand at the hand-off, against the cell's belief** (centred at the TCP):
+
+| Probe | Actor | Along the pads: median, \|p50/p90/max\|, over 3 mm | Along the fingers: median, \|p50/p90/max\|, over 3 mm | Over 3 mm on either axis |
+|---|---|---|---|---|
+| A (99 successes) | policy | −1.2 mm; 1.3/3.6/5.4; **17** | **+4.7 mm**; 4.7/7.3/9.4; **87** | **88/99** |
+| A (100) | script | 0.0 mm; 0.7/1.6/2.3; 0 | −1.3 mm; 1.3/1.7/2.3; 0 | 0/100 |
+| B (30) | policy | −2.3 mm; 2.3/3.9/5.2; **9** | **+4.7 mm**; 4.7/7.3/8.2; **28** | **28/30** |
+| B (30) | script | −0.1 mm; 0.6/1.3/2.3; 0 | −1.2 mm; 1.2/1.3/1.3; 0 | 0/30 |
+
+- The policy grips the module about 4.7 mm off along the fingers (the grip window allows −5 to +20 mm), and 17 % of its unloads are over 3 mm along the pads.
+- The script stays within 2.3 mm on both axes.
+- The cell check found the locked learned place failing beyond about 3 mm off-centre. If the cell keeps believing the module centred, this hand-off would hurt the place.
+- This is measurement only, as decided, and it goes to the user with the seeds' dev results.
+
+**Files:** `results/v4/v42_unload_r2/`: `pilot2_validation_cells.jsonl`, `pilot2_curriculum.jsonl`, `pilot2_probe_A.json`, `pilot2_probe_B.json`, `pilot2_chain.log`, `pilot2_time.txt`.
