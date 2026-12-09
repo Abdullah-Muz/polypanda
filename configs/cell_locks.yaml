@@ -25,3 +25,14 @@ insertion:
     0: ["d9fec7fab3dbe8dc", "8d3c7d4f41e80a47"]
     1: ["e60a447db03a532f", "f0011da9541876cd"]
     2: ["ec6f929cfd0ff9e5", "88ffc2b963f55c03"]
+
+# v4.2's pick lock (2026-12-08): round 3's final checkpoint per seed, trained at 18a858b from
+# configs/cell_pick_ppo_r3.yaml on configs/cell_pick_r3.yaml (each warm from its round-1 final);
+# the prefixes computed from runs/ for the lock (docs/v4_2_targets.md records the same).
+pick:
+  run: "runs/cell_pick_r3_seed{seed}@final"
+  doc: "docs/v4_2_targets.md, #### The pick lock (2026-12-08, approved by the user)"
+  seeds:
+    0: ["f320f225b8c41825", "014e8c83e668b9ae"]
+    1: ["445e4232073746f9", "ffbfb26c0033e697"]
+    2: ["298da29ee430cb0d", "8637c79d71e2a5c6"]
