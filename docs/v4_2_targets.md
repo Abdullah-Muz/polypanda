@@ -199,6 +199,35 @@ Round 3 is the last pick round. Pilot 2 was a go, and the fallback above is clea
 - **Round 3 on `cell_pick_dev_v1`** (deterministic): K1 and K2 met by every seed; K3 met by every seed (-2.0 to -2.3 s); K4 missed by every seed (median peak force about 1.9 times the script's); K5 missed by every seed (0.57-1.12 mm). Dev read: each seed a win on K3.
 - **The one-shot run, once:** `scripts/evaluate_pick_v42.py cell_pick_final_v1 --one-shot` for each seed's locked policy and the script (the insertion from each held pick by the locked learned insertion and the frozen search, `NOISE_SEED + i`); `scripts/pick_v42_report.py` pairs them by sections 3 and 4.2 (K1 with the Wilson interval and exact McNemar, knocks and wrong-way grasps against the script's; K2 by exact McNemar; K3 and K4 with 10,000-resample paired bootstraps from a fixed seed; K5 the median with its bootstrap interval), the verdict per seed win / tie / miss (K1 and K2 must hold; K3, K4 or K5 the win). The evaluator refuses a one-shot set without `--one-shot`, at a tree that is not clean, without this lock, a policy that is not its lock's (run and sha256 prefixes), a partial run, and overwriting a result. Checked before the lock on `cell_pick_dev_v1`'s first 20 episodes: its rows are the development evaluators' exactly (20 of 20, the policy's and the script's). A crashed job only is rerun alone. `cell_pick_stretch_v1` (reported, no bar) runs after the final set, when the user says.
 
+#### The pick one-shot, as it came (2026-12-09)
+
+Run once at clean `c780907` (the lock), 10:25-11:15 (the script and seeds 0 and 1 together, then seed 2; under `nice`, at most 3 at once), every job complete with exit 0 (none rerun); each policy checked against its lock before it ran. Results: `results/v4/v42_pick_oneshot/` (each actor's rows, `report_cell_pick_final_v1.json`; launcher and log `launch_pick_oneshot.sh`, `chain.log`). `cell_pick_stretch_v1` not run (the user has not decided).
+
+**`cell_pick_final_v1` (300; binding), deterministic, paired with the speed-matched script:**
+
+| | seed 0 | seed 1 | seed 2 | the script |
+|---|---|---|---|---|
+| held the right way round | **300/300** (98.7-100) | **300/300** (98.7-100) | **300/300** (98.7-100) | 300/300 |
+| only this failed / only the script (exact McNemar p); knocks, wrong way | 0 / 0 (1.0); 0, 0 | 0 / 0 (1.0); 0, 0 | 0 / 0 (1.0); 0, 0 | 0, 0 |
+| **K1** (at least 297/300, not significantly worse, no more knocks or wrong-way grasps) | **met** | **met** | **met** | |
+| the learned insertion from the grasps (the script's grasps: 298/300) | **290/300** | 298/300 | 297/300 | |
+| only from the policy's grasps failed / only from the script's (exact McNemar p) | **9 / 1 (0.022)** | 2 / 2 (1.0) | 2 / 1 (1.0) | |
+| **K2** (not significantly lower) | **MISSED** | **met** | **met** | |
+| the search from the grasps, reported (the script's: 255/300) | 253/300 (14 / 12, p 0.85) | 252/300 (13 / 10, p 0.68) | 254/300 (12 / 11, p 1.0) | |
+| paired median time, policy - script (95 % bootstrap) | **-2.35 s** (-2.35, -2.30) | **-2.15 s** (-2.15, -2.13) | **-2.00 s** (-2.00, -1.95) | |
+| **K3** (at least 0.5 s faster) | **met** | **met** | **met** | |
+| median peak force, policy / script (difference, 95 % bootstrap) | 19.98 / 10.49 N, 1.90× (+9.42, +9.55) | 20.33 / 10.49 N, 1.94× (+9.76, +9.92) | 20.23 / 10.49 N, 1.93× (+9.60, +9.86) | |
+| **K4** (20 % gentler) | not met | not met | not met | |
+| median offset in the hand (95 % bootstrap) | 0.72 mm (0.62-0.80) | 0.61 mm (0.53-0.69) | 0.90 mm (0.79-1.03) | 0.52 mm |
+| **K5** (at most 0.3 mm) | not met | not met | not met | |
+| time median, p90, max | 4.65, 4.80, 4.85 s | 4.85, 4.95, 5.10 s | 5.05, 5.10, 5.15 s | 6.95, 7.05, 7.15 s |
+| offset p90, max; tilt median | 1.58, 2.94 mm; 0.58° | 1.38, 3.16 mm; 0.73° | 2.08, 3.70 mm; 0.91° | 1.23, 2.29 mm; 0.69° |
+| **verdict** | **miss** (K2) | **win** (K3) | **win** (K3) | |
+
+- **Seeds 1 and 2 win, on K3 alone:** as reliable as the speed-matched fair pick (300/300), their grasps inserting as well as the script's, and 2.0-2.15 s faster. Neither is gentler (median peak force about 1.9 times the script's, the 20 N `force_soft`) nor better centred (0.61 and 0.90 mm against 0.3).
+- **Seed 0 misses, on K2:** every pick held the right way round and 2.35 s faster, but the learned insertion failed from 10 of its 300 grasps against 2 of the script's (9 discordant against 1, p 0.022). Its losses are mostly on the drawer, TB: 85 of 91 against the script's 90, from grasps held 1.9-2.5 mm low in the hand (TB median -2.02 mm, the script's -1.21) and tilted 1.0-1.3°; 3 more on TA (107 of 110 against 110), 1 on TC. Every lost insertion ended "not released". The search from the same grasps is not different (253 against 255).
+- **Against the dev read:** seed 0's K2 held on `cell_pick_dev_v1` (197 against 199, p 0.63) and misses here: round 1's TB weakness, much reduced by round 3 (dev TB 75/78, here 85/91), is not gone. Seeds 1 and 2 did as on dev. K4 and K5 were missed on dev too.
+
 ### 4.3 Unload from the nest: third
 
 **The environment (to be built):** the insertion's environment in reverse, as the plan says (§4.3): the module seated and released in a tight nest on tester A, B or C, the nest's pose and the camera's estimate of the module drawn per episode; grip, pull it out without jamming, cocking or overloading the nest, and hand it over straight in the hand. The force watch runs every 2 ms. The skill also gets the insertion's curriculum from the start.
