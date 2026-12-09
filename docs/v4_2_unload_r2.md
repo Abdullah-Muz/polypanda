@@ -115,3 +115,81 @@ The cell's belief is the module centred, with its centre at the TCP, so each val
 - `probes/ur2_pilot_reading.py`, in the pilot's probes A and B, for both actors.
 
 **A smoke run on round 1's pilot (3 dev episodes, not a reading).** The script left the module within 0.9 mm along the pads and about −1.6 mm along the fingers. Round 1's policy (2 successes, plus 1 probe episode) left it 0.5–5.7 mm along the pads and 6–13 mm along the fingers. Its grip window (−5..+20 mm about the believed centre) allows such grasps, and round 2 keeps that window. Tests: `tests/test_unload_dev_eval.py` (the summary on made-up rows; the check run's split agrees with the outcome's `offset_mm` and `height_mm`).
+
+## 4. The pilot's reading (2026-12-09): NO-GO
+
+**The run.**
+- **Steps and git:** `cell_unload_r2_pilot_seed0`, 2M steps, git 8de2563.
+- **Timeline:** started 2026-12-08 15:22:44 and ended 2026-12-09 10:50:44 (exit 0). It was frozen by the user's pause from 19:07:59 to 10:24:39, so its compute was about 4 h 11 min.
+- **Memory:** 646 MB at most.
+- **Probes:** probes A and B ran after training (git 23bea20, with the in-hand measure).
+- **Not touched:** `unload_dev_v1`.
+
+| Gate item (section 3) | Bar | Pilot | Met |
+|---|---|---|---|
+| 1. Validation at 1.9M and 2M | ≥ 58/60, none over 50 N | **0/60 and 0/60** (all 20 validations 0/60, every failure `not_held`) | no |
+| 2. Probe B, the drawer from the carry start | ≥ 29/30 | **0/30** (script 30/30) | no |
+| 3. No 2 ms spike over 50 N in probes A and B | 0 | 0, but only because the policy never gripped (peak nest force 0.25 N) | vacuous |
+| 4. Probe A: ≥ 99/100, McNemar, paired median ≤ −0.5 s | | **0/100** (script 100/100, 5.9/7.7/7.8 s); no paired episodes | no |
+
+- **The step-count read:** validation never reached 58/60, so the 2M question can't be read.
+- **The in-hand measure:** the policy had no successes to measure. The script on the same draws left the module within 2.3 mm along the pads and −1.2 mm (median) along the fingers. None of the 130 was over 3 mm (`pilot_probe_A.json`, `pilot_probe_B.json`).
+
+**So: NO-GO.** The three round-2 seeds are not run, and round 3 is not spent.
+
+### 4.1 Diagnosis: the reverse curriculum stalled at 25-38 mm
+
+**Where the curriculum got to.** From the carry start (280-290 mm over the grip point) the policy never descends into the grip window. Every validation and probe episode ends `not_held` at the 15 s budget. It never trained from there, because the curriculum stalled:
+
+| | Raised to 25 mm | Then | Reached 0.3 m (the carry start) |
+|---|---|---|---|
+| Round 1 | 170k | raised every 30-210k steps | 978k |
+| Round 2 | 421k | **stuck at 25 mm until 1.34M, then at 38 mm until 2M** | never |
+
+**Why it stalled.** The raise needs a 100-episode success rate over 70 %. Round 2's windows sat at 0.49-0.67 for 1.6M steps.
+- The rate counts every episode. About 15-25 % are carry starts, which fail until the carry start is learned, and about 35-45 % are held starts (about 90 % success).
+- So the hover starts need about 60 % for a raise.
+- Round 1 cleared that by a few points: its raises came at 0.71-0.81, with the 5-20 mm bin at about 60 % at the same stage.
+- Round 2's hover bins ran at about 45 % (5-20 mm) and 35-40 % (20-50 mm) (`pilot_curriculum.jsonl`).
+
+**The probes behind this.** `probes/ur2_diag.py` runs training-stream draws, reset seeds 760000+, from fixed start heights. It switches round 2's two changes apart, with the policy deterministic or sampled as in training (`pilot_diag_*.json`). The decisive ones are 60 sampled episodes per case at 10 and 25 mm:
+
+| Policy, sampled | Hover start | Stillness rule | 10 mm | 25 mm | Over-50 N failures (10 / 25 mm) |
+|---|---|---|---|---|---|
+| Round 2, 2M | at the commanded yaw | on (as evaluated) | 40/60 | 40/60 | 1 / 5 |
+| Round 2, 2M | at the commanded yaw | off | 38/60 | 34/60 | 0 / 2 |
+| Round 2, 2M | **part-turned (as trained)** | on (as trained) | **33/60** | **28/60** | **13 / 15** |
+| Round 2, 2M | part-turned | off | 37/60 | 33/60 | 13 / 13 |
+| Round 1, 300k (at 25 mm, about to rise) | at the commanded yaw | off (as trained) | 31/60 | 31/60 | 0 / 5 |
+| Round 1, 300k | at the commanded yaw | on | 29/60 | 22/60 | 3 / 13 |
+| Round 1, 300k | part-turned | off | 27/60 | 20/60 | 13 / 19 |
+
+1. **The part-turned hover starts are the main cost in training.**
+   - From a turned start the policy often closes before the wrist has finished its turn: 3-5° off the commanded yaw at the first grip, against 0.2-1° from an unturned start.
+   - The grip or the pull then goes over 50 N (`damage`): 13-15 of 60 against 1-5 of 60.
+   - Round 2's training hover starts run at 28-33 of 60, about 50 %, which matches its curriculum bins.
+2. **The stillness rule costs little under training's sampled actions:**
+   - round 2's policy: 40 of 60 with the rule against 38 and 34 without;
+   - round 1's policy, which never trained under the rule: −2 and −9 of 60.
+   - It shows deterministically at the frontier: round 2's policy at 25 mm makes 10/20 with the rule against 17/20 without. 17 of the 20 episodes ask to close while moving (median 13 refusals, about 21 mm/s).
+   - It did what it was for: the policy learned to grip still (its lowest speed in the window was 5-6 mm/s).
+3. **The 70 % rule was marginal already in round 1.** Round 1's 300k policy made only 31/60 from these starts in this env, yet its curriculum rose. So the reverse curriculum's raise leaves a few points of margin. Round 2's turned hover starts (and the rule's smaller cost) took them away, and the hand never reached the carry start, so the turn from carry was never learned either.
+
+The data doesn't show that the stillness rule itself prevents a good unload. The failed piece is the training schedule: part-turned starts low over the module, under a raise rule that counts every episode.
+
+### 4.2 For the user (round 3 not spent; nothing changed)
+
+Round 3 would need decisions that are the user's. Options seen in the data, none tried:
+- **Turn only where there is room to turn:**
+  - draw the hover's yaw share only above some height (the drawer's 90° turn is made while descending from the carry height); or
+  - scale the turn with the start height; or
+  - refuse a grip while the wrist is more than a few degrees off the commanded yaw (an interlock like the stillness rule, checked first against the script).
+- **A raise rule that reads the starts it raises:** the hover starts' own rate, with the held and carry starts kept apart.
+- **The stillness rule could stay:** under sampled actions the trained policy grips still, and its cost is small.
+
+Whether the pilot counts as spending round 2 is the user's to record; `docs/v4_2_targets.md` is unchanged.
+
+**Files:** `results/v4/v42_unload_r2/`:
+- `pilot_validation_cells.jsonl`, `pilot_curriculum.jsonl`, `pilot_chain.log`, `pilot_time.txt`;
+- `pilot_probe_A.json`, `pilot_probe_B.json`;
+- `pilot_diag_*.json`: the deterministic probes, the sampled ones at n = 20 and n = 60, round 1's 300k policy, and the refusal speeds.
