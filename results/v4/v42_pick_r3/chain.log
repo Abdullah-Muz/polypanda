@@ -1,0 +1,28 @@
+r3 pilot start 2026-12-07 16:02:21 git 80a403d
+r3 pilot train ended 2026-12-07 18:07:52 exit 0
+reading c exit 0 2026-12-07 18:24:02
+reading b exit 0 2026-12-07 18:27:24
+reading a exit 0 2026-12-07 18:30:52
+gate exit 0 NO-GO
+PILOT DONE 2026-12-07 18:30:52
+r3 pilot2 start 2026-12-08 10:32:14 git 18a858b
+paused 2026-12-08 10:49:50: 3615 3629 3630 3633 3665 3666 3667 3668 3669 3670 
+pilot2 interrupted (WSL restart while SIGSTOPped, only 100k ckpt); moved to /home/fwdev/scratch/logs/v42_pick_r3/pilot2_interrupted; relaunch 2026-12-08 11:35:32
+r3 pilot2 start 2026-12-08 11:35:32 git 18a858b
+r3 pilot2 train ended 2026-12-08 13:06:17 exit 0
+reading2 c exit 0 2026-12-08 13:18:23
+reading2 b exit 0 2026-12-08 13:21:48
+reading2 a exit 0 2026-12-08 13:22:39
+gate2 exit 0 GO
+PILOT2 DONE 2026-12-08 13:22:39
+seeds start 2026-12-08 13:36:10 git 18a858b
+seed 0 train start 2026-12-08 13:36:10
+seed 1 train start 2026-12-08 13:37:07
+seed 0 train ended 2026-12-08 15:19:12 exit 0
+seed 1 train ended 2026-12-08 15:22:08 exit 0
+seed 0 dev eval exit 0 2026-12-08 15:27:18
+seed 1 dev eval exit 0 2026-12-08 15:30:13
+seed 2 train start 2026-12-08 15:30:13
+seed 2 train ended 2026-12-08 17:08:45 exit 0
+seed 2 dev eval exit 0 2026-12-08 17:15:15
+ALL DONE 2026-12-08 17:15:15

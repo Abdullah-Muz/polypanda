@@ -78,3 +78,50 @@ Agreed with the user (2026-12-08) after section 5. Pilots are not rounds; round 
 **Go:** section 4. **No-go:** nothing more trains, and the round-1 finals are locked (with seed 0 missing K2); there is no pilot 3.
 
 **The risk, known before it trains:** seeds 1 and 2's round-1 finals already make 196 and 195 downstream insertions on `cell_pick_dev_v1` against the script's 199, so the fallback (3 or more fewer on any seed) leaves little room even after a go.
+
+## 7. Pilot 2: go
+
+Pilot 2 trained 2026-12-08 at 18a858b, 11:35 to 13:06 (1M steps, exit 0). A first start at 10:32 was paused (SIGSTOP) to free the CPU and lost when WSL restarted with only its 100k checkpoint written; it was moved out of `runs/` (`~/scratch/logs/v42_pick_r3/pilot2_interrupted`), never read, and the pilot started again from round 1's seed 1 final, same commit and config. The gate as written (`probes/pk3_pilot_gate.py`; `results/v4/v42_pick_r3/pilot2_gate.txt`, the readings `pilot2_reading_{a,b,c}.json`):
+
+| reading | picked | insertions TB / TA / TC | TA/TC time (s) | TB time (s) | TA/TC height (mm) | TB tilt (°) |
+|---|---|---|---|---|---|---|
+| round 1, seed 1 final (base) | 120/120 | 58 / 30 / 30 | 4.75 | 5.00 | +2.03 | 0.92 |
+| 100k to 400k | 120/120 | 57-60 / 30 / 29-30 | 4.80 | 4.80-4.90 | +1.70 to +2.02 | 0.56-0.72 |
+| 500k to 700k | 120/120 | 58-60 / 30 / 29-30 | 4.80-4.85 | 4.85-4.90 | +2.20 to +2.48 | 0.53-0.66 |
+| 800k, 900k | 120/120 | 60 / 30 / 30 | 4.75-4.80 | 5.00-5.03 | +3.00, +3.06 | 0.72-0.77 |
+| **final** | **120/120** | **60 / 30 / 30** | 4.80 | 4.95 | +2.94 | 0.65 |
+
+**GO:** every checkpoint inside the limits (TA/TC time ≤ 5.25 s, TB ≤ 5.50 s, TA/TC height in [-2.5, 3.5] mm), and the final picked 120/120 with insertions TB 60, TA 30, TC 30 (needed 57, 29, 29). With the learning rate decayed, the late checkpoints no longer swing: 800k, 900k and the final all insert 120 of 120.
+
+**One thing to watch, not a gate condition:** the TA/TC height in the hand drifted up through the run, from about +2.0 mm (100k to 400k) to +2.9 to +3.1 mm (800k to the final), close to the band's top (+3.5 mm), above which nothing much was ever seen inserting.
+
+## 8. The three seeds on dev: the fallback is clear, the round-3 finals are the policies
+
+**Run** 2026-12-08 at 18a858b (`results/v4/v42_pick_r3/launch_r3_seeds.sh`, `chain.log`): seeds 0 and 1 trained 13:36 to 15:19 and 15:22, seed 2 15:30 to 17:08, all three to 1M steps with exit 0 (1.6-1.8 h each); dev scoring by `scripts/evaluate_pick_policy_dev.py` from the main checkout finished 17:15. Results: `results/v4/v42_pick_r3/dev_seed{0,1,2}.json` (and `.log`), against round 1's `results/v4/v42_pick_r1/dev_seed{0,1,2}.json`, both paired with the speed-matched script (`results/v4/v42_sets/pick_dev.json`).
+
+| `cell_pick_dev_v1`, 200 episodes | Seed 0 r1 → r3 | Seed 1 r1 → r3 | Seed 2 r1 → r3 |
+|---|---|---|---|
+| K1 picked, right way round | 200 → 200 | 200 → 200 | 200 → 200 |
+| K2 downstream insertions (script's grasps: 199) | 183 → **197** (p 0.0001 → 0.63) | 196 → 197 (p 0.38 → 0.63) | 195 → 198 (p 0.22 → 1.0) |
+| K3 median time, policy − script | -2.40 → -2.30 s | -2.15 → -2.10 s | -2.10 → -2.00 s |
+| K4 force, policy / script | 1.95 → 1.91 | 1.92 → 1.93 | 1.90 → 1.94 |
+| K5 offset median (p90) | 0.73 (2.16) → 0.66 (1.70) mm | 0.87 (1.97) → 0.57 (1.47) mm | 1.19 (2.24) → 1.12 (2.01) mm |
+| Tilt median (diagnostic) | 0.94 → 0.61° | 0.87 → 0.74° | 0.68 → 0.92° |
+| Fallback: fewer K1 picks / K3 missed / 3 or more fewer insertions | no / no / no (+14) | no / no / no (+1) | no / no / no (+3) |
+| **Fallback** | **clear** | **clear** | **clear** |
+
+By tester (downstream insertions; median pick time; median height in the hand):
+
+| | TA (59) | TB (78) | TC (63) |
+|---|---|---|---|
+| Seed 0 r1 → r3 | 59 → 59; 4.55 → 4.60 s; -0.5 → -0.3 mm | 61 → **75**; 4.65 → 4.78 s; +3.2 → -2.0 mm | 63 → 63; 4.55 → 4.60 s; -0.9 → -1.0 mm |
+| Seed 1 r1 → r3 | 59 → 59; 4.75 → 4.80 s; +2.1 → +3.0 mm | 74 → 76; 4.95 → 4.95 s; -1.6 → +2.2 mm | 63 → 62; 4.75 → 4.80 s; +2.1 → -1.1 mm |
+| Seed 2 r1 → r3 | 59 → 59; 4.95 → 5.10 s; +3.15 → -1.3 mm | 73 → 76; 4.75 → 4.65 s; -1.5 → -0.4 mm | 63 → 63; 4.95 → 5.10 s; +3.1 → -1.35 mm |
+
+**The rule (section 4, the targets' fallback) applies as written: no seed's round-3 final holds fewer picks, misses K3 or makes 3 or more fewer downstream insertions than its round-1 final, so the round-3 finals are the pick's policies** (`runs/cell_pick_r3_seed{0,1,2}`, final checkpoint), to be locked.
+
+**What changed.** Round 3 kept what round 2 fixed and lost what broke it: seed 0's TB grasps insert 75 of 78 (round 1: 61), the downstream failures fall from 17, 4 and 5 to 3, 3 and 2 (episode 109 fails from every seed's grasps, and from round 1's), and no seed slowed: each is within 0.15 s of its round-1 time, about 2 s faster than the script. Seed 1's TA height went to +3.0 mm, near the band's top as in pilot 2, and still inserted 59 of 59.
+
+**Where the targets stand on dev, with the round-3 finals (development only, no target changed):** K1 met by every seed; K2 met by every seed (seed 0 now too); K3 met by every seed (-2.0 to -2.3 s); **K4 missed by every seed** (the median peak force 1.9 times the script's, against a bar of 0.8: the 20 N `force_soft`); **K5 missed by every seed** (0.57-1.12 mm against 0.3 mm). The win on dev is K3 alone. The held-out sets have not been touched.
+
+Next: the pick lock and the one-shot on `cell_pick_final_v1` ([v4_2_targets.md](v4_2_targets.md), the pick lock).
