@@ -1,0 +1,235 @@
+{
+ "label": "FEASIBILITY, NON-BINDING (docs/v4_3_plan.md section 10)",
+ "run": "learned_v43",
+ "timing": "results/v4/v43_headroom/timing_learned.json",
+ "scenario": {
+  "name": "learned_60-240s_ff5",
+  "n_modules": 40,
+  "test_s": [
+   60.0,
+   240.0
+  ],
+  "fixed_test": 45.0,
+  "families": 4,
+  "tester_spread": 0.1,
+  "test_cv": 0.05,
+  "p_false_fail": 0.05,
+  "p_bad": null,
+  "p_vision_reject": null,
+  "retest": true,
+  "buffer": 2
+ },
+ "visit_features": true,
+ "ppo_seed": 0,
+ "torch_threads": 1,
+ "steps": 150000,
+ "train_wall_s": 225.0,
+ "train_steps_per_s": 667,
+ "env_speed_random_actions": {
+  "steps_per_s": 5432,
+  "shifts_per_s": 115.4,
+  "decisions_per_shift": 47.1
+ },
+ "curve_seeds": [
+  910001,
+  910020
+ ],
+ "eval_seeds": [
+  920001,
+  920050
+ ],
+ "curve": [
+  {
+   "steps": 0,
+   "wall_s": 0.0,
+   "judged_per_hour": 17.878,
+   "vs_svf_%": [
+    -57.885,
+    -60.604,
+    -55.166
+   ]
+  },
+  {
+   "steps": 18750,
+   "wall_s": 26.3,
+   "judged_per_hour": 33.386,
+   "vs_svf_%": [
+    -21.526,
+    -23.213,
+    -19.839
+   ]
+  },
+  {
+   "steps": 37500,
+   "wall_s": 52.2,
+   "judged_per_hour": 41.753,
+   "vs_svf_%": [
+    -1.847,
+    -2.876,
+    -0.819
+   ]
+  },
+  {
+   "steps": 56250,
+   "wall_s": 81.4,
+   "judged_per_hour": 42.142,
+   "vs_svf_%": [
+    -0.968,
+    -1.543,
+    -0.393
+   ]
+  },
+  {
+   "steps": 75000,
+   "wall_s": 109.0,
+   "judged_per_hour": 42.183,
+   "vs_svf_%": [
+    -0.868,
+    -1.655,
+    -0.082
+   ]
+  },
+  {
+   "steps": 93750,
+   "wall_s": 135.3,
+   "judged_per_hour": 42.202,
+   "vs_svf_%": [
+    -0.84,
+    -1.493,
+    -0.188
+   ]
+  },
+  {
+   "steps": 112500,
+   "wall_s": 162.6,
+   "judged_per_hour": 42.372,
+   "vs_svf_%": [
+    -0.437,
+    -1.187,
+    0.313
+   ]
+  },
+  {
+   "steps": 131250,
+   "wall_s": 191.6,
+   "judged_per_hour": 42.224,
+   "vs_svf_%": [
+    -0.801,
+    -1.245,
+    -0.357
+   ]
+  },
+  {
+   "steps": 150000,
+   "wall_s": 221.8,
+   "judged_per_hour": 42.255,
+   "vs_svf_%": [
+    -0.733,
+    -1.296,
+    -0.171
+   ]
+  }
+ ],
+ "eval": {
+  "ppo_untrained": {
+   "judged_per_hour": 18.416,
+   "vs_svf_%": [
+    -55.614,
+    -57.866,
+    -53.362
+   ],
+   "shifts_above_svf": 0,
+   "shifts_tied_svf": 0,
+   "skipped_retests_per_shift": 1.8,
+   "utilization": 0.2683,
+   "robot_wait_share": 0.6724,
+   "not_tested_per_shift": 0.16
+  },
+  "ppo_final": {
+   "judged_per_hour": 41.421,
+   "vs_svf_%": [
+    -0.635,
+    -1.023,
+    -0.247
+   ],
+   "shifts_above_svf": 16,
+   "shifts_tied_svf": 0,
+   "skipped_retests_per_shift": 0.0,
+   "utilization": 0.6301,
+   "robot_wait_share": 0.2515,
+   "not_tested_per_shift": 0.16
+  },
+  "svf-imm": {
+   "judged_per_hour": 41.692,
+   "vs_svf_%": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "shifts_above_svf": 0,
+   "shifts_tied_svf": 50,
+   "skipped_retests_per_shift": 0.0,
+   "utilization": 0.6342,
+   "robot_wait_share": 0.2484,
+   "not_tested_per_shift": 0.16
+  },
+  "lw-imm": {
+   "judged_per_hour": 41.503,
+   "vs_svf_%": [
+    -0.458,
+    -0.939,
+    0.023
+   ],
+   "shifts_above_svf": 19,
+   "shifts_tied_svf": 0,
+   "skipped_retests_per_shift": 0.0,
+   "utilization": 0.6303,
+   "robot_wait_share": 0.2448,
+   "not_tested_per_shift": 0.16
+  },
+  "srt-imm": {
+   "judged_per_hour": 41.731,
+   "vs_svf_%": [
+    0.11,
+    -0.338,
+    0.558
+   ],
+   "shifts_above_svf": 24,
+   "shifts_tied_svf": 0,
+   "skipped_retests_per_shift": 0.0,
+   "utilization": 0.6319,
+   "robot_wait_share": 0.2445,
+   "not_tested_per_shift": 0.16
+  },
+  "cyc-imm": {
+   "judged_per_hour": 37.684,
+   "vs_svf_%": [
+    -9.58,
+    -10.346,
+    -8.814
+   ],
+   "shifts_above_svf": 0,
+   "shifts_tied_svf": 0,
+   "skipped_retests_per_shift": 0.0,
+   "utilization": 0.5728,
+   "robot_wait_share": 0.3167,
+   "not_tested_per_shift": 0.16
+  },
+  "rnd-imm": {
+   "judged_per_hour": 25.471,
+   "vs_svf_%": [
+    -38.88,
+    -40.046,
+    -37.714
+   ],
+   "shifts_above_svf": 0,
+   "shifts_tied_svf": 0,
+   "skipped_retests_per_shift": 0.04,
+   "utilization": 0.3866,
+   "robot_wait_share": 0.5416,
+   "not_tested_per_shift": 0.16
+  }
+ },
+ "ppo_final_agreement_with_svf": 0.8932,
+ "ppo_final_invalid": 0
+}

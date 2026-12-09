@@ -1,0 +1,244 @@
+{
+ "label": "FEASIBILITY, NON-BINDING (docs/v4_3_plan.md section 10)",
+ "run": "fair45_rerun",
+ "timing": "results/v4/v42_fair_baselines/shifts/timing_fair_lw.json",
+ "scenario": {
+  "name": "fair45",
+  "n_modules": 40,
+  "test_s": null,
+  "fixed_test": 45.0,
+  "families": 4,
+  "tester_spread": 0.1,
+  "test_cv": 0.05,
+  "p_false_fail": 0.0,
+  "p_bad": null,
+  "p_vision_reject": null,
+  "retest": false,
+  "buffer": 2
+ },
+ "visit_features": true,
+ "ppo_seed": 0,
+ "torch_threads": 1,
+ "steps": 75000,
+ "train_wall_s": 106.5,
+ "train_steps_per_s": 704,
+ "env_speed_random_actions": {
+  "steps_per_s": 7544,
+  "shifts_per_s": 176.0,
+  "decisions_per_shift": 42.9
+ },
+ "curve_seeds": [
+  910001,
+  910020
+ ],
+ "eval_seeds": [
+  920001,
+  920050
+ ],
+ "curve": [
+  {
+   "steps": 0,
+   "wall_s": 0.0,
+   "judged_per_hour": 29.795,
+   "vs_svf_%": [
+    -43.789,
+    -44.613,
+    -42.964
+   ]
+  },
+  {
+   "steps": 9375,
+   "wall_s": 12.9,
+   "judged_per_hour": 35.975,
+   "vs_svf_%": [
+    -32.163,
+    -32.901,
+    -31.425
+   ]
+  },
+  {
+   "steps": 18750,
+   "wall_s": 25.9,
+   "judged_per_hour": 51.192,
+   "vs_svf_%": [
+    -3.633,
+    -4.895,
+    -2.372
+   ]
+  },
+  {
+   "steps": 28125,
+   "wall_s": 39.8,
+   "judged_per_hour": 52.127,
+   "vs_svf_%": [
+    -1.816,
+    -2.302,
+    -1.331
+   ]
+  },
+  {
+   "steps": 37500,
+   "wall_s": 53.7,
+   "judged_per_hour": 52.717,
+   "vs_svf_%": [
+    -0.706,
+    -1.065,
+    -0.347
+   ]
+  },
+  {
+   "steps": 46875,
+   "wall_s": 67.0,
+   "judged_per_hour": 53.101,
+   "vs_svf_%": [
+    0.016,
+    -0.317,
+    0.349
+   ]
+  },
+  {
+   "steps": 56250,
+   "wall_s": 79.7,
+   "judged_per_hour": 53.391,
+   "vs_svf_%": [
+    0.55,
+    0.36,
+    0.74
+   ]
+  },
+  {
+   "steps": 65625,
+   "wall_s": 92.7,
+   "judged_per_hour": 53.393,
+   "vs_svf_%": [
+    0.553,
+    0.29,
+    0.816
+   ]
+  },
+  {
+   "steps": 75000,
+   "wall_s": 104.7,
+   "judged_per_hour": 53.393,
+   "vs_svf_%": [
+    0.553,
+    0.29,
+    0.816
+   ]
+  }
+ ],
+ "eval": {
+  "ppo_untrained": {
+   "judged_per_hour": 30.298,
+   "vs_svf_%": [
+    -44.265,
+    -44.705,
+    -43.824
+   ],
+   "shifts_above_svf": 0,
+   "shifts_tied_svf": 0,
+   "skipped_retests_per_shift": 0.0,
+   "utilization": 0.1262,
+   "robot_wait_share": 0.3503,
+   "not_tested_per_shift": 1.58
+  },
+  "ppo_final": {
+   "judged_per_hour": 54.871,
+   "vs_svf_%": [
+    0.779,
+    0.658,
+    0.899
+   ],
+   "shifts_above_svf": 48,
+   "shifts_tied_svf": 0,
+   "skipped_retests_per_shift": 0.0,
+   "utilization": 0.2286,
+   "robot_wait_share": 0.0026,
+   "not_tested_per_shift": 1.58
+  },
+  "svf-imm": {
+   "judged_per_hour": 54.449,
+   "vs_svf_%": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "shifts_above_svf": 0,
+   "shifts_tied_svf": 50,
+   "skipped_retests_per_shift": 0.0,
+   "utilization": 0.2269,
+   "robot_wait_share": 0.0014,
+   "not_tested_per_shift": 1.58
+  },
+  "lw-imm": {
+   "judged_per_hour": 51.455,
+   "vs_svf_%": [
+    -5.477,
+    -5.72,
+    -5.234
+   ],
+   "shifts_above_svf": 0,
+   "shifts_tied_svf": 0,
+   "skipped_retests_per_shift": 0.0,
+   "utilization": 0.2144,
+   "robot_wait_share": 0.0003,
+   "not_tested_per_shift": 1.58
+  },
+  "srt-imm": {
+   "judged_per_hour": 51.456,
+   "vs_svf_%": [
+    -5.476,
+    -5.719,
+    -5.233
+   ],
+   "shifts_above_svf": 0,
+   "shifts_tied_svf": 0,
+   "skipped_retests_per_shift": 0.0,
+   "utilization": 0.2144,
+   "robot_wait_share": 0.0003,
+   "not_tested_per_shift": 1.58
+  },
+  "cyc-imm": {
+   "judged_per_hour": 51.456,
+   "vs_svf_%": [
+    -5.476,
+    -5.719,
+    -5.233
+   ],
+   "shifts_above_svf": 0,
+   "shifts_tied_svf": 0,
+   "skipped_retests_per_shift": 0.0,
+   "utilization": 0.2144,
+   "robot_wait_share": 0.0003,
+   "not_tested_per_shift": 1.58
+  },
+  "rnd-imm": {
+   "judged_per_hour": 43.033,
+   "vs_svf_%": [
+    -20.87,
+    -21.987,
+    -19.753
+   ],
+   "shifts_above_svf": 0,
+   "shifts_tied_svf": 0,
+   "skipped_retests_per_shift": 0.0,
+   "utilization": 0.1793,
+   "robot_wait_share": 0.1719,
+   "not_tested_per_shift": 1.58
+  }
+ },
+ "ppo_final_agreement_with_svf": 0.2275,
+ "ppo_final_invalid": 0,
+ "loads_per_tester": {
+  "ppo_final": [
+   19.22,
+   0.46,
+   20.32
+  ],
+  "svf-imm": [
+   19.3,
+   1.0,
+   19.7
+  ]
+ }
+}
