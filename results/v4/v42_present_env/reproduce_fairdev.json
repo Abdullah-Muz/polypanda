@@ -1,0 +1,7082 @@
+{
+ "pool": "data/handoff/cell_present_handoffs_fairdev_v1.json",
+ "fast": true,
+ "n": 100,
+ "env": {
+  "n": 100,
+  "success": 100,
+  "rate": 1.0,
+  "wilson95": [
+   0.963,
+   1.0
+  ],
+  "failures": {},
+  "time_s_median_p90_max": [
+   3.85,
+   3.85,
+   3.85
+  ],
+  "slot_time_s_median_p90_max": [
+   5.1,
+   5.1,
+   5.1
+  ],
+  "capture_speed_mm_s_median_p90_max": [
+   13.51,
+   13.51,
+   13.51
+  ],
+  "capture_wait_s_median_max": [
+   0.25,
+   0.25
+  ],
+  "premise": 100,
+  "label_proxy": 100,
+  "label_render": 100
+ },
+ "cell": {
+  "n": 100,
+  "success": 100,
+  "rate": 1.0,
+  "wilson95": [
+   0.963,
+   1.0
+  ],
+  "failures": {},
+  "time_s_median_p90_max": [
+   3.85,
+   3.85,
+   3.85
+  ],
+  "slot_time_s_median_p90_max": [
+   5.1,
+   5.1,
+   5.1
+  ],
+  "capture_speed_mm_s_median_p90_max": [
+   13.51,
+   13.51,
+   13.51
+  ],
+  "capture_wait_s_median_max": [
+   0.25,
+   0.25
+  ],
+  "premise": 100,
+  "label_proxy": 100,
+  "label_render": 100
+ },
+ "agree_success": 100,
+ "same_time": 100,
+ "capture_speed_diff_max": 0.0,
+ "dq_max": 4.371139095127319e-08,
+ "rows": [
+  {
+   "k": 0,
+   "i": 0,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2169,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2546,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.662,
+     "turn_deg": 0.544,
+     "label_uv": [
+      -0.0825,
+      -0.3445
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2169,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2546,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.662,
+     "turn_deg": 0.544,
+     "label_uv": [
+      -0.0825,
+      -0.3445
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.872,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1885,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 1,
+   "i": 1,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1971,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.316,
+     "turn_deg": 0.541,
+     "label_uv": [
+      -0.0818,
+      -0.3522
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1971,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.316,
+     "turn_deg": 0.541,
+     "label_uv": [
+      -0.0818,
+      -0.3522
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.868,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1978,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 2,
+   "i": 2,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2083,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.376,
+     "turn_deg": 0.665,
+     "label_uv": [
+      -0.0863,
+      -0.3282
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2083,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.376,
+     "turn_deg": 0.665,
+     "label_uv": [
+      -0.0863,
+      -0.3282
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.89,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2037,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 3,
+   "i": 3,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2097,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2612,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.487,
+     "turn_deg": 0.537,
+     "label_uv": [
+      -0.0808,
+      -0.3823
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2097,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2612,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.487,
+     "turn_deg": 0.537,
+     "label_uv": [
+      -0.0808,
+      -0.3823
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.731,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1984,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 4,
+   "i": 4,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1991,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2593,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.432,
+     "turn_deg": 0.477,
+     "label_uv": [
+      -0.0829,
+      -0.3225
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1991,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2593,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.432,
+     "turn_deg": 0.477,
+     "label_uv": [
+      -0.0829,
+      -0.3225
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.868,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.246,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 5,
+   "i": 5,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1918,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.509,
+     "turn_deg": 0.651,
+     "label_uv": [
+      -0.0822,
+      -0.3735
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1918,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.509,
+     "turn_deg": 0.651,
+     "label_uv": [
+      -0.0822,
+      -0.3735
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.756,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1918,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 6,
+   "i": 6,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1925,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2394,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.25,
+     "turn_deg": 0.724,
+     "label_uv": [
+      -0.0886,
+      -0.3552
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1925,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2394,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.25,
+     "turn_deg": 0.724,
+     "label_uv": [
+      -0.0886,
+      -0.3552
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.888,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1885,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 7,
+   "i": 7,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.211,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2619,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.125,
+     "turn_deg": 0.543,
+     "label_uv": [
+      -0.0817,
+      -0.375
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.211,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2619,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.125,
+     "turn_deg": 0.543,
+     "label_uv": [
+      -0.0817,
+      -0.375
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.875,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1964,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 8,
+   "i": 8,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1997,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.431,
+     "turn_deg": 0.474,
+     "label_uv": [
+      -0.0815,
+      -0.3365
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1997,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.431,
+     "turn_deg": 0.474,
+     "label_uv": [
+      -0.0815,
+      -0.3365
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.938,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2011,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 9,
+   "i": 9,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.205,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2606,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.345,
+     "turn_deg": 0.395,
+     "label_uv": [
+      -0.0813,
+      -0.3681
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.205,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2606,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.345,
+     "turn_deg": 0.395,
+     "label_uv": [
+      -0.0813,
+      -0.3681
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 2.243,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2381,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 10,
+   "i": 10,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2004,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2573,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.364,
+     "turn_deg": 0.443,
+     "label_uv": [
+      -0.0837,
+      -0.3148
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2004,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2573,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.364,
+     "turn_deg": 0.443,
+     "label_uv": [
+      -0.0837,
+      -0.3148
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.012,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1806,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 11,
+   "i": 11,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1852,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2619,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.451,
+     "turn_deg": 0.386,
+     "label_uv": [
+      -0.0816,
+      -0.3225
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1852,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2619,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.451,
+     "turn_deg": 0.386,
+     "label_uv": [
+      -0.0816,
+      -0.3225
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.085,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2123,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 12,
+   "i": 12,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2354,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2493,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.488,
+     "turn_deg": 0.342,
+     "label_uv": [
+      -0.0766,
+      -0.3941
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2354,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2493,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.488,
+     "turn_deg": 0.342,
+     "label_uv": [
+      -0.0766,
+      -0.3941
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.836,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2222,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 13,
+   "i": 13,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2103,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2612,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.465,
+     "turn_deg": 0.537,
+     "label_uv": [
+      -0.0809,
+      -0.3828
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2103,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2612,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.465,
+     "turn_deg": 0.537,
+     "label_uv": [
+      -0.0809,
+      -0.3828
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.739,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2288,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 14,
+   "i": 14,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1878,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2454,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.147,
+     "turn_deg": 0.242,
+     "label_uv": [
+      -0.0742,
+      -0.3873
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1878,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2454,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.147,
+     "turn_deg": 0.242,
+     "label_uv": [
+      -0.0742,
+      -0.3873
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.945,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1872,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 15,
+   "i": 15,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1812,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2566,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.615,
+     "turn_deg": 0.593,
+     "label_uv": [
+      -0.0825,
+      -0.3474
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1812,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2566,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.615,
+     "turn_deg": 0.593,
+     "label_uv": [
+      -0.0825,
+      -0.3474
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.794,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1832,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 16,
+   "i": 16,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2163,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.25,
+     "turn_deg": 0.37,
+     "label_uv": [
+      -0.0796,
+      -0.337
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2163,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.25,
+     "turn_deg": 0.37,
+     "label_uv": [
+      -0.0796,
+      -0.337
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.985,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2381,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 17,
+   "i": 17,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2361,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2612,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.465,
+     "turn_deg": 0.563,
+     "label_uv": [
+      -0.081,
+      -0.3845
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2361,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2612,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.465,
+     "turn_deg": 0.563,
+     "label_uv": [
+      -0.081,
+      -0.3845
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.979,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2136,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 18,
+   "i": 18,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2374,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2612,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.356,
+     "turn_deg": 0.462,
+     "label_uv": [
+      -0.0799,
+      -0.3721
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2374,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2612,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.356,
+     "turn_deg": 0.462,
+     "label_uv": [
+      -0.0799,
+      -0.3721
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.063,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2077,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 19,
+   "i": 19,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1759,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2566,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.231,
+     "turn_deg": 0.541,
+     "label_uv": [
+      -0.0812,
+      -0.3927
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1759,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2566,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.231,
+     "turn_deg": 0.541,
+     "label_uv": [
+      -0.0813,
+      -0.3927
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.282,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1759,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 20,
+   "i": 20,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2083,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.288,
+     "turn_deg": 0.764,
+     "label_uv": [
+      -0.0899,
+      -0.3279
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2083,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.288,
+     "turn_deg": 0.764,
+     "label_uv": [
+      -0.0899,
+      -0.3279
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.07,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2288,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 21,
+   "i": 21,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1971,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2612,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.116,
+     "turn_deg": 0.548,
+     "label_uv": [
+      -0.0816,
+      -0.3866
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1971,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2612,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.116,
+     "turn_deg": 0.548,
+     "label_uv": [
+      -0.0816,
+      -0.3866
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.994,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2037,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 22,
+   "i": 22,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1918,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2454,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.503,
+     "turn_deg": 0.353,
+     "label_uv": [
+      -0.077,
+      -0.3883
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1918,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2454,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.503,
+     "turn_deg": 0.353,
+     "label_uv": [
+      -0.077,
+      -0.3883
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.837,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1964,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 23,
+   "i": 23,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2308,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.537,
+     "turn_deg": 0.611,
+     "label_uv": [
+      -0.0814,
+      -0.3669
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2308,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.537,
+     "turn_deg": 0.611,
+     "label_uv": [
+      -0.0814,
+      -0.3669
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.861,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1832,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 24,
+   "i": 24,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2222,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.252,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.62,
+     "turn_deg": 0.286,
+     "label_uv": [
+      -0.0753,
+      -0.3824
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2222,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.252,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.62,
+     "turn_deg": 0.286,
+     "label_uv": [
+      -0.0753,
+      -0.3824
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.881,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2183,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 25,
+   "i": 25,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1944,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2566,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.662,
+     "turn_deg": 0.538,
+     "label_uv": [
+      -0.0817,
+      -0.3451
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1944,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2566,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.662,
+     "turn_deg": 0.538,
+     "label_uv": [
+      -0.0817,
+      -0.3451
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.863,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1825,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 26,
+   "i": 26,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1799,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2606,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.347,
+     "turn_deg": 0.543,
+     "label_uv": [
+      -0.0823,
+      -0.3474
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1799,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2606,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.347,
+     "turn_deg": 0.543,
+     "label_uv": [
+      -0.0824,
+      -0.3474
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.217,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2149,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 27,
+   "i": 27,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2414,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.397,
+     "turn_deg": 0.538,
+     "label_uv": [
+      -0.086,
+      -0.3388
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2414,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.397,
+     "turn_deg": 0.538,
+     "label_uv": [
+      -0.086,
+      -0.3388
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.014,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1799,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 28,
+   "i": 28,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1991,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2573,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.474,
+     "turn_deg": 0.515,
+     "label_uv": [
+      -0.0839,
+      -0.3321
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1991,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2573,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.474,
+     "turn_deg": 0.515,
+     "label_uv": [
+      -0.0839,
+      -0.3321
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.078,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.246,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 29,
+   "i": 29,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1951,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.425,
+     "turn_deg": 0.586,
+     "label_uv": [
+      -0.0816,
+      -0.3822
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1951,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.425,
+     "turn_deg": 0.586,
+     "label_uv": [
+      -0.0816,
+      -0.3822
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.858,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1951,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 30,
+   "i": 30,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1978,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.451,
+     "turn_deg": 0.546,
+     "label_uv": [
+      -0.082,
+      -0.3479
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1978,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.451,
+     "turn_deg": 0.546,
+     "label_uv": [
+      -0.082,
+      -0.3479
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.031,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2401,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 31,
+   "i": 31,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1938,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2731,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.481,
+     "turn_deg": 0.551,
+     "label_uv": [
+      -0.0831,
+      -0.3094
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1938,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2731,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.481,
+     "turn_deg": 0.551,
+     "label_uv": [
+      -0.0831,
+      -0.3094
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.022,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1885,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 32,
+   "i": 32,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1832,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2579,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.218,
+     "turn_deg": 0.536,
+     "label_uv": [
+      -0.0807,
+      -0.3874
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1832,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2579,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.218,
+     "turn_deg": 0.536,
+     "label_uv": [
+      -0.0807,
+      -0.3874
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.049,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2024,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 33,
+   "i": 33,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1772,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.155,
+     "turn_deg": 0.619,
+     "label_uv": [
+      -0.0845,
+      -0.3612
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1772,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.155,
+     "turn_deg": 0.619,
+     "label_uv": [
+      -0.0845,
+      -0.3612
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.968,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1905,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 34,
+   "i": 34,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.205,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.256,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.331,
+     "turn_deg": 0.434,
+     "label_uv": [
+      -0.0805,
+      -0.346
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.205,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.256,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.331,
+     "turn_deg": 0.434,
+     "label_uv": [
+      -0.0805,
+      -0.346
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.044,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2361,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 35,
+   "i": 35,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2011,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2526,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.601,
+     "turn_deg": 0.457,
+     "label_uv": [
+      -0.0775,
+      -0.3851
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2011,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2526,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.601,
+     "turn_deg": 0.457,
+     "label_uv": [
+      -0.0775,
+      -0.3851
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.866,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2011,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 36,
+   "i": 36,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2077,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2526,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.501,
+     "turn_deg": 0.383,
+     "label_uv": [
+      -0.0765,
+      -0.3821
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2077,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2526,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.501,
+     "turn_deg": 0.383,
+     "label_uv": [
+      -0.0765,
+      -0.3821
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.813,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2063,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 37,
+   "i": 37,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1865,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.256,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.449,
+     "turn_deg": 0.487,
+     "label_uv": [
+      -0.0847,
+      -0.3198
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1865,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.256,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.449,
+     "turn_deg": 0.487,
+     "label_uv": [
+      -0.0847,
+      -0.3198
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.091,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1865,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 38,
+   "i": 38,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2341,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.254,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.415,
+     "turn_deg": 0.793,
+     "label_uv": [
+      -0.0903,
+      -0.3344
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2341,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.254,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.415,
+     "turn_deg": 0.793,
+     "label_uv": [
+      -0.0903,
+      -0.3344
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.892,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2077,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 39,
+   "i": 39,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1905,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2599,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.568,
+     "turn_deg": 0.509,
+     "label_uv": [
+      -0.0826,
+      -0.3141
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1905,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2599,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.568,
+     "turn_deg": 0.509,
+     "label_uv": [
+      -0.0826,
+      -0.3141
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.023,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2169,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 40,
+   "i": 40,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2374,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2493,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.465,
+     "turn_deg": 0.41,
+     "label_uv": [
+      -0.0787,
+      -0.3923
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2374,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2493,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.465,
+     "turn_deg": 0.41,
+     "label_uv": [
+      -0.0787,
+      -0.3923
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.86,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1885,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 41,
+   "i": 41,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2381,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.517,
+     "turn_deg": 0.479,
+     "label_uv": [
+      -0.0819,
+      -0.3368
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2381,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.517,
+     "turn_deg": 0.479,
+     "label_uv": [
+      -0.0819,
+      -0.3368
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.949,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2017,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 42,
+   "i": 42,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2474,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2599,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.509,
+     "turn_deg": 0.547,
+     "label_uv": [
+      -0.0827,
+      -0.3159
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2474,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2599,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.509,
+     "turn_deg": 0.547,
+     "label_uv": [
+      -0.0827,
+      -0.3159
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.89,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2216,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 43,
+   "i": 43,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1978,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.256,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.371,
+     "turn_deg": 0.478,
+     "label_uv": [
+      -0.0815,
+      -0.3423
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1978,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.256,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.371,
+     "turn_deg": 0.478,
+     "label_uv": [
+      -0.0815,
+      -0.3423
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.882,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2414,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 44,
+   "i": 44,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2328,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.65,
+     "turn_deg": 0.588,
+     "label_uv": [
+      -0.082,
+      -0.3515
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2328,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.65,
+     "turn_deg": 0.588,
+     "label_uv": [
+      -0.0821,
+      -0.3515
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.756,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1779,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 45,
+   "i": 45,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1858,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2612,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.213,
+     "turn_deg": 0.541,
+     "label_uv": [
+      -0.0814,
+      -0.3748
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1858,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2612,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.213,
+     "turn_deg": 0.541,
+     "label_uv": [
+      -0.0814,
+      -0.3748
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.815,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1858,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 46,
+   "i": 46,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2321,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2573,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.258,
+     "turn_deg": 0.437,
+     "label_uv": [
+      -0.0787,
+      -0.3821
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2321,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2573,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.258,
+     "turn_deg": 0.437,
+     "label_uv": [
+      -0.0787,
+      -0.3821
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.822,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.203,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 47,
+   "i": 47,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1925,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.301,
+     "turn_deg": 0.734,
+     "label_uv": [
+      -0.0897,
+      -0.3205
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1925,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.301,
+     "turn_deg": 0.734,
+     "label_uv": [
+      -0.0897,
+      -0.3205
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.793,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2235,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 48,
+   "i": 48,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1852,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.639,
+     "turn_deg": 0.574,
+     "label_uv": [
+      -0.0842,
+      -0.3048
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1852,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.639,
+     "turn_deg": 0.574,
+     "label_uv": [
+      -0.0842,
+      -0.3048
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.748,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2235,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 49,
+   "i": 49,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1978,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2612,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.469,
+     "turn_deg": 0.537,
+     "label_uv": [
+      -0.0808,
+      -0.384
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1978,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2612,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.469,
+     "turn_deg": 0.537,
+     "label_uv": [
+      -0.0808,
+      -0.384
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.742,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2176,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 50,
+   "i": 50,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2123,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2612,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.553,
+     "turn_deg": 0.422,
+     "label_uv": [
+      -0.0812,
+      -0.3792
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2123,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2612,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.553,
+     "turn_deg": 0.422,
+     "label_uv": [
+      -0.0812,
+      -0.3792
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.742,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2143,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 51,
+   "i": 51,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2222,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2586,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.572,
+     "turn_deg": 0.556,
+     "label_uv": [
+      -0.083,
+      -0.3274
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2222,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2586,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.572,
+     "turn_deg": 0.556,
+     "label_uv": [
+      -0.083,
+      -0.3274
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.795,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2044,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 52,
+   "i": 52,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1898,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2447,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.484,
+     "turn_deg": 0.333,
+     "label_uv": [
+      -0.0768,
+      -0.3927
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1898,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2447,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.484,
+     "turn_deg": 0.333,
+     "label_uv": [
+      -0.0768,
+      -0.3927
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.703,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2368,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 53,
+   "i": 53,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2024,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.254,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.309,
+     "turn_deg": 0.347,
+     "label_uv": [
+      -0.0768,
+      -0.363
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2024,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.254,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.309,
+     "turn_deg": 0.347,
+     "label_uv": [
+      -0.0768,
+      -0.363
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.836,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2401,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 54,
+   "i": 54,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1852,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2487,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.268,
+     "turn_deg": 0.706,
+     "label_uv": [
+      -0.0838,
+      -0.3898
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1852,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2487,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.268,
+     "turn_deg": 0.706,
+     "label_uv": [
+      -0.0838,
+      -0.3898
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.75,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1753,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 55,
+   "i": 55,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1872,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2573,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.491,
+     "turn_deg": 0.41,
+     "label_uv": [
+      -0.0824,
+      -0.3953
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1872,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2573,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.491,
+     "turn_deg": 0.41,
+     "label_uv": [
+      -0.0824,
+      -0.3953
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.688,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2368,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 56,
+   "i": 56,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1997,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2487,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.264,
+     "turn_deg": 0.598,
+     "label_uv": [
+      -0.0842,
+      -0.3436
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1997,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2487,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.264,
+     "turn_deg": 0.598,
+     "label_uv": [
+      -0.0842,
+      -0.3436
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.812,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1786,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 57,
+   "i": 57,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1938,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.254,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.206,
+     "turn_deg": 0.746,
+     "label_uv": [
+      -0.089,
+      -0.3467
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1938,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.254,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.206,
+     "turn_deg": 0.746,
+     "label_uv": [
+      -0.089,
+      -0.3467
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.866,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2407,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 58,
+   "i": 58,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1845,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.583,
+     "turn_deg": 0.831,
+     "label_uv": [
+      -0.0836,
+      -0.3692
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1845,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.583,
+     "turn_deg": 0.831,
+     "label_uv": [
+      -0.0836,
+      -0.3692
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.949,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2434,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 59,
+   "i": 59,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1991,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.248,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.526,
+     "turn_deg": 0.658,
+     "label_uv": [
+      -0.0914,
+      -0.2978
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1991,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.248,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.526,
+     "turn_deg": 0.658,
+     "label_uv": [
+      -0.0914,
+      -0.2978
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.159,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1885,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 60,
+   "i": 60,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1845,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.535,
+     "turn_deg": 0.501,
+     "label_uv": [
+      -0.0813,
+      -0.3651
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1845,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.535,
+     "turn_deg": 0.501,
+     "label_uv": [
+      -0.0813,
+      -0.3651
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.121,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2328,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 61,
+   "i": 61,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2421,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2546,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.11,
+     "turn_deg": 0.612,
+     "label_uv": [
+      -0.0847,
+      -0.3749
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2421,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2546,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.11,
+     "turn_deg": 0.612,
+     "label_uv": [
+      -0.0847,
+      -0.3749
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.281,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2288,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 62,
+   "i": 62,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1852,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.256,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.251,
+     "turn_deg": 0.622,
+     "label_uv": [
+      -0.0833,
+      -0.3665
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1852,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.256,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.251,
+     "turn_deg": 0.622,
+     "label_uv": [
+      -0.0833,
+      -0.3665
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 2.098,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2454,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 63,
+   "i": 63,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2388,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.254,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.511,
+     "turn_deg": 0.768,
+     "label_uv": [
+      -0.0887,
+      -0.3792
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2388,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.254,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.511,
+     "turn_deg": 0.768,
+     "label_uv": [
+      -0.0887,
+      -0.3792
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.022,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2216,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 64,
+   "i": 64,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1872,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2546,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.509,
+     "turn_deg": 0.143,
+     "label_uv": [
+      -0.0786,
+      -0.3389
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1872,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2546,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.509,
+     "turn_deg": 0.143,
+     "label_uv": [
+      -0.0786,
+      -0.3389
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.287,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2374,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 65,
+   "i": 65,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1799,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.431,
+     "turn_deg": 0.671,
+     "label_uv": [
+      -0.0846,
+      -0.3594
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1799,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.431,
+     "turn_deg": 0.671,
+     "label_uv": [
+      -0.0846,
+      -0.3594
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.403,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1984,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 66,
+   "i": 66,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2169,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2612,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.365,
+     "turn_deg": 0.395,
+     "label_uv": [
+      -0.0818,
+      -0.3231
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2169,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2612,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.365,
+     "turn_deg": 0.395,
+     "label_uv": [
+      -0.0818,
+      -0.3231
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.225,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2169,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 67,
+   "i": 67,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2017,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2606,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.179,
+     "turn_deg": 0.541,
+     "label_uv": [
+      -0.0813,
+      -0.3807
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2017,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2606,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.179,
+     "turn_deg": 0.541,
+     "label_uv": [
+      -0.0813,
+      -0.3807
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.919,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2189,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 68,
+   "i": 68,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1845,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.513,
+     "turn_deg": 0.69,
+     "label_uv": [
+      -0.089,
+      -0.3044
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1845,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.513,
+     "turn_deg": 0.69,
+     "label_uv": [
+      -0.089,
+      -0.3044
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.865,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1938,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 69,
+   "i": 69,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2044,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2606,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.198,
+     "turn_deg": 0.539,
+     "label_uv": [
+      -0.0814,
+      -0.3872
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2044,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2606,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.198,
+     "turn_deg": 0.539,
+     "label_uv": [
+      -0.0814,
+      -0.3872
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.861,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2315,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 70,
+   "i": 70,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1825,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2599,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.731,
+     "turn_deg": 0.404,
+     "label_uv": [
+      -0.079,
+      -0.3519
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1825,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2599,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.731,
+     "turn_deg": 0.404,
+     "label_uv": [
+      -0.079,
+      -0.3519
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.834,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2249,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 71,
+   "i": 71,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1865,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.31,
+     "turn_deg": 0.459,
+     "label_uv": [
+      -0.0818,
+      -0.3241
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1865,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.31,
+     "turn_deg": 0.459,
+     "label_uv": [
+      -0.0818,
+      -0.3241
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 1.051,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.246,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 72,
+   "i": 72,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1997,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.448,
+     "turn_deg": 0.552,
+     "label_uv": [
+      -0.0858,
+      -0.3297
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1997,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.448,
+     "turn_deg": 0.552,
+     "label_uv": [
+      -0.0858,
+      -0.3297
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.75,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2361,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 73,
+   "i": 73,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2368,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2606,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.467,
+     "turn_deg": 0.64,
+     "label_uv": [
+      -0.0819,
+      -0.3853
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2368,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2606,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.467,
+     "turn_deg": 0.64,
+     "label_uv": [
+      -0.0819,
+      -0.3853
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.63,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2374,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 74,
+   "i": 74,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2368,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2533,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.619,
+     "turn_deg": 0.336,
+     "label_uv": [
+      -0.077,
+      -0.3691
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2368,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2533,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.619,
+     "turn_deg": 0.336,
+     "label_uv": [
+      -0.077,
+      -0.3691
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.714,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1872,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 75,
+   "i": 75,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2407,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.254,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.475,
+     "turn_deg": 0.831,
+     "label_uv": [
+      -0.0918,
+      -0.3248
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2407,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.254,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.475,
+     "turn_deg": 0.831,
+     "label_uv": [
+      -0.0918,
+      -0.3248
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.709,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1898,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 76,
+   "i": 76,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1858,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2454,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.576,
+     "turn_deg": 0.456,
+     "label_uv": [
+      -0.077,
+      -0.3917
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1858,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2454,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.576,
+     "turn_deg": 0.456,
+     "label_uv": [
+      -0.077,
+      -0.3917
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.614,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2255,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 77,
+   "i": 77,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1858,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2619,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.304,
+     "turn_deg": 0.583,
+     "label_uv": [
+      -0.0824,
+      -0.3657
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1858,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2619,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.304,
+     "turn_deg": 0.583,
+     "label_uv": [
+      -0.0824,
+      -0.3657
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.757,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1971,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 78,
+   "i": 78,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1978,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.437,
+     "turn_deg": 0.603,
+     "label_uv": [
+      -0.0862,
+      -0.347
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1978,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.437,
+     "turn_deg": 0.603,
+     "label_uv": [
+      -0.0862,
+      -0.347
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.782,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2407,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 79,
+   "i": 79,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.213,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.537,
+     "turn_deg": 0.539,
+     "label_uv": [
+      -0.0812,
+      -0.3678
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.213,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.537,
+     "turn_deg": 0.539,
+     "label_uv": [
+      -0.0812,
+      -0.3678
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.68,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2401,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 80,
+   "i": 80,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2063,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2507,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.706,
+     "turn_deg": 0.253,
+     "label_uv": [
+      -0.073,
+      -0.3372
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2063,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2507,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.706,
+     "turn_deg": 0.253,
+     "label_uv": [
+      -0.073,
+      -0.3372
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.67,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2116,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 81,
+   "i": 81,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2354,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.333,
+     "turn_deg": 0.716,
+     "label_uv": [
+      -0.086,
+      -0.3617
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2361,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.333,
+     "turn_deg": 0.716,
+     "label_uv": [
+      -0.086,
+      -0.3617
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.817,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1958,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 82,
+   "i": 82,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1997,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2573,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.451,
+     "turn_deg": 0.489,
+     "label_uv": [
+      -0.0836,
+      -0.3288
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1997,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2573,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.451,
+     "turn_deg": 0.489,
+     "label_uv": [
+      -0.0836,
+      -0.3288
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.752,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1997,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 83,
+   "i": 83,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1832,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.436,
+     "turn_deg": 0.62,
+     "label_uv": [
+      -0.0852,
+      -0.3115
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1832,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.436,
+     "turn_deg": 0.62,
+     "label_uv": [
+      -0.0852,
+      -0.3115
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.808,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1958,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 84,
+   "i": 84,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1872,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2566,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.434,
+     "turn_deg": 0.331,
+     "label_uv": [
+      -0.0813,
+      -0.3401
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1872,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2566,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.434,
+     "turn_deg": 0.331,
+     "label_uv": [
+      -0.0813,
+      -0.3401
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.748,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2103,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 85,
+   "i": 85,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1779,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.266,
+     "turn_deg": 0.617,
+     "label_uv": [
+      -0.0841,
+      -0.3637
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1779,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.266,
+     "turn_deg": 0.617,
+     "label_uv": [
+      -0.0841,
+      -0.3637
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.756,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2421,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 86,
+   "i": 86,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.211,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.254,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.732,
+     "turn_deg": 0.314,
+     "label_uv": [
+      -0.0766,
+      -0.3482
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.211,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.254,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.732,
+     "turn_deg": 0.315,
+     "label_uv": [
+      -0.0766,
+      -0.3482
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.66,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2361,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 87,
+   "i": 87,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1825,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2427,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.323,
+     "turn_deg": 1.264,
+     "label_uv": [
+      -0.105,
+      -0.3514
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1825,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2427,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.323,
+     "turn_deg": 1.264,
+     "label_uv": [
+      -0.105,
+      -0.3514
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.827,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1825,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 88,
+   "i": 88,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1832,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2811,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.575,
+     "turn_deg": 0.501,
+     "label_uv": [
+      -0.0805,
+      -0.3574
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1832,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2811,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.575,
+     "turn_deg": 0.501,
+     "label_uv": [
+      -0.0805,
+      -0.3574
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.707,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1918,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 89,
+   "i": 89,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1878,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.461,
+     "turn_deg": 0.77,
+     "label_uv": [
+      -0.0905,
+      -0.3248
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1878,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.461,
+     "turn_deg": 0.77,
+     "label_uv": [
+      -0.0905,
+      -0.3248
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.706,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.244,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 90,
+   "i": 90,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2169,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2533,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.569,
+     "turn_deg": 0.339,
+     "label_uv": [
+      -0.0766,
+      -0.4025
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2169,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2533,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.569,
+     "turn_deg": 0.34,
+     "label_uv": [
+      -0.0766,
+      -0.4025
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.722,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2209,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 91,
+   "i": 91,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2388,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.252,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.453,
+     "turn_deg": 0.265,
+     "label_uv": [
+      -0.0762,
+      -0.3831
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2388,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.252,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.453,
+     "turn_deg": 0.265,
+     "label_uv": [
+      -0.0762,
+      -0.3831
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.718,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2063,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 92,
+   "i": 92,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1991,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2526,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.613,
+     "turn_deg": 0.286,
+     "label_uv": [
+      -0.0756,
+      -0.3675
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1991,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2526,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.613,
+     "turn_deg": 0.286,
+     "label_uv": [
+      -0.0756,
+      -0.3675
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.719,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2057,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 93,
+   "i": 93,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2368,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.246,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.522,
+     "turn_deg": 0.307,
+     "label_uv": [
+      -0.0765,
+      -0.3865
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2368,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.246,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.522,
+     "turn_deg": 0.307,
+     "label_uv": [
+      -0.0765,
+      -0.3865
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.718,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1964,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 94,
+   "i": 94,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1865,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2606,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.517,
+     "turn_deg": 0.323,
+     "label_uv": [
+      -0.081,
+      -0.3389
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1865,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2606,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.517,
+     "turn_deg": 0.323,
+     "label_uv": [
+      -0.081,
+      -0.3389
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.729,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2315,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 95,
+   "i": 95,
+   "tester": "TC",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2328,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.46,
+     "turn_deg": 0.646,
+     "label_uv": [
+      -0.0857,
+      -0.3304
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2335,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.46,
+     "turn_deg": 0.646,
+     "label_uv": [
+      -0.0857,
+      -0.3304
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.758,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2242,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 96,
+   "i": 96,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1964,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.619,
+     "turn_deg": 0.53,
+     "label_uv": [
+      -0.081,
+      -0.3594
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1964,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2626,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.619,
+     "turn_deg": 0.53,
+     "label_uv": [
+      -0.081,
+      -0.3594
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.736,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2196,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 97,
+   "i": 97,
+   "tester": "TB",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2368,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2447,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.494,
+     "turn_deg": 0.328,
+     "label_uv": [
+      -0.0766,
+      -0.3937
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 0.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2368,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2447,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 23.494,
+     "turn_deg": 0.328,
+     "label_uv": [
+      -0.0766,
+      -0.3937
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.662,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.1858,
+    "time_s": 4.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 98,
+   "i": 98,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1865,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2619,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.321,
+     "turn_deg": 0.544,
+     "label_uv": [
+      -0.0821,
+      -0.347
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.1865,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2619,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.321,
+     "turn_deg": 0.544,
+     "label_uv": [
+      -0.0821,
+      -0.347
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.84,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2282,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  },
+  {
+   "k": 99,
+   "i": 99,
+   "tester": "TA",
+   "env": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2328,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 73,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.389,
+     "turn_deg": 0.605,
+     "label_uv": [
+      -0.0852,
+      -0.3269
+     ]
+    }
+   },
+   "cell": {
+    "success": true,
+    "failure": null,
+    "time_s": 3.85,
+    "drive_s": 1.25,
+    "capture_speed": 0.01351,
+    "capture_wait_s": 0.25,
+    "white": 0.2328,
+    "label_render": true,
+    "label_proxy": true,
+    "premise": true,
+    "front_held": false,
+    "steps": 72,
+    "wait_steps": 5,
+    "capture_blocked": 0,
+    "view": {
+     "front": 1.0,
+     "label": 0.2553,
+     "finger": 0.0,
+     "layout_in": true,
+     "face_deg": 24.389,
+     "turn_deg": 0.605,
+     "label_uv": [
+      -0.0852,
+      -0.3269
+     ]
+    }
+   },
+   "dq_max": 4.371139095127319e-08,
+   "wall_s": 0.83,
+   "recorded": {
+    "label_seen": true,
+    "white": 0.2487,
+    "time_s": 5.1,
+    "capture_wait_s": 0.25,
+    "v_tcp_capture_mm_s": 13.51
+   }
+  }
+ ],
+ "recorded": {
+  "n": 100,
+  "label_seen": 100,
+  "same_slot_time": 100,
+  "same_capture_wait": 100,
+  "capture_speed_diff_mm_s_max": 0.0
+ }
+}

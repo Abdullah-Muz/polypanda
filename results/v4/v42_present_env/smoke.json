@@ -1,0 +1,46 @@
+{
+ "config": "configs/cell_present_ppo_smoke.yaml",
+ "date": "2026-12-08",
+ "code": "752d9e7 (the merge) with this commit's working tree",
+ "total_timesteps": 4096,
+ "wall_clock_s": 57.2,
+ "steps_per_s": 71.6,
+ "elapsed_with_startup": "1:04.41",
+ "max_rss_kb": 863940,
+ "observation_schema": "cell-present-v1-44d",
+ "action_schema": "cell-present-v1-4d",
+ "validation_cells": [
+  {
+   "timesteps": 4096,
+   "n": 2,
+   "success": 0,
+   "cells": {
+    "TA": "0/1",
+    "TC": "0/1"
+   },
+   "worst_cell_rate": 0.0,
+   "failures": {
+    "not_captured": 2
+   },
+   "captured_episodes": 0,
+   "premise_episodes": 0,
+   "steps_to_success_median": null,
+   "time_s_success": null,
+   "capture_speed_success": null,
+   "capture_blocked_median": 160.0
+  }
+ ],
+ "files": [
+  "best_model.zip",
+  "best_vecnormalize.pkl",
+  "checkpoints/model_4096_steps.zip",
+  "checkpoints/model_vecnormalize_4096_steps.pkl",
+  "config.yaml",
+  "env_config.yaml",
+  "eval/cells.jsonl",
+  "eval/evaluations.npz",
+  "final_model.zip",
+  "final_vecnormalize.pkl",
+  "metadata.yaml"
+ ]
+}

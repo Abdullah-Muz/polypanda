@@ -630,15 +630,27 @@ class PolicyUnload(LiveActor):
 
 
 class PolicyPresent(LiveActor):
-    """**A learned presentation** in the present slot, its env live on the cell. The robot is
-    driven to the vision station's stop first (the rail stays a motion command: docs/v4_2_plan.md
-    section 1); hand-over: begin_live(part, q_cmd, grip, seed)."""
+    """**A learned presentation** in the present slot, its env live on the cell
+    (environments/cell_present.CellPresentEnv). The robot is driven to the vision station's stop
+    first (the rail stays a motion command: docs/v4_2_plan.md section 1); hand-over:
+    begin_live(part, belief, q_cmd, grip, seed). v4.2 (environments/cell_present.py) also hands
+    over `belief`: the cell's belief of the module's place in the hand (its grasp's, with
+    realistic sensing; None: the env takes the truth, as the cell's own presentation then does).
+    The env takes its own image at the end of its episode (the cell's capture wait, then its
+    judgement: "skill"); the cell's own image follows as for any actor."""
     skill, task = "present", SKILL_TASKS["present"]
+
+    def begin(self, env, ctl, seed: int, **job) -> np.ndarray:
+        """The hand-over (hook: `PolicyPresent.begin`): LiveActor's, plus the cell's in-hand
+        belief."""
+        f = getattr(ctl, "belief_in_hand", None)
+        belief = None if f is None else f(job["part"])
+        return env.begin_live(**job, belief=belief, q_cmd=ctl.q_cmd, grip=ctl.grip, seed=seed)
 
     def present(self, ctl, part) -> dict:
         ctl.drive_to(ctl.cell.cell_config.vision.stop)
         out, st, _ = self.run(ctl, part=part)
-        rec = {"skill": self.judged(out, st)}
+        rec = {"skill": self.judged(out, st, ("label_seen", "premise", "capture_speed"))}
         self.rise(ctl, rec)
         return {"turn": float(ctl.carry[6] - ctl.q_cmd[6]), "front_held": front_held(ctl, part),
                 **rec}

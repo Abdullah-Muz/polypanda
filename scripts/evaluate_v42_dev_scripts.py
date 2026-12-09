@@ -24,6 +24,13 @@ script refuses them.
   # hand, nest force <= 50 N at every 2 ms step, within 15 s)
   uv run python scripts/evaluate_v42_dev_scripts.py unload \\
       --out results/v4/v42_sets/unload_dev.json
+  # the presentation: the env's speed-matched scripted presentation (ScriptedPresentPolicy, the
+  # actor a learned presentation is paired with: docs/v4_2_targets.md 4.4, decided 2026-12-08)
+  # inside CellPresentEnv with fast_scripts, judged as evaluated (the rendered rule with the
+  # premise, the capture limit, the 8 s budget), on every episode of present_dev_v1, each from its
+  # own hand-off and noise seed; beside it the cell's own present from the same start
+  MUJOCO_GL=egl uv run python scripts/evaluate_v42_dev_scripts.py present \\
+      --out results/v4/v42_sets/present_dev.json
 """
 
 from __future__ import annotations
@@ -38,7 +45,8 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-DEV = {"place": "place_dev_v1", "pick": "cell_pick_dev_v1", "unload": "unload_dev_v1"}
+DEV = {"place": "place_dev_v1", "pick": "cell_pick_dev_v1", "unload": "unload_dev_v1",
+       "present": "present_dev_v1"}
 
 
 def load_dev(name: str) -> dict:
@@ -283,15 +291,91 @@ def unload(a) -> None:
     Path(a.out + ".part").unlink(missing_ok=True)
 
 
+# --- the presentation ---------------------------------------------------------------------------
+PRESENT_KEYS = ("success", "failure", "time_s", "drive_s", "steps", "captured", "held",
+                "hand_ok", "front_held", "capture_speed", "capture_wait_s", "judge", "premise",
+                "label_proxy", "white", "label_render", "view")
+
+
+def present(a) -> None:
+    from make_cell_present_sets import config
+
+    from polypanda.environments.cell_present import CellPresentEnv, ScriptedPresentPolicy
+    from polypanda.evaluation.cell_pick import rate
+    from polypanda.evaluation.cell_present import CellScript, run_actor
+    data = load_dev(DEV["present"])
+    cfg = replace(config(False), fast_scripts=True)       # (as evaluated: the rendered rule)
+    want = json.loads(json.dumps(asdict(cfg.variation)))
+    got = {k: v for k, v in data["variation"].items() if k != "handoff_pool"}
+    if got != {k: v for k, v in want.items() if k != "handoff_pool"}:
+        raise ValueError("the set's distribution is not the env's default (the cell's)")
+    env = CellPresentEnv(cfg)
+    pol, cell = ScriptedPresentPolicy(env), CellScript(env)
+    rows, t0 = [], time.time()
+    eps = data["episodes"][: a.n] if a.n else data["episodes"]
+    for i, ep in enumerate(eps):
+        e = run_actor(env, pol, ep, ep["noise_seed"])
+        c = cell.run(ep, ep["noise_seed"])
+        rows.append({"i": i, "tester": ep["handoff"]["tester"], "handoff": ep["handoff"]["i"],
+                     **{k: e.get(k) for k in PRESENT_KEYS},
+                     "cell": {k: c.get(k) for k in ("success", "failure", "time_s",
+                                                    "capture_speed", "label_render")},
+                     "dq_cell": float(np.abs(np.subtract(e["q_cmd_end"], c["q_cmd_end"])).max())})
+        r = rows[-1]
+        print(i, r["tester"], r["success"], r["failure"], r["time_s"], r["capture_speed"],
+              r["white"], r["cell"]["success"], r["cell"]["time_s"], f"{time.time() - t0:.0f}s",
+              flush=True)
+    n = len(rows)
+    fails: dict = {}
+    for r in rows:
+        if r["failure"]:
+            fails[r["failure"]] = fails.get(r["failure"], 0) + 1
+    testers = sorted({r["tester"] for r in rows})
+    views = [r["view"] for r in rows if r["view"]]
+    summary = {
+        "set": DEV["present"], "set_digest": data["digest"], "n": n,
+        "success": rate(sum(bool(r["success"]) for r in rows), n),
+        "failures": fails,
+        "failed_episodes": [{k: r[k] for k in ("i", "tester", "failure", "time_s", "view")}
+                            for r in rows if not r["success"]],
+        "by_tester": {t: f"{sum(bool(r['success']) for r in rows if r['tester'] == t)}/"
+                         f"{sum(r['tester'] == t for r in rows)}" for t in testers},
+        "time_s_p50_p90_max": q3([r["time_s"] for r in rows]),
+        "slot_time_s_p50_p90_max": q3([r["time_s"] + r["drive_s"] for r in rows]),
+        "capture_wait_s_p50_p90_max": q3([r["capture_wait_s"] for r in rows]),
+        "capture_speed_mm_s_p50_p90_max": q3([1000 * r["capture_speed"] for r in rows]),
+        "over_capture_limit": sum(r["capture_speed"] > 0.02 for r in rows),
+        "premise": sum(bool(r["premise"]) for r in rows),
+        "label_proxy": sum(bool(r["label_proxy"]) for r in rows),
+        "label_render": sum(bool(r["label_render"]) for r in rows),
+        "front_share_min": min(v["front"] for v in views) if views else None,
+        "label_uv_abs_max": ([round(float(x), 3) for x in
+                              np.abs([v["label_uv"] for v in views]).max(0)] if views else None),
+        "cell_own": {"success": sum(bool(r["cell"]["success"]) for r in rows),
+                     "same_success": sum(r["cell"]["success"] == r["success"] for r in rows),
+                     "same_time": sum(r["cell"]["time_s"] == r["time_s"] for r in rows),
+                     "dq_max": max(r["dq_cell"] for r in rows)},
+    }
+    print(json.dumps(summary, indent=1))
+    dump(a.out, {"what": "the env's speed-matched scripted presentation (ScriptedPresentPolicy, "
+                         "fast_scripts) on present_dev_v1, and the cell's own present from the "
+                         "same start", "git": git_head(),
+                 "config": {"fast_scripts": True, "speed_limit": True, "judge": cfg.judge,
+                            "budget_s": cfg.success.budget_s,
+                            "torquescale": cfg.grasp_torquescale},
+                 "wall_s": round(time.time() - t0), "summary": summary, "rows": rows})
+    env.line.close()
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=("place", "pick", "unload"))
+    ap.add_argument("what", choices=("place", "pick", "unload", "present"))
     ap.add_argument("--n", type=int, default=0, help="only the first n episodes (a check)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     import torch
     torch.set_num_threads(1)
-    {"place": place, "pick": pick, "unload": unload}[a.what](a)
+    {"place": place, "pick": pick, "unload": unload, "present": present}[a.what](a)
 
 
 if __name__ == "__main__":
