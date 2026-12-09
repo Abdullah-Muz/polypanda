@@ -4,32 +4,40 @@
 
 ## 1. What was merged
 
-Each branch was merged with `--no-ff` at its tip at the time, in this order. Every merge is its own commit, and its message records the tip.
+Each branch was merged with `--no-ff` at its tip at the time, in this order. Every merge is its own commit, and its message records the tip. Two branches moved after their first merge and were merged again at their new tips (rows 5 and 7).
 
-| # | Branch | Tip merged | Merge commit | Conflicts |
+| # | Commit | What | Branch tip | Conflicts |
 |---|---|---|---|---|
-| 1 | `v42-cell` | `40ce75a3c81bc3b5cfe5ec87ffb19aaeedbcd93d` | `b6b615b` | none |
-| 2 | `v42-pick-r2` | `5c5a7de8928267e69612daac7515f61ebd8fc556` | `e371d16` | `configs/cell_locks.yaml`, `tests/test_cell_actors.py` |
-| 3 | `v42-present-env` | `69f9a90a17a8f6a32f3b08f337bdf68f54ca7770` | `29e24cb` | none (`docs/v4_2_targets.md` and `control/cell_actors.py` merged automatically) |
-| 4 | `v43-plan` | `ed806cfe3d770db898ffc1ca4c95bc5356292c0f` | `0d4e1bc` | none |
+| 1 | `b6b615b` | merge `v42-cell` | `40ce75a3c81bc3b5cfe5ec87ffb19aaeedbcd93d` | none |
+| 2 | `e371d16` | merge `v42-pick-r2` | `5c5a7de8928267e69612daac7515f61ebd8fc556` | `configs/cell_locks.yaml`, `tests/test_cell_actors.py` |
+| 3 | `29e24cb` | merge `v42-present-env` | `69f9a90a17a8f6a32f3b08f337bdf68f54ca7770` | none (`docs/v4_2_targets.md` and `control/cell_actors.py` merged automatically) |
+| 4 | `0d4e1bc` | merge `v43-plan` | `ed806cfe3d770db898ffc1ca4c95bc5356292c0f` | none |
+| | `e24cf95` | test fix: three `v42-cell` tests broken by the pick lock (section 3) | | |
+| | `7db6c9a` | this document, first version | | |
+| 5 | `b28ba5b` | re-merge `v42-pick-r2` (the stretch set's results, run once with the user's go; no code since the lock) | `838da4af9a9dc8840b1e2c85105e57bb7a722b46` | none |
+| 6 | `75393b4` | lint only: `probes/pk2_lift_counterfactual.py` (section 4) | | |
+| 7 | `35f0380` | re-merge `v42-cell` (the presentation scripted in every cell; the guard locks only skills some cell learns) | `658feeaa4af7ca22a4e81126a1fee333d33c54fb` | `tests/test_v42_cell.py` |
+| | (this commit) | this document, updated | | |
 
-Two commits follow the merges: `e24cf95`, the fix for three tests broken by the merge (section 3), and the commit adding this document.
+**Not merged:** `v42-unload-r1` and `v42-unload-r2`. The unload is still to come: its rounds are still in progress there, and section 5 predicts the merge.
 
-**Not merged:** `v42-unload-r1` and `v42-unload-r2`. The unload's rounds are still in progress there; section 5 predicts their merge.
+**`v43-plan` is merged but still a proposal** (`docs/v4_3_plan.md`), awaiting the user's approval (section 6).
 
-No file mode changed in any merge (`git diff --cached --summary` checked before each commit).
+No file mode changed in any commit (`git diff --cached --summary` checked before each).
 
 ## 2. Conflicts and how they were resolved
 
-Only merge 2 conflicted: the place lock (`v42-cell`, `3c51692`) and the pick lock (`v42-pick-r2`, `c780907`) were each added at the end of the same file, and each branch rewrote the same learned-cell test.
+### Merge 2 (`v42-pick-r2` onto `v42-cell`): the two locks
 
-### `configs/cell_locks.yaml`
+The place lock (`v42-cell`, `3c51692`) and the pick lock (`v42-pick-r2`, `c780907`) were each added at the end of the same file, and each branch rewrote the same learned-cell test.
+
+#### `configs/cell_locks.yaml`
 
 - **Both locks are kept as each branch wrote them,** in date order: `place` (2026-12-04), then `pick` (2026-12-08). Each entry keeps its comment, run template, `doc` and per-seed sha256 prefixes exactly; `git diff` against each parent shows only the other branch's entry added. No hash was computed into the file, changed or "fixed".
 - **The header comment came from `v42-cell`.** Git took it automatically, and it said "the pick ... not locked yet". Its "Locked so far" sentence now reads "the place (2026-12-04) and the pick (2026-12-08). The unload and the presentation are not locked yet". The rest of the header is `v42-cell`'s.
 - **The lock code is the same on both branches.** `evaluation/test_cell.py`'s `load_locks`, `skill_record` and `lock_problems` read any number of skills from the table. `scripts/evaluate_pick_v42.py` reads only the `pick` entry. Neither needed a change to accept both entries.
 
-### `tests/test_cell_actors.py`
+#### `tests/test_cell_actors.py`
 
 - `test_the_place_lock_is_the_one_docs_v4_2_targets_recorded` (`v42-cell`) and `test_the_pick_lock_is_the_one_docs_v4_2_targets_recorded` (`v42-pick-r2`) are both kept, exactly as written. Each checks its entry's run and every seed's prefixes against its lock section in `docs/v4_2_targets.md`.
 - `test_the_learned_cell_takes_a_seed_a_seed_per_skill_and_leave_one_out` was combined:
@@ -39,20 +47,45 @@ Only merge 2 conflicted: the place lock (`v42-cell`, `3c51692`) and the pick loc
 - **Its "no lock" cases changed skill.** Each branch had used the other branch's skill as the unlocked one (`v42-cell` used the pick, `v42-pick-r2` the place). Both are locked here, so the cases now use the presentation, whose learned version was stopped. This includes the line `parse_learned("door=0,place=0")`, which git merged automatically from `v42-pick-r2` and which would no longer raise.
 - `test_any_learned_slot_is_checked_against_its_locks_hashes` merged automatically from `v42-pick-r2`. It uses the unload as the skill with no lock.
 
-### `docs/v4_2_targets.md`
+#### `docs/v4_2_targets.md`
 
-There was no textual conflict. The pick's dated entries (4.2: 2026-12-06 to 2026-12-09) and the presentation's (4.4: 2026-12-08 to 2026-12-09) sit in their own sections, each in date order and unchanged.
+There was no textual conflict, here or in merges 3 and 5. The pick's dated entries (4.2: 2026-12-06 to 2026-12-09, now with the stretch set) and the presentation's (4.4: 2026-12-08 to 2026-12-09) sit in their own sections, each in date order and unchanged.
+
+### Merge 7 (`v42-cell` at `658feea`): the guard's tests
+
+`658feea` (on `v42-cell`, where the pick has no lock) rewrote the same three tests in `tests/test_v42_cell.py` that `e24cf95` had fixed for this tree (where the pick is locked). The combined tests describe this tree:
+
+| Test | On the merged tree |
+|---|---|
+| `test_a_skill_not_locked_is_refused_or_stands_in_non_binding` | `v42_seed0` is refused for the unload alone (`seed 0 of unload (`); with `--candidates` only the unload stands in; the pick and place run their locks; the presentation is `script`, not a stand-in |
+| `test_a_lock_joining_the_table_needs_no_change_and_a_candidate_takes_its_seed` | a fake unload entry joins the table, after which the v4.2 cell runs it and is binding (no stand-ins; the presentation scripted); an unload candidate takes its seed; the locked pick ignores its candidate |
+| `test_the_final_shifts_are_refused_today` | the refusals include the unload, and neither the pick nor the presentation; `missing_locks()` is exactly the unload's entry |
+
+`658feea`'s other changes merged without conflict: `configs/v42_cells.yaml`, `evaluation/v42_cell.py` (`learned_skills`, `loo_skills`), `scripts/run_v42_cell.py`, `scripts/v42_cell_report.py`, and `docs/v4_2_cell.md` section 9.
 
 ## 3. Tests
 
-Both runs were the full suite, serially, under `nice -n 19` (no xdist in the venv), in the worktree's own venv (`uv sync`; `external` and `runs` linked to the main checkout's, as in the other worktrees).
+Every run was the full suite, serially, under `nice -n 19` (no xdist in the venv), in the worktree's own venv (`uv sync`; `external` and `runs` linked to the main checkout's, as in the other worktrees).
 
 | At | Result | Time |
 |---|---|---|
-| `0d4e1bc` (the four merges) | **3 failed, 936 passed**, 7 warnings | 32 min |
-| `e24cf95` (with the fix below) | **939 passed, 0 failed, 0 skipped**, 7 warnings | 30 min |
+| `0d4e1bc` (merges 1-4) | **3 failed, 936 passed**, 7 warnings | 32 min |
+| `e24cf95` (with the test fix) | **939 passed, 0 failed, 0 skipped**, 7 warnings | 30 min |
+| `35f0380` (merges 5-7 and the lint commit) | **not completed:** stopped after 74 tests (74 passed, none failed) when the machine ran critically low on memory; not yet rerun | 6 min |
 
-**The 3 failures, merge breakage, fixed in their own commit `e24cf95`** (`tests/test_v42_cell.py` only):
+**At `35f0380`, besides the stopped full run:**
+- `tests/test_v42_cell.py`, the file merge 7 changed, passed alone: 18 passed.
+- `ruff check .` is clean.
+- The lock check and the guard check (section 4) ran.
+
+The changes since the last full green run (`e24cf95`, 939 passed) are:
+- results files (`b28ba5b`);
+- the probe's imports (`75393b4`);
+- `658feea`'s cell definitions, guard, report and tests (`35f0380`).
+
+**A full run at this commit is still owed.**
+
+**The 3 failures at `0d4e1bc`** were merge breakage, fixed in their own commit `e24cf95` (`tests/test_v42_cell.py` only):
 
 | Test (from `v42-cell`) | What it asserted | Why it broke |
 |---|---|---|
@@ -61,26 +94,22 @@ Both runs were the full suite, serially, under `nice -n 19` (no xdist in the ven
 | `test_the_final_shifts_are_refused_today` | "the pick is not locked" is among the final-shift refusals | it no longer is |
 
 - **Each was true on `v42-cell`.** The three original tests pass at `40ce75a` (run from a `git archive` copy of that tip: 3 passed). They are a semantic conflict with `v42-pick-r2`'s lock, not a fault on either branch.
-- **The guard code (`evaluation/v42_cell.py`) is unchanged** and behaves as its docstring says: "A locked skill always runs its lock".
-- **What the fix changes:**
-  - The unlocked skills are now the unload and the presentation.
-  - The cell is expected to run the pick's lock.
-  - The "joining" lock is a fake unload entry, as the pick's was a fake entry before.
-  - An added assertion checks that a locked skill ignores its candidate.
-  - No lock value or hash is involved.
+- **The guard code was not changed on this branch,** neither then nor in merge 7, which takes `658feea`'s guard as written.
 
 **The 7 warnings:** gymnasium's env checker on infinite Box bounds (6, in `test_cartesian`, `test_cell_place`, `test_cell_schedule`) and a torch scalar-conversion warning in `test_door_bc`. None comes from the merge.
 
-**Earlier skip now runs.** After merge 2, `tests/test_cell_actors.py` had 1 skipped test. `docs/v4_2_cell.md` names `v42-cell`'s one skip as the presentation's equivalence case ("its env is not on main"). With `v42-present-env` merged, the full run has no skips.
+**Earlier skip now runs.** After merge 2, `tests/test_cell_actors.py` had 1 skipped test. `docs/v4_2_cell.md` names `v42-cell`'s one skip as the presentation's equivalence case ("its env is not on main"). With `v42-present-env` merged, the full runs have no skips.
 
-## 4. Lock verification
+## 4. Lock verification, the guard, imports and lint
+
+### The locks
 
 A read-only check of the merged `configs/cell_locks.yaml` against the locked runs under `~/projects/polypanda/runs` (the worktree's `runs` is a link to it, as in the other worktrees). It hashes files only: it loads no model and runs nothing. It uses:
 - the repo's own checks, `evaluation/test_cell.skill_record` and `lock_problems` (the final-shift guard's check), for every skill and seed;
 - the pick one-shot evaluator's `scripts/evaluate_pick_v42.lock_problems` for each pick seed;
 - each v4.2 lock's `env_config.yaml` prefix, against the value its targets section records.
 
-The script is not committed; its output:
+The script is not committed. It was run at `0d4e1bc` and again at `35f0380`, with the same output:
 
 ```
 skills in lock table: ['door', 'insertion', 'place', 'pick']
@@ -108,43 +137,63 @@ pick      seed 2: env_config.yaml 432aacce1a714675  recorded 432aacce1a714675  M
 RESULT: all match
 ```
 
-`evaluation/v42_cell.missing_locks()` on the merged tree: `['the unload is not locked ...', 'the present is not locked ...']`. The pick and the place are no longer missing.
+### What the guard refuses on the merged tree
 
-**Imports.** Each of these imports cleanly:
+This checks definitions only (`resolve`, `missing_locks`); no shift and no dry run ran.
+
+- **The skills it still refuses: the unload alone.** `missing_locks()` is `['the unload is not locked (no entry in configs/cell_locks.yaml)']`.
+- **The cells:** 16 (`fair`, then `v42`, `v41style`, `loo_pick`, `loo_unload` and `loo_place` for each of seeds 0-2). `learned_skills()` is pick, insertion, door, unload and place; `loo_skills()` is pick, unload and place.
+- **Which cells resolve:** `fair`, `v41style_seedS` and `loo_unload_seedS` resolve binding. `v42_seedS`, `loo_pick_seedS` and `loo_place_seedS` are refused for the unload only ("no lock for training seed S of unload").
+- **What the final shifts still need:** the unload's lock and the cell lock's visit times. The latter is the cell's own next step (`docs/v4_2_cell.md`).
+
+### Imports
+
+Each of these imports cleanly (checked at `0d4e1bc`):
 - `scripts/run_v42_cell.py` (and its `--help`), `scripts/v42_cell_report.py`, `scripts/run_test_cell.py`, `scripts/fit_cell_visit_times.py`, `scripts/evaluate_pick_v42.py`, `scripts/pick_v42_report.py`, `scripts/evaluate_cell_present.py`, `scripts/v43_feasibility.py`;
 - `evaluation/v42_cell`, `evaluation/test_cell`, `control/cell_actors`, `control/test_cell`;
 - `environments/cell_pick`, `cell_present`, `cell_schedule`, `cell_unload` and `tasks` (18 tasks, `cell_present` registered once);
 - `evaluation/cell_present`, `perception/presentation`, `training/fixed_eval`.
 
-**Lint.** `ruff check .` reports 7 errors, all in `probes/pk2_lift_counterfactual.py` (import order and placement). The same 7 are on `v42-pick-r2`'s tip; main, `v42-cell`, `v42-present-env` and `v43-plan` are clean. This is a source-branch issue, reported here and not fixed on this branch.
+At `35f0380` the full suite (which imports the cell modules and `scripts/run_v42_cell.py` through `tests/test_v42_cell.py`) and the guard check above exercise them again.
+
+### Lint
+
+`ruff check .` is clean at `35f0380`. Before `75393b4` it reported 7 errors, all in `probes/pk2_lift_counterfactual.py` and all from `v42-pick-r2`. The fix was made on this branch, so `v42-pick-r2` keeps its code as at the lock. It is a lint-only commit:
+- `import numpy as np, yaml, torch` is split into three sorted imports;
+- the four imports that need the probe's `sys.path` entries stay after them, in the same order, marked `# noqa: E402`.
+
+Nothing else changed: the two files' ASTs differ only in import order.
 
 ## 5. The unload branches, predicted
 
-`git merge-tree --write-tree HEAD v42-unload-r2` (read-only; nothing merged) at integration HEAD `0d4e1bc`:
-- **The tip moved while this branch was built.** It was `beec8e8` when the work started and `376f5c6` (2026-12-09 13:18, "pilot 2 ... before launch") when checked, so the unload agent is still committing. Re-check at the tip you intend to merge.
-- **No conflicts at `376f5c6`** (exit 0). The only file both sides touch is `docs/v4_2_targets.md`, which merges automatically: the unload's dated entries go under 4.3, between the pick's and the presentation's.
+`git merge-tree --write-tree HEAD v42-unload-r2` (read-only; nothing merged) at integration HEAD `35f0380`:
+- **The tip is `376f5c6`** (2026-12-09 13:18, "pilot 2 ... before launch"). It moved during this work (`beec8e8` at the start), so re-check at the tip you intend to merge.
+- **No conflicts** (exit 0). The only file both sides touch is `docs/v4_2_targets.md`, which merges automatically: the unload's dated entries go under 4.3, between the pick's and the presentation's.
 - **`v42-unload-r1`** (`8018ec7`, an ancestor of `-r2`) also merges cleanly.
-- **When the unload locks:** its `cell_locks.yaml` entry will be a third v4.2 entry appended at the end, the same kind of conflict as the place and pick here. The learned-cell test's expected cells will then gain the unload, and the lock-problem test's "no lock" skill (the unload) will need another unlocked skill.
+- **When the unload locks:**
+  - Its `cell_locks.yaml` entry will be a third v4.2 entry appended at the end, the same kind of conflict as the place and pick here.
+  - The learned-cell test's expected cells will gain the unload, and the lock-problem test's "no lock" skill (the unload) will need another unlocked skill.
+  - In `tests/test_v42_cell.py`, the three guard tests above name the unload as the one unlocked skill, so they will change again: with the unload locked, the guard refuses no skill.
 - **Not checked:** semantic breakage, which `merge-tree` cannot see. The unload's tests did not run against this tree.
 
 ## 6. For the user to decide before merging to main
 
-1. **The presentation in the v4.2 cell.**
-   - The learned presentation was stopped (`v42-present-env`, 2026-12-09), so the presentation will never get a lock.
-   - `configs/v42_cells.yaml` (from `v42-cell`) still lists `present` as learned in `v42_seedS` and in every `loo_*` cell but `loo_present`. `evaluation/v42_cell.missing_locks()` requires every skill to be locked before any final shift.
-   - As merged, the v4.2 cell's final shifts can never be allowed. Before the cell lock, decide how the cells treat the presentation: scripted in every cell, `loo_present` dropped or kept, and the guard's skill list. This branch changes none of it.
-2. **CI lint.** CI runs `uv run ruff check .`, which fails on `probes/pk2_lift_counterfactual.py`, 7 errors that come from `v42-pick-r2`. Decide whether the pick branch fixes it, or a lint-only commit fixes it before main. As merged, main's CI would fail at its Lint step.
-3. **Branches are still moving.**
-   - `v42-unload-r2` moved during this work (`beec8e8` to `376f5c6`).
-   - A pick one-shot on `cell_pick_stretch_v1` was running in the `v42-pick-r2` worktree while this branch was built. Its results will be a commit after `5c5a7de`, which this branch does not have.
-   - Merging this branch as is would leave those commits for a later merge. Re-merge any branch whose tip moved, or merge each branch into main at its final tip.
-4. **`v43-plan` is a proposal** (`docs/v4_3_plan.md`, awaiting your approval) with non-binding feasibility runs and a new env (`cell_schedule`). Decide whether it belongs on main before you approve it.
-5. **The one edit outside the conflicts' entries:** the "Locked so far" sentence in `configs/cell_locks.yaml`'s header (section 2). Confirm or revert it.
-6. **Dated docs left as written:**
+Settled since the first version:
+- The v4.2 cell's presentation is scripted in every cell (`v42-cell` `658feea`, merged).
+- The CI lint is clean (`75393b4`).
+- The pick's stretch-set commit is merged (`b28ba5b`).
+- The `cell_locks.yaml` header's "Locked so far" sentence is kept.
+
+Still open:
+
+1. **`v43-plan` is a proposal** (`docs/v4_3_plan.md`, awaiting your approval) with non-binding feasibility runs and a new env (`cell_schedule`). Decide whether it belongs on main before you approve it.
+2. **Dated docs left as written:**
    - `docs/v4_2_cell.md` (2026-12-08) says the pick is not locked and its environment code is only on `v42-pick-r2`. Both were true when written.
    - `docs/v4_2_targets.md`'s pick lock says "the pick joins the cell when that branch is merged".
    - Neither was reworded. Decide whether a dated note records the merge.
-7. **Not run here:**
+   - Related: the kept `cell_locks.yaml` header still says the presentation is "not locked yet" and that the final shifts refuse "until each has its entry". Since `658feea` the presentation needs no entry. Its wording is left as is.
+3. **The unload is still to come.** Merge it when its rounds are done, with the follow-ups in section 5. `v42-unload-r2` and any other branch that moves again should be merged at its final tip.
+4. **Not run here:**
    - CI's `scripts/verify_install.py --steps 10000`. It takes training steps, which this branch's rules exclude.
    - Any cell shift or dry run of the final-shift launchers.
    - Any evaluation on a dev, final or stretch set.
