@@ -1,0 +1,290 @@
+# v4.3 plan: the learned scheduler, the all-RL cell, and the full-process video
+
+*A proposal, drafted 2026-12-08 on branch `v43-plan` (from main `6f61c9e`), for the user's approval. Nothing here is decided or a target yet. It builds on three pieces of evidence:*
+- *the headroom check ([v4_3_headroom.md](v4_3_headroom.md)): how much any scheduler could gain over the best simple rule, in the fast model of the cell;*
+- *svf in physics ([v4_2_fair_baselines.md](v4_2_fair_baselines.md) section 4) and the v4.2 cell as it is being built (`docs/v4_2_cell.md` on branch `v42-cell`, read only here);*
+- *a small feasibility prototype built for this plan (section 10): a Gymnasium environment over the cell model, and a few minutes of PPO. **Feasibility, non-binding:** not a training round, not a result.*
+
+*The project's rules hold, as in v4.1 and v4.2: the plan is approved first; then the fair baselines are measured; then the targets, the held-out sets and their digests go into `v4_3_targets.md`, before any training; 3 training seeds, each judged separately; at most 3 development rounds, fixed here and not raised later; pure PPO, no demonstrations or cloning; Wilson 95 % intervals, exact paired tests; a scripted baseline beside every learned result; every result reported as it comes, misses and ties included. v4.2 is not touched: no v4.2 doc, target, set, config, lock or final shift seed (2001-2006) is used or changed by v4.3 work before v4.2 is finished, and v4.3 reads the v4.2 locks only once they exist.*
+
+## 0. The short version
+
+- **What is learned:** which tester the robot serves next, and what it loads there (a module off the conveyor, or a parked one for its retest). A PPO policy chooses at every moment the robot is free; it sees only what a real cell controller knows. With it, every decision and every motion of the robot in the cell is learned.
+- **The evidence says plainly: a learned scheduler has almost nothing to win.** In the cell that will actually run (the v4.2 cell: 45 s tests, robot-bound), shortest visit first (`svf`) is within **0.2 %** (learned cell) to **0.6 %** (scripted cell) of the best schedule found **with the whole future known** (headroom check; in the v4.2 fair cell's model, 1.6 %, almost all of it one svf habit, section 10.3). In the approved v4.3 cell (60-240 s tests, false fails, a retest buffer) the offline best is 3-5 % above svf, but an online look-ahead that knows what a scheduler knows gets **about 0-2 %**, and usually inside its noise.
+- **So the proposal is to plan v4.3's scheduler as a pre-registered tie**: the learned scheduler must be **as good as the best rule** (svf, or an svf variant chosen before training; non-inferior, within a small margin), and any win is a bonus. Ties are results, as in v4.2. The all-RL cell's headline against the scripted cell is carried by the learned skills (v4.1's door and insertion above all), and the report says so.
+- **Where it trains:** the fast discrete-event model (`scheduling/cell.py`): about 5,000-7,000 decisions per second, a 40-module shift in under 10 ms; PPO trains at about 700 steps per second on one core. Seconds of physics per decision would make PPO in the physics cell impossible.
+- **The sim-to-sim gap is checked**: the locked scheduler runs in the physics cell with the locked v4.2 skills, against the same cell with svf and against the scripted cell, on fresh held-out shifts; and every physics decision's observation is checked against the model's training range.
+- **Feasibility (section 10, non-binding):** the reward is learnable, fast: one seed of plain PPO went from random (−40 to −56 % against svf) to svf's level in 20-60 k steps. In the v4.2 fair cell's model it passed svf by +0.8 to +1.0 %, mostly by idling the costliest tester, which a one-line svf variant also does (+0.9 %); in the v4.3 cell it plateaued at −0.6 % after 150 k steps. The model and the physics cell differ in ways listed in section 10.4; the largest is that the approved v4.3 tester change exists only in the model.
+- **Time:** about 8-12 working days, most of it not compute-bound (training is about 2 CPU-hours per seed per round in the model). Physics: about 12-14 CPU-hours of cell shifts. Starts when the v4.2 cell lock exists.
+- **The user's decisions:** section 12, each with a recommendation.
+
+## 1. The goal
+
+v4.2 makes every motion of the robot in the test cell learned: pick, insertion, door, unload, presentation and place. One decision is still a rule: **which tester to serve next** ([v4_2_plan.md](v4_2_plan.md) section 1, "rule → RL (v4.3)"). v4.3 makes it learned, then compares the **all-RL cell** with the scripted cell, and films the whole process ([v4_2_plan.md](v4_2_plan.md) section 8).
+
+| Part | v4.2 | v4.3 (proposed) |
+|---|---|---|
+| The six motion skills | learned, locked | unchanged, the v4.2 locks |
+| Which tester next, and what to load | svf, each cell's fitted visit times | **learned (PPO)**; svf the baseline |
+| The cell compared | the v4.2 cell against the fair scripted cell, both svf | the **all-RL cell** (v4.2 skills + learned scheduler) against the fair scripted cell (svf), and against the v4.2 cell (svf) |
+| Video | none | one module through the whole cell, every step learned; then a sped-up shift beside the scripted cell |
+
+The framing is RL-first: the learned cell is the headline, and the scripted controllers stand beside it as baselines. For the scheduler that means reporting a tie as a tie: a learned policy that, told nothing about visit costs or rules, schedules as well as the best rule a cell engineer would write.
+
+## 2. What the evidence says
+
+### 2.1 The headroom check ([v4_3_headroom.md](v4_3_headroom.md); 50 model shifts of 40 modules per scenario, the same shifts for every policy)
+
+| Cell setting (model, 40 modules) | svf /h | lw (v4.1's rule) vs svf | best rule | online look-ahead (8 futures) vs svf | **offline best vs svf** (every draw known) |
+|---|---|---|---|---|---|
+| **v4.1/v4.2 tests (45 s), learned cell's times** | 63.5 | −3.9 % | svf | +0.0 % | **+0.2 %** |
+| v4.1/v4.2 tests (45 s), scripted cell's times | 51.1 | −7.0 % | svf | −0.1 % | +0.6 % |
+| v4.3 cell, 60-240 s, 5 % false fails, learned | 41.8 | −0.5 % | svf | +0.3 % | +3.9 % |
+| v4.3 cell, 60-240 s, 5 % false fails, scripted | 37.0 | −1.1 % | svf | +0.0 % | +4.2 % |
+| v4.3 cell, all 18 settings (3 ranges × 3 false-fail rates × 2 cells) | | −0.4 to −1.6 % | **svf in all 18** | −0.4 to +0.5 % | +1.8 to +4.7 % |
+| sensitivity: tests with CV 15 % (learned / scripted) | 41.4 / 36.6 | **+1.3 % / +0.6 %** | **lw** | −0.2 % / +0.2 % | +5.3 % / +6.0 % |
+| sensitivity: tester differences ±25 % (learned / scripted) | 41.9 / 37.0 | +0.4 % / −0.4 % | lw / svf | −0.1 % / +0.4 % | +5.3 % / +5.4 % |
+
+Where the offline lead comes from (`diagnosis.json`, the scenarios with the largest gaps, against svf): a look-ahead with **32** imagined futures gets −0.1 to +1.9 %; the same one-step look-ahead **given the true future** gets +1.5 to +3.0 %; the rest is multi-step plans built on knowing the future. A scheduler in the cell does not know the future. So **the realistic online room is about 0-2 % in the v4.3 cell, and about 0 % in the v4.2 cell**.
+
+### 2.2 svf in physics
+
+In the fair scripted cell (45 s tests, 30 modules, dev seeds 1-3), svf beat longest-waiting by +4.1, +4.8 and +25.2 % (median +4.8 %; the last mostly insertion failures, not the rule) and cut the median lead time by 66 s on every seed; it left the drawer almost idle (1 module of 30), because its visit is the costliest and the robot is the bottleneck. The model predicted +5.6 % and under-predicted svf's throughput by about 2 /h (its visit means come from lw shifts). svf is the scheduler of both v4.2 cells (targets decision 8), its visit times fitted per cell and fixed at the v4.2 cell lock.
+
+### 2.3 What this means
+
+- **In the v4.2 cell there is almost nothing to win.** svf is already within 0.2-0.6 % of a schedule that knows every test time, outcome and robot time in advance (headroom check; about 1.6 % in the v4.2 fair cell's model, where svf still sends the costly drawer one module a shift: section 10.3). A learned scheduler can at best tie a well-chosen rule.
+- **The approved v4.3 cell change does not open real room either.** Its offline lead (3-5 %) is mostly knowledge of the future; the online room is 0-2 %, and the 32-future look-ahead that gets it is a strong baseline in its own right.
+- **No single rule is best everywhere**, but nearly: svf is the best rule in 26 of the 30 headroom scenarios; where it is not (noisy tests, larger tester differences, no retests), it trails the best rule by 0.03-1.3 % (lw with noisy tests in the learned cell: 1.3 %). One learned policy that matches the best rule in every setting would be a modest, honest claim; it is a stretch measure here, not a target.
+- **The industry norm** for a cell this small is a dispatching rule that knows the robot's costs (the cluster-tool literature's lesson, research report). So, as in v4.2, the scripted version is the norm, and **a learned scheduler can only claim a win where svf actually loses**, which the evidence says is rare and small.
+
+## 3. Is v4.3 still worth doing? Three shapes
+
+| Shape | What | Cost | What it can claim |
+|---|---|---|---|
+| **A. The honest tie (recommended)** | Learn the scheduler in the model, judge it against svf there (precisely: thousands of paired shifts) and in the physics cell as it is (the v4.2 cell, 45 s tests), as a pre-registered non-inferiority test; the all-RL cell against the scripted cell; the video. | about 8-12 days; about 12-14 CPU-h of physics | "every decision and motion learned"; the scheduler matches the near-optimal rule without being told it; a DES-trained policy transfers to physics (or the gap is measured) |
+| B. The approved v4.3 cell, in physics too | A, plus the v4.3 tester change built into the physics cell: test times by product family and tester, false fails, a 2-place retest buffer with its park and its pick | A + about 5-8 days; the buffer's pick is a **new motion** (picking a module out of a tray pocket), which no v4.2 skill was trained for: a fifth learned skill, or a scripted motion in the "all-RL" cell | the same tie, in a cell with more decisions; still about 0-2 % of online room |
+| C. Change the cell until a scheduler can win | larger tester differences, much noisier tests, or a new visit structure (a second gripper; a staging spot so a door can be opened while a module waits) | a cell redesign; a second gripper changes every motion skill's hand-offs (v4.2 retrained) | possibly a real win, of a few %; each change is a design decision, and the gain is still unproven |
+
+**Recommendation: shape A, with B gated.** The approved v4.3 tester change stays in the model (where it costs nothing) as a second family of judged scenarios. It is built into the physics cell only if the learned scheduler, in the model, beats svf there by a clear margin (decision 3: at least +1 %, the interval above 0, every seed). The evidence says that gate will probably not be met, and then building it is not worth 5-8 days and a new motion skill. C is out of scope for v4.3.
+
+## 4. What is learned
+
+### 4.1 Decision points
+
+The robot works in **visits** (v4.1's `TestCellController.serve`, the model's `Cell.serve`): drive to a tester (and wait there if its test is still running), open it, unload a tested module, show it to the vision camera, sort it (or park it on the buffer for a retest), fetch the next module, load it, close. A visit is not interrupted. **A decision is made every time the robot is free**: at the start of the shift and after every visit. About 43 decisions in a 40-module shift at 45 s tests, about 47 in the v4.3 cell (retests and the end-of-shift unloads add visits).
+
+### 4.2 Action
+
+`2 × tester + load`: six actions.
+- **tester**: A (lid), B (drawer), C (pneumatic). A tester whose test is still running is driven to and waited at (as svf does); one with nothing to do (empty, with nothing left to load) is invalid.
+- **load**: a parked module first (a retest at once, the rules' `imm`), or the conveyor first (each falls back to the other, then to nothing). In the v4.2 cell (no retests) the two are the same.
+
+Invalid actions are rare (only at the end of a shift, when a tester is empty and nothing is left to load into it). They are masked out (an action mask, as sb3-contrib's MaskablePPO reads it) or, with plain PPO, replaced by a valid one at a small penalty (decision 6).
+
+What the scheduler does **not** decide: the motions (the locked skills), the rail drive, when to call the operator, and the shift's order of modules (the conveyor is first in, first out).
+
+### 4.3 Observation: what a real cell controller knows
+
+The same information the rules and the look-ahead get ([v4_3_headroom.md](v4_3_headroom.md) section 1), all of it available to a PLC or cell controller from its own signals and logs:
+- **per tester:** its state (empty, running, done, door open); how long its test has run, and how long it is **expected** to run (the family table's nominal time for that family on that tester, never the drawn time); whether its module is on its retest; how long it has waited for the robot;
+- **the robot:** where it is (a tester's stop, the vision station / REWORK tray / buffer, the PASS tray, the FAIL bin, the infeed, home);
+- **the conveyor:** modules left, and the family of the module at the pick point (the fixed barcode camera reads it before the pick);
+- **the buffer:** its modules, and the tester each failed on (a retest must go elsewhere);
+- **the shift:** time into the shift; the family table and the false-fail rate (process knowledge);
+- **optional, decision 5: the controller's own expected time for each of the six visits**, from its mean fitted visit times: exactly the numbers svf ranks by, computed from the above and the cell's logged means, no hidden draw.
+
+**Never:** drawn test times or outcomes, a module's true badness, whether a load will seat, the robot's drawn times, the families still behind the pick point. The prototype tests this: changing every unrevealed draw of a shift leaves the observation unchanged, at the start and part way through (`tests/test_cell_schedule.py`).
+
+### 4.4 Reward and episode
+
+- **Episode = one shift** (decision 7: 20-60 modules in training, so the end of a shift is not memorised; judged at 30, the physics cells' length, and 40, the headroom check's).
+- **Reward per decision: minus the shift time the visit took** (in units of 100 s), minus 1,000 s per skipped retest (a first fail binned unretested because the buffer was full: the headroom check's penalty, so no policy buys time by not retesting). Every module of a shift is judged except the insertion misses, drawn per module whatever the policy does, so the return is minus the makespan and maximizing it maximizes judged modules per hour. No shaping toward any rule.
+
+### 4.5 Training rules
+
+- **Pure PPO** (stable-baselines3), no demonstrations, no cloning, no initialisation from a rule. The rules are baselines only.
+- **3 training seeds**, each judged separately; **at most 3 development rounds**; each round's config committed before it trains.
+- **The policy used for a seed:** the final checkpoint of its last round. **Binding evaluation:** deterministic.
+- **One scheduler per training seed for every cell** (decision 8): trained across the model fitted to each v4.2 cell (the cell lock's Timing files: the fair cell, the v4.1-style cells, the v4.2 cells), each perturbed a little per shift, with the expected visit times in the observation. So the same policy can run in the all-RL cell and, as a reported extra, in the scripted cell.
+
+## 5. Where it trains, and how the sim-to-sim gap is checked
+
+### 5.1 The model (training and the precise comparison)
+
+The discrete-event model of the headroom check (`scheduling/cell.py`): one robot visit at a time, every duration and outcome of a shift drawn up front (common random numbers: every policy plays the same shift), times fitted from the physics shifts' logs (`scheduling/timing.fit`). Validated against v4.1's physics shifts within +0.2 % (scripted, fitted on), −2.8 % (scripted, held out), 0.0 % (learned, held out) judged/h.
+
+**Refit for v4.3 from the v4.2 cell lock**: each v4.2 cell's Timing (fitted from its three lw development shifts, seeds 4-6, and fixed at the v4.2 cell lock, `docs/v4_2_cell.md` section 3) is exactly the model a v4.3 scheduler needs. No new physics shift is needed to fit it.
+
+Speed (prototype, one core each, three runs side by side on the busy machine, load about 6): **about 5,400-7,200 decisions per second** with random actions (a 47-decision shift in 7-9 ms; building a shift's draws is about 1.4 ms of it); **about 670-700 steps per second** inside PPO (the network and its updates dominate). 5 M decisions (about 100,000 shifts) is about 2 CPU-hours per seed per round, about 420 MB of memory.
+
+### 5.2 The physics cell (the gap check and the cell comparison)
+
+The physics cell cannot train a scheduler: a 30-module shift is 13-16 minutes of wall time for 30-45 decisions. It **evaluates** the locked scheduler:
+- a new scheduler option in `TestCellController` (`scheduler="policy"`, off by default; v4.1's and v4.2's shifts reproduce bit for bit), building the same observation from the controller's own state (testers, timers, the robot's place, `to_fetch`), the expected visit times from the cell lock's Timing;
+- **an observation-equivalence test**: the physics controller's observation builder and the model's give the same vector for the same abstract state (a recorded physics decision replayed into a model cell);
+- **the gap check**, three parts:
+  1. **outcome:** per seed, the all-RL cell (learned scheduler) against the v4.2 cell (svf, the same locked skills) on the same shifts: the physics difference beside the model's prediction for those cells (decision 10);
+  2. **inputs:** every physics decision's observation logged and checked against the model's training range (each feature, and the observed visit durations against the Timing's means: is the physics cell the cell the scheduler was trained for?);
+  3. **choices:** how often the learned scheduler's physics choice is the one svf would make, against the same share in the model.
+- what the physics has and the model does not (section 10.4): door failures and blocked testers, operator stops, scanner misreads, insertion failures that depend on which tester a module meets.
+
+**What the physics comparison can and cannot show.** Physics shifts do not share their insertion failures between schedules (which modules fail to seat depends on the tester and nest they meet), and 6 shifts of 30 modules have a spread of about 1.5 /h (3 %). So the physics check can detect a **gap** (a scheduler that falls apart in physics, several % below svf), not a 0.5 % difference. **The precise scheduler comparison is the model's** (thousands of paired shifts), the physics one is the transfer check. That division is stated with every result.
+
+## 6. The fair baselines
+
+All on the same shifts (common random numbers in the model; the same seeds and hidden truths in physics):
+
+| Baseline | Role |
+|---|---|
+| **svf, with each cell's fitted visit times** (`svf-imm`) | the v4.2 cells' scheduler, best rule in 26 of 30 headroom scenarios, at most 1.3 % behind in the other 4; always reported |
+| **the bar: the best of svf, lw, srt, ect and svf-without-one-tester on the development set, per cell, fixed before training** (decision 4) | what the learned scheduler is judged against (S1, S2); svf where svf is best |
+| lw (`lw-imm`, v4.1's rule) | reported: the naive rule (−0.4 to −7 % against svf) |
+| srt, ect, cyc, rnd and the `bat` retest variants | reported: the rule family; rnd is the floor |
+| best rule per scenario, picked after the fact | reported: flatters the rules (picked on the same shifts) |
+| **online look-ahead, 8 and 32 imagined futures** (`search.Lookahead`) | reported: the strongest **online** baseline (what planning with the same information gets). Model only, and on a 200-shift subset of each set: about 1-2 s per 40-module shift with 8 futures and four times that with 32 (headroom check's logs, about 0.02-0.04 s per decision) |
+| offline best (pilot beam, every draw known) | **upper bound**, not a baseline to beat: no online scheduler can reach it |
+
+Each is measured on the model's development set before training, and its numbers go into `v4_3_targets.md` with the targets.
+
+## 7. Candidate targets (for `v4_3_targets.md`, after the baselines)
+
+### 7.1 Sets (drawn and committed with digests before any training)
+
+- **Model sets** (shift seeds of the model's own stream, never physics seeds): training draws from a stream (≥ 1,000,000); a **development set** (e.g. 500 shifts per judged scenario) for the rounds; a **final set** (e.g. 2,000 shifts per judged scenario) run once after the lock; a **stretch set** (the CV 15 % and ±25 % sensitivity settings, 120-module shifts), reported, no bar. None reuses the headroom check's seeds (0-49, 5000-5019, 6000-6007) or the feasibility prototype's (910001-910020, 920001-920050).
+- **Judged scenarios**: S-45 (45 s tests, no retests: the v4.2 cell, each cell's own Timing) and, if decision 3 keeps them, S-v43 (the approved v4.3 settings: 60-240 s, false fails 2-10 %, 2-place buffer).
+- **Physics shifts**: fresh seeds for v4.3, e.g. **3001-3006** (30 modules), run once after the scheduler lock and the v4.2 cell lock; development shifts from a v4.3 range (e.g. 100-119), never v4.1's 1001-1006, v4.2's 2001-2006 or v4.2's development seeds 1-99.
+
+### 7.2 How each training seed is judged
+
+**In the model, per seed and judged scenario, on the final set, paired shift by shift with the bar** (decision 4: the best rule on the development set, svf or an svf variant):
+
+| # | Check | Proposed bar |
+|---|---|---|
+| S1 | **Throughput, non-inferiority** | the mean paired difference in judged modules per hour at least **−0.5 %** (its 95 % interval's lower end above −0.5 %), **and** not significantly more shifts worse than better (exact sign test on the shifts that differ, p < 0.05 misses) |
+| S2 | **Throughput, win** (the bonus) | the mean paired difference at least **+0.5 %**, its 95 % interval wholly above 0 |
+| S3 | **Quality** | skipped retests per shift no more than the bar's + 0.05; escapes and false rejects reported (the model draws them per module, so they barely depend on the scheduler) |
+| S4 | reported, no bar | against svf exactly as v4.2 runs it, lw, the best rule picked on the final set, the 8- and 32-future look-aheads, the offline best; tester utilisation, robot waiting, decisions per shift, the share of choices svf would make; the stretch set |
+
+**Verdict per seed:** **win** (S1, S3 and S2), **tie** (S1 and S3, no S2), **miss** (S1 or S3 fails). The honest expectation is a tie in S-45 and a tie, perhaps a small win, in S-v43.
+
+*Why these margins:* with 2,000 paired shifts the interval of the mean difference is about ±0.05 %, so the margins are not about noise; they are about what matters. 0.5 % is about a fifth of a module per 40-module shift; the offline best is only 0.2-0.6 % above svf in S-45, so "within 0.5 %" means "within the room that exists". Both margins are proposals: the user's to set (decision 9).
+
+**In physics (the all-RL cell), per training seed, pooled over the final shifts, as v4.1 and v4.2 judge their cells:**
+
+| # | Check | Proposed bar |
+|---|---|---|
+| C1 | Throughput, the all-RL cell against the fair scripted cell (svf) | higher, pooled, each seed separately |
+| C2 | Modules not tested | no more than the scripted cell's, pooled |
+| C3 | Quality (reported) | escapes, false rejects, sort correctness, force watches, failures by stage, robot time per job, tester utilisation, lead time |
+| C6 | **The scheduler in physics (the gap check)**: the all-RL cell against the v4.2 cell (svf) | reported beside the model's prediction; a **gap is found** if a seed's pooled throughput is more than **3 %** below svf's (decision 10); the gap check's inputs and choices (section 5.2) reported |
+
+C1 will be met or missed by the learned skills, almost whatever the scheduler does (v4.1's learned door and insertion alone gave +16 to +27 %). **C6 is the scheduler's honest physics number**, and it is expected to read "no gap, no difference".
+
+## 8. The honest expectation
+
+- **In the model, S-45: a tie against the bar of decision 4.** In the headroom check's cells there is 0.2-0.6 % between svf and a schedule that knows the future. In the v4.2 fair cell's model there is more (offline +1.6 %), because svf still sends the costly drawer one module a shift; the prototype's PPO found +0.8-1.0 %, and svf-without-the-drawer gets +0.9 %. So against svf as v4.2 runs it, a small win is plausible in cells with one very costly tester, and it is mostly that rule change; against the decision-4 bar, a tie. Reaching the bar at all is the test: the prototype says that is learnable.
+- **In the model, S-v43: a tie, at best a small win (0-1 %), and a real risk of a miss.** The prototype plateaued at −0.6 % after 150 k steps (section 10.3). The 8-future look-ahead gets −0.4 to +0.5 % over svf, the 32-future one up to +1.9 % in the most favourable settings. A policy could in principle learn multi-step patterns a one-step look-ahead misses, but the information limit is the same.
+- **In physics: no measurable difference from svf** (6 shifts cannot resolve under about 3 %), unless the sim-to-sim gap is real. The likeliest gaps (section 10.4): the drawer starvation svf shows in the scripted cell (the model under-predicts svf by about 2 /h), door failures, and insertion failures that depend on the tester.
+- **The all-RL cell against the scripted cell:** well ahead on throughput, carried by the learned skills, mostly v4.1's (the C4 reading of the v4.2 cell shows how much). The report says so in the first paragraph.
+- **Risk of a miss:** small in S-45 (the prototype reached and passed svf in minutes), real in S-v43 (below svf after 150 k steps), and larger in physics if the model's times are off for a policy that leans on them harder than svf does (G5).
+
+## 9. The full-process video
+
+1. **One module, every step learned** (about 2-3 minutes, real time, captions per step): the barcode read, the learned **pick** off the conveyor, the rail drive, the learned **door** opening, the learned **insertion**, the learned door closing, the test (sped up), the learned door opening, the learned **unload**, the learned **presentation** (with the vision camera's image in a corner, as `render_test_cell.py --views inspect` shows it), the learned **place** into the PASS tray. Each caption names the skill, "learned (PPO)", and its lock.
+2. **The scheduler's decisions, made visible:** at each decision an overlay of the three testers' states, the policy's action probabilities, and svf's choice beside it.
+3. **A sped-up shift beside the scripted cell** (split screen, about 20× speed, same seed, the same modules): the all-RL cell on the left, the fair scripted cell on the right, each with a running count of judged modules per hour and modules not tested.
+
+- **Rendered from development shifts** (a v4.3 development seed, never a final shift), with **training seed 0** declared now (decision 12), so no seed is chosen for looking good. The shift is re-run with a recorder (the cell's offscreen EGL cameras, a frame every N control steps): about 15 minutes of physics per 30-module shift per cell, plus rendering.
+- New code: a recorder hooked into `TestCellController` (off by default; measures only, bit for bit), captions and the overlay. The tray swap and any operator intervention are shown as they happen, not cut.
+
+## 10. Feasibility prototype (feasibility, non-binding)
+
+**Everything in this section is feasibility, non-binding:** not a training round, not a result, no target. One PPO seed, minutes of training, default hyperparameters, on model shifts only (training stream 1,000,000-1,999,999; checkpoints on model seeds 910001-910020; the end on 920001-920050). No physics shift ran, and no v4.2 set, final shift seed (2001-2006) or headroom seed was touched. About 19 CPU-minutes in all, at `nice 15`, one torch thread per run, at most three runs at once.
+
+### 10.1 What was built
+
+- `src/polypanda/environments/cell_schedule.py`: `CellScheduleEnv`, a Gymnasium env over `scheduling/cell.py` exactly as sections 4.1-4.4 describe (six actions, an action mask, the controller's observation with or without the expected visit times, reward minus the visit's time and the skip penalty); `PolicyScheduler`, a policy as a rule in `scheduling.cell.play`, for paired comparisons on the same shifts.
+- `tests/test_cell_schedule.py` (21 tests with `tests/test_scheduling.py`, all pass): the Gymnasium API check; **driven by svf, srt, cyc or svf-bat, the env plays exactly the model's shift** (every KPI identical, v4.1 and v4.3 settings) and its return is minus the makespan; **no unrevealed draw changes the observation**; the mask and invalid choices; seeded resets.
+- `scripts/v43_feasibility.py`: the smoke (`--run`), the rules' side (`--diagnose`) and the table (`--summary`); results in `results/v4/v43_feasibility/` (`summary.md`, one JSON per run, `diagnosis.json`).
+
+### 10.2 Speed
+
+| | Steps (decisions) per second, one core | Notes |
+|---|---|---|
+| the env, random valid actions | 5,400-7,500 | about 47 decisions per v4.3 shift, 43 per 45 s shift; building a shift's draws is about 1.4 ms |
+| PPO (SB3, MLP 64×64, n_steps 2048, 10 epochs) | 667-704 | three runs side by side, load about 6-7 on 16 cores; about 420 MB each |
+| the 8-future look-ahead; the offline beam (width 6) | about 1-2 s and 3.5-4.5 s per 40-module shift (headroom check's logs) | the rules' side here: 20 look-ahead and 10 offline shifts per cell, 30-48 s |
+
+**Read:** speed is not a constraint. 5 M decisions is about 2 CPU-hours; a whole development round (3 seeds) fits beside the v4.2 trainings.
+
+### 10.3 Is the reward learnable?
+
+Three cells, one PPO seed each, 75-150 k steps (about 2-4 minutes), default hyperparameters. Judged modules per hour on 50 model shifts (920001-920050, 40 modules), paired shift by shift with svf; mean and 95 % t-interval of the per-shift difference.
+
+| Run (model cell) | PPO steps | Untrained vs svf | **PPO vs svf** | Shifts above svf | lw vs svf | 8-future look-ahead vs svf (20 shifts) | Offline best vs svf (10 shifts) |
+|---|---|---|---|---|---|---|---|
+| `fair45`: the v4.2 fair scripted cell's times (svf check's refit), 45 s tests, expected visit times observed | 150 k | −44.3 % | **+1.00 % (+0.87, +1.13)** | 49 of 50 | −5.5 % | +0.56 % (+0.35, +0.77) | +1.62 % (+1.33, +1.92) |
+| `fair45_raw`: the same, **without** the expected visit times | 150 k | −40.6 % | **+0.64 % (+0.52, +0.76)** | 47 of 50 | −5.5 % | (as above) | (as above) |
+| `fair45_rerun`: as `fair45`, stopped at 75 k (to record its choices) | 75 k | −44.3 % | **+0.78 % (+0.66, +0.90)** | 48 of 50 | −5.5 % | (as above) | (as above) |
+| `learned_v43`: the approved v4.3 cell (60-240 s, 5 % false fails, 2-place buffer), v4.1's learned cell's times | 150 k | −55.6 % | **−0.64 % (−1.02, −0.25)** | 16 of 50 | −0.5 % | +0.38 % (−0.69, +1.44) | +3.97 % (+2.69, +5.25) |
+
+Learning curves (20 other model shifts, 910001-910020, PPO vs svf): `fair45` −43.8 % untrained, −3.6 % at 19 k steps, −0.7 % at 38 k, **+0.6 % from 56 k on**; `fair45_raw` reaches svf's level by 19 k steps; `learned_v43` −57.9 %, −21.5 % at 19 k, −1.8 % at 38 k, then −0.4 to −1.0 % to 150 k (a plateau just under svf).
+
+What PPO found in the fair cell (the rules' side, `diagnosis.json`): under svf the drawer (B), whose visit is the costliest in that cell (search insertion, 22 s load phase), gets **1.0 module per shift**, as in the physics svf check; **svf that never serves B gains +0.86 % (+0.73, +0.98)**; the trained policy loads B **0.46 times per shift** (A 19.2, C 20.3; svf 19.3, 1.0, 19.7) and its visits are svf's own in only 23 % of its decisions (10 shifts), so it is not svf with B removed, but most of its lead is B's visits. svf without A or without C loses 1.2 % and 13.6 %.
+
+**Read:**
+- **The reward is learnable, fast.** From random (−40 to −56 % against svf), one seed of plain PPO reaches svf's level in 20-60 k steps (a minute or two), with or without the expected visit times in its observation.
+- **In the fair cell's model, PPO passes svf by about +0.8-1.0 %**, between the 8-future look-ahead (+0.56 %) and the offline best (+1.62 %). It is real in the model (48-49 shifts of 50) but mostly **a one-line rule change** (stop serving the drawer, +0.86 %), and the model under-predicts svf in that cell's physics (G5). Hence decision 4: the bar includes svf-without-one-tester, chosen before training. Against that bar this is about a tie.
+- **In the v4.3 cell, 150 k steps are not enough**: PPO plateaus at −0.6 % (−1.0, −0.25) against svf, below the proposed S1 margin (−0.5 %). Its rounds have room: 150 k is about 3 % of a 5 M-step round, with no tuning. But it is a warning that S-v43 is not a free tie: retests and long tests make the decision harder to learn than its room is worth.
+- **Nothing here changes the headroom's read**: online room of about 1 % in a cell with one very costly tester, about 0 % otherwise, and a 4 % offline lead in the v4.3 cell that the look-ahead does not reach (+0.4 %, interval across 0).
+- **Invalid actions:** none by the trained policies in the 10 shifts where their choices were recorded (every run), so decision 6's plain PPO looks enough.
+- One recording fault, kept as it ran: the first three runs' "agreement with svf" compared action ids, which in a cell without parked modules counts the two equivalent load labels as different; the rerun records visits (23 %). The first three runs' figures are shown as such in `summary.md`, and not used.
+
+### 10.4 Gaps between the model and the physics cell
+
+Found while building the prototype, from the code of both (`scheduling/cell.py`, `control/test_cell.py`, `simulation/test_cell.py`):
+
+| # | Gap | Effect on a learned scheduler | Proposed handling |
+|---|---|---|---|
+| G1 | **The approved v4.3 tester change exists only in the model.** The physics testers have one fixed test time each (`MachineConfig.cycle_s`, 45 s), a module's result is its hidden truth (no false fails), and there is no retest buffer, no park and no buffer pick. | S-v43 cannot be checked in physics at all. | Decision 3: model only, gated. |
+| G2 | **The buffer's pick is a motion no v4.2 skill covers** (out of a REWORK-tray pocket, not off the conveyor). | Building G1 into physics needs a fifth skill or a scripted motion. | Decision 3. |
+| G3 | **Insertion failures**: the model draws "will not seat" per module, whatever the tester (common random numbers); in physics it depends on the tester and nest the module meets. | A schedule can change modules not tested in physics but not in the model; physics shifts do not share these draws between schedules (svf's +25 % shift in physics was mostly this). | C2 in physics; the physics comparison read as a gap check (section 5.2). |
+| G4 | **Door failures and blocked testers** (4 of v4.1's 18 learned final shifts lost a tester): none in the model; the physics controller drops a blocked tester. The model's observation has no "blocked" flag. | A two-tester cell is outside the training distribution. | Decision 8: a random tester blocked part way through some training shifts, a blocked flag in the observation, blocked testers masked. |
+| G5 | **The model's visit times are means fitted from lw shifts.** In the fair cell the model under-predicted svf by about 2 /h (its drawer and lid times come from shifts where every tester got 10 modules). | A policy that leans harder on the model's times than svf does could lose more in physics. | Fit from the v4.2 cell lock's Timing files; ±10 % timing perturbation in training (decision 8); the gap check's input part (section 5.2). |
+| G6 | Scanner misreads (2 in 180 modules in v4.1: sorted FAIL untested at the pick), operator stops and tray swaps are not in the model. | Small irregularities; none is a scheduling decision. | Reported in C3; the decision log shows any observation outside the training range. |
+| G7 | Shift length: physics shifts are 30 modules; the headroom check's 40. The end of a shift is a large share of a short one (the offline lead is +3.2 % in 120-module shifts against +4.2 % in 40-module ones). | A policy trained on one length can learn its ending. | Decision 7: 20-60 modules in training, judged at 30 and 40. |
+| G8 | Decisions: both decide only when the robot is free, a visit is never interrupted, and a running tester chosen is waited at (`wait_at` / `Cell.serve`); lw's "wait for any test" is a model action (`wait_any`) the env does not offer (svf never uses it). | None found: the decision structure is the same. | The observation-equivalence test (section 5.2). |
+| G9 | The v4.2 cells' own Timing files do not exist yet (they are fitted in the v4.2 cell's development stage). The prototype used the v4.2 fair cell's refit from the svf check (`timing_fair_lw.json`) and v4.1's learned cell's times. | The prototype's numbers are for those cells, not the v4.2 cells. | v4.3 phase 3 waits for the v4.2 cell lock. |
+
+## 11. Order and time
+
+| Phase | What | Gate | Estimate |
+|---|---|---|---|
+| 0 (this branch) | plan, feasibility prototype | the user approves the plan and the decisions | done |
+| 1 | the env made proper (masking per decision 6, observations per decision 5, timing randomisation per decision 8, a training config through the project's runner); the model's sets drawn, digests committed; the baselines (section 6) on the development set; **`v4_3_targets.md` for the user's approval** | targets approved | 2-3 days; about 2-4 CPU-hours (the look-aheads on their subsets are most of it) |
+| 2 | `scheduler="policy"` in the physics controller, bit-for-bit tests, the observation-equivalence test, the decision log; the video recorder | v4.1 and v4.2 shifts reproduce bit for bit | 2 days |
+| — | **waits for the v4.2 cell lock** (its Timing files, its skills' locks) | the v4.2 cell lock exists | (v4.2's schedule) |
+| 3 | training: 3 seeds × at most 3 rounds in the model | per seed, as in v4.2 | 1-2 days; about 2 CPU-h per seed per round (2-3 at once) |
+| 4 | the scheduler lock; the model's final set once; 2 physics development shifts per seed (wiring and gap check, seeds 100-101); then the physics final shifts once; the report | the results as they come | 2-3 days; physics about 12-14 CPU-h (below) |
+| 4b (gated) | only if the S-v43 gate is met (decision 3): the v4.3 tester change in physics | the user approves the cell change | +5-8 days |
+| 5 | the video | | 1-2 days |
+| 6 | write-up, model cards, release | the user approves the release | 1 day |
+
+**About 8-12 working days** without 4b. Physics shifts (0.25 CPU-h each, `docs/v4_2_cell.md` section 5): development 6 shifts; final 7 cells (fair-svf; v4.2-svf per seed; all-RL per seed) × 6 shifts = 42 shifts; with the video's two re-runs about **50 shifts, 12-14 CPU-hours**, at most 3 at once beside other work (about 6 h wall), as the v4.2 launchers do.
+
+## 12. Decisions for the user (each with a recommendation)
+
+1. **v4.3's shape.** A: the honest tie (a learned scheduler judged against svf as non-inferiority, in the model and in the v4.2 physics cell; the all-RL cell; the video). B: A plus the approved v4.3 tester change built into physics. C: change the cell until a scheduler can win. *Recommendation:* **A**, with B gated (decision 3), C out of scope.
+2. **The scheduler's target is a tie, stated in advance:** "as good as svf (S1), a win only if it clears S2", ties reported as ties. *Recommendation:* **yes.** The headroom says nothing larger is honest to promise.
+3. **The approved v4.3 tester change (families, 60-240 s tests, false fails, a 2-place retest buffer):** judged in the model only (scenario S-v43), and built into the physics cell only if the learned scheduler beats svf there by at least +1 % (interval above 0) for every seed. If built, the buffer's pick is a new motion (decision then: a fifth learned skill, or a scripted pick stated beside the "all-RL" claim). *Recommendation:* **model only, gated as written.**
+4. **The bar: the best rule on the model's development set, chosen per cell before training** among svf (with the cell's locked visit times), lw, srt, ect and **svf that never serves one given tester** (a rule the prototype's PPO pointed to, section 10.3: in the v4.2 fair cell's model it beats svf by +0.9 %); in practice svf or an svf variant. lw, srt and the other rules, the best rule picked after the fact on the final set, and the 8- and 32-future look-aheads reported beside it; the offline best reported as an upper bound only. *Recommendation:* **yes.** It is the "best rule an integrator would write", fixed before the policy trains. The alternative, svf exactly as the v4.2 cells run it, is simpler and is reported in any case, but would let PPO "win" about 1 % in the scripted cell's model by finding a one-line rule change.
+5. **The observation includes the controller's own expected visit times** (the numbers svf ranks by, from the cell's logged mean times: knowledge a real controller has, no hidden draw), stated beside every result; a raw-observation policy (without them) reported beside it as an ablation, one seed, no bar. *Recommendation:* **yes.** The prototype learned svf's level with and without them (section 10); with them the policy is less likely to lean on a quirk of one cell's times.
+6. **Pure PPO with the env's fallback for invalid actions** (an invalid choice becomes a valid one and costs a small penalty; invalid choices happen only at the end of a shift), not sb3-contrib's MaskablePPO (a new dependency). *Recommendation:* **plain PPO**, as the prototype ran; switch to MaskablePPO in round 2 only if round 1 shows invalid choices matter. (MaskablePPO is still pure PPO; the question is only the dependency.)
+7. **Training shifts of 20-60 modules; judged at 30** (the physics length) **and 40** (the headroom check's), 120-module shifts in the stretch set. *Recommendation:* **yes.**
+8. **One scheduler per training seed for every cell** (trained across the v4.2 cell lock's Timing files, each perturbed ±10 % per shift, with a random tester blocked part way through some shifts, as the physics doors sometimes do), not one per cell. *Recommendation:* **yes.** It is the scheduler a real line would want (one controller for every cell configuration), and it lets the same policy be reported in the scripted cell too.
+9. **The margins:** S1 non-inferiority −0.5 %, S2 win +0.5 % (interval above 0), on the model's final set of 2,000 paired shifts per judged scenario. *Recommendation:* **as proposed** (0.5 % is the room svf leaves in the v4.2 cell).
+10. **The physics gap check:** the all-RL cell against the v4.2 cell (svf) per seed on the final shifts; **a gap is found** if a seed's pooled throughput is more than 3 % below svf's; reported with the model's prediction, the decision log's range check and the choice-agreement share; a gap is reported and diagnosed, not retrained away after the lock. *Recommendation:* **yes, 3 %** (about what 6 physics shifts can resolve).
+11. **The physics shifts:** fresh v4.3 seeds **3001-3006** (30 modules, once, after the scheduler lock and the v4.2 cell lock), 7 cells (fair-svf, v4.2-svf × 3 seeds, all-RL × 3 seeds), 42 shifts; development shifts from seeds 100-119 (2 per seed before the lock: wiring and gap only). Not v4.2's 2001-2006 (they stay v4.2's one-shot). *Recommendation:* **yes.** (Optional, not recommended: the fair cell with the learned scheduler, 18 more shifts, about 4.5 CPU-h, for "the scheduler in a scripted cell".)
+12. **The video:** one module through the cell with every step learned, the scheduler's decisions overlaid, then a sped-up shift beside the scripted cell, from a v4.3 development seed, with **training seed 0** declared now. *Recommendation:* **yes.**
+13. **Rounds:** at most 3 per scheduler training seed, the model's development set only; the 2 physics development shifts per seed are a wiring and gap check, and a change made after them counts as a round. *Recommendation:* **yes.**
