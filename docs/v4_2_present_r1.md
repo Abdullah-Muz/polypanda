@@ -169,3 +169,91 @@ Also as in section 3:
 - any other failure is a no-go, diagnosed, with no seeds.
 
 **If go:** pilot 2 is round 1's config at full length on the amended env, so the round would need its seeds. Whether pilot 2 counts as seed 0 is the user's call; nothing is launched until then.
+
+## 7. Pilot 2 (seed 0, 500k, the amended env): NO-GO
+
+**How it ran:**
+- Run `runs/cell_present_r1_pilot2_seed0` at clean `6e07ae0`.
+- 15:51:38 to 16:50:31: 58 min 53 s, 138 steps/s (503,808 steps), beside the pick's and the unload's jobs; exit 0.
+- Peak memory 1.02 GB; observation schema `cell-present-v2-44d`.
+- sha256 prefixes: `final_model.zip` `7501dd4e41c0d597`, `final_vecnormalize.pkl` `6dc8a338218a5af9`, `env_config.yaml` `53cbd24f7ae462c4` (the same config as pilot 1).
+- The reading took 11 min (16:50 to 17:01).
+- Files, all in `results/v4/v42_present_r1/`: `pilot2_validation_cells.jsonl`, `pilot2_reading.json`, and the diagnosis probes `pilot2_trace_*.json`, `pilot2_actions_*.json`, `pilot2_lead_final.json`.
+
+**Judged on training-stream validation and the probe only; no set was read.** A pilot, not a round.
+
+### 7.1 Validation (60 fixed training-stream episodes, the rendered rule with the premise)
+
+| Steps | 50k | 100k | 150k | 200k | 250k | 300k | 350k | 400k | 450k | 500k |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Success (of 60) | 0 | 0 | 0 | 0 | **4** | **4** | 0 | 0 | 0 | 0 |
+| Images taken | 0 | 49 | 49 | 60 | 60 | 60 | 60 | 60 | 60 | 60 |
+| Failures | not captured 60 | off front 48, not captured 11, over time 1 | off front 49, not captured 11 | off front 60 | off front 56 | off front 56 | off front 60 | off front 60 | **blurred 49**, off front 11 | **blurred 49**, off front 11 |
+
+- The 8 successes (250k and 300k) took 6.15–6.95 s from the vision stop, slower than the script's 3.85 s, at 13–14 mm/s at the capture.
+
+### 7.2 The probe (the same 200 training-stream episodes as pilot 1)
+
+| | The script | 450k | Final |
+|---|---|---|---|
+| Success | **200/200** | **0/200** | **0/200** |
+| Failures | none | blurred 161, off front 39 | blurred 161, off front 39 |
+| Capture speed (p50 / p90 / max) | 13.5 mm/s, every episode | 139 / 232 / 358 mm/s | 288 / 399 / 541 mm/s |
+| Captures over 20 mm/s | 0 | 161 | 161 |
+| Window on the module's front (p10 / p50 / p90) | 1.0 | 0.00 / 0.24 / 0.61 | 0.00 / 0.00 / 0.18 |
+| Only this failed / only the script (exact McNemar) | | 200 / 0 (p < 1e-4) | 200 / 0 (p < 1e-4) |
+
+### 7.3 Verdict by section 3's rule: NO-GO
+
+| Item | Result |
+|---|---|
+| 1 (59/60 at 450k and 500k) | fails: 0 and 0 |
+| 2 (final at least 198/200) | fails: 0/200 |
+| 3 (no capture over the limit) | fails: 161 of 200 captures were over it at 450k and at final |
+| 4 (58/60 at 400k–500k; 450k at least 196/200) | fails |
+
+- **Not a step-count problem:** validation peaked at 4/60 (250k, 300k) and then fell to 0.
+- **Correction to section 3:** I wrote there that the interlock makes item 3 hold "by construction". It does not.
+  - The capture waits at most 1 s (`capture_wait`, the cell's) for the hand to slow, then takes the image anyway, which the env judges `blurred`, as its failure list says.
+  - So item 3's failures are judged failures, as specified; there is no code bug.
+  - But the pilot found a way to reach them, which is section 8's finding 1. No seeds.
+
+## 8. Diagnosis of pilot 2
+
+**1. The command leads the arm, and the interlock checks the command** (`probes/pr1_lead.py`, `pilot2_lead_final.json`: 6 training-stream starts, seed 350000).
+- The action layer lets the base command move 0.08 rad per step (1.6 rad/s). The shared speed governor holds the hand to its limits, so on the 2.09 m arc the arm cannot follow.
+- The interlock (`capture_allowed`) judges the believed layout at the **commanded** pose. That is right for the script, whose command never leads.
+- The final policy swings at full command rate. At step 69–70 its command reaches the station while the arm is **0.96–1.01 rad (55–58°) behind**, the hand at 0.25–0.26 m/s.
+- It requests the capture there; the interlock passes it; the 1 s wait is not enough for the arm to arrive and stop.
+- The image is taken at **0.18–0.41 m/s: `blurred`**, in all 6 episodes, at 4.40–4.45 s.
+- At 450k and 500k this is 49 of 60 validation episodes, and 161 of 200 on the probe.
+
+**2. The wrist ignores its goal** (`pilot2_trace_*.json`, `pilot2_actions_*.json`).
+- From 150k on, the policy turns the wrist negative until it stops at its joint limit, −2.847 rad, in nearly every episode, whatever the goal.
+  - For most hand-offs the goal is −2.356, so this is 0.49 rad (28°) past it.
+  - For TB hand-offs whose believed rib is the other way round, the goal is **+0.785**.
+- At 200k–400k the policy makes up for the wrist with the base. That met the premise in 4 of 60 episodes at 250k and 300k (e.g. front 0.986 at a 27.7° turn), so the successes were brittle.
+- The TB hand-offs with the +0.785 goal fail `off_front` facing away, the front's face at about 155° to the camera.
+- The wrist's mean action is mostly inside ±1: not a clipping saturation. Past 300k some steps go beyond it (8–26 % of steps at final), early in the swing.
+- The turn potential (1 per rad, at most 0.49 lost at the limit) did not pull it back in 500k steps.
+
+**3. Giving up early pays.**
+- A failed image costs −5 whenever it happens, and each control step costs 0.01. A policy that cannot succeed therefore gains by ending early: an image at step 70 saves up to 0.9 of time cost against running out the 160-step budget.
+- After 300k, the time to the image fell from 6–7 s to 4.4 s while successes fell to 0, consistent with this.
+- Finding 1 is the cheapest way to end early, so this incentive is a plausible reason the pilot slid into it after 300k. That is an inference from the curve, not tested.
+
+**What pilot 2 did show:** the shaping fix works for the swing. From 150k the policy swings the legal way and reaches the station in 69–74 steps, the script's 73. The trap of pilot 1 is gone.
+
+## 9. Recommendation (for the user; nothing changed, no seeds)
+
+- **No seeds at round 1's config.** Pilots 1 and 2 were judged on training-stream validation only: both are pilots, not rounds. The presentation keeps its 3 rounds.
+- **A third pilot would need three env and reward changes, each the user's call** (the env and round 1's reward are approved as amended):
+  1. **The command must not lead the arm.** Clamp the action layer's base and wrist commands to a small margin (e.g. 0.1 rad) ahead of the measured joints, so the commanded pose the interlock checks is where the arm nearly is. The cell's interlock semantics stay as they are.
+     - Alternative: judge the interlock at the measured pose.
+     - Either closes finding 1. The script is unaffected, since its command never leads.
+  2. **No gain from failing early.** A failure would pay the time cost of the budget it leaves unused, so that ending early in failure saves nothing.
+  3. **The wrist:**
+     - Wait and see whether it is learned once 1 and 2 remove the shortcut (pilot 2 was moving towards the base compensation when the shortcut took over).
+     - Or raise the turn weight (e.g. 1 → 3 per rad), so stopping at the goal pays more than running to the limit.
+     - I would make 1 and 2, keep the turn weight, and judge pilot 3 by the same rule, reading the wrist's end against its goal in the probe.
+- **The honest outlook** is unchanged: V2 is out of reach, so the best verdict is a tie. Two failed pilots in, the presentation is the hardest of the four skills to learn so far. Stopping it, as the env doc's decision 7 allowed, is also open to the user.
