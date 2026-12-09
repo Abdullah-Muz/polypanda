@@ -296,6 +296,42 @@ The targets already expect a tie. Measured, it is stronger than that: **under th
 
 **What it means for round 1.** The first pilot ran on the env as built. It was judged on training-stream validation only, so under targets section 5 it is a pilot, not a round, and the presentation keeps its 3 rounds. Round 1's configs are otherwise unchanged; pilot 2 runs them on the amended env (`docs/v4_2_present_r1.md` section 6).
 
+## 12. Env amendment, 2026-12-08 (second): the command's lead capped, and no gain from failing early
+
+*Approved by the user on 2026-12-08, after round 1's pilot 2 ([v4_2_present_r1.md](v4_2_present_r1.md) sections 7–8). No target changed. The sets, the success rule, the interlock's rule, the budget, the judges, the shaping of section 11 and the script are unchanged.*
+
+**What pilot 2 found:**
+- The action layer let the base command run 1.6 rad/s, faster than the shared governor lets the arm follow on its 2.09 m arc.
+- The interlock judges the believed layout at the **commanded** pose.
+- So the policy captured with the command at the station and the arm about 1 rad behind. After the 1 s wait (`capture_wait`, the cell's) the image was taken at 0.18–0.54 m/s and judged `blurred`.
+- A failure cost −5 whenever it came while each step cost time, so failing early saved up to 0.9.
+
+**Fix A: the command may lead the measured joints by at most `max_lead`, 0.25 rad** (`PresentActionConfig.max_lead`; `None` turns it off).
+- Each step, the new base and wrist commands are clipped to within 0.25 rad of the joints as measured before the step.
+- **Why the cap, and not an interlock on the measured arm:** a measured-pose interlock would change the cell's own script.
+  - The script asks for its image while its arm is still about 0.09 rad behind the command and moving at 0.20 m/s. The believed layout at the *measured* pose is then 1.17 window half-sizes off-centre, outside the interlock's ±1.
+  - So a measured interlock would refuse the script's request, delay its image and change its rows.
+  - The cap leaves the interlock as the cell has it, and makes the commanded pose it judges never more than 0.25 rad from the arm, which the 1 s wait then easily closes.
+- **Why 0.25 and not 0.1:** measured before each step, the speed-matched script's command leads by up to **0.156 rad** (base) and 0.059 rad (wrist), in every presentation. 0.1 or 0.15 would clip the script itself: a first try at 0.15 made its first test episode fail (`not_captured`). 0.25 leaves a margin of 0.094 rad.
+
+**Fix B: a failure also pays the time cost of the budget it leaves unused.**
+- On a failed or missing image, the step's time term also charges 0.01 for each control step of the 8 s budget not used.
+- Every failure therefore costs the whole budget's time (1.6) plus the −5, whenever it happens: failing early saves nothing.
+- A success still saves the time it does not use (V2's direction).
+
+**Checks:**
+- **The script is unaffected:**
+  - `scripts/evaluate_cell_present.py reproduce --n 100 --fast` on the amended code gives all 100 rows and the summary identical to `reproduce_train.json`, besides the wall time (`results/v4/v42_present_env/reproduce_after_fix2.json`);
+  - the 3 exact env-vs-cell tests pass;
+  - `tests/test_cell_actors.py` passes.
+- New tests (`tests/test_cell_present.py`):
+  - `test_the_command_never_leads_the_arm_by_more_than_the_cap`: at full command rate, both commands stay within 0.25 rad of the arm; the script's lead stays under 0.75 × the cap.
+  - `test_a_command_ahead_capture_is_no_longer_blurred_and_failing_early_saves_nothing`: pilot 2's shortcut (full swing, capture as soon as the interlock passes) now takes its image under the capture limit, not `blurred`. A failure's time terms sum to the whole budget's time, as does an immediate failed image.
+  - `tests/test_present_sets.py` passes.
+- **Pilot 2's final checkpoint under the amended env**, 3 training-stream episodes: no longer `blurred` (13.5 mm/s at the image), but `off_front` with the wrist at its limit, 28° past its goal (finding 2 of pilot 2, untouched by these fixes).
+
+**The wrist:** the turn weight is kept (the user's choice). The probe reading now reports the wrist's measured end against its goal and whether it ended at its joint limit, without a bar.
+
 ## Files
 
 - Code: `src/polypanda/environments/cell_present.py`, `src/polypanda/perception/presentation.py`, `src/polypanda/evaluation/cell_present.py`; the hooks in `src/polypanda/environments/tasks.py`, `src/polypanda/control/cell_actors.py` (`PolicyPresent.begin`) and `src/polypanda/training/fixed_eval.py` (`PRESENT`).

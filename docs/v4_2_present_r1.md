@@ -257,3 +257,38 @@ Also as in section 3:
      - Or raise the turn weight (e.g. 1 → 3 per rad), so stopping at the goal pays more than running to the limit.
      - I would make 1 and 2, keep the turn weight, and judge pilot 3 by the same rule, reading the wrist's end against its goal in the probe.
 - **The honest outlook** is unchanged: V2 is out of reach, so the best verdict is a tie. Two failed pilots in, the presentation is the hardest of the four skills to learn so far. Stopping it, as the env doc's decision 7 allowed, is also open to the user.
+
+## 10. Pilot 3: plan and rule (written 2026-12-08, before launch)
+
+*The user approved pilot 3 on 2026-12-08: fixes 1 and 2 of section 9, the turn weight kept, the wrist read in the probe. If pilot 3 is also a no-go, the plan is to stop the presentation: it stays scripted, and that is reported openly.*
+
+**The env:** the second env amendment ([v4_2_present_env.md](v4_2_present_env.md) section 12).
+- The base and wrist commands lead the measured joints by at most 0.25 rad.
+- A failure also pays the time cost of the budget it leaves unused.
+- The script's 100 reproduce rows are identical.
+- Configs, budget, sets, judges and the section 11 shaping are unchanged.
+
+**The run:** `cell_present_r1_pilot3_seed0`, launched like pilots 1 and 2.
+- Seed 0 only, 500k steps, 4 envs, `torch_threads: 1`.
+- The worktree's own `.venv`; a run-once marker; `setsid`.
+- Judged on training-stream validation and the probe (`probes/pr1_reading.py`, 200 episodes, seed 300000, script vs 450k vs final). Never dev, final or stretch.
+- A pilot, not a round (targets section 5): the presentation keeps its 3 rounds.
+- No seeds are launched, whatever the verdict.
+
+**The go/no-go rule is section 3's, unchanged:**
+1. ≥59/60 at the 450k and the 500k validation.
+2. The final checkpoint ≥198/200 on the probe, and not significantly worse than the script (exact McNemar).
+3. No capture over 0.02 m/s.
+4. ≥58/60 at 400k, 450k and 500k, and 450k ≥196/200 on the probe.
+
+Reported without a bar:
+- the time against the script's 3.85 s (flagged if slower);
+- the step count from the curve;
+- **new:** the wrist's measured end against its goal, and how many episodes end at the wrist's limit.
+
+A failure only because the policy is still improving at 500k means a longer run, for the user to decide; any other failure is a no-go.
+
+**The correction to the rule, written in before launch:** section 3 said, before pilot 1, that the interlock makes item 3 hold by construction. **It does not** (section 7.3).
+- The capture waits at most 1 s for the hand to fall under 0.02 m/s, then takes the image anyway, and that image is judged `blurred`.
+- Item 3 is therefore a real check. It is read from `captures_over_limit` in the probe, and from the `blurred` count in the validation.
+- With the cap of section 12 the arm is at most 0.25 rad behind when the image is asked for, so a blurred image now needs a policy that asks while the arm is still moving fast near the station. That is possible, and it would count against item 3.

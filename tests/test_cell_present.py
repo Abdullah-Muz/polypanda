@@ -202,6 +202,60 @@ def test_the_short_way_into_the_base_limit_no_longer_pays(env):
     assert obs[OBS_SLICES["swing"]][0] * np.pi > go0 > 0
 
 
+def test_the_command_never_leads_the_arm_by_more_than_the_cap(env):
+    """The env amendment of 2026-12-08 (docs/v4_2_present_env.md section 12): at full command
+    rate the base and wrist commands stay within max_lead of the measured joints; the script's
+    command never comes near the cap."""
+    cap = env.config.action.max_lead
+    assert cap == 0.25
+    env.reset(seed=9, options={"episode": _episode(env, 6)})
+    for _ in range(40):
+        q = env.data.qpos[env.arm.arm_qpos].copy()
+        env.step(np.array([1.0, -1.0, 0.0, -1.0]))
+        assert abs(env.swing - q[0]) <= cap + 1e-9 and abs(env.wrist - q[6]) <= cap + 1e-9
+    pol = ScriptedPresentPolicy(env)
+    obs, _ = env.reset(seed=9, options={"episode": _episode(env, 6)})
+    lead = 0.0
+    while True:
+        q = env.data.qpos[env.arm.arm_qpos].copy()
+        obs, _, term, trunc, _ = env.step(pol(obs))
+        if term or trunc:
+            break
+        lead = max(lead, abs(env.swing - q[0]), abs(env.wrist - q[6]))
+    assert lead < 0.75 * cap
+
+
+def test_a_command_ahead_capture_is_no_longer_blurred_and_failing_early_saves_nothing(env):
+    """Pilot 2's shortcut (docs/v4_2_present_r1.md section 8): swing at full command rate and
+    ask for the image the moment the interlock passes. The command can no longer be far ahead,
+    so the image waits for a hand under the capture limit; and a failure, early or late, pays the
+    time cost of the whole budget."""
+    r = env.config.reward
+    budget = int(round(env.config.success.budget_s / env.dt))
+    env.reset(seed=10, options={"episode": _episode(env, 7)})
+    time_cost = 0.0
+    while True:
+        _, _, term, trunc, info = env.step(np.array([1.0, 0.0, 0.0, 1.0]))
+        time_cost += info["reward_terms"]["time"]
+        if term or trunc:
+            break
+    out = info["outcome"]
+    assert term and out["captured"] and out["capture_speed"] <= 0.02
+    assert out["failure"] != "blurred"
+    if not out["success"]:
+        assert time_cost == pytest.approx(-r.time * budget)
+    # an image far off (the interlock off) fails at once and still pays the whole budget's time
+    env.reset(seed=10, options={"episode": _episode(env, 7)})
+    env.config = replace(env.config, action=replace(env.config.action, interlock=False))
+    try:
+        _, _, term, _, info = env.step(np.array([0.0, 0.0, 0.0, 1.0]))
+    finally:
+        env.config = replace(env.config, action=replace(env.config.action, interlock=True))
+    assert term and not info["outcome"]["success"]
+    assert info["reward_terms"]["time"] == pytest.approx(-r.time * budget)
+    assert info["reward_terms"]["failure"] == -r.failure
+
+
 def test_no_image_by_the_budget_fails(env):
     env.reset(seed=3, options={"episode": _episode(env, 0)})
     for _k in range(env.config.horizon):

@@ -85,10 +85,20 @@ KEYS = ("success", "failure", "time_s", "steps", "captured", "premise", "label_p
         "label_render", "capture_speed", "capture_wait_s")
 
 
-def row(i: int, ep: dict, out: dict) -> dict:
+def row(i: int, ep: dict, out: dict, env=None) -> dict:
+    """One episode's measures; with `env` (still at the episode's end, added for pilot 3,
+    docs/v4_2_present_r1.md section 10) the wrist's measured end against its goal (the pose the
+    script computes) and whether it ended at its joint limit."""
     v = out.get("view") or {}
-    return {"i": i, "tester": ep["handoff"]["tester"], **{k: out.get(k) for k in KEYS},
-            "front": v.get("front"), "face_deg": v.get("face_deg")}
+    r = {"i": i, "tester": ep["handoff"]["tester"], **{k: out.get(k) for k in KEYS},
+         "front": v.get("front"), "face_deg": v.get("face_deg")}
+    if env is not None and getattr(env, "q_goal", None) is not None:
+        lo, hi = env.wrist_bounds()
+        w = float(env.data.qpos[env.arm.arm_qpos][6])
+        r["wrist_end"], r["wrist_goal"] = round(w, 4), round(float(env.q_goal[6]), 4)
+        r["wrist_off_deg"] = round(float(np.degrees(w - env.q_goal[6])), 2)
+        r["wrist_at_limit"] = bool(min(w - lo, hi - w) < 0.01)
+    return r
 
 
 def actor_summary(rows: list[dict], limit: float) -> dict:
@@ -107,7 +117,12 @@ def actor_summary(rows: list[dict], limit: float) -> dict:
             "time_s_success_p50_p90_max": q3([r["time_s"] for r in ok]),
             "capture_wait_s_success_p50_p90_max": q3([r["capture_wait_s"] for r in ok]),
             "capture_speed_mm_s_p50_p90_max": q3([1000 * c for c in caps]),
-            "captures_over_limit": sum(c > limit + 1e-9 for c in caps)}
+            "captures_over_limit": sum(c > limit + 1e-9 for c in caps),
+            **({"wrist_off_deg_abs_p50_p90_max": q3([abs(r["wrist_off_deg"]) for r in rows]),
+                "wrist_at_limit": sum(r["wrist_at_limit"] for r in rows),
+                "wrist_off_deg_abs_p50_p90_max_successes":
+                    q3([abs(r["wrist_off_deg"]) for r in ok])}
+               if rows and "wrist_off_deg" in rows[0] else {})}
 
 
 def compare(P: list[dict], S: list[dict]) -> dict:
@@ -171,14 +186,14 @@ def main() -> None:
     script_rows = None
     if not a.no_script:
         pol = ScriptedPresentPolicy(env)
-        script_rows = [row(k, ep, run_actor(env, pol, ep, a.seed * 1000 + k))
+        script_rows = [row(k, ep, run_actor(env, pol, ep, a.seed * 1000 + k), env)
                        for k, ep in enumerate(eps)]
         result["actors"]["script"] = {"summary": actor_summary(script_rows, limit),
                                       "rows": script_rows}
         print("script", json.dumps(result["actors"]["script"]["summary"]),
               f"{time.time() - t0:.0f}s", flush=True)
     for spec, act, _ in pols:
-        rows = [row(k, ep, run_actor(env, act, ep, a.seed * 1000 + k))
+        rows = [row(k, ep, run_actor(env, act, ep, a.seed * 1000 + k), env)
                 for k, ep in enumerate(eps)]
         entry = {"summary": actor_summary(rows, limit), "rows": rows}
         if script_rows is not None:

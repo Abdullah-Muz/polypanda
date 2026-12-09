@@ -253,6 +253,8 @@ K3, K4 and K5 are the win (at least one).
 
 *Env amendment, decided by the user on 2026-12-08 after round 1's first pilot (no target changed):* "the reward as built" above now has its swing and turn shaping measured along the joints' legal path. As built, the wrapped terms paid a policy for swinging the short way into the base's limit, and the pilot sat there at 0/60 ([v4_2_present_env.md](v4_2_present_env.md) section 11; [v4_2_present_r1.md](v4_2_present_r1.md) section 4). That pilot was judged on training-stream validation only, so it is a pilot, not a round: the presentation keeps its 3 rounds.
 
+*Second env amendment, decided by the user on 2026-12-08 after pilot 2 (no target changed):* the action layer's base and wrist commands may lead the measured joints by at most 0.25 rad, and a failed image also pays the time cost of the budget it leaves unused. Pilot 2 had captured with its command far ahead of a still-moving arm (blurred) and gained by failing early ([v4_2_present_env.md](v4_2_present_env.md) section 12; [v4_2_present_r1.md](v4_2_present_r1.md) sections 7–8). The scripted presentation is unchanged, and pilot 2 is a pilot, not a round.
+
 ## 5. Training rules (every skill)
 
 - **Pure PPO**, no demonstrations and no cloning (the project's rule since v4.1). Curricula and the compliant action layer are allowed, as for the insertion; each is stated beside the result.

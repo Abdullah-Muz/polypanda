@@ -77,11 +77,14 @@ at the image), `front_held`, `off_front` (the premise fails), `label_not_seen`, 
 swing and the wrist turn still to go, as measured, to the presentation pose along the joints'
 legal path (`presentation_goal`, fixed at the episode's start from the cell's belief), and on the
 true layout's place in the window (distance from the window's centre, capped); success +10; a
-failed image or no image -5; a time cost per control step (the capture's wait included) and a
-small action cost. (Amended 2026-12-08, docs/v4_2_present_env.md section 11: the swing and turn
-terms were the module's wrapped bearing and the front's wrapped yaw, which fall along the only
-legal swing, 240 deg the long way, and paid a policy for swinging the short way into the base's
-limit.)
+failed image or no image -5; a time cost per control step (the capture's wait included; a
+failure also pays it for the budget it leaves unused, so failing early saves nothing: amended
+2026-12-08, the doc's section 12) and a small action cost. The base and wrist commands lead the
+measured joints by at most `max_lead` (0.25 rad, section 12), so the commanded pose the interlock
+judges is never far from the arm. (Amended 2026-12-08, docs/v4_2_present_env.md section 11:
+the swing and turn terms were the module's wrapped bearing and the front's wrapped yaw, which
+fall along the only legal swing, 240 deg the long way, and paid a policy for swinging the short
+way into the base's limit.)
 """
 
 from __future__ import annotations
@@ -160,6 +163,11 @@ class PresentActionConfig:
     capture_above: float = 0.0      # the capture action's threshold
     interlock: bool = True          # capture only with the layout believed in the window
     interlock_uv: float = 1.0       # window half-sizes: "in the window"
+    # (amended 2026-12-08, docs/v4_2_present_env.md section 12) the base and wrist commands may
+    # lead the measured joints by at most this (rad; None: no cap), the measured joints read
+    # before the step. The speed-matched script's command leads them by at most 0.156 (base) and
+    # 0.059 (wrist) in every presentation (the same move), so the cap never binds for it.
+    max_lead: float | None = 0.25
 
 
 @dataclass(frozen=True)
@@ -577,8 +585,14 @@ class CellPresentEnv(gym.Env):
         c, ctl = self.config.action, self.ctl
         lo = ctl.ik.q_low[6] + ctl.wrist_margin
         hi = ctl.ik.q_high[6] - ctl.wrist_margin
-        self.swing = float(np.clip(self.swing + c.max_rot * a[0], -BASE_LIMIT, BASE_LIMIT))
-        self.wrist = float(np.clip(self.wrist + c.max_rot * a[1], lo, hi))
+        swing = self.swing + c.max_rot * a[0]
+        wrist = self.wrist + c.max_rot * a[1]
+        if c.max_lead is not None:        # (the command never runs far ahead of the arm)
+            q = self.data.qpos[self.arm.arm_qpos]
+            swing = float(np.clip(swing, q[0] - c.max_lead, q[0] + c.max_lead))
+            wrist = float(np.clip(wrist, q[6] - c.max_lead, q[6] + c.max_lead))
+        self.swing = float(np.clip(swing, -BASE_LIMIT, BASE_LIMIT))
+        self.wrist = float(np.clip(wrist, lo, hi))
         self.height = float(np.clip(self.height + c.max_dz * a[2], -c.max_height, c.max_height))
         q = self.q_ref.copy()
         q[0], q[6] = self.swing, self.wrist
@@ -623,6 +637,11 @@ class CellPresentEnv(gym.Env):
         if out is not None:
             terms["success" if out["success"] else "failure"] = (
                 r.success if out["success"] else -r.failure)
+            if not out["success"]:
+                # (amended 2026-12-08, docs/v4_2_present_env.md section 12) a failure also pays
+                # the time cost of the budget it leaves unused: failing early saves nothing
+                budget = int(round(self.config.success.budget_s / self.dt))
+                terms["time"] -= r.time * max(0, budget - self._ctl_steps())
             self.done = True
             self._out = out
         info = {"reward_terms": terms}
