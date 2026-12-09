@@ -228,6 +228,26 @@ Run once at clean `c780907` (the lock), 10:25-11:15 (the script and seeds 0 and 
 - **Seed 0 misses, on K2:** every pick held the right way round and 2.35 s faster, but the learned insertion failed from 10 of its 300 grasps against 2 of the script's (9 discordant against 1, p 0.022). Its losses are mostly on the drawer, TB: 85 of 91 against the script's 90, from grasps held 1.9-2.5 mm low in the hand (TB median -2.02 mm, the script's -1.21) and tilted 1.0-1.3°; 3 more on TA (107 of 110 against 110), 1 on TC. Every lost insertion ended "not released". The search from the same grasps is not different (253 against 255).
 - **Against the dev read:** seed 0's K2 held on `cell_pick_dev_v1` (197 against 199, p 0.63) and misses here: round 1's TB weakness, much reduced by round 3 (dev TB 75/78, here 85/91), is not gone. Seeds 1 and 2 did as on dev. K4 and K5 were missed on dev too.
 
+#### The pick stretch set, as it came (2026-12-09; descriptive, no bar)
+
+Run once with the user's go, 13:10-14:00, at `5c5a7de` (its code that of the lock `c780907`; each seed's sha256 prefixes checked against `configs/cell_locks.yaml` before it ran), by the same evaluator and report as the one-shot, every job exit 0 and none rerun. `cell_pick_stretch_v1`: the camera on the module at σ 1.5 mm clipped at 4 mm and 1° clipped at 3°, the belt ±5 mm / ±10°, any quarter turn of the module (71 / 82 / 72 / 75 at turns 0 / 1 / 2 / 3), 32 of 300 unreadable. Results: `results/v4/v42_pick_stretch/` (each actor's rows, `report_cell_pick_stretch_v1.json`, launcher and logs). **No bar applies; the numbers are reported, not judged, and nothing is tuned on them.**
+
+| | seed 0 | seed 1 | seed 2 | the script |
+|---|---|---|---|---|
+| held the right way round (Wilson 95 %) | 261/300 (82.7-90.3) | 129/300 (37.5-48.7) | 187/300 (56.7-67.6) | 300/300 |
+| failures | wrong way 39 | not held 171 | not held 104, knocked 9 | none |
+| by quarter turn 0 / 1 / 2 / 3; unreadable | 71/71, 64/82, 72/72, 54/75; 32/32 | 62/71, 0/82, 67/72, 0/75; 0/32 | 65/71, 39/82, 70/72, 13/75; 14/32 | all; 32/32 |
+| only this failed / only the script (exact McNemar p) | 39 / 0 (<0.0001) | 171 / 0 (<0.0001) | 113 / 0 (<0.0001) | |
+| the learned insertion from the grasps (the script's: 230/300) | 198/300 (45 / 13, p <0.0001) | 107/300 (130 / 7, p <0.0001) | 107/300 (133 / 10, p <0.0001) | |
+| the search from the grasps (the script's: 261/300) | 260/300 (14 / 13, p 1.0) | 108/300 (157 / 4, p <0.0001) | 115/300 (155 / 9, p <0.0001) | |
+| paired median time, both held (95 % bootstrap) | -1.10 s (-2.15, -1.00), n 261 | -2.10 s (-2.10, -2.05), n 129 | -1.90 s (-2.00, -1.85), n 187 | 6.85 s median |
+| median peak force, policy / script | 20.8 / 8.3 N (2.50×) | 21.5 / 8.3 N (2.58×) | 20.9 / 8.3 N (2.51×; max 309 N) | |
+| median offset in the hand (95 % bootstrap) | 2.09 mm (1.76-2.35) | 1.22 mm (1.00-1.42) | 2.49 mm (2.00-2.84) | 1.11 mm |
+
+- **The quarter-turned modules are where the policies fail**, as round 1's probe found (section 4 of [v4_2_pick_r1.md](v4_2_pick_r1.md)): training kept the cell's feeder (`rib_turns` (0,)), which never presents one. Seed 1 holds none of them and none of the unreadable modules; seed 2 about a third; seed 0 holds them all but grips 39 the wrong way round. On the cell's own module poses (turns 0 and 2) every seed holds 129-143 of 143.
+- **The script** holds every module under the stretch, but its own grasps lose insertions too (230/300 against 298/300 on the final set), from the wider camera error on the belt.
+- **Seed 0's low, tilted TB grasps (the one-shot's K2 failure) do not recur as such:** its TB grasps sit at +0.61 mm median here (tilt 0.58°); the 7 TB grasps both under -1.8 mm and over 0.95° all inserted, and the insertions lost only from its grasps (45) are spread over the testers (TA 11, TB 10, TC 11 fewer than the script's) and heights, with the stretch's wider errors.
+
 ### 4.3 Unload from the nest: third
 
 **The environment (to be built):** the insertion's environment in reverse, as the plan says (§4.3): the module seated and released in a tight nest on tester A, B or C, the nest's pose and the camera's estimate of the module drawn per episode; grip, pull it out without jamming, cocking or overloading the nest, and hand it over straight in the hand. The force watch runs every 2 ms. The skill also gets the insertion's curriculum from the start.
