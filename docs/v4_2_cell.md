@@ -1,0 +1,246 @@
+# v4.2: the cell (targets section 6), ready to run
+
+*Branch `v42-cell` (from main `6f61c9e`), 2026-12-08. Everything the cell runs of [v4_2_targets.md](v4_2_targets.md) section 6 need (C1-C5), built and tested, so the cell can run as soon as the last skill locks. **No final shift ran, nor can one run yet:** the guard refuses every cell until the pick, the unload and the presentation are locked and the cell lock fixes each cell's visit times. No target changed. The smoke shifts below are development shifts (seed 4, 6 modules) and **non-binding**.*
+
+## 0. The short version
+
+- **The place's lock is in the lock table** (`configs/cell_locks.yaml`), exactly as the targets recorded it (2026-12-04, lock commit `dbf9f6d`), each hash checked against `runs/`.
+- **The cells are named definitions** (`configs/v42_cells.yaml`, `evaluation/v42_cell.py`): `fair`, and per training seed S `v42_seedS`, `v41style_seedS` (C4), `loo_pick_seedS`, `loo_unload_seedS`, `loo_present_seedS`, `loo_place_seedS` (C5): 19 cells. Every one has every v4.2 condition and svf.
+- **Skills plug in by their lock.** A learned slot takes its locked run from `configs/cell_locks.yaml`; when the pick, the unload and the presentation are locked, their entries go into that table and every cell runs them, with no other change. Until then a cell with one of them learned is refused, or, with `--candidates` (development and smoke only), the skill's candidate stands in (today the fair script) and the result is marked **non-binding**.
+- **svf's visit times are fitted per cell** from the cell's own development shifts (`scripts/fit_cell_visit_times.py`, the svf check's own fit), then fixed in the cell lock (file and sha256 in `configs/v42_cells.yaml`).
+- **The final shifts** (2001-2006, 30 modules, svf, once) run only through `scripts/run_v42_cell.py --final-shift` (`scripts/final_cell_v42.sh` launches all 19 cells), which refuses unless every skill is locked for every training seed, each learned slot runs its lock of the cell's own seed (sha256), the cell's visit times are the cell lock's, the tree is clean and the result new. `scripts/v42_cell_report.py` scores C1-C5.
+- **The smoke shifts ran end to end:** the fair cell and the v4.2 cell of seed 0 (learned door, insertion and place from their locks; pick, unload and presentation by the scripts, non-binding), first under lw (the fitting shifts), then under svf with their fitted times. Numbers in section 5.
+- **The run plan** (section 6): 190 shifts of 30 modules (76 development, 114 final), about **48 CPU-hours**; about 16 h of wall time at 3 shifts at once beside the trainings, about 6-7 h at 8 at once on the free machine.
+- **The user's decisions** (2026-12-08, all seven recommendations approved): section 7. The cell's own 2 ms force watches are on every insertion and every tray place (7a); check 7 on the learned place's carried-away module (7b).
+
+## 1. The cells
+
+| Name | Learned (each its lock for training seed S) | Scripted (the fair cell's script) | For |
+|---|---|---|---|
+| `fair` | none | pick, unload (the compliant pull), presentation, place: speed-matched; search insertion; `feel_v2` door | C1, C2 (the baseline), C3 |
+| `v42_seedS` | pick, insertion, door, unload, presentation, place | none | C1, C2, C3 |
+| `v41style_seedS` | door, insertion | pick, unload, presentation, place | C4 |
+| `loo_<skill>_seedS` (pick, unload, present, place) | the v4.2 cell's, but `<skill>` | `<skill>` | C5 |
+
+**Every cell's conditions** (`conditions` in `configs/v42_cells.yaml`): the planned testers (A lid, B drawer, C pneumatic), 45 s tests, realistic sensing, the proposed speed limits with the speed-matched scripts, torque scale 5, real 1 mm pockets with a 1.5 mm lead-in, the strengthened place (guarded descent, two retries) with the tray camera's height-aware seat check, the cell's own 2 ms force watches on every unload, every insertion and every tray place, whatever actor (`force_watch: 2ms`, decisions 5 and 6, section 7a), the bare cell (decision 4), and svf. These are exactly the fully fair scripted cell of [v4_2_fair_baselines.md](v4_2_fair_baselines.md) section 4 (`probes/fs_shift.py`) plus the cell's 2 ms watches, which only measure; the svf check's recorded shifts pass the cell's own config check but for the watches (tested).
+
+**How to run one** (development; never seeds 1-3, which the svf check used, nor a final seed):
+
+```bash
+# the fitting shifts (lw) of a cell, its fit, and an svf check shift:
+MUJOCO_GL=egl uv run python scripts/run_v42_cell.py --cell fair --seeds 4 5 6 --n 30 --scheduler lw --jobs 3
+uv run python scripts/fit_cell_visit_times.py --cell fair \
+    --results results/v4/v42_cell/dev/fair_lw_n30_seeds4-5-6.json --out results/v4/v42_cell/visit_times/fair.json
+MUJOCO_GL=egl uv run python scripts/run_v42_cell.py --cell fair --seeds 7 --n 30 \
+    --visit-times results/v4/v42_cell/visit_times/fair.json
+# the same for many cells, memory-aware and resumable:
+bash -l scripts/dev_cell_v42.sh --cells "fair v41style_seed0 v41style_seed1 v41style_seed2"
+# a cell with a skill not locked yet: --candidates (NON-BINDING)
+MUJOCO_GL=egl uv run python scripts/run_v42_cell.py --cell v42_seed0 --candidates --seeds 4 --n 6 --scheduler lw
+```
+
+Results: `results/v4/v42_cell/dev/<cell>[_lw]_n<n>_seeds<...>.json`, run_test_cell.py's format plus `cell` (the resolved definition: actors, conditions, non-binding stand-ins), `binding`, `skills` (each slot's run and sha256, and whether it is a lock's), `visit_times` (file and sha256), and per shift `wall_s` and `max_rss_mb` (each shift in its own process, one torch thread).
+
+## 2. The locks
+
+**The skills' locks** (`configs/cell_locks.yaml`, read by `evaluation/test_cell.LOCK_TABLE`):
+
+| Skill | Locked | Entry |
+|---|---|---|
+| door, insertion | v4.1 (2026-11-27) | as before |
+| **place** | **2026-12-04, lock commit `dbf9f6d`** | `runs/cell_place_r2_seed{seed}@final`; seed 0 `354ef438210851d2` / `d4e02a7b0a2c29dd`, seed 1 `25e17f30cf2a7748` / `8c35d139c3018c58`, seed 2 `f5b68d7087eb927d` / `ed618138e9cc8c6b` (model / normalization, sha256 prefixes **as the targets' place lock recorded them**; each checked against the files in `runs/`, all six match; `env_config.yaml` `3cd34fcb369098ad` for all three, as recorded) |
+| pick, unload, presentation | not yet | each joins in the same form when locked |
+
+A side effect, by design ([v4_2_actors.md](v4_2_actors.md) section 4): `--learned S` of `scripts/run_test_cell.py` now includes the place; v4.1's learned cell is `--learned door=S,insertion=S`.
+
+**How a skill joins the cell when it locks:** its lock entry goes into `configs/cell_locks.yaml` (run template, the doc, three seeds' hashes), as the place's did; nothing else. Two prerequisites on main first:
+- **its environment's code**: a learned skill runs its env live on the cell with the run's own `env_config.yaml` read by main's config class (`LiveActor`), so the skill's env changes must be on main: the pick's round 2 and 3 changed `environments/cell_pick.py` (branch `v42-pick-r2`), and the presentation's env (`cell_present`) is only on `v42-present-env` today;
+- **its equivalence test** (`tests/test_cell_actors.py::test_a_skills_actor_through_its_live_env_is_its_envs_episode`) passing for it.
+
+**The cell lock** (`cell_lock.visit_times` in `configs/v42_cells.yaml`, empty today): per cell name, its fitted visit-times file and sha256 prefix. Written once, after every skill is locked and every cell's visit times are fitted; committed; the final shifts run at that commit.
+
+## 3. svf's visit times, per cell
+
+Section 6: "its visit times fitted from each cell's own development shifts and fixed at the cell lock". The tool (`scripts/fit_cell_visit_times.py`) is the svf check's own fit ([v4_2_fair_baselines.md](v4_2_fair_baselines.md) section 4: `scheduling/timing.fit`, refitted from the fair cell's lw shifts); from the svf check's three lw shifts it reproduces that check's `timing_fair_lw.json` exactly (tested). It adds the refusals: a shift of another cell (its recorded actors and conditions against the definition), a seed outside 4-99, a final seed, and a fit with any tester's door, load, unload or trip to the camera unmeasured. The Timing records its source (`observed.source`: the cell, files and sha256, seeds, commits, schedulers, binding). The final-shift guard takes only a fit for that cell from binding shifts with no fill.
+
+**Proposed procedure** (question 1): per cell, three **lw** shifts of 30 modules (seeds 4, 5, 6: the same shifts for every cell), the fit, then one **svf** shift with the fitted times (seed 7), reported beside the fit as its check (not tuned on). Why lw: under svf this cell serves almost only the lid and the pneumatic tester (the drawer got 1 module of 30 in each svf-check shift), so a cell's own svf shifts leave the drawer's visit unmeasured; the svf check fitted from lw shifts for the same reason.
+
+**What a fit needs:** a short shift may never make some rail drive (the 6-module smoke shift never drove from the PASS tray to A or C), and the fit refuses it. 30-module lw shifts make every drive (the svf check's did). For smoke fits only, `--fill-from` fills those medians from other shifts (the drives are the rail's, the same in every cell) and marks the fit non-binding.
+
+## 4. The final shifts and the report
+
+- `scripts/run_v42_cell.py --cell C --seeds 2001 2002 2003 2004 2005 2006 --n 30 --final-shift` refuses, listing every reason: a skill without a lock for any training seed (all six skills, seeds 0-2: the targets run the final shifts "after every skill and the cell are locked"), a non-binding cell, a learned slot that is not its lock's checkpoint (sha256, `evaluation/test_cell.lock_problems`) or is another seed's lock, a scripted slot running a policy, no visit times in the cell lock or a file that is not the locked one (sha256), not fitted for this cell, or fitted from non-binding shifts, uncommitted visit times, other seeds, another size, lw, a dirty tree, `--candidates`, `--visit-times`, `--max-time`, `--force`, or an existing result. `scripts/run_test_cell.py` and `probes/fs_shift.py` refuse seeds 2001-2006 altogether.
+- `bash -l scripts/final_cell_v42.sh --dry-run` checks the tree, existing results, EGL, and every cell's guard (all 19, or `--cells "..."`) before anything runs; one refusal refuses the launch. **Run today (2026-12-08): every cell refused** (the pick, the unload and the presentation not locked; no visit times in the cell lock). Without `--dry-run` it runs each cell once, memory-aware, at most 3 shifts at once; `--resume-after-crash` reruns only a cell whose result is missing.
+- `scripts/v42_cell_report.py [results/v4/v42_cell/final]` scores the results as fixed now, before any final result: **C1** per training seed (the v4.2 cell's pooled judged modules per hour against the fair cell's on the same shifts; higher is MET, a tie is MISSED; shifts above, descriptive), **C2** per seed (modules not tested, pooled, no more than the fair cell's), **C3** per cell (escapes, false rejects by reason, sort correctness, not sorted, operator interventions, nest force of every insertion and every unload, tray force of every PASS and REWORK place, failures by stage, robot time per job, tester utilisation, door moves failed, slams and peak forces per move kind, each learned skill's own judgement), **C4** per seed (the v4.1-style cell's throughput, not tested and robot time per job; the v4.2 cell minus the v4.1-style cell), **C5** per seed and skill (each leave-one-out cell's throughput and not tested; what the learned skill adds: the v4.2 cell minus the leave-one-out cell; the job's robot time scripted and learned). Integrity first: one commit, clean trees, `--final-shift`, EGL, seeds and size, binding, the same hidden truths per shift in every cell, each cell's actors and conditions as its definition, each learned slot its seed's lock, each cell's visit times the cell lock's. Missing cells are PENDING. `--dev` scores development shifts (never final).
+
+## 5. The smoke shifts (seed 4, 6 modules, development, non-binding)
+
+To prove the wiring end to end: the fair cell and the v4.2 cell of training seed 0 (the learned door, insertion and place from their locks; the pick, the unload and the presentation by the fair scripts, **non-binding**: `--candidates`). Each first under lw (the fitting shifts), its visit times fitted from that shift, then under svf with them. One shift at a time, one torch thread, `MUJOCO_GL=egl`, at `nice 10` on the shared machine (load about 8 on 16 cores from the trainings and the other agents' jobs). Results: `results/v4/v42_cell/smoke/` (and `report_dev.md`, the report in `--dev` mode on the two svf shifts). They ran on a dirty tree while the tooling was being committed (recorded `dirty`): the lw shifts at `3c51692` with the cell tooling not yet committed (committed as `3010155` after one refactor of `resolve`'s run names, the same actors), the fits and the svf shifts at `3010155` with the fit's `--fill-from` and the runner's visit-times check not yet committed (the next commit). No cell code (control/, simulation/, environments/) changed on this branch.
+
+| Shift (seed 4, 6 modules) | Judged | Failures | Simulated | Wall (the shift; the whole process) | Peak memory (the shift's process) |
+|---|---|---|---|---|---|
+| `fair`, lw | 6/6 | none | 396 s | 165 s; 2 min 41 s | 1.06 GB |
+| `fair`, svf (its smoke fit) | 6/6 | none | 359 s | 168 s; 2 min 43 s | 1.06 GB |
+| `v42_seed0`, lw (non-binding) | 5/6 | 1 place (below) | 316 s | 153 s; 2 min 29 s | 1.31 GB |
+| `v42_seed0`, svf (its smoke fit; non-binding) | 5/6 | 1 place (below) | 301 s | 137 s; 2 min 15 s | 1.31 GB |
+
+What they show (6 modules: none of these numbers is a result):
+- **Every slot ran its actor** and every job was recorded per slot. The learned door, insertion and place ran live on the cell under the shared speed limits (the governor slowed 758-832 control steps in the v4.2 cell against 248-256 in the fair cell: the policies' commands trimmed to the limits). No escape, no false reject, nothing untested.
+- **The learned place** (seed 0's lock): 5 of 6 places succeeded, 5.8-6.25 s from the tray's stop (the script: 7.97 s median), its own tray force 15.5-29.5 N (the script's 4.3-25.2 N), in line with its one-shot. **In both shifts the fifth module, from the drawer (B) into PASS pocket 4, was carried unreleased for the env's 15 s budget** (`not_released`, the failure kind seed 0 showed once in its one-shot); the hand-back let it go, it fell out of its pocket, an operator cleared it (not judged; `sort_pass_tray`). The same module and tester in both shifts (their orders and hand-offs differ: lw and svf), so one case seen twice, not two independent ones. Not a wiring fault (pockets 0-3 seated in both). Checked since (section 7b): the unload's grasp had left that module 4.4 mm off-centre in the hand, beyond the place's training range.
+- **The learned door** pushed 184-224 N opening the drawer (v4.1's known door-force habit, docs/v4_1_targets.md; C3 reports it per move kind).
+- **The fit:** a 6-module lw shift never drives from the PASS tray to A or C, so the fit refused it ("a visit unmeasured"); the smoke fits filled those drives from the svf check's three fair lw shifts (`--fill-from`; the rail drives are the same in every cell) and are marked non-binding. Fitted (mean) load phases: fair A 13.4, B 16.7, C 18.2 s; v4.2 seed 0 A 7.8, B 8.2, C 7.7 s (the learned insertion); door moves 7.7-9.7 s against 4.4-5.0 s. Under svf both cells served C first, as the svf check found.
+- **Per shift:** about 0.42-0.48 s of wall time per simulated second under today's load, so a 30-module shift (1,800-2,000 s simulated) takes about 13-16 min: **0.25 CPU-hours** is the planning figure below (the svf check's 30-module fair shifts took 12-18 min). Memory: 1.06 GB (fair), 1.31 GB (three policies); with all six policies expect up to about 1.7 GB.
+
+## 6. The run plan
+
+**Before the cell runs** (in order):
+1. The pick, the unload and the presentation locked (each its lock in the targets), their environments' code and their lock entries on main, this branch merged, every skill's equivalence test passing. Then `bash -l scripts/dev_cell_v42.sh --dry-run` refuses nothing (without `--candidates`).
+2. Done 2026-12-08: the seven questions decided (section 7), the 2 ms watches in (7a), check 7 run (7b), its decisions (a) the hand-off error recorded and (c) the slot's set-down in (7b'). **Open: (b)**, whether to act on the hand-off error rate, decided on the development stage's rate under the locked unload, before the cell lock.
+3. **The development stage** (`scripts/dev_cell_v42.sh`, every cell): per cell three lw fitting shifts (seeds 4, 5, 6), the fit, one svf check shift (seed 7). At the code the final shifts will run at: a fit is invalid after any change to the cell's code (control/, simulation/, scheduling/, environments/, evaluation/).
+4. **The cell lock** (for the user's approval): one commit with the 19 Timing files, the development results, their sha256 in `cell_lock.visit_times`, and the lock's note in the targets.
+5. `bash -l scripts/final_cell_v42.sh --dry-run`, then `bash -l scripts/final_cell_v42.sh` at that commit (once), then `uv run python scripts/v42_cell_report.py --md ... --json ...`.
+
+**Every run** (19 cells: `fair`; `v42`, `v41style` and four leave-one-out cells for each of seeds 0-2; 30 modules per shift):
+
+| Stage | Cells | Shifts per cell | Shifts | CPU-hours (0.25 per shift) |
+|---|---|---|---|---|
+| Development: fitting shifts, lw (seeds 4-6) | 19 | 3 | 57 | 14.3 |
+| Development: svf check shift (seed 7) | 19 | 1 | 19 | 4.8 |
+| **Final shifts** (2001-2006): fair 6, v4.2 18, v4.1-style 18, leave-one-out 72 | 19 | 6 | 114 | 28.5 |
+| **Total** | | | **190** | **about 48** (40-60) |
+
+If the user decides otherwise (section 7): C4 and C5 on one pre-declared training seed (9 cells): 90 shifts, about 22 CPU-hours. C4 and C5 cells scheduled by the v4.2 cell's visit times instead of their own: 130 shifts, about 33 CPU-hours.
+
+**Batching on this machine** (16 cores, 14 GB for WSL):
+- **Beside the trainings** (about 6 GB free today): the launchers' defaults, at most 3 shifts at once (2 GB budgeted per shift, 3 GB kept free; they wait for memory). A cell's shifts run in one pool: a final cell's 6 shifts in two waves, about 30 min per cell. Development about 6.5 h, final about 9.5 h: **about 16 h of wall time**. Two development launchers on disjoint `--cells` lists halve the development stage when memory allows.
+- **On the free machine:** raise `MAX_JOBS` to 6 in both launchers (6 x 1.7 GB, about 10 GB): a final cell's 6 shifts at once, about 15 min per cell. **About 8 h in all.**
+- The fair and v4.1-style cells are binding today (their skills are locked), so their development stage could run before the last lock, but only if nothing in the cell's code changes afterwards (step 3); the safe order is all of it at the final code.
+
+## 7. The user's decisions (2026-12-08)
+
+The user approved all seven recommendations below (2026-12-08). What each means here:
+
+1. **Visit times:** per cell three lw shifts of 30 modules (seeds 4, 5, 6), the fit, then one svf check shift (seed 7). The default of `scripts/dev_cell_v42.sh`; not run yet (it waits until every skill is locked and the cell's code is final).
+2. **C4 and C5 cells get their own fit**, as every cell (19 fits).
+3. **C4 and C5 on all three training seeds** (15 cells): the plan's 190 shifts stand.
+4. **The bare cell** (`dressing: false`, as defined).
+5. **One tray-force instrument for every place:** done (section 7a): the cell's own `TrayForceWatch` on every PASS and REWORK place job, whatever actor does it.
+6. **The insertion's nest force every 2 ms:** done (section 7a), for every actor. The reason: the unload pilot showed 2 ms spikes of 50-93 N reading as 3-7 N at 50 ms.
+7. **The learned place's carried-away module:** checked (section 7b); its decisions (a) and (c) done, (b) open (section 7b').
+
+### 7a. The cell's 2 ms watches (decisions 5 and 6)
+
+`TestCellController(force_watch="2ms")` (`run_shift(force_watch=...)`; `force_watch: 2ms` in every cell's conditions, checked by the cell's config check, recorded in the shift's config):
+- **every insertion** (any insertion actor): the nest force (`control/extraction.NestForceWatch`, the same contacts as every unload's watch and as the insertion env's own) after every 2 ms physics step: the record's `peak_force` is now the 2 ms peak, with `peak_force_50ms` beside it (the same contacts sampled at the cell's control steps);
+- **every PASS or REWORK place job** (the scripted place or a learned one): the cell's `TrayForceWatch` (the module against the tray) over the whole job, `tray_force` in the place's record. The scripted place keeps its own `peak_force` (the same watch over its tray place only) and a learned place its env's (`skill.peak_force`: the module against the tray or a neighbour) beside it; the report's C3 reads `tray_force`.
+
+A learned actor's live env calls the cell's watch after each of its own physics steps (`LiveActor.run` installs the cell's physics hook as the env controller's `on_physics`). Watches nest (`TestCellController.watching`: each hook runs after the one already on, and the one before is restored). They only measure: the physics are stepped the same with or without them.
+
+**Tested:** v4.1's default (`force_watch="v4.1"`) is unchanged bit for bit (the golden shifts of `tests/test_cell_actors.py` and `tests/test_fast_scripts.py`); a 2-module fair-conditions shift with the 2 ms watches is the shift without them exactly (records but the force readings, events, door moves, activities, timeline, the final simulation state), every insertion's 2 ms peak at least its 50 ms one and every tray place watched (`tests/test_cell_watches.py`); a learned actor's live env calls the cell's watch on every physics step (a mocked env).
+
+**The smoke shifts again** (svf, seed 4, 6 modules, the same smoke visit times; `results/v4/v42_cell/smoke/watch2ms/`, the comparison `compare.md` by `probes/c7_watch_compare.py`): for both the fair cell and the v4.2 cell of seed 0 the modules' records but the force readings, the events, the door moves, the activities, the timeline and the KPIs are **the same as before the watches**; only the readings change. Wall time 146 s (fair) and 135 s (seed 0); peak memory 1.09 GB and 1.28 GB (as before).
+
+| Shift | Job | Before | After: the cell's 2 ms watch | After: 50 ms |
+|---|---|---|---|---|
+| fair | 5 insertions (search) | 3.3-10.8 N (50 ms) | **11.7-17.9 N** | 3.3-10.8 N (the same) |
+| fair | 5 places (script) | 5.4-25.2 N (its own watch) | 5.4-25.2 N (the same) | - |
+| v4.2 seed 0 | 5 insertions (learned) | 8.7-14.3 N (50 ms) | **16.4-28.8 N** | 8.7-14.3 N (the same) |
+| v4.2 seed 0 | 4 places seated (learned) | 17.3-22.2 N (its env's watch) | 17.3-22.2 N | - |
+| v4.2 seed 0 | the carried-away place (module 4) | 29.45 N (its env's watch) | **65.6 N** | - |
+
+The 50 ms readings equal v4.1's exactly (the same contacts). The 2 ms insertion peaks are 1.15-3.5 times the 50 ms ones (none over 30 N here). The carried-away place's 65.6 N is outside the policy's episode (whose own watch covers the tray and more, 2 ms, and saw 29.45 N): it is the slot's hand-back, which lets a module still held go where the policy left it, here about 30 cm over the tray (section 7b). Only the cell's watch over the whole job sees it.
+
+### 7b. Check 7: the learned place's carried-away module
+
+The smoke shifts' one learned-place failure (section 5: module 4, from the drawer B, into PASS pocket 4, carried unreleased for the 15 s budget in both the lw and the svf shift), checked on the place's env with the cell's own hand-off and the place's **training** pool; no evaluation set's hand-off was used (`place_dev_v1`, `place_final_v1`, `place_stretch_v1` untouched; the lock's recorded one-shot results were only read). `probes/c7_place_pocket4.py` (capture, chain, replay, sweep), `probes/c7_sweep_errors.py`; results in `results/v4/v42_cell/check7/`. About 40 CPU-minutes in all, one job at a time.
+
+**1. The hand-off was unusual: the module sat 4.4 mm off-centre in the hand, and the cell believed it centred.** The shift was rerun exactly (`capture`: every place's outcome and force identical to the smoke shift) and every place's hand-off stored as the place env stores one. Module 4's in-hand belief error (truth minus belief, along the finger pads, the TCP's x) is **-4.31 mm**; the other four placed modules' are -1.23 to +0.49 mm. In the place's training pool (`cell_place_handoffs_train_v2.json`, 600 hand-offs from the fair chain; the evaluation sets come from the same generator) the module's offset in the hand along the pads is -3.44 to +1.59 mm (1st percentile -2.74 mm) and no belief error is over 2.6 mm (99th percentile 2.1 mm). The cell's belief itself was ordinary (0.07 mm; the pool's are all within 0.14 mm along that axis): the truth was not.
+
+**2. The error is made at the unload's grasp, not by the place** (`chain`: the same shift, the module in its nest and every grasp). Before the unload, module 4 sat within 0.3 mm of its nest's centre, upright, and the camera's estimate the unload aimed at was 0.7 mm off. After the compliant pull's grasp (a half-turned grasp, yaw -3.134 rad) the module was 4.4 mm off along the pads, with the grasp's belief near centred. The other unload grasps in the shift: within 1.2 mm. The same module in the fair cell (its insertion and grasp differ: the search script, a grasp not turned) left 1.0 mm. So 1 of the 10 unload hand-offs in the two smoke shifts was beyond the training pool's range. Here the unload is the scripted compliant pull standing in for the learned unload, which is not locked yet. The final cell's hand-offs come from the locked unload.
+
+**3. What the policy does with it** (seed 0's live episode, step by step). It aims where the module is believed to be. The module lands about 7 mm off its pocket, on the wall's top (8 mm up). The release interlock (the believed bottom within 5 mm of the floor) holds. After about three seconds sliding along the wall tops (up to 11 mm away), it rises steadily to about 30 cm and holds the module until the budget ends. The slot's hand-back then lets go where the hand is, 30 cm over the tray: the module hit the tray at **65.6 N** (the cell's new 2 ms watch, section 7a) and fell out of the pocket, so an operator cleared it.
+
+**4. It reproduces in the place's own env** (`replay`: each captured hand-off as an explicit episode, 8 draws of the pocket's camera estimate each):
+
+| Hand-off (belief error) | Seed 0 | Seed 1 | Seed 2 | The fair script |
+|---|---|---|---|---|
+| module 4 -> PASS 4 (-4.31 mm) | **0/8** (not released) | 6/8 | 7/8 | 8/8 |
+| the other four (-1.23 to +0.49 mm) | 32/32 | 31/32 | 32/32 | 32/32 |
+
+**5. The tolerance is the training range** (`sweep`: 8 training-pool hand-offs from the drawer B into PASS pocket 4, the pockets before it filled; the module moved along the pads in the hand by -4 to +2 mm with the belief kept. The policy is told nothing out of its training range. Success by the resulting belief error):
+
+| Belief error (mm) | Seed 0 | Seed 1 | Seed 2 | The fair script |
+|---|---|---|---|---|
+| -6 to -3 | **2/14** | 9/14 | 10/14 | 14/14 |
+| -3 to -2 | 6/8 | 8/8 | 7/8 | 8/8 |
+| -2 to +2 | 31/31 | 31/31 | 31/31 | 31/31 |
+| +2 to +3 | 3/3 | 2/3 | 3/3 | 2/3 |
+
+Moving the belief instead (an earlier sweep, discarded) is not a test of this case: the policies fail at once with a belief they never saw in training (over 0.14 mm), which the cell's grasp model never produces.
+
+**Diagnosis.** This is **a systematic gap at the edge of the training distribution, not a rare draw**:
+- Inside the in-hand errors the place was trained on (about ±2.6 mm), every locked seed places as its one-shot says. In the one-shot, pocket 4 was 48/48 for seed 0, and no drawer-specific weakness shows.
+- Beyond about -3 mm along the pads, seed 0 fails almost always and seeds 1 and 2 about a third of the time. The fair script, whose guarded descent stops on the wall and re-centres from the tray camera, does not fail.
+- The one-shot could not have shown this. Its hand-offs come from the same generator as the training pool, which never makes such an error.
+
+**The place lock is not changed by this.** Its recorded performance holds for the hand-off distribution it was locked on, and nothing here touches its runs, its targets or its sets. What the lock does not cover is a cell whose upstream sometimes hands over a module more than about 3 mm off-centre in the hand. How often the final cell does that depends on the locked unload, unknown until it locks. The cell's C1-C3 count whatever happens, as decided.
+
+**Put to the user** (the decisions: section 7b'):
+- (a) **Measure the rate in the development shifts** (recommended): record, at each place hand-off, the in-hand belief's error (truth minus belief: an evaluation-only reading, like the force watches). Then the development stage shows how often the locked unload hands over beyond about 2.6 mm, before the cell lock. Small, tested like the watches.
+- (b) If that rate is material: a place round 3 trained on hand-offs with larger in-hand errors (a re-lock), or an upstream fix (the unload's grasp, or an in-hand belief refined from the vision station's image). Either is a skill or cell change for the user to approve.
+- (c) **The slot's hand-back after an unreleased place** lets go wherever the actor left the hand, here 30 cm over the tray (65.6 N, the module out of its pocket). A hand-back that lowers to just over the tray before letting go would make such a failure gentler for every actor alike. It is a change to the slot's contract.
+
+### 7b'. The user's decisions on check 7 (2026-12-08)
+
+**(a) Approved, done: each place hand-off's in-hand belief error, a measurement only.** With the cell's `force_watch: 2ms` (every v4.2 cell's conditions, already checked by the config check; no new option), `place_job` reads, before the place actor starts, the module's true centre in the TCP frame minus the cell's belief of it (`TestCellController.handoff_error`; with sensing "truth" the belief is the truth, so 0) and records it in the place's entry: `handoff_error_mm` (x along the finger pads, y the closing direction, z) and `handoff_error_xy_mm` (horizontal). It only reads the simulation: the 2-module test shift is the shift without it exactly. The report (`scripts/v42_cell_report.py`, development and final alike) gives per cell, in C3's JSON (`handoff_error`) and a table under C3: the places, median/p90/max, the count over 3 mm, and places in their place out of places per error bin (0-1, 1-2, 2-3, over 3 mm; every place, and the trays' alone). v4.1's default records nothing new.
+
+**(b) Deferred, OPEN:** whether to act on the rate (a place round 3 on hand-offs with larger in-hand errors, a re-lock; or an upstream fix: the unload's grasp, or an in-hand belief refined from the vision station's image) waits until (a) gives a rate under the **locked** unload, i.e. from the development stage at the final code. Nothing is implemented for it. It is to be put to the user with the development results, before the cell lock.
+
+**(c) Approved, done: a change to the place slot's contract.** Before, a module still held when the place actor returned was let go wherever the hand was. Now the slot (`TestCellController.run_slot`, `cell_actors.set_down_held`), the same for every actor, scripted or learned, before the contract's *after* is checked: the hand straight up to the carry height if lower, over the target as the cell believes it (the pocket's or the bin's centre, through the cell's in-hand belief, never the module's true pose), down until the module's bottom is 5 mm (`SET_DOWN_CLEARANCE`) over the tray's walls (the FAIL bin: the cell's own drop, 5 cm over its walls), let go, back to the carry height; recorded as `released_by_slot` and `"set_down"` in the place's `hand_back`. (`PolicyPlace` no longer lets go itself; it rises if low and returns.) The contract is written in `cell_actors.PlaceActor` and `docs/v4_2_actors.md` section 2. **v4.1's default is unchanged bit for bit, without a switch:** the scripted places (and v4.1's) always let go themselves, so the step never acts for them (the golden shifts of `tests/test_cell_actors.py` and `tests/test_fast_scripts.py` pass unchanged). It changes only a learned (or other) place that returns holding the module, in every configuration, which is the intended contract change.
+
+**Tested** (`tests/test_cell_watches.py`, `tests/test_v42_cell.py`): the 2-module fair shift with the 2 ms watches equals the one without them but the force and hand-off readings, and every place carries a hand-off error (some non-zero, with realistic sensing); a place actor that returns holding the module has it set down by the slot, the contract after the job kept (`check_contracts`), recorded, the tray force under 30 N; the report's hand-off counts, bins and an old shift without the reading.
+
+**The smoke shifts again** (svf, seed 4, 6 modules, the same smoke visit times, against `smoke/watch2ms/`; `results/v4/v42_cell/smoke/setdown/`, `compare.md` by `probes/c7_setdown_compare.py`, `report_dev.md`):
+- **fair:** every module's record (but the new hand-off readings), the events, door moves, activities, timeline and KPIs the same as before. Wall 133 s, 1.10 GB.
+- **v4.2 seed 0 (non-binding, `--candidates`):** modules 0-3 and 5 the same exactly. Module 4's case reproduces (drawer B to PASS pocket 4, the policy's episode unreleased for its 15 s, `skill` identical): the slot now set it down instead of dropping it. Its outcome is unchanged (out of its pocket, "fallen at the pass_tray", one operator intervention, `sort_pass_tray`), so the KPIs are the same; only its place job is 4.15 s longer (17.4 to 21.55 s; the shift ends 4.15 s later, as module 4 was its last job, the events and that activity shifted by it). Wall 122 s, 1.33 GB.
+
+| Module 4 (v4.2 seed 0) | Before (c) | After (c) |
+|---|---|---|
+| hand-back | let go about 30 cm over the tray | set down: let go 5 mm over the walls, over the believed pocket |
+| tray force, the cell's 2 ms watch over the job | **65.6 N** | **29.5 N** (the episode's own peak, its env watch 29.45 N: the set-down added nothing higher) |
+| outcome | out of its pocket, operator | out of its pocket, operator (the same) |
+| place job | 17.4 s | 21.55 s |
+
+Why it still fails: the set-down aims by the cell's belief, which is what was wrong (the module 4.46 mm off along the pads, pockets 1 mm per side with a 1.5 mm lead-in), so the module lands on the wall's top and tips. (c) makes the failure gentler, not a success.
+
+**Hand-off errors in the smoke shifts** (horizontal, truth minus belief):
+
+| Shift | Places | Median / p90 / max mm | Over 3 mm | In place by bin: 0-1 / 1-2 / 2-3 / >3 mm |
+|---|---|---|---|---|
+| fair | 6 | 0.97 / 1.33 / 1.41 | 0 | 3/3, 3/3, 0/0, 0/0 |
+| v4.2 seed 0 | 6 | 0.84 / 3.23 / 4.46 | 1 (module 4: -4.46 along the pads) | 3/3, 2/2, 0/0, 0/1 |
+
+Module 4's -4.46 mm (read at the place job's start, before the actor) is check 7's -4.31 mm, read at a slightly different moment (there: the hand-off as the place env stores it). The unload here is still the scripted compliant pull standing in for the learned one, so these are not the locked unload's rate (b).
+
+### 7c. The questions as they were put (for the record)
+
+1. **How a cell's visit times are fitted.** Section 6 says only "from each cell's own development shifts". *Recommendation:* three **lw** shifts of 30 modules per cell (seeds 4, 5, 6, the same for every cell), as the svf check's fit was made (three lw shifts); under svf a cell leaves the drawer almost idle (1 module of 30) and its visit unmeasured. Then one svf shift per cell (seed 7) with the fitted times, reported as the fit's check and never tuned on. (Implemented as the default of `scripts/dev_cell_v42.sh`.)
+2. **Do the C4 and C5 cells get their own visit times?** "each cell's own" read literally: yes. *Recommendation:* yes. svf's choices follow the cell's own times (a v4.1-style cell's scripted jobs are slower than the v4.2 cell's); scheduling it by the v4.2 cell's times would put a scheduling difference into C4 and C5. Cost: 60 more development shifts (15 CPU-hours) than reusing the v4.2 cell's.
+3. **Which training seeds run C4 and C5.** Section 6 says "each seed judged separately" for C1; C4 and C5 name no seed. *Recommendation:* all three (15 cells), as v4.1's cell lock ran every seed, so that no seed is picked after the results. Alternative: one seed declared now (5 cells; about 25 CPU-hours less).
+4. **The dressed or the bare cell.** v4.1's final cells ran dressed (signs, floor tape, the bench extension: visual geoms, no contacts); the svf check (decision 8's evidence) and the fair baselines' shifts ran bare. *Recommendation:* bare, the conditions svf was checked under (and faster to render); `dressing: false` in `configs/v42_cells.yaml`, one line to change. Whether the dressing enters the scanner's or the vision camera's images was not checked.
+5. **The tray force of a learned place (C3).** The scripted place's is the cell's `TrayForceWatch` (module against the tray, every 2 ms); a learned place's is its env's own 2 ms watch (module against the target's fixture or a neighbour), recorded as the job's `skill.peak_force`. Nearly the same quantity, not one instrument. *Recommendation:* before the cell lock, install the cell's `TrayForceWatch` around every place-slot job (`control/test_cell.place_job`; it only reads the simulation), tested against the defaults bit for bit, so C3 compares every actor on one watch. Not done here: it touches the controller every skill branch shares.
+6. **The insertion's force in C3.** The cell watches the insertion's nest force every 50 ms control step (v4.1's watch; plan section 3 item 4: "the insertion as now"); the unload's and the tray's watches are 2 ms; a learned insertion's own env watch is 2 ms (in its `skill` record). *Recommendation:* report as is, stated beside C3; or, with question 5, move the cell's insertion watch to the 2 ms physics hook for every actor.
+7. **The learned place's carried-away module (section 5).** *Recommendation:* before the cell lock, one env-side check of the locked place (seed 0, and seeds 1-2 alike) on drawer hand-offs into PASS pocket 4 (about 10 CPU-minutes, outside every evaluation set), and record what it shows with the cell lock. Nothing in the locked place changes either way; the cell judges it as it comes.
+
+## 8. Files and tests
+
+- `configs/cell_locks.yaml`: the place lock. `configs/v42_cells.yaml`: the cells, their conditions, the fair scripts, the candidates, the cell lock.
+- `src/polypanda/evaluation/v42_cell.py`: the definitions resolved (`resolve`, `run_kwargs`), the shift's config check, the guards (`missing_locks`, `final_problems`, `visit_times_problems`, `dev_seed_problems`).
+- `scripts/run_v42_cell.py` (a cell's shifts), `scripts/fit_cell_visit_times.py` (the fit), `scripts/dev_cell_v42.sh` (the development stage, batched), `scripts/final_cell_v42.sh` (the final launcher), `scripts/v42_cell_report.py` (C1-C5). `scripts/run_test_cell.py`, `probes/fs_shift.py`: refuse 2001-2006.
+- `tests/test_v42_cell.py`: the 19 cells and their conditions; the fair cell is the svf check's; the cells differ only where section 6 says (a mocked full lock table); an unlocked skill refused or non-binding; a new lock needs no change, a candidate takes its seed; development seeds; the final guard refusing today, passing with every lock mocked (a dry run that runs nothing) and refusing each gap; the fit reproducing the svf check's times and its refusals; the report's C1/C2 (a tie missed), C4, C5, PENDING, integrity, the tray force from either watch. `tests/test_cell_actors.py`, `tests/test_cell_learned.py`: the place lock against the targets doc; a seed's learned cell now includes the place.
+- Smoke results: `results/v4/v42_cell/smoke/` (the four shifts, the two smoke fits, `report_dev.md`); with the 2 ms watches `smoke/watch2ms/` (two shifts and `compare.md`).
+- The 2 ms watches (section 7a): `control/test_cell.py` (`force_watch`, `FORCE_WATCHES`, `watching`), `evaluation/test_cell.run_shift(force_watch=...)`, `tests/test_cell_watches.py`; `probes/c7_watch_compare.py`.
+- Check 7 (section 7b): `probes/c7_place_pocket4.py`, `probes/c7_sweep_errors.py`, `results/v4/v42_cell/check7/`.
+- Check 7's decisions (section 7b'): `control/test_cell.py` (`handoff_error`, `place_job`, `run_slot`), `control/cell_actors.py` (`set_down_held`, `SET_DOWN_CLEARANCE`, `PlaceActor`, `PolicyPlace`), `scripts/v42_cell_report.py` (`handoff_errors`), `docs/v4_2_actors.md` section 2; `probes/c7_setdown_compare.py`; `results/v4/v42_cell/smoke/setdown/`.
+- Tests at check 7's decisions, serially: `uv run ruff check .` passes; `tests/test_v42_cell.py` and `tests/test_cell_watches.py`: 21 passed; `tests/test_cell_actors.py`, `tests/test_fast_scripts.py`, `tests/test_cell_learned.py`, `tests/test_test_cell.py`: 75 passed, 1 skipped (the goldens unchanged).
+- Tests at the commits, serially: `uv run ruff check .` passes. `tests/test_v42_cell.py` and `tests/test_cell_watches.py`: 19 passed. `tests/test_cell_actors.py` (v4.1's golden shifts bit for bit), `tests/test_fast_scripts.py` (the phase-1 golden shift), `tests/test_cell_learned.py`, `tests/test_test_cell.py`: 75 passed, 1 skipped (the presentation's equivalence case: its env is not on main). Before the watches: with `tests/test_v41_cell_report.py` and `tests/test_scheduling.py`, 66 passed, 1 skipped.

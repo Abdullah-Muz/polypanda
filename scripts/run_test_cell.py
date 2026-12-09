@@ -22,8 +22,9 @@ the default "script" is v4.1's, unchanged); every unload's nest-force watch is r
 **v4.2's slots** (control/cell_actors.py, docs/v4_2_actors.md): `--pick`, `--unload`, `--present`
 and `--place` each take "script" (today's script, the default; for the unload also "compliant")
 or a learned skill "run:<path>[@final]". `--learned` takes a training seed S (every skill with a
-lock for S in the lock table, configs/cell_locks.yaml: v4.1's door and insertion) or a seed per
-skill ("door=0,insertion=0,place=1"); `--script SKILL ...` swaps learned skills back to the
+lock for S in the lock table, configs/cell_locks.yaml: v4.1's door and insertion, and since
+2026-12-04 v4.2's place; v4.1's learned cell is "door=S,insertion=S") or a seed per skill
+("door=0,insertion=0,place=1"); `--script SKILL ...` swaps learned skills back to the
 scripted cell's actor (a leave-one-out cell). `--speed-limit` runs every actor under the shared
 speed limits (control/speed_limit.py, the proposed values). Every job is recorded per slot (each
 module's "picks", "inserts", "unloads", "presents", "places"; the KPIs' "skills").
@@ -31,7 +32,9 @@ module's "picks", "inserts", "unloads", "presents", "places"; the KPIs' "skills"
 Development shifts use seeds 1-99. **The final shifts** (seeds 1001-1006, run once) need
 `--final-shift`, which refuses a dirty tree, other seeds, an existing result, and a learned
 policy that is not its lock's (any slot: each learned slot's checkpoint is checked against its
-skill's entry in the lock table, evaluation/test_cell.lock_problems).
+skill's entry in the lock table, evaluation/test_cell.lock_problems). **v4.2's final shifts**
+(seeds 2001-2006) are refused here: they run only as the v4.2 cell's named cells, through
+scripts/run_v42_cell.py --final-shift (docs/v4_2_cell.md).
 
 Usage:
   uv run python scripts/run_test_cell.py --n 30 --seeds 1 2 3 --testers planned \
@@ -209,6 +212,10 @@ def main() -> None:
            "dirty": bool(run("git", "status", "--porcelain", "--untracked-files=no"))}
     skills = {slot: skill_record(getattr(args, slot), slot)
               for slot in ("door", "insertion", *NEW_SLOTS)}
+    v42_final = [s for s in args.seeds if 2001 <= s <= 2006]
+    if v42_final:
+        p.error(f"seeds {v42_final} are v4.2's final shifts: only scripts/run_v42_cell.py "
+                "--final-shift runs them")
     final = [s for s in args.seeds if s in FINAL_SEEDS]
     if final and not args.final_shift:
         p.error(f"seeds {final} are the final shifts' (run once): they need --final-shift")

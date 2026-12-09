@@ -85,7 +85,7 @@ for a dashboard), the robot's activities (`activities`), and one record per modu
 from __future__ import annotations
 
 from collections.abc import Callable
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field
 from functools import partial
 from typing import Protocol
@@ -101,6 +101,7 @@ from polypanda.control.cell_actors import (
     hand_speed,
     make_slot,
     offset_in_hand,
+    set_down_held,
 )
 from polypanda.control.extraction import PULLS, CompliantPullConfig, NestForceWatch
 from polypanda.control.ik import closing_yaw, top_down_quat
@@ -132,6 +133,12 @@ DOOR_SCRIPTS = ("feel_v2", "feel", "camera", "nominal", "expert")
 LINE_DOOR = "line_camera"
 HANDOVERS = ("carry", "door_start")
 SCHEDULERS = ("lw", "svf")        # longest waiting (v4.1), shortest visit first (v4.3)
+# the cell's force watches on the insertion and the tray place (TestCellController
+# `force_watch`): v4.1's (the insertion's nest force at the 50 ms control steps; the tray force
+# only inside the scripted tray place), or the 2 ms watches on every insertion and every tray
+# place, whatever actor does the job (v4.2 cell, docs/v4_2_cell.md decisions 5 and 6), with the
+# v4.2 cell's other evaluation-only reading, each place hand-off's in-hand belief error (7b)
+FORCE_WATCHES = ("v4.1", "2ms")
 CAMERA_XY, CAMERA_Z, CAMERA_YAW = 0.001, 0.001, np.radians(0.5)   # as evaluation/tending.py
 
 
@@ -620,7 +627,8 @@ class TestCellController(ScriptedTending):
                  square_place: bool | None = None, slots: dict | None = None,
                  speed_limit=None, check_contracts: bool = False, sensing: str = "truth",
                  place: TrayPlaceConfig | None = None, camera: CameraModel | None = None,
-                 fast_scripts=False, scheduler: str = "lw", visit_times=None) -> None:
+                 fast_scripts=False, scheduler: str = "lw", visit_times=None,
+                 force_watch: str = "v4.1") -> None:
         """`unload`: the unload slot (control/cell_actors.UnloadActor): a scripted pull
         (control/extraction.PULLS): "script", v4.1's (the default), or "compliant" (with
         `pull_config`, default CompliantPullConfig()); or a learned unload "run:<path>[@final]",
@@ -650,9 +658,21 @@ class TestCellController(ScriptedTending):
         `scheduler` (v4.3, docs/v4_3_headroom.md): which tester next, "lw" (v4.1's longest
         waiting, the default) or "svf" (shortest visit first, `choose_svf`), which needs
         `visit_times`: the cell's mean times (a scheduling/timing.Timing, or the path of its
-        JSON, as scripts/sched_headroom.py fits them from a cell's shifts)."""
+        JSON, as scripts/sched_headroom.py fits them from a cell's shifts).
+        `force_watch` (FORCE_WATCHES; the watches only measure: the physics are stepped the same
+        either way): "v4.1" (the default: an insertion's `peak_force` is the nest force sampled
+        at the 50 ms control steps; a tray's force is watched only inside the scripted tray
+        place) or "2ms" (the v4.2 cell): every insertion's nest force every 2 ms physics step
+        (control/extraction.NestForceWatch, as every unload's: `peak_force`, and
+        `peak_force_50ms` at the control steps), and every PASS or REWORK place job, whatever
+        actor does it, watched by the cell's own TrayForceWatch every 2 ms (`tray_force`); and
+        with it every place hand-off's in-hand belief error (`handoff_error`: truth minus
+        belief, an evaluation-only reading the robot does not have)."""
         if nest_belief not in ("camera", "true"):
             raise ValueError("nest_belief must be 'camera' or 'true'")
+        if force_watch not in FORCE_WATCHES:
+            raise ValueError(f"force_watch must be one of {FORCE_WATCHES}, not {force_watch!r}")
+        self.force_watch = force_watch
         if scheduler not in SCHEDULERS:
             raise ValueError(f"scheduler must be one of {SCHEDULERS}, not {scheduler!r}")
         if scheduler == "svf":
@@ -696,6 +716,7 @@ class TestCellController(ScriptedTending):
         if pull_config is not None:
             self.pull_config = pull_config
         self._unload_watch: NestForceWatch | None = None
+        self._insert_watch: NestForceWatch | None = None
         self.cell: TestCell = cell
         self.square_place = (cell.cell_config.tray_walls if square_place is None
                              else bool(square_place))
@@ -753,6 +774,26 @@ class TestCellController(ScriptedTending):
             self._peak = max(self._peak, self._contact_force(*self._watch))
         if self._unload_watch is not None:
             self._unload_watch.control()
+        if self._insert_watch is not None:
+            self._insert_watch.control()
+
+    @contextmanager
+    def watching(self, hook: Callable[[], None]):
+        """`hook` after every 2 ms physics step while inside (ScriptedCell.physics_hook; a
+        learned actor's live env calls it too, LiveActor.run), after any hook already on; the
+        one before restored after. It only measures: the physics are stepped the same."""
+        prev = self.physics_hook
+        if prev is None:
+            self.physics_hook = hook
+        else:
+            def both() -> None:
+                prev()
+                hook()
+            self.physics_hook = both
+        try:
+            yield
+        finally:
+            self.physics_hook = prev
 
     def _record_states(self) -> None:
         for name, m in self.cell.machines.items():
@@ -820,6 +861,8 @@ class TestCellController(ScriptedTending):
             raise ValueError(f"not a v4.2 slot: {slot!r}")
         before = check_contract(slot, "before", self, job) if self.check_contracts else None
         out = dict(getattr(self.slot_actor(slot), slot)(self, **job) or {})
+        if slot == "place":         # (a module the actor left held: set down, PlaceActor)
+            set_down_held(self, job["part"], job["target"], out)
         if self.check_contracts:
             out["contract"] = {"before": before,
                                "after": check_contract(slot, "after", self, job)}
@@ -943,17 +986,26 @@ class TestCellController(ScriptedTending):
                  and (self.m.geom_contype[g] or self.m.geom_conaffinity[g])}
         nest = getattr(m, "nest_body", m.body)        # a drawer's nest rides on the drawer
         bodies = {nest} | {self.m.body(f"{name}_pocket{k}").id for k in range(4)}
+        two_ms = self.force_watch == "2ms"
         for attempt in range(self.insert_attempts):
             self.measure(name)
-            t0, self._peak, self._watch = self.now, 0.0, (geoms, bodies)
-            with self.doing("insert", name, rec.index):
+            t0, self._peak = self.now, 0.0
+            if two_ms:              # (v4.2 cell: the nest force every 2 ms, every actor)
+                watch = self._insert_watch = NestForceWatch(self.cell, part, name)
+                ctx = self.watching(watch.physics)
+            else:                   # (v4.1's: at the 50 ms control steps, `_tick`)
+                self._watch, ctx = (geoms, bodies), nullcontext()
+            with self.doing("insert", name, rec.index), ctx:
                 try:
                     out = self.insertion.insert(self, part, name) or {}
                 finally:
-                    self._watch = None
+                    self._watch = self._insert_watch = None
             seated = bool(m.in_pocket(part)[1])
+            force = ({"peak_force": round(watch.peak, 1),
+                      "peak_force_50ms": round(watch.peak_ctl, 1)} if two_ms
+                     else {"peak_force": round(self._peak, 1)})
             rec.inserts.append({"attempt": attempt, "seated": seated,
-                                "s": round(self.now - t0, 2), "peak_force": round(self._peak, 1),
+                                "s": round(self.now - t0, 2), **force,
                                 **{k: v for k, v in out.items() if k != "seated"}})
             if seated:
                 return True
@@ -1046,11 +1098,8 @@ class TestCellController(ScriptedTending):
                                   self.sense_rng)
         watch = TrayForceWatch(self.m, self.d, part, f"{which}_tray")
         t0 = self.now
-        self.physics_hook = watch.physics
-        try:
+        with self.watching(watch.physics):
             out = place_in_pocket(self, part, target, belief, self.place_config, see)
-        finally:
-            self.physics_hook = None
         with self.moving("place"):
             self.to_carry()
         out = {"which": which, "pocket": pocket, "t": round(t0, 2), "s": round(self.now - t0, 2),
@@ -1143,12 +1192,13 @@ class TestCellController(ScriptedTending):
             return
         watch = NestForceWatch(self.cell, cube, name)
         t0 = self.now
-        self.physics_hook, self._unload_watch = watch.physics, watch
+        self._unload_watch = watch
         self.last_pull = None
         try:
-            out = self.run_slot("unload", part=cube, tester=name, pull=pull, seen=seen)
+            with self.watching(watch.physics):
+                out = self.run_slot("unload", part=cube, tester=name, pull=pull, seen=seen)
         finally:
-            self.physics_hook = self._unload_watch = None
+            self._unload_watch = None
         k = self.cell.module_of(cube) if cube in self.cell.cubes else None
         if k is None or k >= len(self.records):
             return
@@ -1328,7 +1378,9 @@ class TestCellController(ScriptedTending):
         """Set the held part into `where` ("pass_tray", "rework_tray" or "fail_bin"; a tray's
         `pocket`) through the **place slot** (`self.placer`, control/cell_actors.PlaceActor;
         the default `put`), from the station's rail stop; recorded (ModuleRecord.places: where,
-        when, how long; `sort` adds whether it landed there, "ok")."""
+        when, how long; `sort` adds whether it landed there, "ok"; with `force_watch` "2ms",
+        into a tray, the cell's tray force over the whole job, "tray_force", and for every
+        place the hand-off's in-hand belief error, `handoff_error`)."""
         cell, cfg = self.cell, self.cell.cell_config
         if where == "fail_bin":
             xy, floor = np.asarray(cell.reject_xy, dtype=float), 0.0
@@ -1338,13 +1390,36 @@ class TestCellController(ScriptedTending):
         target = {"where": where, "pocket": pocket, "xy": xy, "floor": floor, "record": rec}
         t0 = self.now
         n = len(rec.places)
-        out = self.run_slot("place", part=part, target=target)
+        err = self.handoff_error(part) if self.force_watch == "2ms" else None
+        watch = None
+        if self.force_watch == "2ms" and where != "fail_bin":
+            # (v4.2 cell: the module against the tray every 2 ms through the whole job, one
+            # instrument for every actor; a learned place's env calls it too)
+            watch = TrayForceWatch(self.m, self.d, part, where)
+        with self.watching(watch.physics) if watch is not None else nullcontext():
+            out = self.run_slot("place", part=part, target=target)
         entry = {"where": where, "pocket": pocket, "t": round(t0, 2),
                  "s": round(self.now - t0, 2), **out}
+        if watch is not None:
+            entry["tray_force"] = round(watch.peak, 1)
+        if err is not None:
+            entry["handoff_error_mm"] = [round(1000 * float(x), 2) for x in err]
+            entry["handoff_error_xy_mm"] = round(1000 * float(np.hypot(err[0], err[1])), 2)
         if len(rec.places) > n:            # (the actor recorded its place: one record, joined)
             rec.places[-1] = rec.places[-1] | entry
         else:
             rec.places.append(entry)
+
+    def handoff_error(self, part) -> np.ndarray:
+        """The in-hand belief's error at the place's hand-off (an evaluation-only reading, like
+        the force watches; the user's decision of 2026-12-08, docs/v4_2_cell.md section 7b): the
+        module's true centre in the TCP frame minus where the cell believes it is (its grasp's
+        belief with realistic sensing; else the truth, so zero), in m. `handoff_error_mm` (x: the
+        finger pads' direction, y: the closing direction, z) and `handoff_error_xy_mm` (the
+        horizontal size) in the place's record."""
+        truth = in_hand_truth(self, part)
+        belief = self.belief_in_hand(part) or truth
+        return np.asarray(truth.offset, dtype=float) - np.asarray(belief.offset, dtype=float)
 
     def put(self, part, where: str, pocket: int | None = None,
             rec: ModuleRecord | None = None) -> None:

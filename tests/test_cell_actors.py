@@ -375,22 +375,38 @@ def test_the_lock_table_is_the_v41_locks():
     assert ev.LEARNED_INSERTION == "runs/insertion_ppo_r2_seed{seed}@final"
 
 
+def test_the_place_lock_is_the_one_docs_v4_2_targets_recorded():
+    """configs/cell_locks.yaml's place entry is the place lock of docs/v4_2_targets.md: the run,
+    and each seed's model and normalization sha256 prefixes as the lock wrote them."""
+    doc = (ROOT / "docs/v4_2_targets.md").read_text()
+    section = doc.split("#### The place lock")[1].split("\n#### ")[0]
+    assert ev.LOCK_TABLE["place"]["run"] == "runs/cell_place_r2_seed{seed}@final"
+    assert "`runs/cell_place_r2_seed{0,1,2}/final_model.zip`" in section
+    assert set(ev.LOCKED["place"]) == {0, 1, 2}
+    for seed, (model, norm) in ev.LOCKED["place"].items():
+        assert f"seed {seed} `{model}` / `{norm}`" in section
+
+
 def test_the_learned_cell_takes_a_seed_a_seed_per_skill_and_leave_one_out():
+    # (the place joined the lock table, 2026-12-04: a seed's learned cell now includes it)
     assert ev.learned_cell(1) == {"door": "run:runs/door_v3_ppo_r3_seed1@final",
-                                  "insertion": "run:runs/insertion_ppo_r2_seed1@final"}
+                                  "insertion": "run:runs/insertion_ppo_r2_seed1@final",
+                                  "place": "run:runs/cell_place_r2_seed1@final"}
     assert ev.learned_cell(seeds={"door": 0, "insertion": 2}) == {
         "door": "run:runs/door_v3_ppo_r3_seed0@final",
         "insertion": "run:runs/insertion_ppo_r2_seed2@final"}
     assert ev.learned_cell(0, script=("insertion",)) == {
-        "door": "run:runs/door_v3_ppo_r3_seed0@final", "insertion": "search"}
+        "door": "run:runs/door_v3_ppo_r3_seed0@final", "insertion": "search",
+        "place": "run:runs/cell_place_r2_seed0@final"}
+    assert ev.learned_cell(0, script=("place",))["place"] == "script"
     assert ev.learned_cell(0, skills=("door",)) == {"door": "run:runs/door_v3_ppo_r3_seed0@final"}
     with pytest.raises(ValueError):
-        ev.learned_cell(0, skills=("place",))          # (no lock for the place yet)
+        ev.learned_cell(0, skills=("pick",))           # (no lock for the pick yet)
     with pytest.raises(ValueError):
         ev.learned_cell(3)
     with pytest.raises(ValueError):
-        ev.learned_cell(0, script=("place",))
-    assert ev.parse_learned("2") == {"door": 2, "insertion": 2}
+        ev.learned_cell(0, script=("pick",))
+    assert ev.parse_learned("2") == {"door": 2, "insertion": 2, "place": 2}
     assert ev.parse_learned("door=1,insertion=0") == {"door": 1, "insertion": 0}
     with pytest.raises(ValueError):
         ev.parse_learned("door=0,pick=0")

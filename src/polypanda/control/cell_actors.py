@@ -64,6 +64,9 @@ if TYPE_CHECKING:
 SLOTS = ("door", "insertion", "pick", "unload", "present", "place")
 NEW_SLOTS = ("pick", "unload", "present", "place")
 SKILL_STREAMS = {"pick": 1, "unload": 2, "present": 3, "place": 4}
+# m: the place slot's hand-back sets a module still held down with its bottom this far over a
+# tray's walls before letting go (PlaceActor, `set_down_held`)
+SET_DOWN_CLEARANCE = 0.005
 SCRIPT = "script"
 # each new skill's environment task (environments/tasks.TASKS), when it is built
 SKILL_TASKS = {"pick": "cell_pick", "unload": "cell_unload", "present": "cell_present",
@@ -143,6 +146,17 @@ class PlaceActor(Protocol):
 
     After: the module let go (cell.detached, the gripper open), the hand at the carry height,
     empty. The controller lets it settle (settle_steps) and judges it (in the bin; in its pocket).
+
+    **The hand-back of a module still held** (`set_down_held`; the user's decision of 2026-12-08,
+    docs/v4_2_cell.md section 7b): an actor that returns with the module still in the hand (a
+    learned place's episode ended unreleased) no longer has it let go where the hand is (up to
+    30 cm over the tray: 65.6 N in the smoke shift). The slot (TestCellController.run_slot), the
+    same for every actor, takes it straight up to the carry height if lower, over the target as
+    the cell believes it (the pocket's or the bin's centre, by the cell's in-hand belief) and
+    down until its bottom is `SET_DOWN_CLEARANCE` over the tray's walls (the bin: the cell's own
+    drop height, 5 cm over its walls), lets go and rises to the carry height; recorded
+    (`released_by_slot`, "set_down" in `hand_back`). The scripted places always let go
+    themselves, so for them (and v4.1's cell) it never acts.
     """
     name: str
 
@@ -340,6 +354,47 @@ class ScriptedPlace:
     def place(self, ctl, part, target) -> dict:
         ctl.put(part, target["where"], target["pocket"], target.get("record"))
         return {}
+
+
+def set_down_held(ctl, part, target: dict, rec: dict) -> None:
+    """The place slot's hand-back of a module still held after the actor (PlaceActor's
+    docstring): up to the carry height if lower, over the target as believed, down until the
+    module's bottom is SET_DOWN_CLEARANCE over the tray's walls (the bin: 5 cm over its walls,
+    the cell's drop), let go, up to the carry height. Does nothing if the module is not held.
+    Aimed by what the cell knows (the target's position, its in-hand belief, the module's
+    size), never the module's true pose."""
+    if not ctl.cell.attached(part):
+        return
+    from polypanda.control.ik import closing_yaw, top_down_quat
+    from polypanda.control.sensing import in_hand_truth
+    from polypanda.control.tray_place import _tcp_rotation
+    rec["released_by_slot"] = True
+    rec.setdefault("hand_back", []).append("set_down")
+    cfg, carry = ctl.cell.cell_config, ctl.config.carry_height
+    # the cell's belief of the module in the hand (with sensing "truth" the cell knows it, as
+    # its own place takes it: TestCellController.put)
+    belief = ctl.belief_in_hand(part) or in_hand_truth(ctl, part)
+    if target["where"] == "fail_bin":       # (the cell's own drop: 5 cm over the bin's walls)
+        bottom = float(ctl.cell.config.bin_height) + 0.05
+    elif cfg.tray_walls:
+        bottom = float(cfg.tray_wall_height) + SET_DOWN_CLEARANCE
+    else:                                   # (v4.1's drawn trays: over the floor it stands on)
+        bottom = float(target["floor"]) + SET_DOWN_CLEARANCE
+    with ctl.moving("place"):
+        tcp, R = commanded_tcp(ctl)
+        yaw = closing_yaw(R)
+        if tcp[2] < carry - 0.01:           # (up first: never dragged across the walls)
+            ctl.vertical(tcp[:2].copy(), carry, yaw)
+        off = _tcp_rotation(yaw) @ np.asarray(belief.offset, dtype=float)
+        hand_xy = np.asarray(target["xy"], dtype=float)[:2] - off[:2]
+        ctl.move_joints(ctl._solve([hand_xy[0], hand_xy[1], carry], top_down_quat(yaw),
+                                   ctl.q_cmd))
+        ctl.vertical(hand_xy, bottom + float(part.half_size[2]) - float(off[2]), yaw)
+        ctl.cell.detach(part)
+        ctl.grip = GRIPPER_OPEN
+        ctl.step(ctl.config.grip_steps)
+        ctl.vertical(ctl.d.site_xpos[ctl.arm.tcp_site][:2].copy(), carry, yaw)
+        ctl.arrive()
 
 
 # --- the learned actors ---------------------------------------------------------------------------
@@ -608,8 +663,7 @@ class PolicyPlace(LiveActor):
     def place(self, ctl, part, target) -> dict:
         out, st, _ = self.run(ctl, part=part, target=target)
         rec = {"skill": self.judged(out, st)}
-        self.let_go(ctl, part, rec)
-        self.rise(ctl, rec)
+        self.rise(ctl, rec)         # (a module still held: the slot sets it down, PlaceActor)
         return rec
 
 

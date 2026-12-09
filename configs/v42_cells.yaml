@@ -1,0 +1,86 @@
+# The v4.2 cell's definitions (docs/v4_2_targets.md section 6; docs/v4_2_cell.md):
+# evaluation/v42_cell.py reads this file; scripts/run_v42_cell.py runs a named cell.
+#
+# A cell's name: `fair` (one cell), or `<kind>_seed<S>` for a kind below and a training seed S
+# (each training seed judged separately): v42_seed0, v41style_seed1, loo_place_seed2, ...
+#
+# Every cell runs with every v4.2 condition (`conditions`) and the svf scheduler. A cell's
+# `learned` slots take their locked policy of training seed S from configs/cell_locks.yaml; every
+# other slot runs the fully scripted fair cell's actor (`scripts`). Nothing here names a skill's
+# run: a skill joins the cells when its lock joins configs/cell_locks.yaml, with no change here
+# or in the code.
+
+# every v4.2 condition, in every cell (run_shift's arguments; docs/v4_2_fair_baselines.md
+# section 4, the fully fair scripted cell, as probes/fs_shift.py ran it for the svf check)
+conditions:
+  testers: planned           # A lid, B drawer, C pneumatic
+  cycle_s: 45.0              # each test's duration (s)
+  dressing: false            # the bare cell, as the svf check (docs/v4_2_cell.md, question 4)
+  handover: door_start
+  nest_belief: camera
+  sensing: realistic         # every job from a camera's estimate (control/sensing.py)
+  speed_limit: proposed      # the shared speed limits (control/speed_limit.py)
+  fast_scripts: true         # the speed-matched scripts (control/fast_scripts.py)
+  grasp_torquescale: 5.0     # the stiffer grasp (decision 5)
+  tray_walls: true           # real 1 mm pockets with a 1.5 mm lead-in
+  place:                     # the strengthened place with the tray camera's height-aware check
+    guarded: true            # (control/tray_place.TrayPlaceConfig; seat_height on by default)
+    retries: 2
+    seat_check: camera
+  # the 2 ms force watches (decisions 5 and 6, 2026-12-08): the unload's is always on; "2ms" adds
+  # the cell's own on every insertion (NestForceWatch) and every PASS or REWORK place job
+  # (TrayForceWatch, "tray_force"), whatever actor does it: one instrument per job for C3
+  force_watch: 2ms
+  scheduler: svf            # shortest visit first, its times fitted per cell (`visit_times`)
+
+# the fully scripted fair cell's actor per slot (section 6): the speed-matched pick, unload,
+# presentation and place, the frozen search insertion and the feel_v2 door
+scripts:
+  door: feel_v2
+  insertion: search
+  pick: script
+  unload: compliant
+  present: script
+  place: script
+
+policy_seeds: [0, 1, 2]
+
+# the cells (section 6): which slots are learned
+cells:
+  fair:
+    learned: []
+    per_seed: false
+    about: "the fully scripted fair cell (C1, C2: the baseline)"
+  v42:
+    learned: [pick, insertion, door, unload, present, place]
+    about: "the v4.2 cell: every motion learned (C1, C2, C3)"
+  v41style:
+    learned: [door, insertion]
+    about: "the v4.1-style cell: learned door and insertion, the four v4.2 jobs scripted (C4)"
+  loo_pick:
+    learned: [insertion, door, unload, present, place]
+    about: "leave one out: the v4.2 cell with the pick scripted (C5)"
+  loo_unload:
+    learned: [pick, insertion, door, present, place]
+    about: "leave one out: the v4.2 cell with the unload scripted (C5)"
+  loo_present:
+    learned: [pick, insertion, door, unload, place]
+    about: "leave one out: the v4.2 cell with the presentation scripted (C5)"
+  loo_place:
+    learned: [pick, insertion, door, unload, present]
+    about: "leave one out: the v4.2 cell with the place scripted (C5)"
+
+# NON-BINDING stand-ins for skills not locked yet, used only with --candidates (development and
+# smoke shifts; a final shift refuses them). "script": the fair cell's script for the slot;
+# "run:<path with {seed}>[@final]": a current candidate. A locked skill always runs its lock.
+candidates:
+  pick: script
+  unload: script
+  present: script
+
+# THE CELL LOCK (filled when every skill is locked and each cell's visit times are fitted from
+# its own development shifts, seeds 4-99; docs/v4_2_cell.md): per cell name, the svf visit-times
+# file (scheduling/timing.Timing JSON, by scripts/fit_cell_visit_times.py) and its sha256 prefix
+# (16 hex digits). A final shift refuses a cell without an entry here.
+cell_lock:
+  visit_times: {}
