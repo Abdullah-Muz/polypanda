@@ -94,30 +94,35 @@ def test_the_cells_differ_only_where_section_6_says():
 
 
 def test_a_skill_not_locked_is_refused_or_stands_in_non_binding():
-    with pytest.raises(ValueError, match="pick, unload, present"):
+    # (v42-integration: the pick's lock joined the table from v42-pick-r2, 2026-12-08)
+    with pytest.raises(ValueError, match="unload, present"):
         vc.resolve("v42_seed0")
     cell = vc.resolve("v42_seed0", candidates=True)
-    assert not cell.binding and set(cell.non_binding) == {"pick", "unload", "present"}
+    assert not cell.binding and set(cell.non_binding) == {"unload", "present"}
     assert cell.actors["place"] == "run:runs/cell_place_r2_seed0@final"      # (the place lock)
+    assert cell.actors["pick"] == "run:runs/cell_pick_r3_seed0@final"        # (the pick lock)
     assert cell.actors["door"] == "run:runs/door_v3_ppo_r3_seed0@final"
     assert {s: cell.actors[s] for s in cell.non_binding} == {
-        "pick": "script", "unload": "compliant", "present": "script"}
+        "unload": "compliant", "present": "script"}
     assert vc.resolve("v41style_seed1").binding                  # (door and insertion locked)
     with pytest.raises(ValueError):
-        vc.resolve("loo_place_seed0")                            # (the pick: not locked)
+        vc.resolve("loo_place_seed0")                            # (the unload: not locked)
 
 
 def test_a_lock_joining_the_table_needs_no_change_and_a_candidate_takes_its_seed(monkeypatch):
-    locks = dict(tc.LOCK_TABLE) | {"pick": {"run": "runs/cell_pick_r3_seed{seed}", "doc": None,
-                                            "seeds": {0: ("a", "b"), 1: ("c", "d"),
-                                                      2: ("e", "f")}}}
+    # (v42-integration: the pick is locked in the table now, so the unload is the one joining)
+    locks = dict(tc.LOCK_TABLE) | {"unload": {"run": "runs/unload_lock_seed{seed}", "doc": None,
+                                              "seeds": {0: ("a", "b"), 1: ("c", "d"),
+                                                        2: ("e", "f")}}}
     cell = vc.resolve("v42_seed2", candidates=True, locks=locks)
-    assert cell.actors["pick"] == "run:runs/cell_pick_r3_seed2@final"
-    assert set(cell.non_binding) == {"unload", "present"}
-    defs = vc.load_definitions() | {"candidates": {"pick": "run:runs/cell_pick_r2_seed{seed}",
-                                                   "unload": "script", "present": "script"}}
+    assert cell.actors["unload"] == "run:runs/unload_lock_seed2@final"
+    assert set(cell.non_binding) == {"present"}
+    defs = vc.load_definitions() | {"candidates": {
+        "pick": "run:runs/cell_pick_r2_seed{seed}",
+        "unload": "run:runs/unload_candidate_seed{seed}", "present": "script"}}
     cell = vc.resolve("v42_seed1", candidates=True, defs=defs)
-    assert cell.non_binding["pick"] == "run:runs/cell_pick_r2_seed1@final"
+    assert cell.non_binding["unload"] == "run:runs/unload_candidate_seed1@final"
+    assert cell.actors["pick"] == "run:runs/cell_pick_r3_seed1@final"  # (locked: no candidate)
 
 
 def test_development_seeds_are_4_to_99():
@@ -165,11 +170,13 @@ def _skills(cell):
 
 
 def test_the_final_shifts_are_refused_today():
-    """Today the pick, the unload and the presentation have no lock and no cell has its visit
-    times in the cell lock: every cell's final shifts are refused, the fair cell's too."""
+    """Today the unload and the presentation have no lock and no cell has its visit times in
+    the cell lock: every cell's final shifts are refused, the fair cell's too. (v42-integration:
+    the pick's lock joined the table from v42-pick-r2, so it is no longer among the refusals.)"""
     fair = vc.resolve("fair")
     problems = vc.final_problems(fair, _skills(fair), SEEDS, 30, "svf")
-    assert any("the pick is not locked" in p for p in problems)
+    assert not any("the pick is not locked" in p for p in problems)
+    assert any("the unload is not locked" in p for p in problems)
     assert any("the present is not locked" in p for p in problems)
     assert any("no visit times in the cell lock" in p for p in problems)
     for name in ("fair", "v42_seed0", "v41style_seed2", "loo_unload_seed1"):
