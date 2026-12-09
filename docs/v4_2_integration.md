@@ -71,19 +71,15 @@ Every run was the full suite, serially, under `nice -n 19` (no xdist in the venv
 |---|---|---|
 | `0d4e1bc` (merges 1-4) | **3 failed, 936 passed**, 7 warnings | 32 min |
 | `e24cf95` (with the test fix) | **939 passed, 0 failed, 0 skipped**, 7 warnings | 30 min |
-| `35f0380` (merges 5-7 and the lint commit) | **not completed:** stopped after 74 tests (74 passed, none failed) when the machine ran critically low on memory; not yet rerun | 6 min |
+| `35f0380` (merges 5-7 and the lint commit) | **not completed:** stopped after 74 tests (74 passed, none failed) when the machine ran critically low on memory | 6 min |
+| `778aeb9` (`35f0380` plus this document; the tree the stopped run was owed for) | **939 passed, 0 failed**, 7 warnings; exit 0 at 2026-12-09 15:00:30 | 30 min (1796 s) |
 
-**At `35f0380`, besides the stopped full run:**
+**The run at `778aeb9`** stands in for the stopped one. The coordinator ran it detached in the worktree, under the same conditions (`nice -n 19`, serial, no cacheprovider). Its log is `~/scratch/logs/v42_integration/pytest_778aeb9.log`. `778aeb9` differs from `35f0380` only by this document.
+
+**Also at `35f0380`:**
 - `tests/test_v42_cell.py`, the file merge 7 changed, passed alone: 18 passed.
 - `ruff check .` is clean.
 - The lock check and the guard check (section 4) ran.
-
-The changes since the last full green run (`e24cf95`, 939 passed) are:
-- results files (`b28ba5b`);
-- the probe's imports (`75393b4`);
-- `658feea`'s cell definitions, guard, report and tests (`35f0380`).
-
-**A full run at this commit is still owed.**
 
 **The 3 failures at `0d4e1bc`** were merge breakage, fixed in their own commit `e24cf95` (`tests/test_v42_cell.py` only):
 
