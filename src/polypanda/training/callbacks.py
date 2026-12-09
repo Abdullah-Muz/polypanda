@@ -106,7 +106,13 @@ class ReverseCurriculumCallback(BaseCallback):
     within [high_min, cap], and is set in every training env (env_method "set_start_high").
     Logs curriculum/high_mm, curriculum/success_rate, curriculum/carry_success_rate and success
     per start-height bin (curriculum/success_<bin>), and appends each decision with its bins to
-    `log_path` (JSON lines)."""
+    `log_path` (JSON lines).
+
+    `raise_on` "hover" (v4.2 unload round 2, pilot 2): the rule reads only the starts at or above
+    the rim (start_height >= 0: the unload's open-hand hover starts), deciding after `window` of
+    them; the held starts under the rim are logged (in the bins and the all-episode rate) but do
+    not count. Under "all" their share, (0 - low) / (high - low), moves the hover starts' own bar
+    as `high` grows (docs/v4_2_unload_r2.md section 5)."""
 
     def __init__(self, curriculum, cap: float = 0.3, log_path: Path | None = None) -> None:
         super().__init__()
@@ -114,7 +120,11 @@ class ReverseCurriculumCallback(BaseCallback):
         self.high = float(curriculum.high)
         self.cap = float(cap)
         self.log_path = None if log_path is None else Path(log_path)
+        self.raise_on = getattr(curriculum, "raise_on", "all")
+        if self.raise_on not in ("all", "hover"):
+            raise ValueError(f"curriculum.raise_on must be 'all' or 'hover', not {self.raise_on!r}")
         self.successes: list[bool] = []
+        self.hover: list[bool] = []
         self.carry: list[bool] = []
         self.bins: dict[str, list[int]] = defaultdict(lambda: [0, 0])
 
@@ -132,13 +142,18 @@ class ReverseCurriculumCallback(BaseCallback):
             b[0] += ok
             b[1] += 1
             (self.carry if height is None else self.successes).append(ok)
-        if len(self.successes) >= self.cfg.window:
+            if height is not None and height >= 0.0:
+                self.hover.append(ok)
+        judged = self.hover if self.raise_on == "hover" else self.successes
+        if len(judged) >= self.cfg.window:
             self.decide()
         return True
 
     def decide(self) -> None:
         c = self.cfg
-        rate = float(np.mean(self.successes))
+        all_rate = float(np.mean(self.successes)) if self.successes else None
+        hover_rate = float(np.mean(self.hover)) if self.hover else None
+        rate = hover_rate if self.raise_on == "hover" else all_rate
         before = self.high
         if rate > c.raise_above:
             self.high = min(self.cap, self.high * c.grow)
@@ -148,6 +163,8 @@ class ReverseCurriculumCallback(BaseCallback):
             self.training_env.env_method("set_start_high", self.high)
         self.logger.record("curriculum/high_mm", self.high * 1000)
         self.logger.record("curriculum/success_rate", rate)
+        if self.raise_on == "hover" and all_rate is not None:
+            self.logger.record("curriculum/all_success_rate", all_rate)
         carry = float(np.mean(self.carry)) if self.carry else None
         if carry is not None:
             self.logger.record("curriculum/carry_success_rate", carry)
@@ -155,13 +172,17 @@ class ReverseCurriculumCallback(BaseCallback):
         for k, v in self.bins.items():
             self.logger.record(f"curriculum/success_{k}", v[0] / v[1])
         if self.log_path is not None:
+            rec = {"timesteps": int(self.num_timesteps),
+                   "episodes": len(self.successes), "success_rate": rate,
+                   "high_before_m": before, "high_m": self.high,
+                   "carry_episodes": len(self.carry),
+                   "carry_success_rate": carry, "bins": bins}
+            if self.raise_on == "hover":      # (the rule's rate is the hover starts')
+                rec.update(raise_on="hover", hover_episodes=len(self.hover),
+                           all_success_rate=all_rate)
             with open(self.log_path, "a") as f:
-                f.write(json.dumps({"timesteps": int(self.num_timesteps),
-                                    "episodes": len(self.successes), "success_rate": rate,
-                                    "high_before_m": before, "high_m": self.high,
-                                    "carry_episodes": len(self.carry),
-                                    "carry_success_rate": carry, "bins": bins}) + "\n")
-        self.successes, self.carry = [], []
+                f.write(json.dumps(rec) + "\n")
+        self.successes, self.carry, self.hover = [], [], []
         self.bins = defaultdict(lambda: [0, 0])
 
 

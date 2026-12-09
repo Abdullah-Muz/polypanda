@@ -147,10 +147,12 @@ The cell's belief is the module centred, with its centre at the TCP, so each val
 | Round 2 | 421k | **stuck at 25 mm until 1.34M, then at 38 mm until 2M** | never |
 
 **Why it stalled.** The raise needs a 100-episode success rate over 70 %. Round 2's windows sat at 0.49-0.67 for 1.6M steps.
-- The rate counts every episode. About 15-25 % are carry starts, which fail until the carry start is learned, and about 35-45 % are held starts (about 90 % success).
-- So the hover starts need about 60 % for a raise.
-- Round 1 cleared that by a few points: its raises came at 0.71-0.81, with the 5-20 mm bin at about 60 % at the same stage.
-- Round 2's hover bins ran at about 45 % (5-20 mm) and 35-40 % (20-50 mm) (`pilot_curriculum.jsonl`).
+- The rate counts the held starts and the hover starts. The carry starts (15 %) are logged apart and never count.
+  - *Corrected 2026-12-09:* the first version of this section said the carry starts count. They don't (`ReverseCurriculumCallback`, `curriculum.jsonl`'s `episodes`). The conclusion stands; the arithmetic below is the corrected one.
+- The starts are drawn uniformly from −15 mm (held) to `high`. So the held starts, about 90 % successful, are 75 % of the window at 5 mm, 37 % at 25 mm and 28 % at 38 mm.
+- So the hover starts' own bar for a raise moves with `high`: about 0.1 at 5 mm, 0.58 at 25 mm, 0.62 at 38 mm, 0.68 at 192 mm.
+- Round 1's hover starts rose at 0.50-0.70 of their own. At 25 mm round 1 also waited 145k steps (hover 0.35-0.56) before a window at 0.69 raised it.
+- Round 2's hover starts ran at about 0.40 at 25 mm and 38 mm (0.15-0.63 per window) for 1.6M steps (`pilot_curriculum.jsonl`).
 
 **The probes behind this.** `probes/ur2_diag.py` runs training-stream draws, reset seeds 760000+, from fixed start heights. It switches round 2's two changes apart, with the policy deterministic or sampled as in training (`pilot_diag_*.json`). The decisive ones are 60 sampled episodes per case at 10 and 25 mm:
 
@@ -173,9 +175,9 @@ The cell's belief is the module centred, with its centre at the TCP, so each val
    - round 1's policy, which never trained under the rule: −2 and −9 of 60.
    - It shows deterministically at the frontier: round 2's policy at 25 mm makes 10/20 with the rule against 17/20 without. 17 of the 20 episodes ask to close while moving (median 13 refusals, about 21 mm/s).
    - It did what it was for: the policy learned to grip still (its lowest speed in the window was 5-6 mm/s).
-3. **The 70 % rule was marginal already in round 1.** Round 1's 300k policy made only 31/60 from these starts in this env, yet its curriculum rose. So the reverse curriculum's raise leaves a few points of margin. Round 2's turned hover starts (and the rule's smaller cost) took them away, and the hand never reached the carry start, so the turn from carry was never learned either.
+3. **The 70 % rule was marginal already in round 1.** Round 1's 300k policy made only 31/60 from these starts in this env, yet its curriculum rose. So the reverse curriculum's raise leaves a few points of margin, and the hover starts' bar rises as the held starts' share falls. Round 2's turned hover starts (and the rule's smaller cost) took them away, and the hand never reached the carry start, so the turn from carry was never learned either.
 
-The data doesn't show that the stillness rule itself prevents a good unload. The failed piece is the training schedule: part-turned starts low over the module, under a raise rule that counts every episode.
+The data doesn't show that the stillness rule itself prevents a good unload. The failed piece is the training schedule: part-turned starts low over the module, under a raise rule whose bar for the hover starts climbs with `high`.
 
 ### 4.2 For the user (round 3 not spent; nothing changed)
 
@@ -187,9 +189,94 @@ Round 3 would need decisions that are the user's. Options seen in the data, none
 - **A raise rule that reads the starts it raises:** the hover starts' own rate, with the held and carry starts kept apart.
 - **The stillness rule could stay:** under sampled actions the trained policy grips still, and its cost is small.
 
-Whether the pilot counts as spending round 2 is the user's to record; `docs/v4_2_targets.md` is unchanged.
+Whether the pilot counts as spending round 2 is the user's to record. (The user recorded it on 2026-12-09: a pilot, not a round; section 5.1.)
 
 **Files:** `results/v4/v42_unload_r2/`:
 - `pilot_validation_cells.jsonl`, `pilot_curriculum.jsonl`, `pilot_chain.log`, `pilot_time.txt`;
 - `pilot_probe_A.json`, `pilot_probe_B.json`;
 - `pilot_diag_*.json`: the deterministic probes, the sampled ones at n = 20 and n = 60, round 1's 300k policy, and the refusal speeds.
+
+## 5. The user's decision (2026-12-09) and pilot 2
+
+### 5.1 Pilot 1 was a pilot, not a round
+
+**Decided by the user on 2026-12-09:** the failed run `cell_unload_r2_pilot_seed0` (section 4) **counts as a pilot, not a round**.
+- **Why:** it was judged on training-stream validation and probes only, and `unload_dev_v1` was never read for it. This follows the pick's precedent for failed pilots.
+- **So round 2 is still open.** The unload has two rounds left (2 and 3), and dev is untouched since round 1.
+- **The targets note:** dated, in `docs/v4_2_targets.md` §4.3. No target changed.
+
+The user approved **pilot 2** with two changes. On its GO, the user approved the three round-2 seeds, each followed by a dev eval with the in-hand offset report. On its NO-GO, the diagnosis is committed and nothing more is started without asking.
+
+### 5.2 The two changes (configs, training only)
+
+The new files:
+- `configs/cell_unload_r2p2.yaml` is `configs/cell_unload_r2.yaml` with the two changes below.
+- `configs/cell_unload_ppo_r2p2.yaml` is `configs/cell_unload_ppo_r2.yaml` with that env.
+
+The stillness rule (`action.grip_speed` 0.015 m/s), the reward, the budget, the PPO settings and the 2M steps are unchanged. As evaluated (`for_evaluation`), pilot 2's env is pilot 1's: both changes act in training only (a test checks it).
+
+**(a) The raise reads the hover starts' own success rate** (`curriculum.raise_on: hover`, `raise_above: 0.5`).
+- **The rule:** the curriculum decides after 100 hover starts (h ≥ 0), raising `high` ×1.5 if over 50 % succeed and lowering it below 20 %. The held starts are logged (the bins, `all_success_rate`) but don't count, and the carry starts never did.
+- **Why:** under the all-episode rule the held starts' share falls as `high` grows (section 4.1). The hover starts' bar therefore rose from about 0.1 at 5 mm to 0.58 at 25 mm, 0.62 at 38 mm and 0.68 at 192 mm. A rule on the hover starts alone holds one bar at every height.
+- **Why 0.5:** it is the lowest hover rate at which round 1's curriculum rose: its 11 raises came at hover rates 0.50, 0.55, 0.50, 0.55, 0.69, 0.64, 0.69, 0.68, 0.69, 0.66, 0.70. So it is never stricter than the rule that brought round 1 to the carry start, and it is the middle of the "good starts" band of Florensa et al. (2017).
+- **What it costs:**
+  - early on, 100 hover starts take about 4 times the episodes of a 100-episode window (at 5 mm only a quarter of the starts hover);
+  - at the upper heights it raises at about 0.5, where round 1 waited for about 0.68;
+  - the carry starts (15 %) still train the carry start throughout.
+- **The default** stays `all`, so every other env and pilot 1's config are unchanged (tests).
+
+**(b) The turned hover starts only from 50 mm up** (`train_hover_turn_min: 0.05`).
+- **The rule:** hover starts under 50 mm over the grip point start at the commanded yaw, as round 1's. From 50 mm up the wrist is part-turned as in pilot 1, its share drawn uniformly between the carry yaw and the grasp's.
+- **Why a minimum height rather than a turn scaled with height:**
+  - the damage was measured at the low heights: at 10 and 25 mm, turned starts led to grips 3-5° short of the turn and 13-15 of 60 over 50 N, against 1-5 of 60 unturned (section 4.1);
+  - the policy grips short whatever share of the turn is left, so a scaled turn would still leave small turns at 10-38 mm, the stall band;
+  - below the threshold, a minimum height gives exactly round 1's starts plus the stillness rule, the schedule that got round 1 from 25 to 57 mm in about 250k steps.
+- **Why 50 mm:**
+  - it is above the stall band (the curriculum's 25 and 38 mm stages) and 30 mm above the grip window's top (+20 mm), 3 steps of descent at the 10 mm cap;
+  - on the curriculum's ×1.5 ladder (38 → 57 → 85 → 128 → 192 → 288 mm), turned starts first appear at the 57 mm stage, as a small share of the hover starts (50-57 mm, about 12 %). Their share then grows to about 41 % at 85 mm, 74 % at 192 mm and 83 % at 288 mm, so the drawer's turn is trained from every height where there's room, approaching the carry start.
+  - **Thin evidence above 50 mm:** pilot 1's policy at 50 mm, sampled, made 11/20 from turned starts (2 over 50 N) against 5/20 unturned. That is n = 20, from a policy never trained there. The threshold rests on where the damage and the stall were measured, not on a measurement above it.
+- **The draw:** the share is still drawn for every hover start and dropped under 50 mm, so pilot 2's random stream is pilot 1's.
+
+**Tests** (`tests/test_unload_r2p2.py`, 7):
+- the configs are pilot 1's plus the two changes, and the evaluated envs are equal;
+- the turn is absent at 25 mm and present at 80 mm (the drawer);
+- the hover-only raise: held and carry starts don't count, it decides after `window` hover starts, exactly 50 % stays, under 20 % lowers;
+- the all-episode rule is unchanged;
+- a bad `raise_on` is refused.
+
+With `tests/test_unload_r2.py`, `test_insertion_r2.py`, `test_unload_dev_eval.py`, `test_unload_r1.py` and `test_cell_unload.py`, 70 tests pass, and `ruff check .` passes. An 8k-step training run of `configs/cell_unload_ppo_r2p2.yaml` runs, and its run's `env_config.yaml` carries both settings.
+
+### 5.3 Pilot 2's plan and go / no-go (written before it runs)
+
+**The run:** seed 0 of `configs/cell_unload_ppo_r2p2.yaml`, 2M steps, run `cell_unload_r2p2_pilot_seed0` in main's `runs/`, from this worktree (its own venv), at a clean commit.
+- **Launch:** detached (`setsid -f`), run once, behind a marker file.
+- **Logs:** `~/scratch/logs/v42_unload_r2/` (`pilot2*`).
+- **Judged only on training-stream validation and probes; `unload_dev_v1` is not read for a pilot.**
+
+**The probes:** as pilot 1's, on the same draws (`probes/ur2_pilot_reading.py`, the final checkpoint, deterministic, the evaluated carry start, the cell's camera; each draw run by the policy and by the speed-matched script):
+- **A:** 100 episodes, all testers, reset seeds 730000-730099;
+- **B:** 30 at the drawer, reset seeds 740000-740029.
+
+**The gate is pilot 1's (section 3), unchanged. GO to the three round-2 seeds if all of:**
+1. **Validation:** at least **58/60** at each of the last two validations (1.9M and 2M), with no episode over 50 N at either.
+2. **The drawer from the carry start:** probe B at least **29/30**.
+3. **No 2 ms spike over 50 N:** none in probe A or probe B (130 episodes), beside item 1's validations.
+4. **Reliable and faster than the script, on probe A:**
+   - at least 99/100, and not significantly more failures than the script (exact McNemar);
+   - the paired median time (policy − script, over the episodes both succeed on) at most −0.5 s, its 95 % bootstrap interval wholly below 0.
+
+**No part of the gate is made meaningless by the changes.**
+- Both changes act in training only. Validation and the probes start from the carry start in the evaluated env, which is pilot 1's.
+- Item 3 is vacuous only if the policy never grips (as in pilot 1). In that case items 1, 2 and 4 fail anyway.
+
+**Otherwise NO-GO:** I commit the diagnosis (training-stream probes only) and stop. Pilot 3 is not started without asking.
+
+**Read, not gated:**
+- the step count, as pilot 1's (58/60 by 1.4M; the median steps at 2M within 5 of 1.6M's);
+- the curriculum: when it reaches the carry start (0.3 m), and its hover rate at each stage;
+- U3, the refused moving grips, the tilt, and the in-hand offsets at the hand-off for the policy and the script (probes A and B).
+
+**On GO** (the user approved it on 2026-12-09):
+- **Runs:** `cell_unload_r2_seed{0,1,2}` of `configs/cell_unload_ppo_r2p2.yaml`; 0 and 1 together, then 2.
+- **After each:** its final checkpoint on `unload_dev_v1` with `scripts/evaluate_unload_policy_dev.py`, paired with the script's committed rows, with the in-hand offset report (the script rerun on the same episodes).
+- **Report:** the round's dev results.

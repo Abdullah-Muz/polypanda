@@ -330,6 +330,12 @@ class CellUnloadConfig:
     # from the carry start (round 1's drawer failure, docs/v4_2_unload_r1.md section 5).
     # Training only: for_evaluation turns it off; held starts (h < 0) grip at the commanded yaw.
     train_hover_turn: bool = False
+    # v4.2 unload round 2, pilot 2 (user, 2026-12-09; docs/v4_2_unload_r2.md section 5): the turn
+    # only for hover starts at least this high (m over the grip point); lower ones start at the
+    # commanded yaw, as round 1's. Pilot 1's turned starts low over the module gripped 3-5 deg
+    # short of the turn (13-15 of 60 over 50 N at 10 and 25 mm, against 1-5 unturned) and its
+    # curriculum stalled at 25-38 mm. (The draw is unchanged: the share is drawn, then dropped.)
+    train_hover_turn_min: float = 0.0
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> CellUnloadConfig:
@@ -463,6 +469,8 @@ class CellUnloadEnv(InsertionEnv):
                 low = min(self.start_low, top)
                 high = min(max(self.start_high, low), top)
                 height = low + frac * (high - low)
+            if turn is not None and height < self.config.train_hover_turn_min:
+                turn = None         # (pilot 2: no turned start low over the module)
             if height < top - 1e-6:
                 self._advance(float(height), turn)
                 self.start_height = float(height)

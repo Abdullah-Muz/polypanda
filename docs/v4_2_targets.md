@@ -211,6 +211,11 @@ K3, K4 and K5 are the win (at least one).
 - **What it showed** ([v4_2_unload_r1.md](v4_2_unload_r1.md) sections 4-5): 125/200 on `unload_dev_v1` (the drawer 0/67, 7 over 50 N; the script 200/200); 1.30 s faster where it succeeds; nest-force p90 1.79× the script's. A dev read of miss.
 - **Round 2's pilot is judged on training-stream validation and probes only**, as section 5 says.
 
+*Decided by the user on 2026-12-09 (no target changed): **round 2's first pilot was a pilot, not a round.*** The pilot is the one-seed run `runs/cell_unload_r2_pilot_seed0` (`configs/cell_unload_ppo_r2.yaml`, 2M steps, at `8de2563`).
+- **Why it doesn't count as a round:** it was judged on training-stream validation and probes only, and `unload_dev_v1` was never read for it. This follows the pick's precedent for failed pilots.
+- **What it showed** ([v4_2_unload_r2.md](v4_2_unload_r2.md) section 4): a NO-GO, 0/60 at every validation; its reverse curriculum stalled at 25-38 mm.
+- **Round 2 is still open,** and the unload still has 2 rounds left (2 and 3). Its second pilot (`configs/cell_unload_ppo_r2p2.yaml`, the user's approval of 2026-12-09) is judged on the training stream only, by the same gate.
+
 ### 4.4 Present to the vision camera: fourth
 
 **The environment (to be built):** a small env on the cell's scene: the module in the hand as the unload leaves it; bring it to the vision camera and show its label and defect face, then move on. The reward comes from geometry; the cell's own inspection rule on the rendered image judges it. The capture speed limit (0.02 m/s at the capture) holds for every actor.
