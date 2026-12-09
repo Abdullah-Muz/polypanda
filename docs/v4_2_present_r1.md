@@ -292,3 +292,67 @@ A failure only because the policy is still improving at 500k means a longer run,
 - The capture waits at most 1 s for the hand to fall under 0.02 m/s, then takes the image anyway, and that image is judged `blurred`.
 - Item 3 is therefore a real check. It is read from `captures_over_limit` in the probe, and from the `blurred` count in the validation.
 - With the cap of section 12 the arm is at most 0.25 rad behind when the image is asked for, so a blurred image now needs a policy that asks while the arm is still moving fast near the station. That is possible, and it would count against item 3.
+
+## 11. Pilot 3: results and verdict (read 2026-12-09)
+
+**Verdict: NO-GO.** Items 1, 2 and 4 of the rule fail outright. Item 3 holds. The policy is not still improving: it was at 0/60 at every validation, and the probe is 0/200 at both checkpoints.
+
+**The run:** `cell_present_r1_pilot3_seed0`, commit 65aea14, launched 2026-12-08 19:07:31.
+- The user paused all jobs, so it was frozen (SIGSTOP) from 19:07:59 to 2026-12-09 10:24, then resumed (SIGCONT).
+- Training ended at 11:23:07 (exit 0), after about 59 minutes of running time, the same as pilot 2. 503,808 steps.
+- Peak memory 1.02 GB. `final_model.zip` sha256 starts 0382e3c0a38bb233; `env_config.yaml` sha256 starts c4902f96d0ce05ce; schema `cell-present-v2-44d`.
+- The 2 tracebacks in the log are the EGL renderer's teardown at exit, the same as pilot 2's.
+- The reading finished at 11:33:00.
+
+**Training-stream validation** (60 episodes; `results/v4/v42_present_r1/pilot3_validation_cells.jsonl`):
+
+| steps | success | failures | captured | premise |
+|---|---|---|---|---|
+| 50k | 0/60 | not_captured 60 | 0 | 0 |
+| 100k | 0/60 | not_captured 29, over_time 26, off_front 5 | 31 | 0 |
+| 150k–350k | 0/60 | off_front 49–60, not_captured 0–11 | 49–60 | 0 |
+| 400k | 0/60 | off_front 60 | 60 | 0 |
+| 450k | 0/60 | off_front 60 | 60 | 0 |
+| 500k | 0/60 | off_front 60 | 60 | 0 |
+
+**The probe** (200 training-stream episodes, seed 300000; `pilot3_reading.json`):
+
+| | script | 450k | final |
+|---|---|---|---|
+| success | 200/200 | 0/200 | 0/200 |
+| failures | none | off_front 200 | off_front 200 |
+| premise held | 200 | 0 | 0 |
+| capture speed, mm/s (p50 / p90 / max) | 13.5 / 13.5 / 13.5 | 19.1 / 19.8 / 20.0 | 18.8 / 19.4 / 20.0 |
+| captures over 0.02 m/s | 0 | 0 | 0 |
+| wrist end vs goal, \|deg\| (p50 / p90 / max) | 0.07 / 0.07 / 0.07 | 28.1 / 161.1 / 163.1 | 16.3 / 89.1 / 90.3 |
+| wrist ended at its limit | 0 | 161 | 0 |
+| McNemar vs the script, exact p | | 0.0 (200 vs 0) | 0.0 (200 vs 0) |
+
+**Against the rule:**
+1. ≥59/60 at the 450k and 500k validations: 0/60 and 0/60. **Fails.**
+2. The final checkpoint ≥198/200 on the probe and not significantly worse than the script: 0/200, p ≈ 0. **Fails.**
+3. No capture over 0.02 m/s: none, and no `blurred` image anywhere. **Holds.** The fixes of section 12 did what they were for: every image is sharp.
+4. ≥58/60 at 400k, 450k and 500k, and 450k ≥196/200: 0/60 each, and 0/200. **Fails.**
+
+Reported without a bar:
+- **Time:** no successes, so none to compare with the script's 3.85 s. The failed images come at 5.3–6.3 s.
+- **Steps from the curve:** none; the validation never left 0.
+- **The wrist:**
+  - At 450k, it ends at its joint limit (−2.847) in 161 of 200 episodes, 28° past the usual goal (−2.356). For the 39 TB episodes whose goal is +0.785, it is about 161° off.
+  - At the final checkpoint it is caught on its way back from the limit: a median of 15° past the goal for TA and TC, and 88° off for TB.
+
+**What the final policy does** (`pilot3_trace_final.json`, 3 episodes):
+1. It swings the base the right way, but runs it past its goal (2.618) into the base's limit (2.89), and runs the wrist to its limit.
+2. With the base there, it keeps asking for the image. The interlock refuses 37–41 requests per episode, because the layout is out of the window.
+3. It backs both joints off slowly. As soon as the layout enters the window (uv about 0.8–0.9), the interlock lets the image through. By then the hand is just under 0.02 m/s, but the wrist is still 0.25–0.4 rad past its goal, so the front is not facing the camera (`off_front`).
+
+**Diagnosis:**
+- Pilot 2's two shortcuts are gone: no blurred images, and no gain from failing early. What is left is the problem pilot 2 already showed (section 8, finding 2): the policy never learns to stop the wrist, or the base, at the presentation pose.
+- In about 1.5M steps across three pilots, the best validation was pilot 2's 4/60 at two checkpoints; pilot 3 never scored one. With PPO's exploration around a policy that drives the joints to their limits, success's +10 is too rare to steer it. The shaping is the main teacher, and the policy does not follow it to the goal.
+- **Not still improving:** 0/60 at all ten validations and 0/200 at both checkpoints. Under section 10 this is a no-go, not a case for a longer run.
+
+**Recommendation:** per the plan agreed before pilot 3, **stop the learned presentation**.
+- It stays scripted (the speed-matched script: 100/100 on dev, 3.85 s), and that is reported openly in the v4.2 write-up, next to the other skills' learned results.
+- The presentation's 3 rounds are untouched: all three pilots were pilots, not rounds. The dev, final and stretch sets were never read.
+- No seeds were launched. The fixes of sections 11 and 12 of the env doc stay on the branch, since they cost the script nothing.
+- If the presentation is ever reopened, the evidence points to the wrist and base stopping at the pose, not to the capture. One way in would be curriculum starts near the pose, so that success's +10 is seen at all.
