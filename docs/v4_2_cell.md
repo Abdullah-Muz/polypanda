@@ -95,7 +95,7 @@ What they show (6 modules: none of these numbers is a result):
 
 **Before the cell runs** (in order):
 1. The pick, the unload and the presentation locked (each its lock in the targets), their environments' code and their lock entries on main, this branch merged, every skill's equivalence test passing. Then `bash -l scripts/dev_cell_v42.sh --dry-run` refuses nothing (without `--candidates`).
-2. Done 2026-12-08: the seven questions decided (section 7), the 2 ms watches in (7a), check 7 run (7b). Open: what the user decides on 7b's findings.
+2. Done 2026-12-08: the seven questions decided (section 7), the 2 ms watches in (7a), check 7 run (7b), its decisions (a) the hand-off error recorded and (c) the slot's set-down in (7b'). **Open: (b)**, whether to act on the hand-off error rate, decided on the development stage's rate under the locked unload, before the cell lock.
 3. **The development stage** (`scripts/dev_cell_v42.sh`, every cell): per cell three lw fitting shifts (seeds 4, 5, 6), the fit, one svf check shift (seed 7). At the code the final shifts will run at: a fit is invalid after any change to the cell's code (control/, simulation/, scheduling/, environments/, evaluation/).
 4. **The cell lock** (for the user's approval): one commit with the 19 Timing files, the development results, their sha256 in `cell_lock.visit_times`, and the lock's note in the targets.
 5. `bash -l scripts/final_cell_v42.sh --dry-run`, then `bash -l scripts/final_cell_v42.sh` at that commit (once), then `uv run python scripts/v42_cell_report.py --md ... --json ...`.
@@ -126,7 +126,7 @@ The user approved all seven recommendations below (2026-12-08). What each means 
 4. **The bare cell** (`dressing: false`, as defined).
 5. **One tray-force instrument for every place:** done (section 7a): the cell's own `TrayForceWatch` on every PASS and REWORK place job, whatever actor does it.
 6. **The insertion's nest force every 2 ms:** done (section 7a), for every actor. The reason: the unload pilot showed 2 ms spikes of 50-93 N reading as 3-7 N at 50 ms.
-7. **The learned place's carried-away module:** checked (section 7b).
+7. **The learned place's carried-away module:** checked (section 7b); its decisions (a) and (c) done, (b) open (section 7b').
 
 ### 7a. The cell's 2 ms watches (decisions 5 and 6)
 
@@ -185,10 +185,42 @@ Moving the belief instead (an earlier sweep, discarded) is not a test of this ca
 
 **The place lock is not changed by this.** Its recorded performance holds for the hand-off distribution it was locked on, and nothing here touches its runs, its targets or its sets. What the lock does not cover is a cell whose upstream sometimes hands over a module more than about 3 mm off-centre in the hand. How often the final cell does that depends on the locked unload, unknown until it locks. The cell's C1-C3 count whatever happens, as decided.
 
-**For the user** (none of these is done; each is a decision):
+**Put to the user** (the decisions: section 7b'):
 - (a) **Measure the rate in the development shifts** (recommended): record, at each place hand-off, the in-hand belief's error (truth minus belief: an evaluation-only reading, like the force watches). Then the development stage shows how often the locked unload hands over beyond about 2.6 mm, before the cell lock. Small, tested like the watches.
 - (b) If that rate is material: a place round 3 trained on hand-offs with larger in-hand errors (a re-lock), or an upstream fix (the unload's grasp, or an in-hand belief refined from the vision station's image). Either is a skill or cell change for the user to approve.
 - (c) **The slot's hand-back after an unreleased place** lets go wherever the actor left the hand, here 30 cm over the tray (65.6 N, the module out of its pocket). A hand-back that lowers to just over the tray before letting go would make such a failure gentler for every actor alike. It is a change to the slot's contract.
+
+### 7b'. The user's decisions on check 7 (2026-12-08)
+
+**(a) Approved, done: each place hand-off's in-hand belief error, a measurement only.** With the cell's `force_watch: 2ms` (every v4.2 cell's conditions, already checked by the config check; no new option), `place_job` reads, before the place actor starts, the module's true centre in the TCP frame minus the cell's belief of it (`TestCellController.handoff_error`; with sensing "truth" the belief is the truth, so 0) and records it in the place's entry: `handoff_error_mm` (x along the finger pads, y the closing direction, z) and `handoff_error_xy_mm` (horizontal). It only reads the simulation: the 2-module test shift is the shift without it exactly. The report (`scripts/v42_cell_report.py`, development and final alike) gives per cell, in C3's JSON (`handoff_error`) and a table under C3: the places, median/p90/max, the count over 3 mm, and places in their place out of places per error bin (0-1, 1-2, 2-3, over 3 mm; every place, and the trays' alone). v4.1's default records nothing new.
+
+**(b) Deferred, OPEN:** whether to act on the rate (a place round 3 on hand-offs with larger in-hand errors, a re-lock; or an upstream fix: the unload's grasp, or an in-hand belief refined from the vision station's image) waits until (a) gives a rate under the **locked** unload, i.e. from the development stage at the final code. Nothing is implemented for it. It is to be put to the user with the development results, before the cell lock.
+
+**(c) Approved, done: a change to the place slot's contract.** Before, a module still held when the place actor returned was let go wherever the hand was. Now the slot (`TestCellController.run_slot`, `cell_actors.set_down_held`), the same for every actor, scripted or learned, before the contract's *after* is checked: the hand straight up to the carry height if lower, over the target as the cell believes it (the pocket's or the bin's centre, through the cell's in-hand belief, never the module's true pose), down until the module's bottom is 5 mm (`SET_DOWN_CLEARANCE`) over the tray's walls (the FAIL bin: the cell's own drop, 5 cm over its walls), let go, back to the carry height; recorded as `released_by_slot` and `"set_down"` in the place's `hand_back`. (`PolicyPlace` no longer lets go itself; it rises if low and returns.) The contract is written in `cell_actors.PlaceActor` and `docs/v4_2_actors.md` section 2. **v4.1's default is unchanged bit for bit, without a switch:** the scripted places (and v4.1's) always let go themselves, so the step never acts for them (the golden shifts of `tests/test_cell_actors.py` and `tests/test_fast_scripts.py` pass unchanged). It changes only a learned (or other) place that returns holding the module, in every configuration, which is the intended contract change.
+
+**Tested** (`tests/test_cell_watches.py`, `tests/test_v42_cell.py`): the 2-module fair shift with the 2 ms watches equals the one without them but the force and hand-off readings, and every place carries a hand-off error (some non-zero, with realistic sensing); a place actor that returns holding the module has it set down by the slot, the contract after the job kept (`check_contracts`), recorded, the tray force under 30 N; the report's hand-off counts, bins and an old shift without the reading.
+
+**The smoke shifts again** (svf, seed 4, 6 modules, the same smoke visit times, against `smoke/watch2ms/`; `results/v4/v42_cell/smoke/setdown/`, `compare.md` by `probes/c7_setdown_compare.py`, `report_dev.md`):
+- **fair:** every module's record (but the new hand-off readings), the events, door moves, activities, timeline and KPIs the same as before. Wall 133 s, 1.10 GB.
+- **v4.2 seed 0 (non-binding, `--candidates`):** modules 0-3 and 5 the same exactly. Module 4's case reproduces (drawer B to PASS pocket 4, the policy's episode unreleased for its 15 s, `skill` identical): the slot now set it down instead of dropping it. Its outcome is unchanged (out of its pocket, "fallen at the pass_tray", one operator intervention, `sort_pass_tray`), so the KPIs are the same; only its place job is 4.15 s longer (17.4 to 21.55 s; the shift ends 4.15 s later, as module 4 was its last job, the events and that activity shifted by it). Wall 122 s, 1.33 GB.
+
+| Module 4 (v4.2 seed 0) | Before (c) | After (c) |
+|---|---|---|
+| hand-back | let go about 30 cm over the tray | set down: let go 5 mm over the walls, over the believed pocket |
+| tray force, the cell's 2 ms watch over the job | **65.6 N** | **29.5 N** (the episode's own peak, its env watch 29.45 N: the set-down added nothing higher) |
+| outcome | out of its pocket, operator | out of its pocket, operator (the same) |
+| place job | 17.4 s | 21.55 s |
+
+Why it still fails: the set-down aims by the cell's belief, which is what was wrong (the module 4.46 mm off along the pads, pockets 1 mm per side with a 1.5 mm lead-in), so the module lands on the wall's top and tips. (c) makes the failure gentler, not a success.
+
+**Hand-off errors in the smoke shifts** (horizontal, truth minus belief):
+
+| Shift | Places | Median / p90 / max mm | Over 3 mm | In place by bin: 0-1 / 1-2 / 2-3 / >3 mm |
+|---|---|---|---|---|
+| fair | 6 | 0.97 / 1.33 / 1.41 | 0 | 3/3, 3/3, 0/0, 0/0 |
+| v4.2 seed 0 | 6 | 0.84 / 3.23 / 4.46 | 1 (module 4: -4.46 along the pads) | 3/3, 2/2, 0/0, 0/1 |
+
+Module 4's -4.46 mm (read at the place job's start, before the actor) is check 7's -4.31 mm, read at a slightly different moment (there: the hand-off as the place env stores it). The unload here is still the scripted compliant pull standing in for the learned one, so these are not the locked unload's rate (b).
 
 ### 7c. The questions as they were put (for the record)
 
@@ -209,4 +241,6 @@ Moving the belief instead (an earlier sweep, discarded) is not a test of this ca
 - Smoke results: `results/v4/v42_cell/smoke/` (the four shifts, the two smoke fits, `report_dev.md`); with the 2 ms watches `smoke/watch2ms/` (two shifts and `compare.md`).
 - The 2 ms watches (section 7a): `control/test_cell.py` (`force_watch`, `FORCE_WATCHES`, `watching`), `evaluation/test_cell.run_shift(force_watch=...)`, `tests/test_cell_watches.py`; `probes/c7_watch_compare.py`.
 - Check 7 (section 7b): `probes/c7_place_pocket4.py`, `probes/c7_sweep_errors.py`, `results/v4/v42_cell/check7/`.
+- Check 7's decisions (section 7b'): `control/test_cell.py` (`handoff_error`, `place_job`, `run_slot`), `control/cell_actors.py` (`set_down_held`, `SET_DOWN_CLEARANCE`, `PlaceActor`, `PolicyPlace`), `scripts/v42_cell_report.py` (`handoff_errors`), `docs/v4_2_actors.md` section 2; `probes/c7_setdown_compare.py`; `results/v4/v42_cell/smoke/setdown/`.
+- Tests at check 7's decisions, serially: `uv run ruff check .` passes; `tests/test_v42_cell.py` and `tests/test_cell_watches.py`: 21 passed; `tests/test_cell_actors.py`, `tests/test_fast_scripts.py`, `tests/test_cell_learned.py`, `tests/test_test_cell.py`: 75 passed, 1 skipped (the goldens unchanged).
 - Tests at the commits, serially: `uv run ruff check .` passes. `tests/test_v42_cell.py` and `tests/test_cell_watches.py`: 19 passed. `tests/test_cell_actors.py` (v4.1's golden shifts bit for bit), `tests/test_fast_scripts.py` (the phase-1 golden shift), `tests/test_cell_learned.py`, `tests/test_test_cell.py`: 75 passed, 1 skipped (the presentation's equivalence case: its env is not on main). Before the watches: with `tests/test_v41_cell_report.py` and `tests/test_scheduling.py`, 66 passed, 1 skipped.

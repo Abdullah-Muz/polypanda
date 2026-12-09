@@ -359,3 +359,23 @@ def test_tray_forces_read_the_cells_one_watch_first():
     assert report.tray_forces(res) == [12.0, 31.0, 20.0, 13.0]
     assert report._stats([12.0, 31.0])["over_30n"] == 1
     assert np.isclose(report._stats([1.0, 2.0, 3.0])["median"], 2.0)
+
+
+def test_the_report_counts_the_place_handoff_errors_and_the_outcome_by_bin():
+    """Each place hand-off's in-hand belief error (the user's decision (a) of 2026-12-08):
+    distribution, over 3 mm, outcome by bin, every place and the trays alone; a shift without
+    the reading counts none."""
+    res = {"shifts": [{"modules": [
+        {"places": [{"where": "pass_tray", "ok": True, "handoff_error_xy_mm": 0.4}]},
+        {"places": [{"where": "pass_tray", "ok": False, "handoff_error_xy_mm": 3.4},
+                    {"where": "fail_bin", "ok": True, "handoff_error_xy_mm": 1.5}]},
+        {"places": [{"where": "rework_tray", "ok": True, "handoff_error_xy_mm": 2.2},
+                    {"where": "pass_tray", "ok": True}]}]}]}
+    h = report.handoff_errors(res)
+    assert h["n"] == 4 and h["over_3mm"] == 1 and h["max_mm"] == 3.4
+    assert np.isclose(h["median_mm"], 1.85)
+    assert h["by_bin_all"] == {"0-1 mm": {"places": 1, "ok": 1}, "1-2 mm": {"places": 1, "ok": 1},
+                               "2-3 mm": {"places": 1, "ok": 1}, ">3 mm": {"places": 1, "ok": 0}}
+    assert h["by_bin_trays"]["1-2 mm"] == {"places": 0, "ok": 0}
+    assert report.handoff_errors({"shifts": [{"modules": [{"places": [{"ok": True}]}]}]}) == {
+        "n": 0}

@@ -1,5 +1,7 @@
 """The cell's own 2 ms force watches on every insertion and every tray place, whatever actor does
-the job (TestCellController(force_watch="2ms"); docs/v4_2_cell.md, decisions 5 and 6).
+the job (TestCellController(force_watch="2ms"); docs/v4_2_cell.md, decisions 5 and 6), with each
+place hand-off's in-hand belief error (decision (a) of check 7, section 7b); and the place slot's
+hand-back of a module an actor left held (decision (c): set down just over the tray, not dropped).
 
 They only measure: a shift with them is the shift without them exactly (records but the force
 readings, logs, the final simulation state), and v4.1's default is unchanged (the golden shifts of
@@ -21,11 +23,12 @@ from polypanda.simulation.test_cell import TestCell, cell_config, draw_truths, p
 
 EXACT = pytest.mark.skipif(os.environ.get("CI") == "true",
                            reason="exact floating point of the project's WSL machine")
-FORCES = {"inserts": ("peak_force", "peak_force_50ms"), "places": ("tray_force",)}
+FORCES = {"inserts": ("peak_force", "peak_force_50ms"),
+          "places": ("tray_force", "handoff_error_mm", "handoff_error_xy_mm")}
 
 
-def _shift(force_watch: str):
-    """A 2-module shift of the fair cell's conditions (tests of 12 s)."""
+def _shift(force_watch: str, n: int = 2, **kw):
+    """An `n`-module shift of the fair cell's conditions (tests of 12 s)."""
     cell = TestCell.build(cell_config(cycle_s=12.0, dressing=False, testers=planned_testers(12.0),
                                       tray_walls=True, grasp_torquescale=5.0))
     try:
@@ -34,8 +37,8 @@ def _shift(force_watch: str):
                                  place=TrayPlaceConfig(guarded=True, retries=2,
                                                        seat_check="camera"),
                                  speed_limit=SpeedLimitConfig.proposed(), fast_scripts=True,
-                                 force_watch=force_watch)
-        ctl.run_shift(draw_truths(2, 1, 0.05, 0.03, 0.04), seed=1)
+                                 force_watch=force_watch, **kw)
+        ctl.run_shift(draw_truths(n, 1, 0.05, 0.03, 0.04), seed=1)
         return ctl, (ctl.d.qpos.copy(), ctl.d.qvel.copy(), float(ctl.d.time))
     except Exception as exc:  # noqa: BLE001
         if "renderer" in repr(exc).lower() or "gl" in repr(exc).lower():
@@ -71,7 +74,13 @@ def test_the_2ms_watches_only_measure_and_watch_every_insertion_and_tray_place()
         assert i["peak_force"] >= i["peak_force_50ms"] > 0.0
     for p in places:               # (the whole job, the scripted tray place's window inside it)
         assert p["tray_force"] >= p["peak_force"] > 0.0
-    assert all("tray_force" not in p for r in ra for p in r["places"])
+    for p in (p for r in rb for p in r["places"]):      # (every place, the bin's too)
+        e = np.asarray(p["handoff_error_mm"])
+        assert e.shape == (3,) and np.isclose(p["handoff_error_xy_mm"], np.hypot(*e[:2]),
+                                              atol=0.02)
+    assert any(p["handoff_error_xy_mm"] > 0.0 for r in rb for p in r["places"])  # (realistic)
+    assert all("tray_force" not in p and "handoff_error_mm" not in p
+               for r in ra for p in r["places"])
     assert all("peak_force_50ms" not in i for r in ra for i in r["inserts"])
     cell = TestCell.build(cell_config(dressing=False))
     try:
@@ -123,3 +132,25 @@ def test_a_learned_actors_live_env_calls_the_cells_watch_on_every_physics_step()
     actor.run(ctl, part=None)
     assert len(calls) == 3 * 25
     assert actor._env.ctl.on_physics is None            # (the cell's hook taken off after)
+
+
+class _HoldingPlace:
+    """A place actor that returns with the module still in the hand, at the carry height (a
+    learned place's episode ended unreleased)."""
+    name = "holding"
+
+    def place(self, ctl, part, target):
+        return {"skill": {"outcome": "not_released"}}
+
+
+@EXACT
+def test_the_place_slot_sets_a_module_left_held_down_just_over_the_tray():
+    """Decision (c): the slot's hand-back, the same for every actor, takes it over the target as
+    believed and lowers it to just over the tray's walls (the bin: the cell's drop) before letting
+    go; the contract after the job is kept, and it is recorded."""
+    ctl, _ = _shift("2ms", n=1, slots={"place": _HoldingPlace()}, check_contracts=True)
+    (p,) = [p for r in ctl.records for p in r.as_dict()["places"]]
+    assert p["released_by_slot"] is True and p["hand_back"] == ["set_down"]
+    assert p["contract"]["after"] == []
+    if p["where"] != "fail_bin":               # (dropped from 30 cm it was 65.6 N, check 7)
+        assert p["tray_force"] < 30.0

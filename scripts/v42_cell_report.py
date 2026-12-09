@@ -184,6 +184,37 @@ def tray_forces(res: dict) -> list[float]:
     return out
 
 
+HANDOFF_BINS = ((0.0, 1.0), (1.0, 2.0), (2.0, 3.0), (3.0, float("inf")))
+
+
+def _bin_label(lo: float, hi: float) -> str:
+    return f"{lo:g}-{hi:g} mm" if hi != float("inf") else f">{lo:g} mm"
+
+
+def handoff_errors(res: dict) -> dict:
+    """Each place hand-off's in-hand belief error (`handoff_error_xy_mm`: truth minus belief,
+    horizontal, mm; the user's decision of 2026-12-08, a measurement only): its distribution,
+    how many over 3 mm, and the place's outcome ("ok": the module in its place) by error bin,
+    over every place and over the trays' alone."""
+    rows = [(float(p["handoff_error_xy_mm"]), bool(p.get("ok")), p.get("where"))
+            for s in res["shifts"] for m in s["modules"] for p in m.get("places", [])
+            if p.get("handoff_error_xy_mm") is not None]
+    out: dict = {"n": len(rows)}
+    if not rows:
+        return out
+    e = [r[0] for r in rows]
+    out.update({"median_mm": round(float(np.median(e)), 2),
+                "p90_mm": round(float(np.percentile(e, 90)), 2), "max_mm": round(max(e), 2),
+                "over_3mm": sum(x > 3.0 for x in e)})
+    for name, keep in (("all", lambda w: True), ("trays", lambda w: w != "fail_bin")):
+        out[f"by_bin_{name}"] = {
+            _bin_label(lo, hi): {"places": sum(1 for x, _, w in rows if keep(w) and lo <= x < hi),
+                                 "ok": sum(1 for x, ok, w in rows
+                                           if keep(w) and lo <= x < hi and ok)}
+            for lo, hi in HANDOFF_BINS}
+    return out
+
+
 def job_times(res: dict) -> dict:
     sk = res["summary"]["skills"]
     judged = res["summary"]["sorted"]
@@ -213,6 +244,7 @@ def quality(res: dict) -> dict:
         # (the insertion's every 2 ms with the cell's force_watch "2ms", decision 6)
         "nest_force": {"insertion": _stats(inserts), "unload_2ms": _stats(unloads)},
         "tray_force": _stats(tray_forces(res)),
+        "handoff_error": handoff_errors(res),
         "robot_time_per_job": job_times(res),
         "activity_total_s": s["activity_total_s"],
         "utilization_mean": s["utilization_mean"],
@@ -320,6 +352,22 @@ def markdown(rep: dict, dev: bool) -> str:
                  f"{q['not_sorted']} | {q['operator_interventions']} | "
                  f"{f(ins)} | {f(un)} | {f(tr)} | "
                  f"{q['utilization_mean']} |")
+    L += ["", "Place hand-off in-hand belief error (truth minus belief, horizontal; a measurement"
+          " only): places, median/p90/max mm, over 3 mm, and places in their place / places by"
+          " error bin (every place; the trays' in brackets):", "",
+          "| cell | places | median/p90/max mm | over 3 mm | "
+          + " | ".join(_bin_label(lo, hi) for lo, hi in HANDOFF_BINS) + " |",
+          "|---|---|---|---|" + "---|" * len(HANDOFF_BINS)]
+    for name, q in rep["C3"].items():
+        h = q.get("handoff_error") or {"n": 0}
+        if not h["n"]:
+            L.append(f"| {name} | 0 | - | - |" + " - |" * len(HANDOFF_BINS))
+            continue
+        a, t = h["by_bin_all"], h["by_bin_trays"]
+        L.append(f"| {name} | {h['n']} | {h['median_mm']}/{h['p90_mm']}/{h['max_mm']} | "
+                 f"{h['over_3mm']} | " + " | ".join(
+                     f"{a[k]['ok']}/{a[k]['places']} ({t[k]['ok']}/{t[k]['places']})"
+                     for k in a) + " |")
     L += ["", "Robot time per job (total s over the shifts; median s per job):", "",
           "| cell | " + " | ".join(JOBS) + " |", "|---|" + "---|" * len(JOBS)]
     for name, q in rep["C3"].items():
