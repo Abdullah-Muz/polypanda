@@ -51,23 +51,24 @@ cells:
     learned: []
     per_seed: false
     about: "the fully scripted fair cell (C1, C2: the baseline)"
+  # 2026-12-09: the learned presentation was stopped under the pre-agreed rule (v42-present-env
+  # 69f9a90; docs/v4_2_targets.md section 4.4): it stays scripted, in every cell, and is never
+  # locked. Its leave-one-out cell, then the v4.2 cell itself, is removed (docs/v4_2_cell.md
+  # section 9); the other leave-one-out cells are the v4.2 cell with one skill scripted, as before.
   v42:
-    learned: [pick, insertion, door, unload, present, place]
-    about: "the v4.2 cell: every motion learned (C1, C2, C3)"
+    learned: [pick, insertion, door, unload, place]
+    about: "the v4.2 cell: every motion learned but the presentation (stopped, scripted) (C1-C3)"
   v41style:
     learned: [door, insertion]
     about: "the v4.1-style cell: learned door and insertion, the four v4.2 jobs scripted (C4)"
   loo_pick:
-    learned: [insertion, door, unload, present, place]
+    learned: [insertion, door, unload, place]
     about: "leave one out: the v4.2 cell with the pick scripted (C5)"
   loo_unload:
-    learned: [pick, insertion, door, present, place]
+    learned: [pick, insertion, door, place]
     about: "leave one out: the v4.2 cell with the unload scripted (C5)"
-  loo_present:
-    learned: [pick, insertion, door, unload, place]
-    about: "leave one out: the v4.2 cell with the presentation scripted (C5)"
   loo_place:
-    learned: [pick, insertion, door, unload, present]
+    learned: [pick, insertion, door, unload]
     about: "leave one out: the v4.2 cell with the place scripted (C5)"
 
 # NON-BINDING stand-ins for skills not locked yet, used only with --candidates (development and
