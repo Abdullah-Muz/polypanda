@@ -699,7 +699,10 @@ class TestCellController(ScriptedTending):
         self.camera = camera or CameraModel()
         self.place_config = place or TrayPlaceConfig()
         self.in_hand: dict[int, InHand] = {}     # body -> the belief its last grasp left
+        # body -> a learned grip's aim (the camera estimate its actor aimed by): grip_aim
+        self.grip_aims: dict[int, object] = {}
         super().__init__(cell, config)
+        cell.on_attach = self._on_attach
         self.pull = unload if isinstance(unload, str) and unload in PULLS else "script"
         self.unloader = make_slot("unload", unload)
         self.picker = make_slot("pick", slots.get("pick"))
@@ -1031,6 +1034,30 @@ class TestCellController(ScriptedTending):
         """After a grip: the belief of the module's place in the hand that it leaves
         (sensing.in_hand_from_grasp; used with realistic `sensing` only)."""
         self.in_hand[cube.body] = in_hand_from_grasp(self, centre, faces)
+
+    def _on_attach(self, cube: CubeIndices) -> None:
+        """Every verified grip in the cell (Workcell.on_attach; 2026-12-10): the belief an
+        earlier grasp left is dropped, so none carries over to this grip. A learned grip (its
+        actor's aim registered: `grip_aim`) records its own here, as the scripted grasps do
+        right after theirs (`grasped`): sensing.in_hand_from_grasp with the camera estimate the
+        grip was aimed by, at the TCP as the fingers have closed."""
+        self.in_hand.pop(cube.body, None)
+        aim = self.grip_aims.get(cube.body)
+        seen = aim() if aim is not None else None
+        if seen is not None:
+            self.grasped(cube, seen[0], seen[1])
+
+    @contextmanager
+    def grip_aim(self, part: CubeIndices, aim):
+        """While a learned actor runs: its grips of `part` record the cell's in-hand belief from
+        `aim()` (the (centre, faces' yaw) it aims by: the information a scripted grasp of the
+        same job is given). The part's old belief is dropped at the start."""
+        self.in_hand.pop(part.body, None)
+        self.grip_aims[part.body] = aim
+        try:
+            yield
+        finally:
+            self.grip_aims.pop(part.body, None)
 
     def belief_in_hand(self, part: CubeIndices) -> InHand | None:
         """With realistic `sensing`, what the cell believes of the held `part`'s place in the

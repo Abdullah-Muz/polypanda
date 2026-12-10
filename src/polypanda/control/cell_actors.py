@@ -45,6 +45,7 @@ it is the scripted cell bit for bit (tests/test_cell_actors.py).
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import nullcontext
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
@@ -545,6 +546,19 @@ class LiveActor:
                 ctl.ik_failures += ectl.ik_failures
         return out, info.get("stats", getattr(env, "stats", {})), env
 
+    def gripping(self, ctl, part, seen):
+        """Around a learned grip's run (PolicyPick, PolicyUnload; 2026-12-10): each grip of
+        `part` records the cell's in-hand belief as a scripted grasp does
+        (TestCellController.grip_aim, `grasped`), from the same information: the cell's camera
+        estimate `seen` the actor was handed (None, with the cell's sensing "truth": the env's
+        own estimate, which it aims by; no belief is read then). The part's old belief is
+        dropped first. A controller without beliefs: nothing."""
+        f = getattr(ctl, "grip_aim", None)
+        if f is None:
+            return nullcontext()
+        env = self.env(ctl)
+        return f(part, lambda: seen if seen is not None else getattr(env, "seen", None))
+
     @staticmethod
     def judged(out: dict, stats: dict, keys=()) -> dict:
         """The env's own judgement, for the record ("skill")."""
@@ -598,7 +612,8 @@ class PolicyPick(LiveActor):
     def pick(self, ctl, part, tester, again=False) -> dict:
         seen = ctl.seen(part) if hasattr(ctl, "seen") else None
         belief = ctl.beliefs.get(tester) if tester is not None else None
-        out, st, _ = self.run(ctl, part=part, tester=tester, seen=seen, belief=belief)
+        with self.gripping(ctl, part, seen):
+            out, st, _ = self.run(ctl, part=part, tester=tester, seen=seen, belief=belief)
         rec = {"skill": self.judged(out, st, ("offset_mm", "right_way"))}
         self.hand_back(ctl, part, rec)
         return rec
@@ -617,8 +632,9 @@ class PolicyUnload(LiveActor):
     skill, task = "unload", SKILL_TASKS["unload"]
 
     def unload(self, ctl, part, tester, pull=None, seen=None) -> dict:
-        out, st, _ = self.run(ctl, part=part, tester=tester, belief=ctl.beliefs[tester],
-                              seen=seen)
+        with self.gripping(ctl, part, seen):
+            out, st, _ = self.run(ctl, part=part, tester=tester, belief=ctl.beliefs[tester],
+                                  seen=seen)
         rec = {"pull": self.name, "skill": self.judged(out, st, ("tilt_deg",))}
         self.hand_back(ctl, part, rec)
         return rec

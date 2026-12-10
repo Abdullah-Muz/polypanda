@@ -406,3 +406,34 @@ Why either model counts:
   - `judge` refuses a policy and a script run on different offsets;
   - in the place env (seed 0's run env, a training-pool hand-off, offsets up to 4.7 mm), the module is held where it was moved after the reset's settle, within 0.5 mm.
 - **The plumbing check as a test:** `check --seed 0 --n 2` gave 0 mismatches in 4 episodes against the policy's and the script's committed development rows. `uv run ruff check` passes on both files.
+
+## 11. Change of 2026-12-10: the in-hand belief at learned grips (section 10.1's finding, approved)
+
+**Why.** Section 10.1: a learned unload's or pick's grip recorded no in-hand belief, so the place was handed an earlier grasp's belief or none (then the module's true place). The user approved the fix (2026-12-10). Locks, targets and sets are untouched; no development shift was run for it.
+
+**What changed:**
+- **Every verified grip in the cell drops the old belief.** `Workcell.attach` calls the cell's `on_attach` hook (a class attribute, None by default: v4.1 and the skills' own scenes call nothing). `TestCellController` installs `_on_attach`, which drops the module's belief at every grip, scripted or learned. The scripted pick and unload then record theirs right after, as before (`grasped`).
+- **A learned grip records its own, as a scripted grasp does.** `PolicyPick.pick` and `PolicyUnload.unload` run inside `LiveActor.gripping` (`TestCellController.grip_aim`). The part's old belief is dropped as the actor starts, and each verified grip of the part in its live env records `grasped(part, centre, faces)`, which is `sensing.in_hand_from_grasp` at the TCP as the fingers have closed.
+  - The information is the scripted grasp's: the cell's camera estimate (`seen`) of the same job, as handed to the actor (TestCellController.unload's `seen(cube)`; PolicyPick's `ctl.seen(part)`).
+  - With the cell's sensing "truth" the env's own estimate is used, and no belief is read then.
+  - A regrip inside an episode records again: the last grip's belief is the one kept.
+- **The tray place's regrip** (`tray_place._regrip`, scripted) now also leaves its belief in the cell (`grasped`; the same `in_hand_from_grasp` it already used locally), so the attach's drop does not leave it with none. The place itself goes on with its local belief as before.
+
+**The scripted side's information** (checked, not changed):
+- The scripted pick's and unload's beliefs use the camera estimate (`CameraModel.see`) and the TCP's pose from the simulator's site, which is the arm's forward kinematics, as a real controller has. The learned grip's belief now uses exactly these.
+- **Flagged, the belief itself: the camera estimate's height is the simulator's.** `CameraModel.see` adds error to x, y and the yaw only and keeps the module's **true** centre height (`d.xpos`); its docstring takes that as "the cell's programmed heights" (the belt, a nest's floor). A real controller would have the programmed height. The two differ only when the module is not where it is programmed to be, for instance a module riding high in a nest. Then the scripted grasp's belief along the fingers (z) is still right, where a real cell's would be off by that much. The learned grip gets the same estimate, so the two cells stay equal. Not changed: it is the sensing model of every v4.2 cell (realistic sensing), outside this fix.
+- **Flagged, scripted grips and moves near them that read the simulator** (none of them is the belief; all v4.1 code, unchanged):
+  - `ScriptedCell.grasp_lying`, the recovery grip of a knocked-over module, aims at the module's true pose. Then `carry_over`, which stands the module up, reads its true pose in the hand. `grasp_lying` records no belief, so after it the module has none (before this fix, an earlier grasp's stale belief survived it). The module is stood up or cleared into the bin right after, and re-picked by a camera-aimed grasp, so no place reads it.
+  - The scripted set-downs and drops (`ScriptedCell.place` and `reject`, `TestCellController.reject` into the FAIL bin, `ScriptedTending.regrasp` and its bench set-down) take the release height from the module's true height in the hand (`tcp z - d.xpos z`), not from the belief. The tray place (`tray_place`) uses the belief.
+  - With the cell's sensing "truth" (v4.1's cells) every scripted grasp aims at the simulator's pose. No belief is read then.
+
+**What it changes:**
+- **v4.1's default** (sensing "truth"): nothing, since no belief is read.
+- **The v4.2 cells with a learned unload or pick:** the place, and any slot reading the belief (the presentation's squaring, the set-down), now get the learned grip's belief instead of a stale one or the truth. Decision (a)'s hand-off error now reads the learned unload's real error.
+- **The fair cell:** only where a tray regrip or a recovery grip happens, and then only the belief the cell keeps after it.
+
+**Tested** (`tests/test_grip_beliefs.py`):
+- A grip with no learned aim drops a stale belief. A learned grip drops the old one as its actor starts and records `in_hand_from_grasp` of its aim, exactly.
+- A one-module realistic shift with `PolicyUnload`: the learned grip records a belief from exactly the camera estimate the unload slot was handed, equal to the scripted grasp's rule at that moment. The place slot then holds that belief, not the scripted pick's (the stale candidate), and not the module's true place.
+- The same for `PolicyPick`.
+- `PolicyPlace` hands the cell's recorded belief to its env.
