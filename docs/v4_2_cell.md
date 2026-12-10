@@ -444,4 +444,11 @@ Why either model counts:
 
 **Tooling change before the run** (the rule unchanged): `judge --seeds` judges only the seeds given, because seed 2's unload evaluation does not exist yet. Each seed's T1 and T2 are computed exactly as before. Tested in `tests/test_place_gap_replay.py`.
 
+**The first launch crashed on input validation, before any episode** (2026-12-10, 11:19, at `2ac54e1`).
+- The plumbing checks passed: for seeds 0 and 1, the first 40 episodes of the policy and of the script equalled the committed development rows, with 0 mismatches.
+- Then all 8 runs exited within 3 s. `unload_offsets` refused both real development files ("not an unload development evaluation"), because its guard refused any `what` containing "final", and the checkpoint's own name is `cell_unload_r2_seed{s}@final`. No episode ran and no replay number existed, and the judge failed on the missing runs.
+- **Fix:** the guard now requires the set names in `what` (`unload_<name>_v<k>`) to be exactly `{unload_dev_v1}`. Final, stretch, mixed or unnamed sets are still refused. A test feeds it the real `dev_seed0.json` header and the file itself.
+- The crashed batch's logs and markers are kept in `~/scratch/logs/v42_cell/place_gap/crashed_20261210_1122/`.
+- **Relaunched once** (marker `s01b.started`) from the clean fix commit, with the same rule, the same inputs, `nice 10` and at most 2 jobs. Per 10.2 only a crashed job is rerun. Nothing in 10.3 was changed.
+
 *Results: below, once the run has finished.*

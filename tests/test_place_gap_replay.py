@@ -1,5 +1,6 @@
 """The place-gap replay (probes/place_gap_replay.py, docs/v4_2_cell.md section 10), on synthetic
-offsets only: no unload evaluation is read."""
+offsets only; of the real unload evaluations only seed 0's header is read, to check the input
+guard (its offsets are not used)."""
 
 from __future__ import annotations
 
@@ -42,6 +43,33 @@ def test_unload_offsets_successes_only_and_dev_only(gap):
             gap.unload_offsets({"what": what, "rows": rows})
     with pytest.raises(ValueError):
         gap.unload_offsets({"what": data["what"], "rows": rows[1:3]})
+
+
+# the real development evaluation's header (scripts/evaluate_unload_policy_dev.py, unload round 2
+# seed 0): the checkpoint's own "@final" and the script's "unload_dev.json" path are in it
+REAL_WHAT = ("cell_unload_r2_seed0@final (deterministic) on unload_dev_v1, paired with the "
+             "speed-matched script (/home/fwdev/projects/polypanda_unloadr1/results/v4/v42_sets/"
+             "unload_dev.json)")
+REAL_DEV = Path("/home/fwdev/scratch/logs/v42_unload_r2/dev_seed0.json")
+
+
+def test_unload_offsets_takes_the_real_development_header(gap):
+    """(2026-12-10: the first launch refused these files, whose checkpoint is "@final".)"""
+    rows = [{"i": 0, "success": True, "in_hand_mm": [1.0, 0.1, 4.7]}]
+    np.testing.assert_allclose(gap.unload_offsets({"what": REAL_WHAT, "rows": rows}),
+                               [[1.0, 0.1, 4.7]])
+    for bad in (REAL_WHAT.replace("unload_dev_v1", "unload_final_v1"),
+                REAL_WHAT.replace("unload_dev_v1", "unload_stretch_v1"),
+                REAL_WHAT.replace("unload_dev_v1", "unload_dev_v1 and unload_final_v1"),
+                REAL_WHAT.replace("on unload_dev_v1", "on its training stream")):
+        with pytest.raises(ValueError):
+            gap.unload_offsets({"what": bad, "rows": rows})
+    if REAL_DEV.exists():           # the file itself, read as the replay reads it
+        import json
+        data = json.loads(REAL_DEV.read_bytes())
+        assert data["what"] == REAL_WHAT
+        assert len(gap.unload_offsets(data)) == sum(
+            bool(r.get("success")) and r.get("in_hand_mm") is not None for r in data["rows"])
 
 
 def test_assign_is_fixed_and_covers_every_offset(gap):

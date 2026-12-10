@@ -69,8 +69,12 @@ KEEP = ("success", "failure", "seated", "released", "hand_up", "time_s", "steps"
 def unload_offsets(data: dict) -> np.ndarray:
     """The successful unloads' `in_hand_mm` ([x, y, z] mm, the TCP frame) of an unload
     development evaluation (scripts/evaluate_unload_policy_dev.py's JSON, its `rows`)."""
+    import re
     what = str(data.get("what", ""))
-    if "unload_dev_v1" not in what or "final" in what or "stretch" in what:
+    # the sets it names (unload_<name>_v<k>) must be exactly the development set. (2026-12-10:
+    # before, any "final" in `what` refused it, and so the checkpoint's own name, "@final".)
+    sets = set(re.findall(r"\bunload_[a-z]+_v\d+\b", what))
+    if sets != {"unload_dev_v1"}:
         raise ValueError(f"not an unload development evaluation: {what!r}")
     ok = [r["in_hand_mm"] for r in data["rows"]
           if r.get("success") and r.get("in_hand_mm") is not None]
