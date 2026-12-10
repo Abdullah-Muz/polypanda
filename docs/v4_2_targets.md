@@ -256,6 +256,15 @@ K3, K4 and K5 are the win (at least one).
 
 *Decided by the user on 2026-12-10 (no target changed): **round 3's step count is 4M per seed**, in place of the 3M in the round-3 terms (the reasoning: [v4_2_unload_r3.md](v4_2_unload_r3.md) section 2).*
 
+*Decided by the user on 2026-12-10 (no target changed): **round 3's place-gap replay is judged under model C**, the clamped cell.* This was decided after the model-C replay on round 2's rows (`docs/v4_2_cell.md` §13 on `v42-cell`), and before any round-3 training or result exists.
+- **Model C** is model I with the in-hand belief's x along the pads clamped to the place's training range, −0.1142 to +0.1350 mm (`docs/v4_2_cell.md` §13.2).
+- **Why:** the real cell behaves like model I, and the user approved the clamp for every cell with the learned place.
+- **What changes:** part (b) of the round-3 rule above now reads "the place-gap replay on round 3's rows does not fire under model C". This replaces "under model E", and the model-I-only clause with fix (iii).
+- **What does not change:**
+  - Models E and I are still run and reported, but they do not decide.
+  - The trigger is §10.3's, unchanged: T1, a net loss of at least 4 of 312; T2, exact McNemar p < 0.05 against the script.
+  - Part (a), the all-or-none lock, and "if round 3 fails, the unload stays scripted for v4.2" are unchanged. So is the variant: B, picked by the replay on round 2's rows.
+
 ### 4.4 Present to the vision camera: fourth
 
 **The environment (to be built):** a small env on the cell's scene: the module in the hand as the unload leaves it; bring it to the vision camera and show its label and defect face, then move on. The reward comes from geometry; the cell's own inspection rule on the rendered image judges it. The capture speed limit (0.02 m/s at the capture) holds for every actor.

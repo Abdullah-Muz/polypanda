@@ -281,3 +281,15 @@ Round 3's place-gap replay should be able to use the belief the cell actually pa
 - **Nothing else changes.** `tests/test_unload_dev_eval.py::test_the_grip_belief_is_additive_to_round_2s_rows` runs the env's scripted unload in round 2's env for evaluation on the first two `unload_dev_v1` episodes. It finds every field of round 2's committed rows exactly: seed 0's dev run's script rerun (`results/v4/v42_unload_r2/dev_seed0.json`), the same env and episodes. The belief is the only new key.
 - **Round 2's seed 2** evaluates from its own worktree at 0713235 and is not affected.
 - **The launchers** pin the evaluator too: their code-commit check names this commit, and the evaluator must be unchanged since it.
+
+## 8. Amendment of 2026-12-10: round 3's replay is judged under model C (the user)
+
+**Decided by the user on 2026-12-10, after the model-C replay on round 2's rows (`docs/v4_2_cell.md` §13 on `v42-cell`), and before any round-3 training or result exists.** The same amendment is in [v4_2_targets.md](v4_2_targets.md) §4.3. Earlier sections stand as written.
+- **Model C** is model I with the in-hand belief's x along the pads clamped to the place's training range, −0.1142 to +0.1350 mm (`docs/v4_2_cell.md` §13.2).
+- **Why:** the real cell behaves like model I, and the user approved the clamp for every cell with the learned place.
+- **The lock rule's part (b) for round 3:** the place-gap replay on round 3's rows must not fire under **model C**.
+  - Models E and I are still run and reported, but they do not decide.
+  - The trigger (§10.3: T1 and T2) is unchanged.
+- **Unchanged:** part (a) (every seed meets U1 on `unload_dev_v1`), all or none, and "if round 3 fails, the unload stays scripted for v4.2".
+- **Variant B** (§7) is unchanged: its cost, its pilot gate and its configs.
+- **Round 3's dev rows** carry both the true offset at the hand-off (`in_hand_mm`) and the cell's belief at the grip (`grip_belief_mm`, §7.5), so the replay can read either.
