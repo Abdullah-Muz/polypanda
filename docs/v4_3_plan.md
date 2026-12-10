@@ -302,3 +302,16 @@ The user approved all thirteen decisions of section 12 **as recommended**, with 
 **Amendment 3: picking out-of-pose modules is future work, outside v4.3.** The pick stretch set (v42-pick-r2 838da4a) showed the locked pick fails on modules lying a quarter turn round, which its training never showed (the cell's feeder presents turn 0 only). The cell never presents them, so it does not touch v4.3's results; it is recorded here as future work and is not in v4.3's scope. (The pick has also used its three rounds.)
 
 **Unchanged:** phase 1 starts only when the v4.2 cell lock exists (section 11). Nothing here starts work.
+
+### 2026-12-10: four further decisions (approved by the user)
+
+Recorded as the user approved them; where they settle something sections 0-12 left open, they hold.
+
+1. **The model sets' sizes.** Development: **500 shifts per length** (30 and 40 modules). Stretch: **200 shifts of 120 modules**. Final: as approved (decision 9), **2,000 shifts per length**.
+2. **The timing randomisation and the blocked testers are for training only.** The development and final sets run each cell's real timing (its cell-lock Timing) unchanged, with no blocked tester. The stretch set also includes some shifts with a tester blocked part way through, as a robustness reading with no bar.
+3. **The share of training shifts with a blocked tester: 0.2**, matching how often v4.1's final shifts lost a tester (4 of 18 learned final shifts, section 10.4 G4).
+4. **The false-fail rate of the v4.3 scenario (S-v43):** judged at **5 %**; **2 % and 10 %** reported beside it, with no bar.
+
+### 2026-12-10: a correction to "Unchanged" above
+
+The sentence "phase 1 starts only when the v4.2 cell lock exists (section 11)" is wrong against section 11's own table, where the wait for the v4.2 cell lock comes **after phase 2**, not before phase 1. The user has authorised starting the parts of phases 1 and 2 that do not depend on the cell lock now: the environment made proper, the sets drawn with their digests, the training config, `scheduler="policy"` in the physics controller with its bit-for-bit and observation-equivalence tests and its decision log, and the video recorder's scaffolding (progress in [v4_3_progress.md](v4_3_progress.md)). **Still waiting for the v4.2 cell lock:** the baselines (section 6), `v4_3_targets.md` and its numbers, any training, and anything that uses the cells' real Timing files.
