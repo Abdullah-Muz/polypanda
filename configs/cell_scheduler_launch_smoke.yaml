@@ -1,0 +1,18 @@
+# SMOKE ONLY (scripts/train_scheduler_v43.sh --smoke): configs/cell_scheduler_v1.yaml with the
+# cells' Timing files replaced by the PLACEHOLDER test fixtures (tests/data/, copies of the
+# headroom check's v4.1 fits, labelled PLACEHOLDER), so the launcher's whole chain (train, the
+# baselines, the dev evaluator) can be exercised before the v4.2 cell lock exists. NOT a round's
+# config; nothing trained on it is a scheduler.
+timing_cells: []
+timing_files: [tests/data/placeholder_timing_a.json, tests/data/placeholder_timing_b.json]
+allow_placeholder: true
+scenarios: [s45, v43]
+modules: [20, 60]
+false_fail: [0.02, 0.10]
+timing_spread: 0.10
+block_share: 0.2
+seed_range: [1000000, 2000000]
+visit_features: true
+reward_scale: 100.0
+skip_penalty: 1000.0
+invalid_penalty: 0.5

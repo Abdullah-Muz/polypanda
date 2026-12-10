@@ -1,0 +1,262 @@
+"""v4.3 phases 1, 3 and 4: the tools (docs/v4_3_tooling.md): the baseline runner
+(scripts/v43_baselines.py), the dev evaluator (scripts/evaluate_scheduler_dev.py), the one-shot
+evaluator and its report (scripts/evaluate_scheduler_v43.py, scripts/scheduler_v43_report.py),
+the round checks (scripts/scheduler_round_check.py) and the training launcher
+(scripts/train_scheduler_v43.sh).
+
+SMOKE ONLY, on PLACEHOLDER timing fixtures: the launcher's smoke trains 2,048 PPO steps (a
+module fixture, once), the baselines play 2 dev shifts per length, the dev evaluator pairs the
+smoke policy with them. Nothing here is a baseline, a target or a result. No held-out set is
+played: the one-shot is tested for its refusals only, and its report on development shifts
+dressed as one-shot outputs (labelled so)."""
+
+import argparse
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+from polypanda.scheduling import v43_eval as ev
+
+ROOT = Path(__file__).resolve().parents[1]
+PH = ["tests/data/placeholder_timing_a.json", "tests/data/placeholder_timing_b.json"]
+SMOKE_RUN = "cell_scheduler_launch_smoke_seed0"
+
+
+def script(name: str):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(ROOT / "scripts"))
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def refused(main, argv, capsys) -> str:
+    with pytest.raises(SystemExit) as e:
+        main(argv)
+    assert e.value.code not in (0, None)
+    return capsys.readouterr().err
+
+
+def bash(args: list[str], env: dict, timeout: int = 600) -> subprocess.CompletedProcess:
+    return subprocess.run(["bash", *args], cwd=ROOT, capture_output=True, text=True,
+                          env={**os.environ, **env}, timeout=timeout)
+
+
+@pytest.fixture(scope="module")
+def smoke(tmp_path_factory):
+    """The training launcher's --smoke, once: train (2,048 steps), the baselines, the dev
+    evaluator, on the PLACEHOLDER fixtures."""
+    logs = tmp_path_factory.mktemp("train_logs")
+    out = bash(["scripts/train_scheduler_v43.sh", "--smoke"], {"V43_TRAIN_LOGDIR": str(logs)})
+    assert out.returncode == 0, out.stdout[-3000:] + out.stderr[-3000:]
+    assert "SMOKE ALL DONE" in out.stdout
+    d = next(logs.glob("smoke_*"))
+    return {"dir": d, "run": d / "runs" / SMOKE_RUN, "baselines": d / "baselines_smoke.json",
+            "dev": d / "dev_smoke.json", "logs": logs}
+
+
+# --- the training launcher -----------------------------------------------------------------------
+def test_the_launcher_smoke_chain(smoke):
+    b = json.loads(smoke["baselines"].read_text())
+    assert b["smoke"] and "NOT a baseline" in b["what"]
+    assert b["set"] == "dev" and b["set_digest"] == ev.DIGESTS["dev"]
+    assert all(c["placeholder"] for c in b["cells"].values())
+    assert set(b["bar"]) == {"s45", "v43"} and b["complete"]
+    some = next(iter(b["results"]["s45"].values()))["svf-imm"]
+    assert len(some["per_shift"]["jph"]) == 4 and some["lengths"] == [30, 30, 40, 40]
+    d = json.loads(smoke["dev"].read_text())
+    assert d["smoke"] and d["policy"]["task"] == "cell_scheduler"
+    for v in ("s45", "v43"):
+        j = d["judgement"][v]
+        assert j["judged"] and j["pooled"]["verdict"] in ("win", "tie", "miss")
+        assert {"S1", "S2", "S3"} <= set(j["pooled"])
+        assert j["pooled"]["S1"]["n"] == 8                       # 4 shifts x 2 cells
+        c = next(iter(j["per_cell"].values()))
+        assert c["choices"]["decisions"] > 0 and len(c["choices"]["wilson_95"]) == 2
+
+
+def test_a_round_is_not_armed_and_runs_once(tmp_path):
+    env = {"V43_TRAIN_LOGDIR": str(tmp_path)}
+    out = bash(["scripts/train_scheduler_v43.sh", "--round", "r1", "--dry-run"], env)
+    assert out.returncode == 1 and "not armed" in out.stdout and "REFUSED" in out.stdout
+    (tmp_path / "GO_r1").touch()
+    out = bash(["scripts/train_scheduler_v43.sh", "--round", "r1"], env)
+    assert out.returncode == 1 and "cell_scheduler_ppo_r1.yaml does not exist" in out.stdout
+    assert not (tmp_path / "r1.started").exists()
+    (tmp_path / "r1.started").touch()
+    out = bash(["scripts/train_scheduler_v43.sh", "--round", "r1", "--dry-run"], env)
+    assert "already launched once" in out.stdout
+    out = bash(["scripts/train_scheduler_v43.sh", "--round", "r4", "--dry-run"], env)
+    assert out.returncode == 1 and "at most three rounds" in out.stdout
+    assert "refused r1" in (tmp_path / "chain.log").read_text()
+
+
+def _git(root: Path, *args):
+    subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                   check=True, capture_output=True)
+
+
+def test_the_round_checks(tmp_path):
+    rc = script("scheduler_round_check")
+    assert rc.round_problems("r4", 5_000_000, tmp_path) == [
+        "round 'r4': at most three rounds, ('r1', 'r2', 'r3') (section 4.5)"]
+    assert rc.training_cells()[:7] == list(ev.EVAL_CELLS)
+    _git(tmp_path, "init", "-q")
+    (tmp_path / "configs").mkdir()
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "configs" / "cell_scheduler_ppo_r1.yaml").write_text(yaml.safe_dump(
+        {"algorithm": "ppo", "task": "cell_scheduler", "total_timesteps": 100,
+         "init_from": "runs/door_v3_ppo_r3_seed{seed}", "env_config": "configs/env.yaml"}))
+    (tmp_path / "configs" / "env.yaml").write_text(yaml.safe_dump(
+        {"timing_cells": ["fair"], "timing_files": PH, "allow_placeholder": True}))
+    (tmp_path / "docs" / "v4_3_targets.md").write_text("# targets\nS1: TBD\n")
+    got = rc.round_problems("r1", 5_000_000, tmp_path, build=False)
+    assert got == ["configs/cell_scheduler_ppo_r1.yaml is not committed"]
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-qm", "x")
+    got = "\n".join(rc.round_problems("r1", 5_000_000, tmp_path, build=False))
+    for msg in ("100 steps, the launcher's 5000000", "only an earlier round of the scheduler",
+                "Timing files by path", "allow_placeholder", "cells ['fair']",
+                "still holds TBD", "does not say it was approved by the user",
+                "dev.json does not exist"):
+        assert msg in got, msg
+
+
+# --- the baseline runner -------------------------------------------------------------------------
+def test_the_baselines_refuse_the_held_out_sets_and_placeholders(capsys, monkeypatch, tmp_path):
+    b = script("v43_baselines")
+    for s in ("final", "stretch"):
+        assert "held out" in refused(b.main, ["--set", s, "--dry-run"], capsys)
+    monkeypatch.setattr(ev, "tree_problems", lambda root=ev.ROOT: [])
+    out = str(tmp_path / "x.json")
+    assert "--smoke only" in refused(b.main, ["--timing-files", *PH, "--out", out], capsys)
+    assert "--smoke only" in refused(b.main, ["--limit", "3", "--out", out], capsys)
+    assert "never writes the baselines' path" in refused(
+        b.main, ["--smoke", "--timing-files", *PH, "--dry-run"], capsys)
+    assert "not cell names" in refused(b.main, ["--smoke", "--cells", "fair", "--out", out],
+                                       capsys)
+    err = refused(b.main, ["--dry-run", "--out", out], capsys)     # (no cell lock yet)
+    assert "REFUSED" in err and "cell lock" in err
+    assert b.default_cells() == list(ev.EVAL_CELLS)              # (the loo cells: training only)
+
+
+def test_the_baselines_refuse_a_dirty_tree_when_binding(capsys, monkeypatch, tmp_path):
+    b = script("v43_baselines")
+    monkeypatch.setattr(ev, "tree_problems", lambda root=ev.ROOT: [" M src/x.py"])
+    assert "clean tree" in refused(b.main, ["--dry-run", "--out", str(tmp_path / "x.json")],
+                                   capsys)
+
+
+# --- the dev evaluator ---------------------------------------------------------------------------
+def test_the_dev_evaluator_refuses(smoke, capsys, tmp_path):
+    d = script("evaluate_scheduler_dev")
+    run, base = str(smoke["run"]), str(smoke["baselines"])
+    out = str(tmp_path / "o.json")
+    assert "smoke" in refused(d.main, [run, "--baselines", base, "--out", out], capsys)
+    b = json.loads(smoke["baselines"].read_text())
+    bad = dict(b, set="final", set_digest=ev.DIGESTS["final"])
+    (tmp_path / "final.json").write_text(json.dumps(bad))
+    assert "not the development set's" in refused(
+        d.main, [run, "--smoke", "--baselines", str(tmp_path / "final.json"), "--out", out],
+        capsys)
+    v, c = "s45", next(iter(b["results"]["s45"]))
+    b["results"][v][c]["svf-imm"]["per_shift"]["jph"][0] += 0.5
+    (tmp_path / "edited.json").write_text(json.dumps(b))
+    assert "do not reproduce" in refused(
+        d.main, [run, "--smoke", "--baselines", str(tmp_path / "edited.json"), "--out", out],
+        capsys)
+    assert "exists" in refused(d.main, [run, "--smoke", "--baselines", base, "--out",
+                                        str(smoke["dev"])], capsys)
+
+
+# --- the one-shot evaluator ------------------------------------------------------------------
+def _args(**kw):
+    a = {"set": "final", "one_shot": True, "policy_seed": None, "policy": None,
+         "out": "/nonexistent/x.json", "rules": True}
+    return argparse.Namespace(**(a | kw))
+
+
+def test_the_one_shot_refuses_without_a_lock_and_on_the_dev_set(capsys, tmp_path):
+    o = script("evaluate_scheduler_v43")
+    out = str(tmp_path / "x.json")
+    assert "not a one-shot set" in refused(
+        o.main, ["--set", "dev", "--one-shot", "--rules", "--out", out], capsys)
+    err = refused(o.main, ["--set", "final", "--rules", "--out", out], capsys)
+    assert "(--one-shot)" in err and "no scheduler lock" in err
+    err = refused(o.main, ["--set", "stretch", "--one-shot", "--policy-seed", "0", "--out", out],
+                  capsys)
+    assert "no scheduler lock" in err
+
+
+def _entry_for(run: Path) -> dict:
+    meta = yaml.safe_load((run / "metadata.yaml").read_text())
+    sha = [ev.sha16(run / "final_model.zip"), ev.sha16(run / "final_vecnormalize.pkl")]
+    h = "0123456789abcdef"
+    return {"run": str(run.parent / "cell_scheduler_launch_smoke_seed{seed}") + "@final",
+            "doc": "test", "task": "cell_scheduler",
+            "observation_schema": meta["observation_schema"],
+            "seeds": {0: sha, 1: [h, h], 2: [h, h]}, "timings": {c: h for c in ev.EVAL_CELLS},
+            "training_timings": {}, "baselines": {"file": "results/none.json", "sha256": h},
+            "sets": {"final": ev.DIGESTS["final"], "stretch": ev.DIGESTS["stretch"]},
+            "judged_unit": "pooled"}
+
+
+def test_the_one_shot_checks_against_a_lock(smoke, tmp_path):
+    """A well-formed test lock (its policy the smoke run): every mismatch is named, all at
+    once; nothing is played (the checks run before the held-out seeds are asked for)."""
+    o = script("evaluate_scheduler_v43")
+    from polypanda.scheduling import v43_lock as lk
+    entry = _entry_for(smoke["run"])
+    out = tmp_path / "exists.json"
+    out.write_text("{}")
+    bad, _ = o.problems(_args(policy_seed=0, rules=False, out=str(out)), entry)
+    text = "\n".join(bad)
+    assert "the cells' Timing files" in text                   # (no cell lock yet)
+    assert "never overwritten" in text
+    assert not any("final checkpoint" in p for p in bad)        # (the run is the lock's)
+    assert lk.policy_problems(entry, 0, smoke["run"]) == []
+    entry["seeds"][0] = ["f" * 16, "f" * 16]
+    assert any("is not the lock's" in p for p in lk.policy_problems(entry, 0, smoke["run"]))
+    assert "the scheduler lock has no seed 5" in lk.policy_problems(entry, 5, smoke["run"])[0]
+    other = tmp_path / "elsewhere"
+    assert any("not the lock's run" in p for p in lk.policy_problems(entry, 0, other))
+    entry["sets"]["final"] = "000000000000"
+    bad, _ = o.problems(_args(), entry)
+    assert any("not the committed" in p for p in bad)
+
+
+# --- the report ----------------------------------------------------------------------------------
+def test_the_report_pairs_per_seed(smoke):
+    """The report on DEVELOPMENT shifts dressed as one-shot outputs (a test of the pairing and
+    the verdicts only: PLACEHOLDER timing, 2 shifts per length, the smoke policy)."""
+    r = script("scheduler_v43_report")
+    dev = ev.load_set("dev")
+    shifts = [dev["shifts"][i] for i in ev.subset(dev["shifts"], 2)]
+    cells = ev.resolve_cells([], PH, smoke=True)
+    variants = ["s45", "v43"]
+    rules = ev.run(list(ev.RULE_NAMES), cells, variants, shifts)
+    ev.attach_lengths(rules, shifts)
+    player = f"policy:run:{smoke['run']}@final"
+    pol = ev.run([player], cells, variants, shifts)
+    ev.attach_lengths(pol, shifts)
+    pol = {v: {c: pol[v][c][player] for c in pol[v]} for v in pol}
+    common = {"set": "final", "set_digest": "TEST", "cells": {c.name: c.as_dict() for c in cells},
+              "lock": {"judged_unit": "every_cell"}, "variants": variants, "one_shot": True,
+              "git": {}, "stretch": False}
+    R = {**common, "kind": "rules", "results": rules, "bar": ev.choose_bar(rules)}
+    P = {**common, "kind": "policy", "results": pol, "policy": {"run": "smoke"}}
+    out = r.report(R, {"seed0": P})
+    s = out["seeds"]["seed0"]
+    assert out["bars_apply"] and out["judged_unit"] == "every_cell"
+    assert set(s["verdict"]) == {"s45", "v43"}
+    assert s["verdict"]["s45"] == s["judgement"]["s45"]["every_cell"]["verdict"]
+    with pytest.raises(SystemExit, match="set_digest"):
+        r.report(R, {"seed0": {**P, "set_digest": "OTHER"}})
+    with pytest.raises(SystemExit, match="one-shot"):
+        r.report(R, {"seed0": {**P, "one_shot": False}})

@@ -1,0 +1,104 @@
+"""v4.3 phase 4: the scheduler's judgement per training seed, from the one-shot outputs
+(scripts/evaluate_scheduler_v43.py --rules and --policy-seed S on the same set), as section 7.2
+pre-registers it (docs/v4_3_plan.md; docs/v4_3_tooling.md).
+
+Per seed and judged scenario (S-45; S-v43 at 5 % false fails), paired shift by shift with each
+cell's bar (decision 4: fixed on the development set before training, from the lock's
+baselines):
+- S1 throughput, non-inferiority: the mean per-shift difference in judged modules per hour,
+  100 (policy / bar - 1), its 95 % t-interval's lower end above -0.5 %, and not significantly
+  more shifts worse than better (exact two-sided sign test on the shifts that differ: more worse
+  and p < 0.05 misses); the share of differing shifts the policy wins, with its Wilson interval;
+- S2 win: the mean at least +0.5 %, the interval wholly above 0;
+- S3 quality: skipped retests per shift at most the bar's + 0.05 (the share of shifts with a
+  skip, Wilson);
+- the verdict: win (S1, S2, S3), tie (S1, S3), miss (S1 or S3 fails), **pooled** over every cell
+  and both lengths and **in every cell**; the lock's `judged_unit` says which is binding;
+- S4, reported: against svf as v4.2 runs it, lw, the best rule picked on this set, the 8- and
+  32-future look-aheads and the offline best (on their subset); per cell and per length; the
+  share of choices svf would make (Wilson), invalid choices, decisions per shift, tester
+  utilisation and robot waiting; S-v43 at 2 % and 10 %.
+On the stretch set every number is reported, with no bar.
+
+  uv run python scripts/scheduler_v43_report.py --rules <json> --policy seed0=<json> \
+      seed1=<json> seed2=<json> --out <json>
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from polypanda.scheduling import v43_eval as ev
+
+
+def pairing_problems(rules: dict, pol: dict) -> list[str]:
+    out = []
+    for k in ("set", "set_digest", "cells", "lock", "variants"):
+        if rules.get(k) != pol.get(k):
+            out.append(f"{k}: the rules' and the policy's runs differ")
+    if not rules.get("one_shot") or not pol.get("one_shot"):
+        out.append("both runs must be the one-shot's")
+    if rules.get("kind") != "rules" or pol.get("kind") != "policy":
+        out.append("--rules takes the rules' run, --policy the policy's")
+    return out
+
+
+def stretch_bar(rules: dict) -> dict:
+    """No bar on the stretch set: each variant is read against the development bar of its base
+    scenario (S-45 or S-v43), labelled as a reading."""
+    out = {}
+    for v in rules["variants"]:
+        base = "s45" if v == "s45" else "v43"
+        out[v] = {c: rules["bar"].get(base, {}).get(c, ev.SVF) for c in rules["results"][v]}
+    return out
+
+
+def report(rules: dict, policies: dict[str, dict]) -> dict:
+    stretch = rules.get("stretch", False)
+    bar = stretch_bar(rules) if stretch else rules["bar"]
+    judged = () if stretch else ev.JUDGED
+    unit = rules["lock"]["judged_unit"]
+    out = {"set": rules["set"], "set_digest": rules["set_digest"], "bars_apply": not stretch,
+           "judged_unit": unit, "bar": bar, "cells": rules["cells"],
+           "rules_git": rules["git"], "seeds": {}}
+    for name, pol in policies.items():
+        bad = pairing_problems(rules, pol)
+        if bad:
+            raise SystemExit(f"{name}: " + "; ".join(bad))
+        j = ev.judge_seed(pol["results"], rules["results"], bar, rules["variants"], judged)
+        verdicts = {v: (j[v][unit]["verdict"] if v in judged else "reported, no bar")
+                    for v in rules["variants"]}
+        out["seeds"][name] = {"policy": pol["policy"], "git": pol["git"],
+                              "verdict": {v: verdicts[v] for v in judged},
+                              "judgement": j}
+    return out
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--rules", required=True)
+    ap.add_argument("--policy", nargs="+", required=True, help="name=json")
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args(argv)
+    rules = json.loads(Path(a.rules).read_text())
+    pols = {}
+    for item in a.policy:
+        name, path = item.split("=", 1)
+        pols[name] = json.loads(Path(path).read_text())
+    out = report(rules, pols)
+    for name, s in out["seeds"].items():
+        for v, r in s["judgement"].items():
+            pr = r["pooled"]
+            print(f"{name} {v:13s} {pr['S1']['mean_%']:+.3f} % {pr['S1']['ci95_%']} "
+                  f"better/worse {pr['S1']['better']}/{pr['S1']['worse']} "
+                  f"p {pr['S1']['sign_test_p']}: pooled {pr['verdict']}, every cell "
+                  f"{r['every_cell']['verdict']}")
+    ev.dump(a.out, out)
+    print(f"wrote {a.out}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
