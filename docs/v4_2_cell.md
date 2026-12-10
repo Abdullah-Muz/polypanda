@@ -530,3 +530,65 @@ The rule fired, so per 10.3 it goes to the user with these numbers and 10.4's re
   - then the unload's own development read, and this replay on its rows, where the rule must not fire.
 - (iii)'s clamp is not the first step here, because the rule does not fire under model I alone.
 - The place lock (dbf9f6d) is unchanged, and so are the unload's targets and every set.
+
+## 13. Model C, a cell-side clamp of the place's in-hand input: pre-registration (2026-12-10)
+
+**Written and committed before any model C number exists.** The user approved measuring it on 2026-12-10, after seeing section 12 and the model-I analysis.
+- This is **descriptive evidence** for a possible fix. Section 12's verdict (the rule fires under E and I) is final and unchanged.
+- Nothing in the cell's controller changes here. Model C exists only in the replay probe.
+- **Whether to adopt the clamp into the cell's design is the user's decision afterwards.** If adopted, it would apply identically in every cell with the learned place, in the place slot's hand-over (`PolicyPlace.begin`). The scripted place would not be touched.
+
+### 13.1 Why
+
+After section 11's fix the cell is model I: a learned grip's belief carries the grip's offset. Along the fingers (z) that is exact; along the pads (x) it is the offset less the camera's error. The model-I rows show the locked place's losses follow the belief's x, which was trained only within ±0.14 mm:
+- with the belief's x in range and z out of range, the policy placed 17/20 (seed 0) and 10/10 (seed 1);
+- with x beyond 2 mm, it placed 47/98 and 53/221.
+
+10.4 (iii) proposed exactly such a clamp, with its test fixed then: "the replay under model I with the clamp: the rule must not fire". This section makes that test concrete.
+
+### 13.2 Model C, exactly
+
+- **The cell's belief** is model I's: the module's true place in the hand after the unload's offset, with y 0, built by `moved_handoff` as under I.
+- **The learned place is handed that belief with its x (along the pads) clamped** to [**-0.1142, +0.1350**] mm. Exactly: -0.00011415107608961382 to 0.00013503417952182177 m.
+  - Its z (along the fingers) and its rib are not changed, and neither is anything else in the episode.
+  - The clamped belief is all the place env gets: its `in_hand` input, its believed module position and its release interlock all read it. So the module is off from the belief along x by the clamped-off part.
+- **The range's source** is the locked place's own training pool, `data/handoff/cell_place_handoffs_train_v2.json`: 600 hand-offs, sha256 prefix `8db7647748ae341e`, named by every locked seed's `env_config.yaml` (`handoff_pool`). The range is the **minimum and maximum** of its `belief_offset` x.
+- **Why min/max, not a percentile:**
+  - every belief value the policy saw in training lies inside it, and no value outside it, so it is the widest range that is entirely in-distribution;
+  - it is a fixed property of the locked lock's pool, with no free parameter to tune;
+  - the percentiles barely differ: p1-p99 is -0.087 to +0.097 mm, p0.5-p99.5 is -0.092 to +0.105 mm, all within a quarter of a millimetre.
+  - The pool's z range (-2.20 to -0.28 mm) is not clamped. The model-I rows show z out of range is tolerated when x is in range, and clamping z would push the module's believed bottom away from its true one, which the release interlock reads.
+- **The script place is not clamped** (the clamp is on the learned place's input only). Under C it is handed model I's belief, so its run under C must equal its run under I row for row. It is rerun anyway as a check of that.
+- **Inside the training range the clamp is the identity.** So `check --model C` (the first 40 episodes as the set gives them, with the clamp applied) must reproduce the committed rows exactly, with 0 mismatches. That is the precondition: if any row differs, nothing is run.
+
+### 13.3 The runs (once)
+
+- **Policy:** unload seeds 0 and 1 (`dev_seed0.json` sha256 `baef7c577e899214`, `dev_seed1.json` `25ccd938426ca3f4`), each paired with the locked place of the same seed.
+- **Script:** the speed-matched script place under the same offsets.
+- **The same as in section 12:** the same 312 `place_dev_v1` episodes with their noise seeds, and the same offset assignment (`default_rng([20261209, s])`).
+- **Jobs:** `check --model C` for seeds 0 and 1, then 4 runs (`{policy,script}_seed{0,1}_C.json`), then the judge on model C.
+- **Launcher:** run-once (marker `c01.started`), `setsid -f`, `nice 10`, at most 2 jobs at once. A crashed job only is rerun.
+- Seed 2 is not run here. It is proposed for seed 2's own launcher, under the same definition.
+
+### 13.4 What is reported
+
+Per seed, under C, beside section 12's I and E:
+- the policy's and the script's places out of 312;
+- the policy's net loss (lost / won) against its reference on the set as it is;
+- the exact McNemar test of the policy against the script under the same offsets, policy-only / script-only and p;
+- section 10.3's T1 and T2, as `judge` computes them;
+- failure kinds;
+- success, policy against script, by |offset| along the fingers (z) and along the pads (x), in the bins at most 1, 1-2, 2-3, 3-5 and over 5 mm.
+
+### 13.5 The bar (fixed now)
+
+**The clamp is worth putting to the user for adoption if section 10.3's rule does not fire under C for seed 0 or seed 1.** That is:
+- T1 fails for both seeds: a net loss of at most 3 of 312 against the set as it is (the rule's own threshold is 4);
+- T2 fails for seed 1. For seed 0, T2 is excepted, as in 10.3.
+
+Why this bar:
+- 10.4 (iii) fixed it as the clamp's test before any number existed.
+- A fix must clear the same rule that fired. A clamp that still loses over 1 % of places to the hand-offs leaves the lock's reliability not describing the place in the cell (10.3's reason for X).
+- For the user to decide whether to adopt the clamp, seed 2 should meet the same bar in its own replay.
+
+If the bar is missed, the numbers are reported as they are, with the net loss under C against I's. The clamp may then still matter in combination with the unload's round 3 (which centres the grip), and that is for the user. Nothing here changes after a number is seen.
