@@ -288,3 +288,17 @@ Found while building the prototype, from the code of both (`scheduling/cell.py`,
 11. **The physics shifts:** fresh v4.3 seeds **3001-3006** (30 modules, once, after the scheduler lock and the v4.2 cell lock), 7 cells (fair-svf, v4.2-svf × 3 seeds, all-RL × 3 seeds), 42 shifts; development shifts from seeds 100-119 (2 per seed before the lock: wiring and gap only). Not v4.2's 2001-2006 (they stay v4.2's one-shot). *Recommendation:* **yes.** (Optional, not recommended: the fair cell with the learned scheduler, 18 more shifts, about 4.5 CPU-h, for "the scheduler in a scripted cell".)
 12. **The video:** one module through the cell with every step learned, the scheduler's decisions overlaid, then a sped-up shift beside the scripted cell, from a v4.3 development seed, with **training seed 0** declared now. *Recommendation:* **yes.**
 13. **Rounds:** at most 3 per scheduler training seed, the model's development set only; the 2 physics development shifts per seed are a wiring and gap check, and a change made after them counts as a round. *Recommendation:* **yes.**
+
+## 13. The user's decisions (2026-12-10)
+
+The user approved all thirteen decisions of section 12 **as recommended**, with three amendments forced by what happened in v4.2 after this plan was written. Sections 0-12 are left as they were written; where they disagree with this section, this section holds.
+
+**Approved as recommended:** 1 (shape A; B gated by decision 3; C out of scope), 2 (a pre-registered tie), 3 (the v4.3 tester change in the model only, gated as written), 4 (the bar: the best rule on the model's development set, fixed per cell before training), 5 (expected visit times in the observation; a raw-observation ablation, one seed, no bar), 6 (plain PPO with the env's fallback), 7 (train on 20-60 modules; judge at 30 and 40; 120 in the stretch set), 8 (one scheduler per training seed for every cell), 9 (S1 −0.5 %, S2 +0.5 %, 2,000 paired shifts), 10 (the physics gap check at 3 %), 11 (fresh seeds 3001-3006, 42 final shifts; the optional fair-cell-with-scheduler shifts not run), 12 (the video from training seed 0), 13 (at most 3 rounds per seed).
+
+**Amendment 1: the claim and the video say what is scripted.** The learned presentation was stopped under its pre-agreed rule (v42-present-env 69f9a90, `v4_2_targets.md` section 4.4) and stays scripted; the v4.2 cells run it scripted (v42-cell 658feea, `v4_2_cell.md` section 9). So the all-RL cell is "every decision and every motion learned **except the presentation**", in that wording, wherever sections 0, 1, 3 and 9 say "every decision and every motion" or "every step learned". The video labels the scripted presentation on screen while it runs. (Decisions 1 and 12.)
+
+**Amendment 2: v4.3 does not wait on the unload.** If the learned unload is not locked at the end of its rounds, v4.3 goes ahead with the unload scripted as well, and the claim names both scripted motions. This is stated now, before the unload's round-2 result is known.
+
+**Amendment 3: picking out-of-pose modules is future work, outside v4.3.** The pick stretch set (v42-pick-r2 838da4a) showed the locked pick fails on modules lying a quarter turn round, which its training never showed (the cell's feeder presents turn 0 only). The cell never presents them, so it does not touch v4.3's results; it is recorded here as future work and is not in v4.3's scope. (The pick has also used its three rounds.)
+
+**Unchanged:** phase 1 starts only when the v4.2 cell lock exists (section 11). Nothing here starts work.
