@@ -8,8 +8,17 @@
 # cells below are decision 8's (every v4.2 cell configuration with its own fit: the fair cell, the
 # v4.2 cells and the v4.1-style cells, per training seed); the list is checked against the cell
 # lock when it exists (docs/v4_3_progress.md).
+#
+# 2026-12-10 (docs/v4_3_plan.md section 13, five build choices, 3): the leave-one-out cells' fits
+# join the training cells, FOR TRAINING ONLY (evaluation stays on the seven planned cells:
+# scheduling/v43_eval.EVAL_CELLS). Building this env needs every name below in the cell lock. If
+# the unload stays scripted (amendment 2), the v4.2 cell has no loo_unload: remove its three names
+# here (and in cell_scheduler_raw_v1.yaml) in an explicit, committed edit; never drop silently.
 timing_cells: [fair, v42_seed0, v42_seed1, v42_seed2, v41style_seed0, v41style_seed1,
-               v41style_seed2]
+               v41style_seed2,
+               loo_pick_seed0, loo_pick_seed1, loo_pick_seed2,
+               loo_unload_seed0, loo_unload_seed1, loo_unload_seed2,
+               loo_place_seed0, loo_place_seed1, loo_place_seed2]
 timing_files: []
 allow_placeholder: false
 scenarios: [s45, v43]          # the judged scenarios (S-45; S-v43 in the model only, decision 3)

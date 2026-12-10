@@ -315,3 +315,13 @@ Recorded as the user approved them; where they settle something sections 0-12 le
 ### 2026-12-10: a correction to "Unchanged" above
 
 The sentence "phase 1 starts only when the v4.2 cell lock exists (section 11)" is wrong against section 11's own table, where the wait for the v4.2 cell lock comes **after phase 2**, not before phase 1. The user has authorised starting the parts of phases 1 and 2 that do not depend on the cell lock now: the environment made proper, the sets drawn with their digests, the training config, `scheduler="policy"` in the physics controller with its bit-for-bit and observation-equivalence tests and its decision log, and the video recorder's scaffolding (progress in [v4_3_progress.md](v4_3_progress.md)). **Still waiting for the v4.2 cell lock:** the baselines (section 6), `v4_3_targets.md` and its numbers, any training, and anything that uses the cells' real Timing files.
+
+### 2026-12-10: five build choices (approved by the user)
+
+The five choices of [v4_3_progress.md](v4_3_progress.md) section 3, approved by the user as recommended; where they settle something sections 0-12 left open, they hold.
+
+1. **The stretch set's blocked testers:** a share **0.2** of its shifts, the same as training's.
+2. **S-v43's false-fail rate in training:** drawn **uniformly in 2-10 %** per shift; still judged at 5 %, with 2 % and 10 % reported beside it.
+3. **The leave-one-out cells join the training cells, for training only:** their visit-time fits from the v4.2 cell lock (`loo_<skill>_seed<S>`) are added to the cells the scheduler trains on (decision 8). Evaluation stays on the planned cells: the fair cell, the v4.2 cell per seed and the v4.1-style cell per seed. A leave-one-out cell the v4.2 cell does not have (the unload's, if the unload stays scripted: amendment 2) is removed from the training config by an explicit, committed edit, never dropped silently.
+4. **The timing perturbation's groups:** one factor per tester, one for the drives, one for the fetches, one for the sorts.
+5. **Round 1 keeps the feasibility prototype's PPO settings.**

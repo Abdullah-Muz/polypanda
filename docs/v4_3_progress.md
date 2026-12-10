@@ -69,12 +69,14 @@ Nothing in phases 1-2 that is done above uses a real Timing file of the v4.2 cel
 
 None changes a decision; each fills a detail the plan left open, and each is one config value or a few lines to change before training.
 
-- **The stretch set's blocked share: 0.2**, as training's (the user said "some"); 39 of its 200 shifts drew a block.
-- **S-v43's false-fail rate in training: uniform in 2-10 %** per shift, so the one policy covers the judged 5 % and the reported 2 % and 10 %.
-- **The timing perturbation's groups:** one factor per tester (its door, load, close, unload and camera trip), one for the drives, one for the fetches, one for the sorts; the modules' shares (bad, camera rejects, not seated) unchanged.
+**Approved by the user on 2026-12-10, as recommended** (recorded in [v4_3_plan.md](v4_3_plan.md) section 13, "five build choices"), with one change to the training cells (marked below).
+
+- **The stretch set's blocked share: 0.2**, as training's (the user said "some"); 39 of its 200 shifts drew a block. *Approved.*
+- **S-v43's false-fail rate in training: uniform in 2-10 %** per shift, so the one policy covers the judged 5 % and the reported 2 % and 10 %. *Approved.*
+- **The timing perturbation's groups:** one factor per tester (its door, load, close, unload and camera trip), one for the drives, one for the fetches, one for the sorts; the modules' shares (bad, camera rejects, not seated) unchanged. *Approved.*
 - **A block's moment:** after 20-80 % of the shift's modules have been taken off the conveyor; a module in the blocked tester then is lost (not judged), as behind a physics door that failed.
-- **The training cells:** the fair cell and the v4.2 and v4.1-style cells per training seed (decision 8's list); the leave-one-out cells are left out unless the user wants them.
-- **The PPO settings** are the feasibility prototype's (one env, MLP 64 × 64, γ 0.999, entropy 0.01, no normalisation), unchanged; round 1's config is fixed when it is committed.
+- **The training cells:** the fair cell and the v4.2 and v4.1-style cells per training seed (decision 8's list); the leave-one-out cells are left out unless the user wants them. *Approved with a change: the leave-one-out cells' fits join the training cells, for training only* (`configs/cell_scheduler_v1.yaml` and `_raw_v1.yaml` list `loo_{pick,unload,place}_seed0-2`; building the env then needs their cell-lock entries too). Evaluation stays on the planned cells (fair, v42 and v41style per seed). If the unload stays scripted, `loo_unload` does not exist: its three names are removed from the training configs in an explicit, committed edit (the env refuses any listed cell the cell lock lacks; nothing is dropped silently).
+- **The PPO settings** are the feasibility prototype's (one env, MLP 64 × 64, γ 0.999, entropy 0.01, no normalisation), unchanged; round 1's config is fixed when it is committed. *Approved.*
 
 ## 4. Files to re-merge with v42-cell
 
