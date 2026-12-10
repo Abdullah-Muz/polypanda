@@ -5,7 +5,10 @@ cell's camera, no curriculum), each episode run by the policy (deterministic) an
 speed-matched scripted unload on the same draw, start and noise seed. Paired as
 scripts/evaluate_unload_policy_dev.compare reads U1-U3 (here on a probe stream, not the dev set),
 with the module's place in the hand at the hand-off (evaluate_unload_policy_dev.in_hand_summary,
-a measurement, no gate).
+a measurement, no gate). Round 3's amendment (docs/v4_2_unload_r3.md section 7): each row also
+keeps `grip_belief_mm`, the cell's in-hand belief left by the grip (the env's outcome), and
+`cell_belief_at_grip` summarizes its x along the pads over the successful episodes (the
+variant-B pilot's gate reads its median |x|).
 
   .venv/bin/python probes/ur2_pilot_reading.py <run>@<which> --n 100 [--tester TB] \\
       [--seed0 730000] --out <json>
@@ -32,6 +35,22 @@ from evaluate_unload_policy_dev import (  # noqa: E402
 from evaluate_v42_dev_scripts import UNLOAD_KEYS, dump, git_head  # noqa: E402
 
 SEED0 = 730000
+BELIEF_X_MM = 0.5         # round 3 B's pilot gate: the median |belief x| at most this
+
+
+def belief_summary(rows: list[dict]) -> dict:
+    """The cell's in-hand belief at the grip along the pads (`grip_belief_mm` x, mm) over the
+    successful episodes: the signed median, |x|'s p50 / p90 / max, the count over BELIEF_X_MM."""
+    import numpy as np
+    xs = np.array([r["grip_belief_mm"][0] for r in rows
+                   if r["success"] and r.get("grip_belief_mm") is not None], dtype=float)
+    if not len(xs):
+        return {"n": 0}
+    a = np.abs(xs)
+    return {"n": int(len(xs)), "x_median_signed": round(float(np.median(xs)), 3),
+            "x_abs_p50_p90_max": [round(float(np.median(a)), 3),
+                                  round(float(np.percentile(a, 90)), 3), round(float(a.max()), 3)],
+            f"x_over_{BELIEF_X_MM:g}mm": int(np.sum(a > BELIEF_X_MM))}
 
 
 def main() -> None:
@@ -65,7 +84,8 @@ def main() -> None:
             out = run_actor(env, actor)
             rows.append({"i": k, **{key: out.get(key) for key in UNLOAD_KEYS},
                          "grip_moving": out.get("grip_moving"),
-                         "in_hand_mm": in_hand_mm(env, out)})
+                         "in_hand_mm": in_hand_mm(env, out),
+                         "grip_belief_mm": out.get("grip_belief_mm")})
         p, s = P[-1], S[-1]
         print(k, p["tester"], p["success"], p["failure"], p["time_s"], p["peak_force"],
               p["grip_moving"], "| script", s["success"], s["time_s"], s["peak_force"],
@@ -75,7 +95,10 @@ def main() -> None:
                "policy": actor_summary(P, cfg.horizon), "script": actor_summary(S, cfg.horizon),
                "paired": compare(P, S),
                "in_hand_at_handoff": {"belief": IN_HAND_BELIEF, "policy": in_hand_summary(P),
-                                      "script": in_hand_summary(S)}}
+                                      "script": in_hand_summary(S)},
+               "cell_belief_at_grip": {"what": "sensing.in_hand_from_grasp at the grip, with the "
+                                               "estimate the grip aimed by (the place's input)",
+                                       "policy": belief_summary(P), "script": belief_summary(S)}}
     print(summary, flush=True)
     dump(a.out, {"what": f"{a.spec} and the env's scripted unload on training-stream reset seeds "
                          f"{a.seed0}+ (not an evaluation set), the carry start",

@@ -9,6 +9,8 @@ term, the end flags and the outcome):
 - with this tree only: B's training env with the cost switched off, B's evaluated env, and B as
   trained (the cost on), which must differ from round 2's only by a "centre" term on the step
   the finish move runs.
+The amendment of 2026-12-10 (section 7) added `grip_belief_mm` to the outcome (a read at the
+grip); the outcome is compared with that key set aside, and every other key bit for bit.
 
 Usage (the configs are read from this worktree's configs/, the same at both commits):
   git archive 0713235 | tar -x -C BASE && ln -s <repo>/external BASE/external
@@ -47,8 +49,10 @@ def rollout(env_cls, cfg, seed, actor, tester=None):
         cost = None
         if hasattr(env, "centre_cost") and info.get("outcome") and info["outcome"].get("held"):
             cost = env.centre_cost()
+        out = dict(info.get("outcome") or {})
+        belief = out.pop("grip_belief_mm", None)
         return {"obs": np.asarray(O), "rew": Rw, "terms": T, "done": D,
-                "outcome": repr(info.get("outcome")), "cost": cost}
+                "outcome": repr(out), "belief": belief, "cost": cost}
     finally:
         env.close()
 
@@ -66,7 +70,10 @@ def record(out):
     if hasattr(CellUnloadConfig().reward, "centre"):
         B = CellUnloadConfig.from_yaml(W / "configs" / "cell_unload_r3b.yaml")
         assert B.reward.centre == 1.0
-        Boff = replace(B, reward=replace(B.reward, centre=0.0))
+        off = {"centre": 0.0}
+        if hasattr(B.reward, "centre_x"):       # (the amendment's fields)
+            off.update(centre_x=None, centre_free_x_mm=None, centre_x_belief=False)
+        Boff = replace(B, reward=replace(B.reward, **off))
         assert Boff == P2
         Bon_script = replace(B.for_evaluation(), reward=B.reward)   # the cost on, no curriculum
         assert Bon_script.reward.centre == 1.0 and not Bon_script.curriculum.enabled
@@ -81,7 +88,8 @@ def record(out):
         r = rollout(CellUnloadEnv, cfg, seed, actor, tester)
         res[(name, seed)] = r
         print(f"{name} seed {seed}: {len(r['rew'])} steps, return {sum(r['rew']):.6f}, "
-              f"last terms {r['terms'][-1]}, cost {r['cost']}", flush=True)
+              f"last terms {r['terms'][-1]}, cost {r['cost']}, grip belief {r['belief']}",
+              flush=True)
     with open(out, "wb") as f:
         pickle.dump(res, f)
 

@@ -182,3 +182,93 @@ The launchers were exercised once on 2026-12-10, before this version, with no ma
   - The three scripted episodes have identical observations and outcomes, and the same reward at every step but the finish step's. That one is lower by exactly the cost: 0, 0.53 and 0.97.
 
 **Round 2's seed 2 is unaffected.** Its relaunch (2026-12-10 10:55) trains and evaluates from its own clean worktree, `~/projects/polypanda_unloadr2s2`, at 0713235, and imports no code from this branch.
+
+## 7. Amendment of 2026-12-10: variant B along the pads, on the cell's belief (after the replay)
+
+**Written after the place-gap replay's result was known, and approved by the user on 2026-12-10 after seeing it.** Sections 3 and 4 were written before the replay and stand as written. This section replaces B's term along the pads and adds an item to B's pilot gate. Nothing has been launched.
+
+### 7.1 Why
+
+**The replay fires.** On round 2's seeds 0 and 1 it fires under both model E and model I (`docs/v4_2_cell.md` section 12 on `v42-cell` 239a908). Under the round-3 terms, round 3 is therefore **variant B**: its pilot first, then three seeds. Seed 2 cannot change this.
+
+**What the place needs along the pads.** A follow-up read of the committed rows (the cell agent's, descriptive) found:
+- **The real cell behaves like model I** (at 48106ed). A learned grip leaves the cell's in-hand belief `sensing.in_hand_from_grasp` with the camera estimate the grip aimed by (`TestCellController._on_attach`). The place takes that belief as its input.
+  - Along the pads, the belief is the true offset minus the camera's horizontal error, seen in the TCP frame at the grip.
+- **The locked place was trained only on scripted grasps' beliefs:** x from −0.11 to +0.14 mm along the pads, z from −2.2 to −0.3 mm.
+- **Under model I it places well only near that range:** about 59/67 and 31/32 with |belief x| ≤ 0.5 mm, but only about 50-60 % at 1-3 mm.
+- **An offset along the fingers alone seems tolerated.**
+
+So the first B (sections 3-4: a 1 mm band on the true offset, and a gate on |z| only) could pass its pilot and still leave the place failing in the cell.
+
+**A first revision was withdrawn before implementation.** It costed and gated the **true** x with a 0.5 mm band. It was withdrawn because the place's input is the belief, not the true offset. I measured the speed-matched script on 40 training-stream draws (round 2's evaluated env, the cell's camera, reset seeds 730000-730039):
+
+| The script, successful hand-offs | median \|x\| | p90 \|x\| | share ≤ 0.5 mm |
+|---|---|---|---|
+| **The cell's belief x at the grip** (the place's input) | **0.022 mm** | 0.065 mm | 100 % |
+| The true x at the grip | 0.59 mm | 1.35 mm | 38 % |
+| The true x at the hand-off | **0.72 mm** | 1.65 mm | 38 % |
+
+The committed probes agree on the script's true x at the hand-off: a median |x| of 0.74 mm on pilot 2's probe A, 0.62 mm on its probe B, and 0.57 mm on dev. From these numbers:
+- **A gate on the true x would fail the script itself.** The true x is mostly the camera's error: σ 0.8 mm per axis gives a median |e_x| of about 0.54 mm. The place was trained to absorb that error (truth minus belief, −3.4 to +1.5 mm along x).
+- **A cost on the true x would reward beating the camera.** The policy also sees the nest's independent estimate, so it could learn to fuse the two. In the cell, that moves the belief off 0.
+- **The script's belief is about 0 because it aims at the estimate.** That is the grip the place was trained on.
+
+### 7.2 The amended cost (variant B, training only)
+
+    centre = − min(8, 4.0 × max(0, |x_b| − 0.5 mm) + 1.0 × max(0, |z| − 1 mm))      (mm)
+
+- **x_b, along the pads, is the cell's belief at the grip:** `in_hand_from_grasp(env.ctl, env.seen)`'s x, recorded as the module attaches (`CellUnloadEnv.grip_belief`).
+  - It is taken at every grip that holds, including a held curriculum start's grip, and the last one counts, as the cell's `_on_attach` does.
+  - Recording it is a read only. If no grip was noted, the true x is used; this cannot happen at a hand-off, which needs a held module.
+- **z, along the fingers, is unchanged:** the true offset at the hand-off. The camera keeps the true height, so z has no camera error, and belief z and true z differ only by slip after the grip.
+- **When:** unchanged. Once, on the step the finish move runs, whatever the outcome.
+- **The cap is 8**, under the success bonus of 10, so a successful hand-off still pays more than any failure.
+- **Training only:** `for_evaluation` clears every centring field. The term runs only when `centre` or `centre_x` is non-zero.
+
+| \|x_b\| along the pads | 0.5 mm | 1 mm | 1.5 mm | 2 mm | ≥ 2.5 mm |
+|---|---|---|---|---|---|
+| Its part of the cost | 0 | 2 | 4 | 6 | 8 (the cap) |
+
+**Why weight 4 past 0.5 mm:**
+- The band is the place's good range: about 59/67 and 31/32 within 0.5 mm.
+- A belief offset of 1-2 mm, where the place falls to 50-60 %, costs 2-6: a fifth to three fifths of the success bonus. That is clearly worse than centring, which costs 0.
+- The script's own grips pay nothing along the pads (|x_b| p90 0.065 mm).
+- On three scripted hand-offs the whole cost comes to 0, 0.33 and 0.56, all of it from z.
+
+**The config:** `configs/cell_unload_r3b.yaml` adds `centre_x: 4.0`, `centre_free_x_mm: 0.5` and `centre_x_belief: true`. Its z values and cap are unchanged (`centre: 1.0`, `centre_free_mm: 1.0`, `centre_cap: 8.0`). Its header has an amendment note, and its earlier text is kept.
+
+### 7.3 B's pilot gate, amended
+
+Section 4's gate, items 1-5, is unchanged. That is pilot 2's gate with its validations at 3.9M and 4M, plus the median |z| ≤ 3.0 mm. One item is added:
+
+6. **The belief along the pads:** in **each** of probe A and probe B, the median |x_b| over the policy's successful episodes is at most **0.5 mm**.
+   - The field is `cell_belief_at_grip.policy.x_abs_p50_p90_max[0]` in `probes/ur2_pilot_reading.py`'s output.
+   - Its p90 (`[1]`), the signed median and the count over 0.5 mm are reported, not gated.
+
+**Reported, not gated:**
+- the true |x| at the hand-off (`in_hand_at_handoff.policy.along_pads_x_mm`);
+- the script's values of each, from the same probe.
+
+### 7.4 Files, tests and inertness
+
+- **`src/polypanda/environments/cell_unload.py`:**
+  - `UnloadRewardConfig.centre_x`, `centre_free_x_mm` and `centre_x_belief`. Their defaults, None, None and False, give section 3's first shape.
+  - `CellUnloadEnv._note_grip` and `grip_belief`;
+  - the outcome's `grip_belief_mm`;
+  - `centre_cost` as above;
+  - `for_evaluation` clears every centring field.
+- **`probes/ur2_pilot_reading.py`:** each row keeps `grip_belief_mm`, and the summary's `cell_belief_at_grip` covers the policy and the script.
+- **Not changed:** `scripts/evaluate_unload_policy_dev.py`. Its rows keep their keys, so the dev JSON has no belief. If round 3's replay should use the belief, that is a change for the cell agent to ask for before round 3's seeds finish.
+- **`tests/test_unload_r3.py`, 27 tests:**
+  - round 2's and A's envs carry no centring cost;
+  - B's env is round 2's plus the six values;
+  - B as evaluated is round 2's;
+  - the first shape (round 2's medians) and the amended shape (the belief, not the true x, along the pads; the cap; the fallback);
+  - the scripted hand-off test under both shapes;
+  - the grip's belief equals `in_hand_from_grasp` at the attach, is near 0 along the pads for the script, and is in the outcome;
+  - a held curriculum start notes its grip.
+- **Inertness, against 0713235's code:** 22 of 22 checks pass (`results/v4/v42_unload_r3/centre_inert_amended.txt`), the same rollouts as section 6.
+  - The outcome is compared with the new `grip_belief_mm` key set aside, which 0713235's code lacks. Every other key is bit-identical.
+  - Round 2's (and A's) training and evaluated envs, B's env with the cost off, and B as evaluated are identical to 0713235's.
+  - B as trained differs only by the `centre` term on the finish step: 0, 0.33 and 0.56 on the three scripted episodes.
+- **The launchers' code-commit check** names this amendment's commit. Their config check reads the three new values.

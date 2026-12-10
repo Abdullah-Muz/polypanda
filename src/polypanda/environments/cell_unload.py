@@ -116,7 +116,7 @@ from polypanda.config import load_yaml
 from polypanda.control.extraction import CompliantPullConfig
 from polypanda.control.ik import closing_yaw, grasp_closing_yaw, top_down_quat
 from polypanda.control.scripted_cell import ARRIVE_STEPS, ARRIVED, CellControllerConfig
-from polypanda.control.sensing import CameraModel
+from polypanda.control.sensing import CameraModel, in_hand_from_grasp
 from polypanda.control.speed_limit import PROPOSED, SpeedGovernor, SpeedLimitConfig, cosine_steps
 from polypanda.environments.grasp import GRIPPER_CLOSED, GRIPPER_OPEN
 from polypanda.environments.insertion import (
@@ -293,6 +293,13 @@ class UnloadRewardConfig:
     centre: float = 0.0             # per mm over the free band
     centre_free_mm: float = 1.0     # mm, per axis
     centre_cap: float = 8.0         # the most it costs (under the success bonus)
+    # The amendment of 2026-12-10 (after the place-gap replay, the user's approval;
+    # docs/v4_2_unload_r3.md section 7): along the pads its own weight and band, on the cell's
+    # in-hand belief at the grip (CellUnloadEnv.grip_belief: the input the place takes) rather
+    # than the true offset. None / False: as above (both axes `centre` past centre_free_mm, true).
+    centre_x: float | None = None           # per mm along the pads over its band (None: centre)
+    centre_free_x_mm: float | None = None   # mm along the pads (None: centre_free_mm)
+    centre_x_belief: bool = False           # x: the belief at the grip, not the true offset
 
 
 def _curriculum_default() -> InsertionCurriculumConfig:
@@ -358,7 +365,8 @@ class CellUnloadConfig:
         everything else kept."""
         return replace(self, curriculum=replace(self.curriculum, enabled=False),
                        train_stretch_camera=False, train_hover_turn=False,
-                       reward=replace(self.reward, centre=0.0))
+                       reward=replace(self.reward, centre=0.0, centre_x=None,
+                                      centre_free_x_mm=None, centre_x_belief=False))
 
     def stretched(self) -> CellUnloadConfig:
         """This config with the module's and the nest's cameras at the stretch level
@@ -607,6 +615,7 @@ class CellUnloadEnv(InsertionEnv):
         self.belief = belief
         ctl.beliefs[tester] = belief
         self.seen = (np.asarray(seen[0], dtype=float).copy(), float(seen[1]))
+        self.grip_belief: np.ndarray | None = None    # (the cell's in-hand belief: _note_grip)
         self.yaw_cmd = self.commanded_grasp(self.seen)
         self.origin = self.seen[0].copy()
         self.G = _rz(self.yaw_cmd)
@@ -693,6 +702,7 @@ class CellUnloadEnv(InsertionEnv):
             ctl.grip = GRIPPER_CLOSED
             ctl.step(ctl.config.grip_steps)
             if self.line.attach(self.part):
+                self._note_grip()
                 self._set_held(True)
                 bottom0 = self.part_bottom()
                 rise = CompliantPullConfig.speed * ctl.dt
@@ -744,16 +754,31 @@ class CellUnloadEnv(InsertionEnv):
         R = d.site_xmat[self.arm.tcp_site].reshape(3, 3)
         return R.T @ (d.xpos[self.part.body] - d.site_xpos[self.arm.tcp_site])
 
+    def _note_grip(self) -> None:
+        """At every grip that holds (the module just attached): the cell's in-hand belief that
+        grip leaves, as TestCellController records a learned grip's (sensing.in_hand_from_grasp
+        with the camera estimate the grip was aimed by, `seen`, at the TCP as the fingers have
+        closed). Its x is what the place takes in as the module's place along the pads. A read
+        only: nothing in the simulation changes."""
+        self.grip_belief = in_hand_from_grasp(self.ctl, self.seen[0], self.seen[1]).offset.copy()
+
     def centre_cost(self) -> float:
-        """Round 3's variant B (UnloadRewardConfig.centre): the module's offset in the hand along
-        the pads (x) and the fingers (z) past the free band, per mm, capped; 0 if not held."""
+        """Round 3's variant B (UnloadRewardConfig.centre, centre_x): the module's offset along
+        the pads (x) and along the fingers (z) past each axis's free band, per mm, added, capped;
+        0 if not held. z is the true offset at the hand-off (in_hand); x is the true offset too,
+        or with `centre_x_belief` the cell's belief at the grip (grip_belief; the true offset if
+        no grip was noted)."""
         r = self.config.reward
         if not self.line.attached(self.part):
             return 0.0
         x, _, z = self.in_hand() * 1000.0
-        over = (max(0.0, abs(float(x)) - r.centre_free_mm)
-                + max(0.0, abs(float(z)) - r.centre_free_mm))
-        return float(min(r.centre_cap, r.centre * over))
+        if r.centre_x_belief and self.grip_belief is not None:
+            x = self.grip_belief[0] * 1000.0
+        wx = r.centre if r.centre_x is None else r.centre_x
+        fx = r.centre_free_mm if r.centre_free_x_mm is None else r.centre_free_x_mm
+        cost = (wx * max(0.0, abs(float(x)) - fx)
+                + r.centre * max(0.0, abs(float(z)) - r.centre_free_mm))
+        return float(min(r.centre_cap, cost))
 
     def rise(self) -> float:
         """The module's bottom over its seat (m)."""
@@ -933,6 +958,7 @@ class CellUnloadEnv(InsertionEnv):
         self.closed_steps += 1
         if self.closed_steps == self.ctl.config.grip_steps and not self.held:
             if self.line.attach(self.part):
+                self._note_grip()
                 self._set_held(True)
                 self.ever_held = True
                 self.stats["grasps"] += 1
@@ -977,7 +1003,7 @@ class CellUnloadEnv(InsertionEnv):
                 terms["success"] = r.success
             else:
                 terms["failure"] = -r.failure
-            if r.centre:                        # (round 3, variant B: training only)
+            if r.centre or r.centre_x:          # (round 3, variant B: training only)
                 terms["centre"] = -self.centre_cost()
         truncated = not terminated and self.steps >= self.config.horizon
         if out is None and (terminated or truncated):
@@ -1091,6 +1117,10 @@ class CellUnloadEnv(InsertionEnv):
                   for k, v in st.items() if k not in ("stretch", "tilt_in_nest")}}
         if held:
             res["grasp"] = self.grasp()
+        # the cell's in-hand belief left by the last grip that held ([x, y, z] mm, the TCP frame
+        # then; None if none held): round 3's amendment, read by the probes
+        gb = getattr(self, "grip_belief", None)
+        res["grip_belief_mm"] = None if gb is None else [round(float(v) * 1000, 4) for v in gb]
         return res
 
 

@@ -11,6 +11,14 @@
 #   -1.4 mm): about 3.3 / 6.8 here; the script's own hand-off about 0.4.
 # Written down before the place-gap replay's result on round 2's rows was known.
 #
+# AMENDED 2026-12-10, after the place-gap replay fired under models E and I (v42-cell 239a908),
+# with the user's approval (docs/v4_2_unload_r3.md section 7). Along the pads the cost now reads
+# the cell's in-hand BELIEF at the grip (in_hand_from_grasp with the estimate the grip aimed by:
+# the input the place takes), not the true offset: reward.centre_x 4.0 per mm past
+# centre_free_x_mm 0.5, centre_x_belief true. Along the fingers as before (the true offset, 1.0
+# per mm past 1 mm); the cap 8; still once at the hand-off, training only. The script's belief x
+# is about 0.02 mm at the median (its true x about 0.7 mm: the camera's error).
+#
 # Round 2's header (configs/cell_unload_r2p2.yaml):
 # v4.2 unload from the nest, development ROUND 2's env, PILOT 2 (docs/v4_2_unload_r2.md section 5;
 # the user's decision of 2026-12-09; trained by configs/cell_unload_ppo_r2p2.yaml). Pilot 1
@@ -122,6 +130,9 @@ reward:                             # proposed (docs/v4_2_unload_env.md section 
   centre: 1.0                       # round 3 B: per mm past the free band, at the hand-off
   centre_free_mm: 1.0               #   along the pads and along the fingers, each
   centre_cap: 8.0                   #   (training only; for_evaluation sets centre 0)
+  centre_x: 4.0                     # amended 2026-12-10: along the pads, per mm past
+  centre_free_x_mm: 0.5             #   0.5 mm, on the cell's belief at the grip
+  centre_x_belief: true             #   (not the true offset)
 curriculum:                         # the insertion's reverse curriculum, run backwards (training)
   enabled: true
   low: -0.015                       # held, pulled 15 mm (to the rim)
