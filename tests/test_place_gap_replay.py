@@ -1,0 +1,162 @@
+"""The place-gap replay (probes/place_gap_replay.py, docs/v4_2_cell.md section 10), on synthetic
+offsets only: no unload evaluation is read."""
+
+from __future__ import annotations
+
+import importlib
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(scope="module")
+def gap():
+    sys.path.insert(0, str(ROOT / "probes"))
+    try:
+        yield importlib.import_module("place_gap_replay")
+    finally:
+        sys.path.remove(str(ROOT / "probes"))
+
+
+def _handoff():
+    from polypanda.simulation.panda import TCP_OFFSET
+    return {"rel_pos": [-0.0008, 0.00002, TCP_OFFSET - 0.0013],
+            "weld": [0.0, 0.0, 0.0, -0.0006, 0.00002, TCP_OFFSET - 0.0012, 1.0, 0.0, 0.0, 0.0, 5.0],
+            "belief_offset": [0.0001, 0.0, -0.0011], "belief_rib": 0.0, "i": 7}
+
+
+def test_unload_offsets_successes_only_and_dev_only(gap):
+    rows = [{"i": 0, "success": True, "in_hand_mm": [1.0, 0.1, 4.7]},
+            {"i": 1, "success": False, "in_hand_mm": [9.0, 0.0, 9.0]},
+            {"i": 2, "success": True, "in_hand_mm": None},
+            {"i": 3, "success": True, "in_hand_mm": [-3.5, 0.0, 2.0]}]
+    data = {"what": "the learned unload x (deterministic) on unload_dev_v1, paired", "rows": rows}
+    np.testing.assert_allclose(gap.unload_offsets(data), [[1.0, 0.1, 4.7], [-3.5, 0.0, 2.0]])
+    for what in ("x on unload_final_v1", "x on unload_stretch_v1", "x on place_dev_v1",
+                 "x on unload_dev_v1 then unload_final_v1"):
+        with pytest.raises(ValueError):
+            gap.unload_offsets({"what": what, "rows": rows})
+    with pytest.raises(ValueError):
+        gap.unload_offsets({"what": data["what"], "rows": rows[1:3]})
+
+
+def test_assign_is_fixed_and_covers_every_offset(gap):
+    a = gap.assign(198, 312, 0)
+    assert a == gap.assign(198, 312, 0) and a != gap.assign(198, 312, 1)
+    assert sorted(set(a)) == list(range(198)) and a[198:] == a[:312 - 198]
+
+
+@pytest.mark.parametrize("model", ["E", "I"])
+def test_moved_handoff(gap, model):
+    from polypanda.simulation.panda import TCP_OFFSET
+    h = _handoff()
+    before = {k: list(v) if isinstance(v, list) else v for k, v in h.items()}
+    u = [-4.0, 0.3, 4.7]
+    m = gap.moved_handoff(h, u, model)
+    assert h == before                                     # the set's hand-off is not touched
+    truth = np.asarray(m["rel_pos"]) - [0.0, 0.0, TCP_OFFSET]
+    belief0 = np.asarray(h["belief_offset"])
+    # the module's true place: the (original) belief plus u along x and z; y as it was
+    np.testing.assert_allclose(truth[[0, 2]] * 1000, belief0[[0, 2]] * 1000 + [-4.0, 4.7],
+                               atol=1e-9)
+    assert truth[1] == pytest.approx(h["rel_pos"][1])
+    # the weld moved by the same amount as the module
+    d = np.asarray(m["rel_pos"]) - np.asarray(h["rel_pos"])
+    np.testing.assert_allclose(np.asarray(m["weld"][3:6]) - np.asarray(h["weld"][3:6]), d,
+                               atol=1e-12)
+    assert m["weld"][:3] == h["weld"][:3] and m["weld"][6:] == h["weld"][6:]
+    if model == "E":
+        assert m["belief_offset"] == h["belief_offset"]
+    else:
+        np.testing.assert_allclose(m["belief_offset"], [truth[0], 0.0, truth[2]], atol=1e-12)
+    with pytest.raises(ValueError):
+        gap.moved_handoff(h, u, "X")
+
+
+def _rows(fail: set[int], n: int = 312) -> list[dict]:
+    return [{"i": i, "success": i not in fail} for i in range(n)]
+
+
+def test_judge_seed_t1_net_loss(gap):
+    ref_p, ref_s = _rows({1, 2}), _rows(set())
+    three = gap.judge_seed(ref_p, ref_s, _rows({1, 10, 11, 12, 13}), _rows(set()))
+    assert three["lost"] == 4 and three["won"] == 1 and three["net_loss"] == 3
+    assert not three["T1"] and not three["fires"]
+    four = gap.judge_seed(ref_p, ref_s, _rows({1, 2, 10, 11, 12, 13}), _rows(set()))
+    assert four["net_loss"] == 4 and four["T1"] and four["fires"]
+    assert four["policy_success"] == 306 and four["reference_success"] == 310
+
+
+def test_judge_seed_t2_against_the_script(gap):
+    # the reference clean; under the offsets the policy alone fails 6: T2 (and T1)
+    ref = _rows(set())
+    r = gap.judge_seed(ref, ref, _rows(set(range(6))), _rows(set()))
+    assert r["vs_script"]["p"] < 0.05 and r["T2"] and r["T1"]
+    # T2 alone: the policy already failed those episodes in the reference (no net loss), and
+    # the reference was not significantly worse than the script (the script failed them too)
+    ref_p, ref_s = _rows(set(range(6))), _rows(set(range(6)))
+    r = gap.judge_seed(ref_p, ref_s, _rows(set(range(6))), _rows(set()))
+    assert not r["T1"] and r["T2"] and r["fires"]
+    # seed 0's case: already significantly worse than the script on the set as it is (7 / 0):
+    # T2 cannot fire; only T1 can
+    ref_p = _rows(set(range(7)))
+    r = gap.judge_seed(ref_p, _rows(set()), _rows(set(range(9))), _rows(set()))
+    assert r["T2_already_significant"] and not r["T2"] and not r["T1"] and not r["fires"]
+    r = gap.judge_seed(ref_p, _rows(set()), _rows(set(range(11))), _rows(set()))
+    assert r["T1"] and not r["T2"] and r["fires"]
+
+
+def test_judge_needs_the_same_offsets(gap, tmp_path):
+    import json
+    for s in gap.SEEDS:
+        for m in gap.MODELS:
+            for actor, dig in (("policy", "a"), ("script", "a" if s else "b")):
+                (tmp_path / f"{actor}_seed{s}_{m}.json").write_text(
+                    json.dumps({"unload_digest": dig, "rows": _rows(set())}))
+    refs = {(a, s): _rows(set()) for a in ("policy", "script") for s in gap.SEEDS}
+    with pytest.raises(ValueError):
+        gap.judge(tmp_path, refs)
+    for m in gap.MODELS:
+        (tmp_path / f"script_seed0_{m}.json").write_text(
+            json.dumps({"unload_digest": "a", "rows": _rows(set())}))
+    (tmp_path / "policy_seed2_I.json").write_text(
+        json.dumps({"unload_digest": "a", "rows": _rows(set(range(4)))}))
+    res = gap.judge(tmp_path, refs)
+    assert res["fires"] and res["fires_under"] == ["I"]
+    assert [k for k, v in res["seeds"].items() if v["fires"]] == ["seed2_I"]
+
+
+@pytest.mark.skipif(not (ROOT / "runs" / "cell_place_r2_seed0" / "env_config.yaml").exists(),
+                    reason="the locked place's run is not here")
+def test_the_env_holds_the_moved_module(gap):
+    """In the place env (seed 0's run env, a training-pool hand-off, synthetic offsets): after
+    the reset's settle the module's true place against the belief is `u` (model E) or the
+    belief is the module's place (model I)."""
+    from polypanda.control import cell_actors as ca
+    from polypanda.control.sensing import in_hand_truth
+    from polypanda.environments.cell_place import CellPlaceEnv
+    env = CellPlaceEnv(ca.PolicyPlace(gap.RUN.format(seed=0)).env_config())
+    try:
+        h = dict(env.pool[0])
+        xy, floor = env._nominal_target("pass_tray", 4)
+        ep = {"target": {"where": "pass_tray", "pocket": 4, "xy": [float(x) for x in xy],
+                         "floor": floor},
+              "neighbours": [], "tray": {"offset": [0.0, 0.0], "turn": 0.0}}
+        for u in ([-4.0, 0.0, 0.0], [0.0, 0.0, 4.7], [2.0, 0.0, -1.5]):
+            for model in gap.MODELS:
+                env.reset(seed=0, options={"episode": {**ep, "handoff":
+                                                       gap.moved_handoff(h, u, model)}})
+                truth = np.asarray(in_hand_truth(env.ctl, env.part).offset) * 1000
+                belief = np.asarray(env.belief_hand.offset) * 1000
+                if model == "E":
+                    np.testing.assert_allclose(belief, np.asarray(h["belief_offset"]) * 1000)
+                    np.testing.assert_allclose((truth - belief)[[0, 2]], [u[0], u[2]], atol=0.5)
+                else:
+                    np.testing.assert_allclose((truth - belief)[[0, 2]], [0.0, 0.0], atol=0.5)
+                    assert belief[1] == 0.0
+    finally:
+        env.close()
