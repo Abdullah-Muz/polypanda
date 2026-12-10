@@ -339,11 +339,12 @@ The gate reads the last two checkpoints, and both pass. But the dips show the po
 
 **Files:** `results/v4/v42_unload_r2/`: `pilot2_validation_cells.jsonl`, `pilot2_curriculum.jsonl`, `pilot2_probe_A.json`, `pilot2_probe_B.json`, `pilot2_chain.log`, `pilot2_time.txt`.
 
-## 6. Round 2's seeds on `unload_dev_v1` (PROVISIONAL: seed 2 pending)
+## 6. Round 2's seeds on `unload_dev_v1`
 
 **Read on 2026-12-10, after the lock rule was committed** (`docs/v4_2_targets.md` §4.3, 37e56d6).
-- **Seed 2 is still training.** The host slept overnight, so it has had little run time (100k steps at 10:18 on 2026-12-10). This section is completed when it is read.
-- **No lock is written here.** The rule needs all three seeds and the place-gap replay.
+- Seeds 0 and 1 were read first, while seed 2 was still training. The section was provisional until then.
+- Seed 2 was added once it was read (6.5).
+- **Round 2's outcome: no lock** (6.1).
 
 **The runs:**
 - `runs/cell_unload_r2_seed{0,1}`, from `configs/cell_unload_ppo_r2p2.yaml`.
@@ -363,16 +364,23 @@ The gate reads the last two checkpoints, and both pass. But the dips show the po
 |---|---|---|---|---|---|---|
 | 0 | **198/200** (96.4-99.7 %) | 1 over 50 N (TA, 52.4 N at 1.85 s, in the grip), 1 jammed (TB, stretch 2.23 mm) | 2 | 2 / 0, p = 0.50 | **yes** (at the limit) | win (U2) |
 | 1 | **192/200** (92.3-98.0 %) | 5 not held at the 15 s budget (TB 3, TC 2; never gripped), 3 over 50 N (TB, 51.7, 71.2, 75.3 N at 2.3-2.5 s, in the grip) | 2 | 8 / 0, p = 0.0078 | **no** | miss |
+| 2 | **198/200** (96.4-99.7 %) | 1 over 50 N (TB, 78.7 N, before the module was held; the episode ended at 6.3 s), 1 jammed (TB, stretch 2.21 mm, tilt 1.95°) | 2 | 2 / 0, p = 0.50 | **yes** (at the limit) | win (U2) |
 
 By tester:
 - seed 0: TA 66/67, TB 66/67, TC 66/66;
-- seed 1: TA 67/67, TB 61/67, TC 64/66.
+- seed 1: TA 67/67, TB 61/67, TC 64/66;
+- seed 2: TA 67/67, TB 65/67, TC 66/66.
 
 The script made 200/200.
 
 **So part (a) of the lock rule already fails:** seed 1 misses U1.
 - By the rule, round 2 locks nothing and no one-shot runs, whatever seed 2 and the replay show.
 - Seed 2 and the replay are still read and recorded.
+
+**Round 2's outcome (with seed 2 read, 2026-12-10): no lock.**
+- Seeds 0 and 2 meet U1, both at the limit (2 failures each). Seed 1 misses it (8 failures; McNemar 8/0, p = 0.0078).
+- Under rule 37e56d6, part (a) needs every seed, so round 2 locks nothing and no one-shot runs.
+- Round 3, the last round, goes ahead under its own rule (0713235, amended 2026-12-10; `docs/v4_2_unload_r3.md`).
 
 ### 6.2 Recorded beside it (no bar): U2, U3, the rest
 
@@ -386,6 +394,15 @@ The script made 200/200.
 | Tilt in the hand p50 / p90 / max | 0.47 / 0.71 / 1.88° | 0.46 / 0.70 / 1.35° | 0.23 / 0.72 / 0.81° |
 | Episodes with a moving grip refused (the stillness rule) | 200/200 | 181/200 | 0 |
 
+Seed 2 (6.5), on the same rows:
+- U2: **−1.35 s** (−1.375, −1.30), n = 198; TA −1.35, TB −1.35, TC −1.30.
+- Time p50 / p90 / max: 4.55 / 6.46 / 8.90 s.
+- U3: 25.7 N (1.47×; +5.7 to +11.5 N).
+- Nest force over 30 N / over 50 N: 3 / 1.
+- Once held, nest force p50 / p90 / max: 19.1 / 23.8 / 29.9 N.
+- Tilt in the hand p50 / p90 / max: 0.47 / 0.75 / 1.95°.
+- A moving grip was refused in 200/200 episodes.
+
 - **Faster:** both seeds are about 1.5 s faster than the script. U2 is met.
 - **Harsher on the nest:** both seeds' nest-force p90 is about 1.6 times the script's. U3 is not met.
 
@@ -395,6 +412,7 @@ The script made 200/200.
 |---|---|---|---|---|
 | Seed 0 (198) | −1.29 mm; 1.32 / 4.04 / 6.71; **33** | **+4.27 mm**; 4.27 / 7.65 / 11.40; **157** | **161/198** | 4 |
 | Seed 1 (192) | −0.41 mm; 2.99 / 5.44 / 7.79; **96** | **+7.78 mm**; 7.78 / 15.85 / 18.10; **158** | **174/192** | 6 |
+| Seed 2 (198) | −0.37 mm; 2.42 / 6.45 / 11.00; **87** | **+4.45 mm**; 4.69 / 9.21 / 14.08; **136** | **165/198** | 5 |
 | Script (200) | −0.10 mm; 0.57 / 1.29 / 2.01; 0 | −1.37 mm; 1.37 / 1.83 / 2.71; 0 | 0/200 | 0 |
 
 Across the pads (the closing axis), every value is under 1 mm. Episodes over 3 mm for only one actor: seed 0 161 against the script's 0, seed 1 174 against 0.
@@ -407,6 +425,7 @@ The learned unload grips the module high along the fingers: +4.3 mm (seed 0) and
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Seed 0 | 3 | 18 | 37 | 46 | 51 | 53 | 60 | 50 | 54 | 59 | 60 | 56 | 44 | 58 | **60** |
 | Seed 1 | 0 | 16 | 28 | 32 | 44 | 41 | 43 | 48 | 43 | 54 | 49 | 51 | 54 | 55 | **49** |
+| Seed 2 | 54 | 54 | 52 | 59 | 44 | 43 | 50 | 57 | 56 | 60 | 55 | 60 | 60 | 60 | **59** |
 
 - **Seed 0's final checkpoint is not in a dip:** 60/60, 0 over 50 N. Its dips are at 1.3M (50/60) and 1.8M (44/60), as pilot 2's were.
 - **Seed 1's final checkpoint is in a dip:** 49/60 (TB 7/14, TC 19/23; 10 not held, 1 cocked), down from 55/60 at 1.9M.
@@ -420,3 +439,31 @@ The learned unload grips the module high along the fingers: +4.3 mm (seed 0) and
 - **What the centring reward is for:** the +4-8 mm offsets along the fingers.
 
 **Files:** `results/v4/v42_unload_r2/`: `dev_seed0.json`, `dev_seed1.json`, `seed{0,1}_validation_cells.jsonl`, `seed{0,1}_curriculum.jsonl`, `seed{0,1}_time.txt`.
+
+### 6.5 Seed 2 (read 2026-12-10)
+
+**The run:**
+- `runs/cell_unload_r2_seed2`, from `configs/cell_unload_ppo_r2p2.yaml`, seed 2.
+- **Restarted from scratch.** The user paused the first run at 300k, and a WSL restart then killed it. It is kept in `runs/_killed/cell_unload_r2_seed2_wslrestart_20261210`, and nothing from it was used.
+- Relaunched at 10:55 on 2026-12-10 from its own clean detached worktree at `0713235`. Its `src/` and configs are identical to `468545b`, where seeds 0 and 1 trained, and its dev evaluator is identical to `00161fd`'s.
+- Training ended at 13:33 with exit 0: 2 h 38 min, 672 MB, running alone.
+- The dev eval (`@final`, deterministic, paired with the script's committed rows) ended at 13:37 with exit 0. The script's rerun gave rows identical to the committed ones (`script_rerun_rows_differ` empty).
+- Final checkpoint: model `7570c0c682d0d129`, vecnormalize `ddc9bd19c04d8d3d`.
+
+**On dev:**
+- **U1 met, at the limit:** 198/200 (96.4-99.7 %); 2 failures, both TB, both policy-only; McNemar 2/0, p = 0.50.
+  - Episode 52: over 50 N (78.7 N) before the module was held.
+  - Episode 58: jammed, with a weld stretch of 2.21 mm.
+- **U2 met:** −1.35 s (−1.375, −1.30).
+- **U3 not met:** 25.7 N against the script's 17.6 N (1.47×).
+
+**In training:**
+- Its curriculum reached the carry start at 497k, earlier than seeds 0 (785k) and 1 (807k).
+- Its validation reached 60/60 at 1.5M, 1.7M, 1.8M and 1.9M, and ended at 59/60 (TB 13/14, 1 jammed), so its final checkpoint is not in a dip.
+- It dipped at 1.0-1.1M (44 and 43/60; TB 1/14 and 2/14) and at 1.6M (55/60).
+
+**In the hand at the hand-off:** like seeds 0 and 1, it grips high along the fingers (+4.4 mm median) and scatters along the pads (87 of 198 successes over 3 mm).
+
+**For the lock:** seed 2 does not change round 2's outcome (6.1). Its rows are available to the place-gap replay like the others.
+
+**Files:** `results/v4/v42_unload_r2/`: `dev_seed2.json`, `seed2_validation_cells.jsonl`, `seed2_curriculum.jsonl`, `seed2_time.txt`.
