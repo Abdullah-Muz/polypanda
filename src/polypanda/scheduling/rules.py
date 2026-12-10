@@ -150,3 +150,23 @@ class Rule:
 
 def all_rules(seed: int = 0) -> list[Rule]:
     return [Rule(ch, ld, seed) for ch in CHOICES for ld in LOADS]
+
+
+class SvfWithout:
+    """v4.3 decision 4's candidate for the bar: svf that never serves tester `skip` (0 A, 1 B,
+    2 C) while another tester has work (docs/v4_3_plan.md sections 6 and 10.3; the feasibility
+    prototype's probe in scripts/v43_feasibility.py, made a rule). Only if no other tester has
+    work (never in an unblocked shift) is `skip` considered, so a shift always finishes."""
+
+    def __init__(self, skip: int, load: str = "imm") -> None:
+        if skip not in (0, 1, 2) or load not in LOADS:
+            raise ValueError(f"unknown rule svf-{load}-no{skip}")
+        self.skip, self.load = skip, load
+        self.name = f"svf-{load}-no{'ABC'[skip]}"
+
+    def __call__(self, c: Cell) -> tuple:
+        ks = ([k for k in range(3) if c.has_work(k) and k != self.skip]
+              or [k for k in range(3) if c.has_work(k)])
+        k = min(ks, key=lambda j: (visit_time(c, j, load_choice(c, j, self.load)),
+                                   c.ready_key(j)))
+        return (k, load_choice(c, k, self.load))

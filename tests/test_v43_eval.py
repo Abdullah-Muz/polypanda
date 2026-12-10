@@ -1,0 +1,257 @@
+"""v4.3: the scheduler's evaluation core (scheduling/v43_eval.py), the scheduler lock's checks
+(scheduling/v43_lock.py) and decision 4's "svf without one tester" (scheduling/rules.SvfWithout).
+
+Every Timing here is a PLACEHOLDER fixture (tests/data/placeholder_timing_*.json, labelled):
+nothing here is a baseline or a result. Only development-set shifts are played; held-out seeds
+appear only to show they are refused before anything is played."""
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from polypanda.scheduling import v43_eval as ev
+from polypanda.scheduling import v43_lock as lk
+from polypanda.scheduling.cell import Shift, play
+from polypanda.scheduling.cell_timings import read_timing
+from polypanda.scheduling.rules import Rule, SvfWithout
+
+ROOT = Path(__file__).resolve().parents[1]
+PH = ("tests/data/placeholder_timing_a.json", "tests/data/placeholder_timing_b.json")
+
+
+@pytest.fixture(scope="module")
+def dev():
+    return ev.load_set("dev")
+
+
+@pytest.fixture(scope="module")
+def cells():
+    return ev.resolve_cells([], PH, smoke=True)
+
+
+# --- svf without one tester (decision 4) ---------------------------------------------------------
+@pytest.mark.parametrize("variant", ["s45", "v43"])
+@pytest.mark.parametrize("skip", [0, 1, 2])
+def test_svf_without_a_tester_never_serves_it(dev, variant, skip):
+    tm = read_timing(ROOT / PH[0], allow_placeholder=True)
+    s = dev["shifts"][0]
+    sh = Shift(ev.scenario_of(variant, s["n_modules"]), tm, s["shift_seed"])
+    c = play(sh, SvfWithout(skip), trace=True)
+    served = {e[1] for e in c.trace if e[0] == "serve"}
+    assert skip not in served and served == {0, 1, 2} - {skip}
+    assert c.judged + c.not_tested == s["n_modules"]
+    assert SvfWithout(skip).name == f"svf-imm-no{'ABC'[skip]}"
+    with pytest.raises(ValueError):
+        SvfWithout(3)
+
+
+def test_svf_without_a_tester_is_svf_where_the_tester_is_not_chosen(dev):
+    """Where svf itself never picks the tester, the rule plays svf's shift exactly."""
+    tm = read_timing(ROOT / PH[0], allow_placeholder=True)
+    s = dev["shifts"][1]
+    sh = Shift(ev.scenario_of("s45", s["n_modules"]), tm, s["shift_seed"])
+    svf = play(sh, Rule("svf", "imm"), trace=True)
+    used = {e[1] for e in svf.trace if e[0] == "serve"}
+    for skip in {0, 1, 2} - used:
+        assert play(sh, SvfWithout(skip)).kpis() == svf.kpis()
+
+
+# --- the players and the runs --------------------------------------------------------------------
+def test_every_named_rule_plays_a_dev_shift(dev):
+    tm = read_timing(ROOT / PH[1], allow_placeholder=True)
+    s = dev["shifts"][0]
+    assert len(ev.RULE_NAMES) == 18 and set(ev.BAR_CANDIDATES) <= set(ev.RULE_NAMES)
+    for name in ev.RULE_NAMES:
+        for v in ev.VARIANTS:
+            k = ev.play_one(name, v, tm, s)
+            assert k["judged"] + k["not_tested"] == s["n_modules"]
+
+
+def test_the_searches_play_a_dev_shift(dev):
+    tm = read_timing(ROOT / PH[0], allow_placeholder=True)
+    s = dev["shifts"][0]
+    svf = ev.play_one("svf-imm", "s45", tm, s)
+    look = ev.play_one("look8", "s45", tm, s)
+    off = ev.play_one("offline", "s45", tm, s)
+    assert off["makespan_s"] <= svf["makespan_s"] + 1e-9        # (the pilot includes svf)
+    assert look["judged"] + look["not_tested"] == s["n_modules"]
+
+
+def test_the_variants():
+    assert ev.JUDGED == ("s45", "v43")
+    assert ev.scenario_of("v43", 30).p_false_fail == 0.05          # judged at 5 % (2026-12-10)
+    assert ev.scenario_of("v43_ff02", 30).p_false_fail == 0.02
+    assert ev.scenario_of("v43_ff10", 40).p_false_fail == 0.10
+    assert ev.scenario_of("s45", 40).test_s is None and not ev.scenario_of("s45", 40).retest
+    assert ev.scenario_of("v43_cv15", 120, stretch=True).test_cv == 0.15
+    assert ev.scenario_of("v43_spread25", 120, stretch=True).tester_spread == 0.25
+    with pytest.raises(ValueError):
+        ev.scenario_of("v43_cv15", 30)                    # (a stretch setting only there)
+
+
+def test_held_out_seeds_are_refused_before_anything_is_played(cells):
+    """Final and stretch seeds (here only their numbers: nothing is played) are refused unless
+    held_out=True, which only the one-shot evaluator passes after its checks."""
+    final = [{"shift_seed": 2_200_000, "n_modules": 30, "block": None}]
+    stretch = [{"shift_seed": 2_300_005, "n_modules": 120, "block": None}]
+    for shifts in (final, stretch):
+        with pytest.raises(ValueError, match="held out"):
+            ev.run(["svf-imm"], cells, ["s45"], shifts)
+    assert ev.DIGESTS == {"dev": "2d2b43967615", "final": "f994d06b39d1",
+                          "stretch": "ca9e64dde066"}
+
+
+def test_a_run_is_deterministic_and_parallel_safe(dev, cells):
+    shifts = [dev["shifts"][i] for i in ev.subset(dev["shifts"], 2)]
+    players = ["svf-imm", "rnd-imm", "cyc-bat", "svf-imm-noB"]
+    a = ev.run(players, cells, ["s45", "v43"], shifts, jobs=1)
+    b = ev.run(players, cells, ["s45", "v43"], shifts, jobs=2)
+    for v in a:
+        for c in a[v]:
+            for p in players:
+                assert a[v][c][p]["digest"] == b[v][c][p]["digest"]
+                assert len(a[v][c][p]["per_shift"]["jph"]) == 4
+    assert [s["n_modules"] for s in shifts] == [30, 30, 40, 40]
+
+
+def test_cells_resolve_only_from_the_cell_lock_unless_smoke():
+    with pytest.raises(ValueError, match="--smoke only"):
+        ev.resolve_cells([], PH, smoke=False)
+    with pytest.raises(ValueError, match="not cell names"):
+        ev.resolve_cells(["fair"], [], smoke=True)
+    with pytest.raises(RuntimeError, match="cell lock"):
+        ev.resolve_cells(["fair"], [], smoke=False)        # (the cell lock lists nothing yet)
+    c = ev.resolve_cells([], PH, smoke=True)
+    assert all(x.placeholder for x in c) and len({x.sha256 for x in c}) == 2
+
+
+# --- statistics and the judgement (section 7.2) --------------------------------------------------
+def test_wilson_and_the_sign_test():
+    lo, hi = ev.wilson(297, 300)
+    assert 0.97 < lo < 0.99 < hi <= 1.0
+    assert ev.wilson(0, 0) == (0.0, 1.0)
+    assert ev.sign_test(0, 0) == 1.0
+    assert ev.sign_test(5, 5) == 1.0
+    assert ev.sign_test(0, 6) == pytest.approx(2 / 64)
+    assert ev.sign_test(9, 1) == ev.sign_test(1, 9) == pytest.approx(22 / 1024)
+
+
+def _pair(diff_pct, n=400, seed=0, noise=0.2):
+    rng = np.random.default_rng(seed)
+    bar = 40 + rng.normal(0, 1, n)
+    pol = bar * (1 + (diff_pct + rng.normal(0, noise, n)) / 100)
+    return pol, bar
+
+
+def test_the_verdicts():
+    z = np.zeros(400)
+    pol, bar = _pair(+1.0)
+    assert ev.judge(pol, bar, z, z)["verdict"] == "win"
+    pol, bar = _pair(0.0)
+    r = ev.judge(pol, bar, z, z)
+    assert r["verdict"] == "tie" and r["S1"]["met"] and not r["S2"]["met"]
+    pol, bar = _pair(-1.0)
+    assert ev.judge(pol, bar, z, z)["verdict"] == "miss"          # S1's margin
+    pol, bar = _pair(+1.0)
+    r = ev.judge(pol, bar, z + 0.1, z)                              # skips 0.1 per shift above
+    assert not r["S3"]["met"] and r["verdict"] == "miss"
+    # the sign test: tiny losses on most shifts, inside the margin, still miss S1
+    bar = np.full(400, 40.0)
+    pol = bar.copy()
+    pol[:300] *= 0.999
+    pol[300:] *= 1.002
+    r = ev.judge(pol, bar, z, z)
+    assert r["S1"]["ci95_%"][0] > ev.S1_MARGIN and r["S1"]["sign_test_p"] < 0.05
+    assert not r["S1"]["met"] and r["verdict"] == "miss"
+    assert r["S1"]["better_share_wilson_95"][1] < 0.5
+
+
+def _summary(jph, skipped=None, index="all", lengths=None):
+    rows = [{"judged_per_hour": j, "skipped_retests": s, "makespan_s": 1.0, "not_tested": 0}
+            for j, s in zip(jph, skipped if skipped is not None else [0] * len(jph),
+                            strict=True)]
+    out = ev.summarize_rows(rows)
+    out["index"] = index
+    if lengths is not None:
+        out["lengths"] = lengths
+    return out
+
+
+def test_the_bar_is_the_best_candidate_ties_to_svf():
+    base = {p: _summary([40.0, 40.0]) for p in ev.RULE_NAMES}
+    res = {"s45": {"a": dict(base), "b": dict(base)}}
+    res["s45"]["b"]["svf-imm-noB"] = _summary([41.0, 41.0])
+    res["s45"]["b"]["rnd-bat"] = _summary([45.0, 45.0])               # (not a candidate)
+    assert ev.choose_bar(res) == {"s45": {"a": "svf-imm", "b": "svf-imm-noB"}}
+    assert ev.best_rule_after_the_fact(res, "s45", "b") == "rnd-bat"
+    del res["s45"]["a"]["ect-imm"]
+    with pytest.raises(ValueError, match="every bar candidate"):
+        ev.choose_bar(res)
+
+
+def test_judge_seed_pools_cells_and_reads_each_cell():
+    n = 200
+    lengths = [30] * 100 + [40] * 100
+    rules, policy = {}, {}
+    for c, d in (("a", 1.0), ("b", -2.0)):
+        pol, bar = _pair(d, n=n, seed=1)
+        rules[c] = {p: _summary(list(bar), lengths=lengths) for p in ev.RULE_NAMES}
+        rules[c]["look8"] = _summary(list(bar[:10]), index=list(range(10)))
+        policy[c] = _summary(list(pol), lengths=lengths)
+    bar = {"s45": {"a": "svf-imm", "b": "svf-imm"}}
+    j = ev.judge_seed({"s45": policy}, {"s45": rules}, bar, ["s45"])["s45"]
+    assert j["judged"] and j["per_cell"]["a"]["verdict"] == "win"
+    assert j["per_cell"]["b"]["verdict"] == "miss"
+    assert j["every_cell"]["verdict"] == "miss"
+    assert j["pooled"]["S1"]["n"] == 2 * n
+    assert set(j["per_length"]) == {"30", "40"}
+    assert j["per_cell"]["a"]["S4"]["vs_look8"]["n"] == 10
+
+
+# --- the scheduler lock --------------------------------------------------------------------------
+def good_entry() -> dict:
+    h = "0123456789abcdef"
+    return {"run": "runs/cell_scheduler_r1_seed{seed}@final", "doc": "test", "task":
+            "cell_scheduler", "observation_schema": "x", "seeds": {s: [h, h] for s in (0, 1, 2)},
+            "timings": {c: h for c in ev.EVAL_CELLS}, "training_timings": {"loo_pick_seed0": h},
+            "baselines": {"file": "results/v4/v43_baselines/dev.json", "sha256": h},
+            "sets": {"final": ev.DIGESTS["final"], "stretch": ev.DIGESTS["stretch"]},
+            "judged_unit": "pooled"}
+
+
+def test_the_lock_file_has_no_entry_yet_and_its_form_is_checked():
+    assert lk.load_entry() is None
+    with pytest.raises(lk.NoSchedulerLock):
+        lk.require_entry()
+    assert lk.entry_problems(good_entry()) == []
+    for change, msg in (({"seeds": {0: ["a", "b"]}}, "training seeds"),
+                        ({"task": "cell_scheduler_raw"}, "only cell_scheduler"),
+                        ({"run": "runs/x@final"}, "{seed}"),
+                        ({"timings": {"fair": "0123456789abcdef"}}, "evaluation cells"),
+                        ({"training_timings": {"fair": "0123456789abcdef"}}, "leave-one-out"),
+                        ({"sets": {"final": "000000000000", "stretch": ev.DIGESTS["stretch"]}},
+                         "not the committed"),
+                        ({"judged_unit": "best_cell"}, "judged_unit")):
+        e = {**good_entry(), **change}
+        assert any(msg in p for p in lk.entry_problems(e)), (change, lk.entry_problems(e))
+    e = good_entry()
+    del e["baselines"]
+    assert lk.entry_problems(e) == ["the lock has no 'baselines'"]
+
+
+def test_timing_and_baselines_checks(tmp_path, cells):
+    e = good_entry()
+    e["timings"] = {c.name: c.sha256 for c in cells}
+    probs = lk.timing_problems(e, cells)
+    assert probs and all("PLACEHOLDER" in p for p in probs)
+    e["timings"][cells[0].name] = "f" * 16
+    assert any("not the lock's" in p for p in lk.timing_problems(e, cells))
+    f = tmp_path / "results" / "v4" / "v43_baselines" / "dev.json"
+    f.parent.mkdir(parents=True)
+    f.write_text(json.dumps({"set": "dev"}))
+    e["baselines"]["sha256"] = ev.sha16(f)
+    assert lk.baselines_problems(e, tmp_path) == []
+    f.write_text(json.dumps({"set": "dev", "edited": True}))
+    assert "not the lock's" in lk.baselines_problems(e, tmp_path)[0]

@@ -1,0 +1,42 @@
+# v4.3: the learned scheduler's lock (docs/v4_3_plan.md sections 4.5 and 11, phase 4;
+# docs/v4_3_tooling.md). Written once, at the scheduler lock, after the rounds and before the
+# model's final set, the physics development shifts and the physics final shifts.
+#
+# NO ENTRY YET: the scheduler is not trained (training waits for the v4.2 cell lock). Until the
+# entry below is written, the one-shot evaluator (scripts/evaluate_scheduler_v43.py) and the
+# v4.3 physics final shifts (scripts/run_v43_cell.py --final-shift, scripts/final_cell_v43.sh)
+# refuse to run.
+#
+# Why a file of its own, not an entry in configs/cell_locks.yaml: every top-level key there is a
+# motion skill's slot (evaluation/test_cell.LOCK_TABLE; `--learned S` runs every skill locked for
+# seed S), and the scheduler is not a slot. Its entry follows that file's form (`run`, `doc`,
+# `seeds` with the sha256 prefixes, 16 hex digits, of the final checkpoint's model and
+# observation normalization per training seed) and adds what the scheduler's one-shot needs:
+#
+# scheduler:
+#   run: "runs/cell_scheduler_r<R>_seed{seed}@final"   # the last round's final checkpoint (4.5)
+#   doc: "docs/v4_3_targets.md, #### The scheduler lock (<date>, approved by the user)"
+#   task: cell_scheduler                               # (the raw ablation is never locked)
+#   observation_schema: "<the run's metadata.yaml observation_schema>"
+#   seeds:
+#     0: ["<model sha256[:16]>", "<vecnormalize sha256[:16]>"]
+#     1: ["...", "..."]
+#     2: ["...", "..."]
+#   # the v4.2 cell lock's Timing files of the seven evaluation cells (trained on and judged on):
+#   # per cell name, the sha256 prefix configs/v42_cells.yaml cell_lock.visit_times records
+#   timings:
+#     fair: "<sha256[:16]>"
+#     v42_seed0: "..."      # ... v42_seed1, v42_seed2, v41style_seed0, v41style_seed1, v41style_seed2
+#   # the leave-one-out cells' Timing files, trained on only (2026-12-10, five build choices, 3);
+#   # {} if none
+#   training_timings:
+#     loo_pick_seed0: "<sha256[:16]>"   # ... every loo cell the round's training config named
+#   # the bar (decision 4): the baselines on the development set, fixed before training
+#   # (scripts/v43_baselines.py's output, committed), by path and sha256 prefix
+#   baselines: {file: "results/v4/v43_baselines/dev.json", sha256: "<sha256[:16]>"}
+#   # the held-out sets' digests (scheduling/sets.py; checked against the committed files)
+#   sets: {final: "f994d06b39d1", stretch: "ca9e64dde066"}
+#   # which judgement is binding (v4_3_targets.md): "pooled" (each judged scenario over every
+#   # cell and both lengths) or "every_cell" (each cell separately); both are always reported
+#   judged_unit: "<pooled | every_cell>"
+{}

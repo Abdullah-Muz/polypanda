@@ -1,0 +1,544 @@
+"""v4.3 phases 1, 3 and 4: the scheduler's evaluation in the cell model, shared by the tools
+(docs/v4_3_tooling.md; docs/v4_3_plan.md sections 6 and 7).
+
+- **The scenario variants** a set is run under (`VARIANTS`): S-45 (`s45`) and S-v43 judged at
+  5 % false fails (`v43`), with 2 % and 10 % reported (`v43_ff02`, `v43_ff10`): the user's
+  decision of 2026-12-10. The stretch set adds the headroom check's sensitivity settings
+  (`STRETCH_VARIANTS`: tests with CV 15 %, testers ±25 %), reported with no bar.
+- **The players**: every dispatch rule (`rules.Rule`, both loads), decision 4's "svf without one
+  tester" (`rules.SvfWithout`), the 8- and 32-future look-aheads (`search.Lookahead`), the
+  offline best (`search.offline_best`, an upper bound), and a trained policy
+  (`policy:run:<dir>@final`, through `control/cell_scheduler.load_policy`, deterministic).
+- **One play** (`play_one`): the set's shift (its seed and length) on the cell's own Timing,
+  **unchanged** (dev and final: no perturbation, no block; the stretch set: its blocks), the
+  same for every player (common random numbers). Held-out seeds (final, stretch) are refused
+  unless `held_out=True`, which only the one-shot evaluator passes, after its lock checks.
+- **Per-shift results** are kept (judged modules per hour, skipped retests, makespan, modules
+  not tested) so that any two players can be paired shift by shift, with a digest per block.
+- **The judgement** (`judge`, plan 7.2): S1 non-inferiority (mean paired difference in judged
+  modules per hour, per shift as a %, its 95 % t-interval's lower end above `S1_MARGIN`, and not
+  significantly more shifts worse than better: exact two-sided sign test on the shifts that
+  differ, p < 0.05 with more worse misses), S2 win (mean at least `S2_MARGIN`, the interval
+  wholly above 0), S3 quality (skipped retests per shift at most the bar's + `S3_SKIP`);
+  verdict win / tie / miss. Wilson 95 % intervals on every share. The margins are decision 9's
+  (approved 2026-12-10); nothing here depends on a Timing file.
+
+The judged unit (`UNITS`): "pooled" judges each judged variant over every cell and both
+lengths together (each (cell, shift) a paired unit, each against its own cell's bar);
+"every_cell" requires the verdict's checks in each cell separately. Both are always computed;
+which one is binding is fixed in v4_3_targets.md and the scheduler lock (`judged_unit`).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import subprocess
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+from polypanda.scheduling import sets as model_sets
+from polypanda.scheduling.cell import Cell, Scenario, Shift, play
+from polypanda.scheduling.rules import CHOICES, LOADS, Rule, SvfWithout
+
+ROOT = Path(__file__).resolve().parents[3]
+
+# --- what is run ---------------------------------------------------------------------------------
+# name -> (env scenario, false-fail rate, extra Scenario fields)
+VARIANTS: dict[str, tuple[str, float | None, dict]] = {
+    "s45": ("s45", None, {}),
+    "v43": ("v43", 0.05, {}),
+    "v43_ff02": ("v43", 0.02, {}),
+    "v43_ff10": ("v43", 0.10, {}),
+}
+JUDGED = ("s45", "v43")                      # the judged scenarios (7.1; 2026-12-10: v43 at 5 %)
+STRETCH_VARIANTS: dict[str, tuple[str, float | None, dict]] = {
+    "s45": ("s45", None, {}),
+    "v43": ("v43", 0.05, {}),
+    "v43_cv15": ("v43", 0.05, {"test_cv": 0.15}),
+    "v43_spread25": ("v43", 0.05, {"tester_spread": 0.25}),
+}
+# the planned evaluation cells (decision 8; 2026-12-10 five build choices, 3: the leave-one-out
+# cells' fits are for training only, never evaluated here)
+EVAL_CELLS = ("fair", "v42_seed0", "v42_seed1", "v42_seed2", "v41style_seed0", "v41style_seed1",
+              "v41style_seed2")
+# the set digests as committed on v43-dev (docs/v4_3_progress.md; tests/test_v43_sets.py)
+DIGESTS = {"dev": "2d2b43967615", "final": "f994d06b39d1", "stretch": "ca9e64dde066"}
+
+RULE_NAMES = tuple(f"{c}-{ld}" for c in CHOICES for ld in LOADS) + tuple(
+    f"svf-{ld}-no{t}" for ld in LOADS for t in "ABC")
+# decision 4: the bar is the best of these on the development set, per cell, before training
+BAR_CANDIDATES = ("svf-imm", "lw-imm", "srt-imm", "ect-imm",
+                  "svf-imm-noA", "svf-imm-noB", "svf-imm-noC")
+SEARCHES = ("look8", "look32", "offline")    # model only, on a subset (section 6)
+SVF, LW = "svf-imm", "lw-imm"
+SEARCH_SUBSET = 100                          # per length: the 200-shift subset of section 6
+PER_SHIFT = ("jph", "skipped", "makespan", "not_tested")
+
+# --- decision 9's margins (approved 2026-12-10) ---------------------------------------------------
+S1_MARGIN = -0.5          # % : the 95 % interval's lower end above this
+S2_MARGIN = 0.5           # % : the mean at least this, the interval wholly above 0
+S3_SKIP = 0.05            # skipped retests per shift above the bar's
+ALPHA = 0.05
+UNITS = ("pooled", "every_cell")
+
+
+def scenario_of(variant: str, n: int, stretch: bool = False) -> Scenario:
+    from polypanda.environments.cell_scheduler import scenario
+    table = STRETCH_VARIANTS if stretch else VARIANTS
+    if variant not in table:
+        raise ValueError(f"unknown variant {variant!r}: {sorted(table)}")
+    name, pff, extra = table[variant]
+    return scenario(name, n, pff).with_(**extra)
+
+
+# --- the players ---------------------------------------------------------------------------------
+def make_player(name: str, shift_seed: int, policy=None):
+    """A fresh player for one shift (a rule's state, rnd's draws and the look-ahead's futures are
+    seeded by the shift, so a result does not depend on the order shifts are run in)."""
+    if name in RULE_NAMES:
+        parts = name.split("-")
+        if len(parts) == 3:
+            return SvfWithout("ABC".index(parts[2][2]), parts[1])
+        return Rule(parts[0], parts[1], seed=shift_seed)
+    if name in ("look8", "look32"):
+        from polypanda.scheduling.search import Lookahead
+        return Lookahead(("svf", "imm"), samples=int(name[4:]), seed=shift_seed)
+    if name.startswith("policy:"):
+        return policy
+    raise ValueError(f"unknown player {name!r}")
+
+
+class Agreeing:
+    """Wraps a player: counts its decisions, and those whose visit (tester, what it loads) is
+    the one svf-imm would make in the same state (the gap check's "choices", section 5.2)."""
+
+    def __init__(self, inner) -> None:
+        self.inner, self.n, self.same = inner, 0, 0
+
+    def __call__(self, c: Cell) -> tuple:
+        a = self.inner(c)
+        self.n += 1
+        self.same += tuple(a) == tuple(Rule("svf", "imm")(c))
+        return a
+
+
+def check_seeds(shifts: Sequence[dict], held_out: bool) -> None:
+    if held_out:
+        return
+    problems = model_sets.held_out_problems([s["shift_seed"] for s in shifts])
+    if problems:
+        raise ValueError(f"{len(problems)} held-out shift(s), e.g. {problems[0]}")
+
+
+def play_one(player: str, variant: str, tm, shift: dict, stretch: bool = False,
+             policy=None) -> dict:
+    """One set shift (`shift`: shift_seed, n_modules, block) under `variant`, on Timing `tm`
+    unchanged, by `player`. The KPIs (cell.kpis) plus, for a policy, its decisions, invalid
+    choices and agreement with svf."""
+    from polypanda.scheduling.disturb import DisturbedCell, block_of
+    sc = scenario_of(variant, shift["n_modules"], stretch)
+    sh = Shift(sc, tm, int(shift["shift_seed"]))
+    block = block_of(shift.get("block"))
+    if player == "offline":
+        if block is not None:
+            raise ValueError("the offline search plays unblocked shifts only")
+        from polypanda.scheduling.search import offline_best
+        c = offline_best(sh)
+        return dict(c.kpis())
+    cell = DisturbedCell(sh, block) if block is not None else Cell(sh)
+    p = make_player(player, int(shift["shift_seed"]), policy)
+    extra = {}
+    if player.startswith("policy:"):
+        p.invalid = 0
+        wrapped = Agreeing(p)
+        play(sh, wrapped, cell=cell)
+        extra = {"decisions": wrapped.n, "agree_svf": wrapped.same, "invalid": p.invalid}
+    else:
+        play(sh, p, cell=cell)
+    return {**cell.kpis(), **extra}
+
+
+# --- running a block of shifts (one cell, one variant, one player) -------------------------------
+@dataclass(frozen=True)
+class CellTiming:
+    """A cell's Timing file as it was run: its name, path, sha256 prefix, PLACEHOLDER or not."""
+    name: str
+    path: str
+    sha256: str
+    placeholder: bool
+
+    def as_dict(self) -> dict:
+        return {"file": self.path, "sha256": self.sha256, "placeholder": self.placeholder}
+
+
+def sha16(path: str | Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:16]
+
+
+def resolve_cells(cells: Sequence[str] = (), files: Sequence[str] = (),
+                  smoke: bool = False, defs: dict | None = None,
+                  root: Path = ROOT) -> list[CellTiming]:
+    """The cells' Timing files: by cell name through the v4.2 cell lock (configs/v42_cells.yaml
+    cell_lock.visit_times, sha256 and source checked: scheduling/cell_timings.cell_lock_files),
+    or by path (only with `smoke`, for the PLACEHOLDER fixtures). PLACEHOLDER refused unless
+    `smoke`; a smoke run takes only files (never the cell lock's names)."""
+    from polypanda.scheduling.cell_timings import cell_lock_files, is_placeholder, read_timing
+    if smoke and cells:
+        raise ValueError("a smoke run takes PLACEHOLDER files (--timing-files), not cell names")
+    if files and not smoke:
+        raise ValueError("Timing files by path are for --smoke only; the cells come from the "
+                         "v4.2 cell lock (--cells)")
+    out = []
+    if cells:
+        for name, path in cell_lock_files(cells, defs, root).items():
+            tm = read_timing(path)
+            out.append(CellTiming(name, str(Path(path).relative_to(root)), sha16(path),
+                                  is_placeholder(tm)))
+    for f in files:
+        p = Path(f)
+        p = p if p.is_absolute() else root / p
+        tm = read_timing(p, allow_placeholder=smoke)
+        rel = str(p.relative_to(root)) if p.is_relative_to(root) else str(p)
+        out.append(CellTiming(tm.name, rel, sha16(p), is_placeholder(tm)))
+    if not out:
+        raise ValueError("no cells: --cells (the cell lock's names) or, for a smoke, "
+                         "--timing-files")
+    names = [c.name for c in out]
+    if len(set(names)) != len(names):
+        raise ValueError(f"two cells with one name: {names}")
+    return out
+
+
+def _timing(ct: CellTiming, root: Path = ROOT):
+    from polypanda.scheduling.cell_timings import read_timing
+    p = Path(ct.path)
+    p = p if p.is_absolute() else root / p
+    if sha16(p) != ct.sha256:
+        raise ValueError(f"{ct.path} changed since it was resolved (sha256)")
+    return read_timing(p, allow_placeholder=ct.placeholder)
+
+
+def _block(job: dict) -> dict:
+    """A worker: one player on one cell under one variant, over `job["shifts"]`."""
+    import torch
+    torch.set_num_threads(1)
+    ct = CellTiming(**job["cell"])
+    tm = _timing(ct)
+    policy = None
+    if job["player"].startswith("policy:"):
+        from polypanda.control.cell_scheduler import load_policy
+        from polypanda.environments.cell_scheduler import ModelPolicyScheduler
+        predict, visit, name = load_policy(job["player"][len("policy:"):])
+        policy = ModelPolicyScheduler(predict, tm, visit, name)
+    rows = [play_one(job["player"], job["variant"], tm, s, job["stretch"], policy)
+            for s in job["shifts"]]
+    return {"key": (job["variant"], ct.name, job["player"]), "rows": rows}
+
+
+def summarize_rows(rows: list[dict]) -> dict:
+    """Per-shift arrays of `PER_SHIFT`, the means of every KPI, and the block's digest."""
+    per = {"jph": [round(r["judged_per_hour"], 4) for r in rows],
+           "skipped": [int(r["skipped_retests"]) for r in rows],
+           "makespan": [round(r["makespan_s"], 2) for r in rows],
+           "not_tested": [int(r["not_tested"]) for r in rows]}
+    keys = [k for k, v in rows[0].items() if isinstance(v, (int, float)) and
+            not isinstance(v, bool)] if rows else []
+    mean = {k: round(float(np.mean([r[k] for r in rows])), 4) for k in keys}
+    out = {"n": len(rows), "per_shift": per, "mean": mean,
+           "digest": hashlib.sha256(json.dumps(per, sort_keys=True).encode()).hexdigest()[:12]}
+    if rows and "decisions" in rows[0]:
+        d = sum(r["decisions"] for r in rows)
+        a = sum(r["agree_svf"] for r in rows)
+        out["choices"] = {"decisions": d, "same_as_svf": a,
+                          "share": round(a / d, 4) if d else None,
+                          "wilson_95": [round(x, 4) for x in wilson(a, d)] if d else None,
+                          "invalid": sum(r["invalid"] for r in rows),
+                          "decisions_per_shift": round(d / len(rows), 3)}
+    return out
+
+
+def subset(shifts: list[dict], per_length: int) -> list[int]:
+    """The first `per_length` shifts of each length (indices into the set's list)."""
+    seen: dict[int, int] = {}
+    out = []
+    for i, s in enumerate(shifts):
+        n = s["n_modules"]
+        if seen.get(n, 0) < per_length:
+            out.append(i)
+            seen[n] = seen.get(n, 0) + 1
+    return out
+
+
+def run(players: Sequence[str], cells: Sequence[CellTiming], variants: Sequence[str],
+        shifts: list[dict], held_out: bool = False, stretch: bool = False, jobs: int = 1,
+        search_index: Sequence[int] | None = None, search_variants: Sequence[str] | None = None,
+        progress=None) -> dict:
+    """Every player on every cell under every variant over `shifts` (a search player only on
+    `search_index` and `search_variants`). {variant: {cell: {player: summary}}}; each summary
+    has "index" (the set's indices its per-shift arrays follow)."""
+    check_seeds(shifts, held_out)
+    every = list(range(len(shifts)))
+    look = list(search_index) if search_index is not None else every
+    todo = []
+    for v in variants:
+        for ct in cells:
+            for p in players:
+                idx = look if p in SEARCHES else every
+                if p in SEARCHES and search_variants is not None and v not in search_variants:
+                    continue
+                todo.append({"player": p, "variant": v, "cell": ct.__dict__, "stretch": stretch,
+                             "shifts": [shifts[i] for i in idx], "index": idx})
+    results: dict = {}
+    index = {(j["variant"], j["cell"]["name"], j["player"]): j["index"] for j in todo}
+
+    def take(out: dict) -> None:
+        v, c, p = out["key"]
+        s = summarize_rows(out["rows"])
+        s["index"] = "all" if index[out["key"]] == every else index[out["key"]]
+        results.setdefault(v, {}).setdefault(c, {})[p] = s
+        if progress:
+            progress(v, c, p, s)
+
+    if jobs <= 1:
+        for j in todo:
+            take(_block(j))
+    else:
+        from multiprocessing import get_context
+        with get_context("forkserver").Pool(jobs, maxtasksperchild=4) as pool:
+            for out in pool.imap_unordered(_block, todo):
+                take(out)
+    return results
+
+
+# --- statistics ----------------------------------------------------------------------------------
+def wilson(k: int, n: int, z: float = 1.959964) -> tuple[float, float]:
+    """The Wilson 95 % interval of k in n (as scripts/place_v42_report.py)."""
+    if n == 0:
+        return (0.0, 1.0)
+    p = k / n
+    den = 1 + z * z / n
+    mid = (p + z * z / (2 * n)) / den
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
+    return max(0.0, mid - half), min(1.0, mid + half)
+
+
+def sign_test(b: int, c: int) -> float:
+    """The exact two-sided sign test (McNemar's exact test) on b against c discordant pairs."""
+    n = b + c
+    if n == 0:
+        return 1.0
+    return min(1.0, 2 * sum(math.comb(n, i) for i in range(min(b, c) + 1)) / 2 ** n)
+
+
+def t_interval(x: np.ndarray) -> list[float]:
+    """[mean, low, high]: the 95 % t-interval of the mean (as the feasibility prototype)."""
+    from scipy import stats
+    x = np.asarray(x, dtype=float)
+    m = float(np.mean(x))
+    if len(x) < 2 or np.std(x) == 0:
+        return [m, m, m]
+    h = float(stats.t.ppf(0.975, len(x) - 1) * stats.sem(x))
+    return [m, m - h, m + h]
+
+
+def paired(pol: Sequence[float], base: Sequence[float]) -> dict:
+    """The per-shift % difference in judged modules per hour, 100 (pol / base - 1), its mean and
+    95 % t-interval, and the shifts better, worse and equal, with the sign test and Wilson."""
+    p, b = np.asarray(pol, dtype=float), np.asarray(base, dtype=float)
+    if p.shape != b.shape or not len(p):
+        raise ValueError("pairing needs the same shifts on both sides")
+    d = 100.0 * (p / b - 1.0)
+    better, worse = int(np.sum(p > b)), int(np.sum(p < b))
+    m, lo, hi = t_interval(d)
+    diff = better + worse
+    return {"n": int(len(p)), "mean_%": round(m, 4), "ci95_%": [round(lo, 4), round(hi, 4)],
+            "better": better, "worse": worse, "equal": int(len(p)) - diff,
+            "sign_test_p": round(sign_test(worse, better), 6),
+            "better_share_of_differing": round(better / diff, 4) if diff else None,
+            "better_share_wilson_95": [round(x, 4) for x in wilson(better, diff)]
+            if diff else None}
+
+
+def judge(pol_jph, bar_jph, pol_skipped, bar_skipped) -> dict:
+    """S1, S2, S3 and the verdict (plan 7.2, the margins of decision 9)."""
+    pr = paired(pol_jph, bar_jph)
+    lo = pr["ci95_%"][0]
+    s1 = lo > S1_MARGIN and not (pr["worse"] > pr["better"] and pr["sign_test_p"] < ALPHA)
+    s2 = pr["mean_%"] >= S2_MARGIN and lo > 0
+    n = len(pol_skipped)
+    sp, sb = float(np.sum(pol_skipped)) / n, float(np.sum(bar_skipped)) / n
+    shifts_skip = int(np.sum(np.asarray(pol_skipped) > 0))
+    s3 = sp <= sb + S3_SKIP + 1e-12
+    return {"S1": {**pr, "margin_%": S1_MARGIN, "met": bool(s1)},
+            "S2": {"mean_%": pr["mean_%"], "ci95_%": pr["ci95_%"], "margin_%": S2_MARGIN,
+                   "met": bool(s2)},
+            "S3": {"skipped_per_shift": round(sp, 4), "bar_skipped_per_shift": round(sb, 4),
+                   "allowance": S3_SKIP, "shifts_with_a_skip": shifts_skip,
+                   "shifts_with_a_skip_wilson_95": [round(x, 4) for x in wilson(shifts_skip, n)],
+                   "met": bool(s3)},
+            "verdict": verdict(s1, s2, s3)}
+
+
+def verdict(s1: bool, s2: bool, s3: bool) -> str:
+    return "win" if s1 and s2 and s3 else "tie" if s1 and s3 else "miss"
+
+
+# --- the bar (decision 4) and the pairing --------------------------------------------------------
+def choose_bar(results: dict, variants: Sequence[str] | None = None) -> dict:
+    """Per variant and cell, the bar: the candidate with the highest mean judged modules per
+    hour on these results (the development set's), ties to the earlier candidate (svf first)."""
+    out: dict = {}
+    for v, cells in results.items():
+        if variants is not None and v not in variants:
+            continue
+        for c, players in cells.items():
+            means = {p: players[p]["mean"]["judged_per_hour"] for p in BAR_CANDIDATES
+                     if p in players}
+            if len(means) != len(BAR_CANDIDATES):
+                raise ValueError(f"{v}/{c}: not every bar candidate was run")
+            best = max(BAR_CANDIDATES, key=lambda p: (means[p], -BAR_CANDIDATES.index(p)))
+            out.setdefault(v, {})[c] = best
+    return out
+
+
+def best_rule_after_the_fact(results: dict, v: str, c: str) -> str:
+    """The rule with the highest mean judged/h on these very shifts (S4: flatters the rules)."""
+    players = results[v][c]
+    rules = [p for p in RULE_NAMES if p in players]
+    return max(rules, key=lambda p: (players[p]["mean"]["judged_per_hour"], -rules.index(p)))
+
+
+def _arrays(results: dict, v: str, c: str, p: str, key: str) -> list:
+    return results[v][c][p]["per_shift"][key]
+
+
+def _aligned(pol: dict, base: dict, key: str) -> tuple[list, list]:
+    """The policy's and a player's per-shift values on the player's shifts (a search player's
+    subset: its "index")."""
+    pv, bv = pol["per_shift"][key], base["per_shift"][key]
+    if base["index"] == "all":
+        return pv, bv
+    return [pv[i] for i in base["index"]], bv
+
+
+def judge_seed(policy: dict, rules: dict, bar: dict, variants: Sequence[str],
+               judged: Sequence[str] = JUDGED) -> dict:
+    """One training seed's judgement. `policy`: {variant: {cell: summary}} of the policy;
+    `rules`: the same shape, {player: summary} per cell; `bar`: {variant: {cell: rule}}.
+    Per variant: pooled and every_cell S1-S3 against the bar (judged variants; the others
+    reported the same way, no verdict), per cell and per length, and S4 (against svf, lw, the
+    best rule picked on these shifts, the look-aheads and the offline best where run; the
+    choices, decisions and invalid choices, utilisation and robot waiting)."""
+    out: dict = {}
+    for v in variants:
+        cells = list(policy[v])
+        pol_j, bar_j, pol_s, bar_s = [], [], [], []
+        per_cell: dict = {}
+        for c in cells:
+            pol = policy[v][c]
+            b = bar[v][c]
+            base = rules[v][c][b]
+            pj, bj = _aligned(pol, base, "jph")
+            ps, bs = _aligned(pol, base, "skipped")
+            pol_j += pj
+            bar_j += bj
+            pol_s += ps
+            bar_s += bs
+            s4 = {}
+            for name in (SVF, LW, best_rule_after_the_fact(rules, v, c), *SEARCHES):
+                if name in rules[v][c]:
+                    a, z = _aligned(pol, rules[v][c][name], "jph")
+                    s4[f"vs_{name}"] = paired(a, z)
+            s4["best_rule_after_the_fact"] = best_rule_after_the_fact(rules, v, c)
+            per_cell[c] = {"bar": b, **judge(pj, bj, ps, bs), "S4": s4,
+                           "policy_mean": pol["mean"], "bar_mean": base["mean"],
+                           "choices": pol.get("choices")}
+        pooled = judge(pol_j, bar_j, pol_s, bar_s)
+        every = all(per_cell[c]["verdict"] != "miss" for c in cells)
+        every_win = all(per_cell[c]["verdict"] == "win" for c in cells)
+        res = {"judged": v in judged, "pooled": pooled,
+               "every_cell": {"verdict": "win" if every_win else "tie" if every else "miss",
+                              "cells": {c: per_cell[c]["verdict"] for c in cells}},
+               "per_cell": per_cell, "per_length": _per_length(policy[v], rules[v], bar[v])}
+        if v not in judged:
+            res["pooled"]["verdict"] = f"reported, no bar ({res['pooled']['verdict']} if judged)"
+        out[v] = res
+    return out
+
+
+def _per_length(pol_v: dict, rules_v: dict, bar_v: dict) -> dict:
+    """The pooled judgement per shift length (reported)."""
+    out: dict = {}
+    for c, pol in pol_v.items():
+        base = rules_v[c][bar_v[c]]
+        for i, n in enumerate(pol["lengths"]):
+            o = out.setdefault(str(n), [[], [], [], []])
+            o[0].append(pol["per_shift"]["jph"][i])
+            o[1].append(base["per_shift"]["jph"][i])
+            o[2].append(pol["per_shift"]["skipped"][i])
+            o[3].append(base["per_shift"]["skipped"][i])
+    return {n: judge(*a) for n, a in out.items()}
+
+
+def attach_lengths(results: dict, shifts: list[dict]) -> None:
+    """Every summary over all shifts gets the shifts' lengths (for the per-length readings)."""
+    lengths = [s["n_modules"] for s in shifts]
+    for cells in results.values():
+        for players in cells.values():
+            for s in players.values():
+                if s["index"] == "all":
+                    s["lengths"] = lengths
+
+
+# --- provenance ----------------------------------------------------------------------------------
+def git_state(root: Path = ROOT) -> dict:
+    def run_(*c):
+        return subprocess.run(c, capture_output=True, text=True, cwd=root).stdout.strip()
+    return {"commit": run_("git", "rev-parse", "HEAD"),
+            "branch": run_("git", "branch", "--show-current"),
+            "dirty": bool(run_("git", "status", "--porcelain", "--untracked-files=no"))}
+
+
+def tree_problems(root: Path = ROOT) -> list[str]:
+    """Why the tree is not clean for a binding run (nothing modified; nothing untracked in
+    src/, scripts/, configs/, eval_sets/), as scripts/evaluate_pick_v42.py checks it."""
+    git = ["git", "-C", str(root), "status", "--porcelain"]
+    out = subprocess.run(git + ["--untracked-files=no"], capture_output=True, text=True).stdout
+    new = subprocess.run(git + ["--", "src", "scripts", "configs", "eval_sets"],
+                         capture_output=True, text=True).stdout
+    return sorted({line for line in (out + new).splitlines() if line.strip()})
+
+
+def load_set(name: str, path: Path | None = None) -> dict:
+    """A committed set, its digest checked against its shifts and against `DIGESTS`."""
+    d = model_sets.load(name, path)
+    if d["digest"] != DIGESTS[name]:
+        raise ValueError(f"the {name} set's digest {d['digest']} is not the committed "
+                         f"{DIGESTS[name]}")
+    return d
+
+
+def dump(path: str | Path, data: dict) -> None:
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(data, indent=None, separators=(",", ":"), default=str))
+
+
+def policy_record(run_spec: str) -> dict:
+    """A trained scheduler run "run:<dir>@<which>" as recorded: its checkpoint's sha256
+    prefixes (model, normalization) and task."""
+    import yaml
+    path, _, which = run_spec[len("run:"):].partition("@")
+    which = which or "final"
+    run_dir = Path(path)
+    meta = yaml.safe_load((run_dir / "metadata.yaml").read_text())
+    return {"run": path, "checkpoint": which, "task": meta.get("skill"),
+            "observation_schema": meta.get("observation_schema"),
+            "model_sha256": sha16(run_dir / meta["checkpoints"][which]),
+            "vecnormalize_sha256": sha16(run_dir / meta["normalization"][which]),
+            "git": meta.get("git")}
