@@ -26,22 +26,25 @@ import place_gap_replay as g  # noqa: E402
 RUNS = ROOT / "results" / "v4" / "v42_cell" / "place_gap"
 X_BINS = [(-99, -3), (-3, -2), (-2, 2), (2, 3), (3, 99)]
 Z_BINS = [(-99, 0), (0, 2.6), (2.6, 5), (5, 8), (8, 12), (12, 99)]
+# section 13.4 (pre-registered): |offset| bins, the same along the pads and along the fingers
+ABS_BINS = [(0, 1), (1, 2), (2, 3), (3, 5), (5, 99)]
 
 
-def by_offset(rows: list[dict], k: int, edges) -> list[dict]:
+def by_offset(rows: list[dict], k: int, edges, absolute: bool = False) -> list[dict]:
     out = []
     for lo, hi in edges:
-        sel = [r for r in rows if lo <= r["u_mm"][k] < hi]
+        sel = [r for r in rows
+               if lo <= (abs(r["u_mm"][k]) if absolute else r["u_mm"][k]) < hi]
         out.append({"range_mm": [lo, hi], "n": len(sel),
                     "success": sum(bool(r["success"]) for r in sel)})
     return out
 
 
-def describe(seeds) -> dict:
-    out: dict = {"what": "place-gap replay: descriptive tables (docs/v4_2_cell.md 10.3, 12.3)",
-                 "runs": {}}
+def describe(seeds, models=g.MODELS) -> dict:
+    out: dict = {"what": "place-gap replay: descriptive tables (docs/v4_2_cell.md 10.3, 12.3, "
+                         "13.4)", "runs": {}}
     for s in seeds:
-        for m in g.MODELS:
+        for m in models:
             rows = {}
             for actor in ("policy", "script"):
                 d = json.loads((RUNS / f"{actor}_seed{s}_{m}.json").read_text())
@@ -56,7 +59,9 @@ def describe(seeds) -> dict:
                     "u_mm_median": np.round(np.median(u, 0), 2).tolist(),
                     "u_mm_p90_abs": np.round(np.percentile(np.abs(u), 90, 0), 2).tolist(),
                     "by_x": by_offset(d["rows"], 0, X_BINS),
-                    "by_z": by_offset(d["rows"], 2, Z_BINS)}
+                    "by_z": by_offset(d["rows"], 2, Z_BINS),
+                    "by_abs_x": by_offset(d["rows"], 0, ABS_BINS, absolute=True),
+                    "by_abs_z": by_offset(d["rows"], 2, ABS_BINS, absolute=True)}
             b, c = g.discordant(rows["policy"], rows["script"])
             out["runs"][f"policy_seed{s}_{m}"]["mcnemar_vs_script_exact_p"] = g.mcnemar_exact(b, c)
     return out
@@ -65,11 +70,14 @@ def describe(seeds) -> dict:
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--seeds", type=int, nargs="+", choices=g.SEEDS, default=[0, 1])
+    p.add_argument("--models", nargs="+", choices=g.ALL_MODELS, default=list(g.MODELS))
     p.add_argument("--out", type=Path, default=None)
     a = p.parse_args()
     seeds = sorted(set(a.seeds))
-    out = a.out or RUNS / f"describe_seeds{''.join(map(str, seeds))}.json"
-    res = describe(seeds)
+    models = tuple(m for m in g.ALL_MODELS if m in a.models)
+    tag = "" if models == g.MODELS else "_" + "".join(models)
+    out = a.out or RUNS / f"describe{tag}_seeds{''.join(map(str, seeds))}.json"
+    res = describe(seeds, models)
     out.write_text(json.dumps(res, indent=1))
     for k, v in res["runs"].items():
         print(k, v["success"], "/", v["n"], v["failures"], v.get("mcnemar_vs_script_exact_p", ""))

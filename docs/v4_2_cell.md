@@ -592,3 +592,60 @@ Why this bar:
 - For the user to decide whether to adopt the clamp, seed 2 should meet the same bar in its own replay.
 
 If the bar is missed, the numbers are reported as they are, with the net loss under C against I's. The clamp may then still matter in combination with the unload's round 3 (which centres the grip), and that is for the user. Nothing here changes after a number is seen.
+
+### 13.6 The results (run c01, 2026-12-10)
+
+**The bar is missed: section 10.3's rule fires under C for both seeds** (`judge_C_seeds01.json`: `fires: true`, `fires_under: ["C"]`). The clamp cuts the locked place's loss a lot, but not to within 1 %.
+
+**The run:**
+- **When and where:** 12:36:40 to 13:00:10, at `f0004ac` (the probe; the pre-registration is `3735d6f`), run-once marker `c01.started`, `nice 10`, at most 2 jobs at once.
+- **`check --model C`:** 0 mismatches for seed 0 and for seed 1 (80 episodes each). As expected, the clamp is the identity on the set's own hand-offs: none of the 312 has its belief's x outside the range.
+- **The runs:** all 4 and the judge ran with exit code 0. Every run records `git f0004ac`. The policy runs record `handoff_model C` and the clamp. The script runs record `handoff_model I`.
+- **The script's runs under C equal its runs under I row for row**, for both seeds: 0 rows differ in outcome, time, steps, force, belief or error.
+
+| Seed, model | Policy places | Net loss against 305 / 311 (lost / won) | T1 | Script places | Policy-only / script-only; exact McNemar p | T2 | Fires |
+|---|---|---|---|---|---|---|---|
+| 0, E (section 12) | 225 | 80 (85 / 5) | yes | 307 | 82 / 0; 4.1e-25 | excepted | yes |
+| 0, I (section 12) | 204 | 101 (105 / 4) | yes | 311 | 107 / 0; 1.2e-32 | excepted | yes |
+| **0, C** | **276** | **29 (36 / 7)** | **yes** | 311 | 36 / 1; **5.5e-10** | excepted (already significant: 7 / 0, p 0.0156) | **yes** |
+| 1, E (section 12) | 109 | 202 (202 / 0) | yes | 271 | 166 / 4; 4.6e-44 | yes | yes |
+| 1, I (section 12) | 120 | 191 (192 / 1) | yes | 312 | 192 / 0; 3.2e-58 | yes | yes |
+| **1, C** | **214** | **97 (98 / 1)** | **yes** | 312 | 98 / 0; **6.3e-30** | **yes** | **yes** |
+
+**Failure kinds of the policy under C:**
+- seed 0: 31 not seated, 5 damage (under I: 92 not seated, 14 not released, 2 damage);
+- seed 1: 76 not released, 12 not seated, 10 damage (under I: 128, 50 and 14).
+
+The script under C: seed 0, 1 damage; seed 1, none.
+
+**Success by |offset| (mm), policy vs script** (places / episodes; the script's columns under C are its I runs):
+
+| Seed, axis, model | ≤1 | 1–2 | 2–3 | 3–5 | >5 |
+|---|---|---|---|---|---|
+| 0, pads (x), E | 100/119 v 119/119 | 77/99 v 99/99 | 29/38 v 37/38 | 19/42 v 39/42 | 0/14 v 13/14 |
+| 0, pads (x), I | 101/119 v 119/119 | 58/99 v 99/99 | 25/38 v 38/38 | 19/42 v 41/42 | 1/14 v 14/14 |
+| **0, pads (x), C** | **109/119** v 119/119 | **93/99** v 99/99 | **35/38** v 38/38 | **33/42** v 41/42 | **6/14** v 14/14 |
+| 0, fingers (z), E | 8/9 v 9/9 | 9/10 v 10/10 | 47/47 v 47/47 | 114/122 v 122/122 | 47/124 v 119/124 |
+| 0, fingers (z), I | 5/9 v 9/9 | 7/10 v 10/10 | 36/47 v 47/47 | 84/122 v 122/122 | 72/124 v 123/124 |
+| **0, fingers (z), C** | **9/9** v 9/9 | **10/10** v 10/10 | **43/47** v 47/47 | **114/122** v 122/122 | **100/124** v 123/124 |
+| 1, pads (x), E | 24/52 v 51/52 | 13/40 v 35/40 | 31/61 v 57/61 | 37/100 v 84/100 | 4/59 v 44/59 |
+| 1, pads (x), I | 47/52 v 52/52 | 21/40 v 40/40 | 20/61 v 61/61 | 21/100 v 100/100 | 11/59 v 59/59 |
+| **1, pads (x), C** | **47/52** v 52/52 | **40/40** v 40/40 | **53/61** v 61/61 | **59/100** v 100/100 | **15/59** v 59/59 |
+| 1, fingers (z), E | 14/17 v 17/17 | 13/17 v 15/17 | 13/18 v 15/18 | 33/40 v 36/40 | 36/220 v 188/220 |
+| 1, fingers (z), I | 8/17 v 17/17 | 4/17 v 17/17 | 3/18 v 18/18 | 17/40 v 40/40 | 88/220 v 220/220 |
+| **1, fingers (z), C** | **14/17** v 17/17 | **7/17** v 17/17 | **8/18** v 18/18 | **29/40** v 40/40 | **156/220** v 220/220 |
+
+(`describe_EIC_seeds01.json`, by `probes/place_gap_describe.py --models E I C`.)
+
+**What it shows** (description; the bar above is the verdict):
+- **The clamp removes most of model I's loss:** the net loss falls from 101 to 29 for seed 0 and from 191 to 97 for seed 1. It also beats E for both seeds (80 and 202).
+  - With the pads offset within 3 mm, the policy under C places 237/256 (seed 0) and 140/153 (seed 1).
+  - Along the fingers, C holds about as well as E at small offsets and much better beyond 5 mm (seed 0: 100/124, against E's 47/124 and I's 72/124).
+- **What is left:**
+  - the module along the pads beyond the clamp: beyond 3 mm, 39/56 for seed 0 and 74/159 for seed 1. The policy is told the module is centred while it is off, which is check 7's case;
+  - seed 1's large offsets along the fingers, mostly "not released", which were not clamped. The script places all of these.
+- **What this means for the clamp and round 3** (the user's decision, nothing implemented):
+  - The clamp alone does not meet the pre-registered bar. Under these hand-offs the rule still fires.
+  - Combined with a round-3 unload whose grip lands closer to centred, the clamp covers the band where model I alone fails, which is pads offsets of about 0.15-3 mm. Beyond 3 mm, model C still fails 17 of 56 (seed 0) and 85 of 159 (seed 1) along the pads.
+  - Whether to adopt the clamp, alone or with round 3, is for the user. If adopted, it would sit in `PolicyPlace.begin`, identical in every cell with the learned place.
+- Seed 2's model C run is proposed for its own launcher, under the same definition and bar.
