@@ -338,3 +338,85 @@ The gate reads the last two checkpoints, and both pass. But the dips show the po
 - This is measurement only, as decided, and it goes to the user with the seeds' dev results.
 
 **Files:** `results/v4/v42_unload_r2/`: `pilot2_validation_cells.jsonl`, `pilot2_curriculum.jsonl`, `pilot2_probe_A.json`, `pilot2_probe_B.json`, `pilot2_chain.log`, `pilot2_time.txt`.
+
+## 6. Round 2's seeds on `unload_dev_v1` (PROVISIONAL: seed 2 pending)
+
+**Read on 2026-12-10, after the lock rule was committed** (`docs/v4_2_targets.md` §4.3, 37e56d6).
+- **Seed 2 is still training.** The host slept overnight, so it has had little run time (100k steps at 10:18 on 2026-12-10). This section is completed when it is read.
+- **No lock is written here.** The rule needs all three seeds and the place-gap replay.
+
+**The runs:**
+- `runs/cell_unload_r2_seed{0,1}`, from `configs/cell_unload_ppo_r2p2.yaml`.
+- Trained at `468545b`, together, from 15:53 on 2026-12-09 (2 h 45 min and 2 h 37 min, about 650 MB each).
+- Final checkpoints:
+  - seed 0: model `56115340d7ee54c6`, vecnormalize `636ee3126cf1dee9`;
+  - seed 1: model `1e7ca29d71d1ae69`, vecnormalize `6e5883934837cbf9`.
+
+**The dev eval:**
+- `scripts/evaluate_unload_policy_dev.py`, `@final`, deterministic, at `00161fd`, run by `launch_seeds.sh` after each seed's training.
+- Paired with the script's committed rows. The script's rerun on the same episodes gave rows identical to the committed ones, for both seeds (`script_rerun_rows_differ` empty).
+- **Seed 0 repeats pilot 2 exactly:** the same config and seed, and every one of its 20 validations equals pilot 2's.
+
+### 6.1 The lock rule's part (a): U1 on dev
+
+| Seed | Success (Wilson 95 %) | Failures | Allowed | McNemar (policy only / script only, p) | **U1.met** | Dev read |
+|---|---|---|---|---|---|---|
+| 0 | **198/200** (96.4-99.7 %) | 1 over 50 N (TA, 52.4 N at 1.85 s, in the grip), 1 jammed (TB, stretch 2.23 mm) | 2 | 2 / 0, p = 0.50 | **yes** (at the limit) | win (U2) |
+| 1 | **192/200** (92.3-98.0 %) | 5 not held at the 15 s budget (TB 3, TC 2; never gripped), 3 over 50 N (TB, 51.7, 71.2, 75.3 N at 2.3-2.5 s, in the grip) | 2 | 8 / 0, p = 0.0078 | **no** | miss |
+
+By tester:
+- seed 0: TA 66/67, TB 66/67, TC 66/66;
+- seed 1: TA 67/67, TB 61/67, TC 64/66.
+
+The script made 200/200.
+
+**So part (a) of the lock rule already fails:** seed 1 misses U1.
+- By the rule, round 2 locks nothing and no one-shot runs, whatever seed 2 and the replay show.
+- Seed 2 and the replay are still read and recorded.
+
+### 6.2 Recorded beside it (no bar): U2, U3, the rest
+
+| | Seed 0 | Seed 1 | Script |
+|---|---|---|---|
+| U2: paired median time, policy − script (95 % CI) | **−1.55 s** (−1.60, −1.50), n = 198; TA −1.50, TB −1.75, TC −1.53 | **−1.50 s** (−1.55, −1.45), n = 192; TA −1.50, TB −1.55, TC −1.50 | |
+| Time p50 / p90 / max | 4.40 / 6.10 / 6.40 s | 4.40 / 7.86 / 15.0 s | 5.95 / 7.70 / 7.80 s |
+| U3: nest-force p90 (ratio to the script's; CI of the difference) | 28.7 N (1.64×; +8.3 to +15.2 N) | 28.9 N (1.65×; +6.9 to +20.0 N) | 17.6 N |
+| Nest force over 30 N / over 50 N | 16 / 1 | 19 / 3 | 0 / 0 |
+| Once held: nest force p50 / p90 / max | 16.9 / 23.0 / 31.2 N | 16.0 / 20.3 / 25.0 N | 5.1 / 9.8 / 12.9 N |
+| Tilt in the hand p50 / p90 / max | 0.47 / 0.71 / 1.88° | 0.46 / 0.70 / 1.35° | 0.23 / 0.72 / 0.81° |
+| Episodes with a moving grip refused (the stillness rule) | 200/200 | 181/200 | 0 |
+
+- **Faster:** both seeds are about 1.5 s faster than the script. U2 is met.
+- **Harsher on the nest:** both seeds' nest-force p90 is about 1.6 times the script's. U3 is not met.
+
+### 6.3 The module's place in the hand at the hand-off (the successes; against the cell's belief, centred at the TCP)
+
+| | Along the pads: median, \|p50 / p90 / max\|, over 3 mm | Along the fingers: median, \|p50 / p90 / max\|, over 3 mm | Over 3 mm on either axis | Tilt over 1° |
+|---|---|---|---|---|
+| Seed 0 (198) | −1.29 mm; 1.32 / 4.04 / 6.71; **33** | **+4.27 mm**; 4.27 / 7.65 / 11.40; **157** | **161/198** | 4 |
+| Seed 1 (192) | −0.41 mm; 2.99 / 5.44 / 7.79; **96** | **+7.78 mm**; 7.78 / 15.85 / 18.10; **158** | **174/192** | 6 |
+| Script (200) | −0.10 mm; 0.57 / 1.29 / 2.01; 0 | −1.37 mm; 1.37 / 1.83 / 2.71; 0 | 0/200 | 0 |
+
+Across the pads (the closing axis), every value is under 1 mm. Episodes over 3 mm for only one actor: seed 0 161 against the script's 0, seed 1 174 against 0.
+
+The learned unload grips the module high along the fingers: +4.3 mm (seed 0) and +7.8 mm (seed 1) at the median, up to 18 mm. The grip window (−5 to +20 mm about the believed centre) allows this. Seed 1 also scatters along the pads (half its successes over 3 mm). These are the offsets the place-gap replay (`docs/v4_2_cell.md` §10 on `v42-cell`) takes, from `in_hand_mm` of each `dev_seed{s}.json`.
+
+### 6.4 The training validation history (60 training-stream episodes; final checkpoints flagged)
+
+| Steps | 600k | 700k | 800k | 900k | 1.0M | 1.1M | 1.2M | 1.3M | 1.4M | 1.5M | 1.6M | 1.7M | 1.8M | 1.9M | **2.0M (final)** |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Seed 0 | 3 | 18 | 37 | 46 | 51 | 53 | 60 | 50 | 54 | 59 | 60 | 56 | 44 | 58 | **60** |
+| Seed 1 | 0 | 16 | 28 | 32 | 44 | 41 | 43 | 48 | 43 | 54 | 49 | 51 | 54 | 55 | **49** |
+
+- **Seed 0's final checkpoint is not in a dip:** 60/60, 0 over 50 N. Its dips are at 1.3M (50/60) and 1.8M (44/60), as pilot 2's were.
+- **Seed 1's final checkpoint is in a dip:** 49/60 (TB 7/14, TC 19/23; 10 not held, 1 cocked), down from 55/60 at 1.9M.
+  - Seed 1 never reached the pilot gate's 58/60 at any checkpoint; its best was 55/60 at 1.9M.
+  - Its drawer (TB) never passed 11/14.
+  - Its curriculum reached the carry start at 807k (seed 0: 785k).
+
+**For round 3 (the user's decision; nothing changed here).** Round 3 as the rule names it would add a centring reward and decay the learning rate to zero.
+- **What the decay would address:** the late swings, here and in pilot 2/seed 0's 1.8M dip, and seed 1's final landing below its 1.9M.
+- **What it would not:** seed 1's best checkpoint was still 55/60, its drawer 9/14. Its misses were a drawer skill not finished: grips never made at the 15 s budget, and grips over 50 N. Decaying the learning rate freezes the policy where it is; it doesn't finish a skill. So for seed 1 the decay alone would likely leave it short of U1.
+- **What the centring reward is for:** the +4-8 mm offsets along the fingers.
+
+**Files:** `results/v4/v42_unload_r2/`: `dev_seed0.json`, `dev_seed1.json`, `seed{0,1}_validation_cells.jsonl`, `seed{0,1}_curriculum.jsonl`, `seed{0,1}_time.txt`.
