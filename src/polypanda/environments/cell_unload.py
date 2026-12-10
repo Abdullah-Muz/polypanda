@@ -283,6 +283,16 @@ class UnloadRewardConfig:
     time: float = 0.01              # per step
     action: float = 0.001           # x |hand action|^2
     non_finite: float = 10.0
+    # v4.2 unload round 3, variant B (the user, 2026-12-10; docs/v4_2_unload_r3.md section 3):
+    # the centring cost, TRAINING ONLY (for_evaluation sets `centre` to 0). Once, at the hand-off
+    # (the step the finish move runs, the module held in the carry posture), whatever the outcome:
+    # centre x (the part of |x| over centre_free_mm + the part of |z| over centre_free_mm), capped
+    # at centre_cap; x along the pads, z along the fingers, in mm, the module's centre in the TCP
+    # frame (in_hand(), the evaluator's in_hand_mm; the cell's belief is the module centred at the
+    # TCP). 0 (the default): no term, the reward exactly as before.
+    centre: float = 0.0             # per mm over the free band
+    centre_free_mm: float = 1.0     # mm, per axis
+    centre_cap: float = 8.0         # the most it costs (under the success bonus)
 
 
 def _curriculum_default() -> InsertionCurriculumConfig:
@@ -344,9 +354,11 @@ class CellUnloadConfig:
     def for_evaluation(self) -> CellUnloadConfig:
         """The task as evaluated: no training curriculum (every episode starts at the carry
         posture, the hand open), the camera as written (no training-only stretch), no
-        training-only turned hover starts; everything else kept."""
+        training-only turned hover starts, no training-only centring cost (round 3's variant B);
+        everything else kept."""
         return replace(self, curriculum=replace(self.curriculum, enabled=False),
-                       train_stretch_camera=False, train_hover_turn=False)
+                       train_stretch_camera=False, train_hover_turn=False,
+                       reward=replace(self.reward, centre=0.0))
 
     def stretched(self) -> CellUnloadConfig:
         """This config with the module's and the nest's cameras at the stretch level
@@ -732,6 +744,17 @@ class CellUnloadEnv(InsertionEnv):
         R = d.site_xmat[self.arm.tcp_site].reshape(3, 3)
         return R.T @ (d.xpos[self.part.body] - d.site_xpos[self.arm.tcp_site])
 
+    def centre_cost(self) -> float:
+        """Round 3's variant B (UnloadRewardConfig.centre): the module's offset in the hand along
+        the pads (x) and the fingers (z) past the free band, per mm, capped; 0 if not held."""
+        r = self.config.reward
+        if not self.line.attached(self.part):
+            return 0.0
+        x, _, z = self.in_hand() * 1000.0
+        over = (max(0.0, abs(float(x)) - r.centre_free_mm)
+                + max(0.0, abs(float(z)) - r.centre_free_mm))
+        return float(min(r.centre_cap, r.centre * over))
+
     def rise(self) -> float:
         """The module's bottom over its seat (m)."""
         return self.part_bottom() - self.seat_bottom
@@ -954,6 +977,8 @@ class CellUnloadEnv(InsertionEnv):
                 terms["success"] = r.success
             else:
                 terms["failure"] = -r.failure
+            if r.centre:                        # (round 3, variant B: training only)
+                terms["centre"] = -self.centre_cost()
         truncated = not terminated and self.steps >= self.config.horizon
         if out is None and (terminated or truncated):
             out = self.outcome()
