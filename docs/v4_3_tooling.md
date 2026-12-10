@@ -1,0 +1,112 @@
+# v4.3 tooling: baselines, training, evaluation and the physics shifts
+
+*Branch `v43-eval` (from v43-dev 2efb269, v43-dev 72dd575 merged), 2026-12-10. Code and tests only: **nothing here has run on real data.** No baseline, training round, model evaluation or physics shift has run; every test runs on the PLACEHOLDER timing fixtures (`tests/data/placeholder_timing_{a,b}.json`), on development shifts, or as a dry run. The goal: once the v4.2 cell lock exists, phases 1 (baselines and targets), 3 (training) and 4 (evaluation) of [v4_3_plan.md](v4_3_plan.md) section 11 run with no new code.*
+
+## 0. The tools, in the order they run
+
+| Phase | Tool | What it does | Output |
+|---|---|---|---|
+| 1 | `scripts/v43_baselines.py` | the fair baselines of plan section 6 on the model's development set, and the bar (decision 4) | `results/v4/v43_baselines/dev.json` |
+| 1 | `docs/v4_3_targets.md` | the targets skeleton: plan section 7's structure, every Timing-dependent number TBD | (filled by hand from the baselines, then approved) |
+| 3 | `scripts/train_scheduler_v43.sh` (+ `scripts/scheduler_round_check.py`) | one training round, 3 seeds, through `scripts/train.py`; each seed's dev reading after it | `runs/cell_scheduler_<R>_seed<S>/`, `~/scratch/logs/v43_sched_train/` |
+| 3 | `scripts/evaluate_scheduler_dev.py` | a trained scheduler on the development set, paired with the bar: S1-S4 per seed (a reading, not a result) | a JSON per run |
+| 4 | `configs/scheduler_locks.yaml` | the scheduler lock's form (no entry yet) | |
+| 4 | `scripts/evaluate_scheduler_v43.py` | the one-shot on the final (and stretch) set: the rules once, each locked seed once | a JSON per run |
+| 4 | `scripts/scheduler_v43_report.py` | S1-S4 and the verdict per seed, from the one-shot outputs | a JSON |
+| 4 | `scripts/run_v43_cell.py`, `scripts/final_cell_v43.sh` | the physics shifts: the gap check's development shifts, then the 7 cells × 6 final shifts | `results/v4/v43_cell/{dev,final}/` |
+
+Shared code: `scheduling/v43_eval.py` (the variants, the players, one play, the runs, the statistics and the judgement), `scheduling/v43_lock.py` (the scheduler lock's checks), `evaluation/v43_cell.py` (the physics cells and their final guard), `scheduling/rules.SvfWithout` (decision 4's "svf without one tester").
+
+## 1. What every model run has in common
+
+- **The scenario variants** (`v43_eval.VARIANTS`): `s45` (judged), `v43` at 5 % false fails (judged), `v43_ff02` and `v43_ff10` (reported); on the stretch set `s45`, `v43`, `v43_cv15` (tests CV 15 %), `v43_spread25` (testers ±25 %), all reported.
+- **One play:** a set shift (its seed and length) on the cell's own Timing **unchanged** (no perturbation, no block; the stretch set's blocks only there), every player on the same shifts. Each player is built fresh per shift and seeded by it (rnd's draws, the look-ahead's futures), so results do not depend on order or parallel jobs.
+- **The players:** 18 rules (`lw ect srt svf cyc rnd` × `imm bat`, `svf-{imm,bat}-no{A,B,C}`), `look8`, `look32`, `offline` (the searches: on the first 100 shifts of each length, judged scenarios only), and a trained policy (`policy:run:<dir>@final`, deterministic, through `control/cell_scheduler.load_policy` with its observation normalization; its choices compared with svf's at every decision).
+- **Per-shift results kept** (judged/h, skipped retests, makespan, not tested) with a digest per block, for pairing.
+- **Held-out seeds refused** before anything is played unless `held_out=True`, which only the one-shot passes, after its lock checks.
+- **The judgement** (`v43_eval.judge`, plan 7.2): per-shift difference 100 (policy / bar − 1) %; S1: the t-interval's lower end above −0.5 % and not (more shifts worse and exact two-sided sign test p < 0.05); S2: mean ≥ +0.5 % and the interval above 0; S3: skipped retests per shift ≤ the bar's + 0.05; win / tie / miss. Wilson 95 % on every share (shifts won among those that differ, shifts with a skip, choices svf would make). Computed **pooled** (every cell and length) and **per cell** (`every_cell`), and per length.
+
+## 2. The baseline runner: `scripts/v43_baselines.py`
+
+```
+uv run python scripts/v43_baselines.py --dry-run          # every check, the cost estimate
+uv run python scripts/v43_baselines.py --jobs 4           # -> results/v4/v43_baselines/dev.json
+```
+Runs every player on the seven evaluation cells (default; `--cells` names others through the cell lock) under the four variants; the searches on the 200-shift subset under `s45` and `v43` (`--search-variants`, `--search-subset`). Writes the per-shift results, the set's digest, each Timing file's sha256 and **the bar** per variant and cell (the best of svf, lw, srt, ect, svf without A, B or C, `imm`, by mean judged/h; ties to svf). The dry run prints a CPU estimate; with every player and the 32-future look-ahead it is several CPU-hours (most of it the searches), so `--jobs` and, if wanted, a narrower `--players` per invocation (each to its own `--out`).
+
+**Refuses:** `--set final` or `stretch`; PLACEHOLDER timing, `--timing-files` and `--limit` unless `--smoke`; a dirty tree (binding run); overwriting `dev.json` without `--force` (never after training has started); a smoke run to `dev.json`; cell names with `--smoke`; any cell the v4.2 cell lock does not list (with its reasons).
+
+`--smoke --timing-files tests/data/placeholder_timing_a.json ... --limit 2 --out <elsewhere>`: the same code on the fixtures, labelled "SMOKE ... NOT a baseline".
+
+## 3. The targets: `docs/v4_3_targets.md`
+
+The skeleton, with the user's decisions (all of section 12, the three amendments, the four further decisions and the five build choices of 2026-12-10), the sets and digests, and every Timing-dependent number **TBD (after baselines on dev)**: the cells' Timing sha256, the baselines' table, the bar per cell and scenario, the model's prediction for C6. **One open question for the user** is marked there: the judged unit (section 5.3: pooled or every cell). Approval is recorded as a line `*Approved by the user on <YYYY-MM-DD>` (v4.2's form); `scripts/scheduler_round_check.py` refuses a round while any TBD or no such line is in the file.
+
+## 4. Training: `scripts/train_scheduler_v43.sh`
+
+```
+bash scripts/train_scheduler_v43.sh --round r1 --dry-run   # every check; runs nothing
+bash scripts/train_scheduler_v43.sh --round r1             # launches, detaches itself (setsid -f)
+bash scripts/train_scheduler_v43.sh --smoke                # the whole chain on PLACEHOLDER timing
+```
+A round: seeds 0, 1, 2 side by side (n_envs 1, one core each, 60 s apart), each `scripts/train.py --config configs/cell_scheduler_ppo_<R>.yaml --seed S --name cell_scheduler_<R>_seed<S>`, then `scripts/evaluate_scheduler_dev.py` on its final checkpoint. Progress in `~/scratch/logs/v43_sched_train/chain.log`.
+
+**Not armed:** refuses without `~/scratch/logs/v43_sched_train/GO_<R>` (written on the user's go). **Run once:** refuses if `<R>.started` or any of the round's run dirs exists. **Also refuses:** a dirty tree (src, configs, scripts, tests, docs, eval_sets); another scheduler training running; no `/usr/bin/time`; and every reason of `scripts/scheduler_round_check.py --round R --steps 5000000`: R not r1-r3; the round's PPO config missing, uncommitted or changed; not PPO or not task `cell_scheduler`; its steps not the launcher's `STEPS`; a warm start from anything but an earlier scheduler round; its env config uncommitted, with Timing files by path or `allow_placeholder`, or a cell list other than the seven evaluation cells followed by every leave-one-out cell `configs/v42_cells.yaml` defines (B3); the env not building (the cell lock); `docs/v4_3_targets.md` with a TBD or without its approval line; the baselines uncommitted, a smoke, incomplete, or on Timing files other than the cell lock's now.
+
+Round 1's config is not written yet: it is `configs/cell_scheduler_ppo.yaml` reviewed and copied to `configs/cell_scheduler_ppo_r1.yaml` (B5: the prototype's settings), committed before it trains. **`--smoke`** trains 2,048 steps on `configs/cell_scheduler_ppo_launch_smoke.yaml` (env `configs/cell_scheduler_launch_smoke.yaml`, PLACEHOLDER fixtures) into `<logdir>/smoke_<time>/`, then the smoke baselines and the smoke dev reading; no marker, no tree check.
+
+## 5. The dev evaluator: `scripts/evaluate_scheduler_dev.py`
+
+```
+uv run python scripts/evaluate_scheduler_dev.py runs/cell_scheduler_r1_seed0 \
+    --baselines results/v4/v43_baselines/dev.json --out <json> --jobs 2
+```
+The policy (`--which final|best`) on every shift the baselines played, every cell and variant; paired with each cell's bar and with svf, lw, the best rule on these shifts and the searches; S1-S4 and the verdict pooled, per cell and per length. **Checks:** the baselines are the dev set's (digest), complete, binding unless `--smoke`; the cells' Timing files re-resolved (cell lock) with the baselines' sha256; svf and the bar re-played on the first `--spot` shifts of every cell and variant give the recorded judged/h exactly. **Refuses:** any other set (there is no set argument; the shifts come from the dev set by the baselines' index, checked against the held-out seeds); smoke and binding mixed; an existing output without `--force`; a run that is not a scheduler.
+
+## 6. The scheduler lock: `configs/scheduler_locks.yaml`
+
+No entry yet (`{}`). Its own file because every key of `configs/cell_locks.yaml` is a motion slot (`--learned S` runs every skill locked for seed S). The entry's form (in the file): `run` (with `{seed}`, `@final`), `doc`, `task` (`cell_scheduler`), `observation_schema`, `seeds` 0-2 (sha256[:16] of the final model and normalization, as `cell_locks.yaml`), `timings` (the seven evaluation cells' cell-lock sha256), `training_timings` (the loo cells', training only; `{}` if none), `baselines` (file and sha256: the bar), `sets` (the final and stretch digests), `judged_unit` (`pooled` or `every_cell`). `scheduling/v43_lock.entry_problems` checks the form.
+
+## 7. The one-shot: `scripts/evaluate_scheduler_v43.py` and `scripts/scheduler_v43_report.py`
+
+```
+uv run python scripts/evaluate_scheduler_v43.py --set final --one-shot --rules --out results/v4/v43_final/rules.json --jobs 4
+uv run python scripts/evaluate_scheduler_v43.py --set final --one-shot --policy-seed 0 --out results/v4/v43_final/seed0.json --jobs 4
+   (seeds 1, 2 the same)
+uv run python scripts/scheduler_v43_report.py --rules results/v4/v43_final/rules.json \
+    --policy seed0=results/v4/v43_final/seed0.json seed1=... seed2=... --out results/v4/v43_final/report.json
+```
+The rules run once per set (all 18; on the final set also the searches on the 200-shift subset); each locked seed runs once. The report pairs them: per seed and judged scenario S1, S2, S3 and the verdict, pooled and per cell, the binding one the lock's `judged_unit`; S4 (svf, lw, the best rule picked on the final set, the look-aheads, the offline best, per cell and length, choices svf would make, invalid choices, decisions per shift, utilisation, robot waiting; S-v43 at 2 % and 10 %). On the stretch set (`--set stretch`; the rules only, no searches) every number is reported with no bar, each variant read against its base scenario's development bar.
+
+**Refuses** (every reason at once, before any held-out seed is asked for): `--set dev`; no `--one-shot`; no scheduler lock, or a malformed one; the set's file digest not the committed one or the lock's; the cells not the lock's seven, a Timing sha256 not the lock's, or PLACEHOLDER; the lock's baselines missing, changed (sha256), a smoke, incomplete or on other Timing files; a policy not the lock's run for its seed, or whose final model or normalization sha256, task or observation schema is not the lock's; a dirty tree; an existing output (never overwritten). The report refuses runs on different sets, digests, cells, locks or variants, or not the one-shot's.
+
+## 8. The physics shifts: `scripts/run_v43_cell.py` and `scripts/final_cell_v43.sh`
+
+```
+bash -l scripts/final_cell_v43.sh --phase dev --dry-run     # then without --dry-run
+bash -l scripts/final_cell_v43.sh --phase final --dry-run   # then without --dry-run
+```
+**The cells** (`evaluation/v43_cell.py`): `fair` (svf), `v42_seed0-2` (svf, C6's baseline), `allrl_seed0-2` (the v4.2 cell of seed S with `scheduler="policy"`: the scheduler lock's run of seed S, its believed visit times the v4.2 cell's own cell-lock Timing). **The dev phase:** `allrl_seed0-2` on seeds 100-101 (6 shifts: the wiring and gap check, decision 13). **The final phase:** the 7 cells × seeds 3001-3006, 30 modules (42 shifts), once. At most 3 shifts at once, memory-aware, as v4.2's launcher; logs in `~/scratch/logs/v43_cell_{dev,final}/`.
+
+**The final guard** (`run_v43_cell.py --final-shift`, every cell checked before anything runs): every v4.2 guard, unchanged (`v42_cell.final_problems`: every skill some cell learns locked for every seed, the cell binding, every learned slot its lock of the cell's seed by sha256, the cell's visit times the cell lock's); seeds 3001-3006 together, 30 modules; the cell's scheduler (svf, or policy for all-RL); for all-RL, the scheduler lock well formed, the run its seed's (path and sha256 of the final checkpoint, task, observation schema), the lock's `timings` and `training_timings` the cell lock's sha256 now; a clean tree; the visit times committed; no `--candidates`, `--scheduler-run`, `--visit-times`, `--force`, `--max-time`; a new result. The launcher adds: a dirty tree; existing results of the phase (unless `--resume-after-crash`); MuJoCo unable to render with EGL; for the final phase, every `allrl` development result present; for the dev phase, any non-binding cell. **Development shifts** (without `--final-shift`): seeds 100-119 only (never 1-99, 1001-1006, 2001-2006 or 3001-3006); `--scheduler-run` and `--candidates` allowed for wiring checks, marked NON-BINDING. `scripts/run_v42_cell.py` and its guard are untouched (it runs svf only).
+
+## 9. Exactly what is needed from the v4.2 cell lock
+
+1. **`configs/v42_cells.yaml` `cell_lock.visit_times`**, an entry `{file, sha256}` (sha256[:16]) per cell, each file a committed `scheduling.timing.Timing` JSON fitted for that cell from binding development shifts (`observed.source.cell` the cell's name, `observed.source.binding: true`; not PLACEHOLDER), as `evaluation/v42_cell.visit_times_problems` checks:
+   - **evaluation and training:** `fair`, `v42_seed0`, `v42_seed1`, `v42_seed2`, `v41style_seed0`, `v41style_seed1`, `v41style_seed2`;
+   - **training only (B3):** `loo_pick_seed0-2`, `loo_unload_seed0-2`, `loo_place_seed0-2`. If the unload stays scripted (amendment 2) and the v4.2 cell drops `loo_unload`, its three names are removed from `configs/cell_scheduler_v1.yaml` and `cell_scheduler_raw_v1.yaml` in an explicit commit (`tests/test_v43_training_cells.py` and the round check both fail until the configs match `configs/v42_cells.yaml`).
+2. **`configs/cell_locks.yaml`** entries for every skill a v4.2 cell learns (pick, insertion, door, place, and the unload if locked), seeds 0-2, with their run directories present under `runs/` (the physics shifts only).
+3. **`configs/v42_cells.yaml` `cells`** as the v4.2 cell lock leaves them (the `v42` cell's learned list; the loo cells it defines).
+
+Nothing else from v4.2 is read. The baselines and the targets' numbers need (1); training needs (1) and the approved targets; the one-shot needs (1) and the scheduler lock; the physics shifts need (1), (2), (3) and the scheduler lock.
+
+## 10. Tests
+
+`nice -n 19`, serial, `MUJOCO_GL=egl`:
+
+| File | Tests | What they show |
+|---|---|---|
+| `tests/test_v43_eval.py` | 19 | svf without a tester never serves it, and is svf where svf never picks it; every rule and both searches play a dev shift under every variant; the variants (5 % judged, 2 % and 10 %, the stretch settings); held-out seeds refused before anything is played; runs deterministic and the same with 1 or 2 jobs; cells from the cell lock only, PLACEHOLDER only with smoke; Wilson and the exact sign test; the verdicts (win, tie, miss by the margin, by the sign test, by skipped retests); the bar (ties to svf, every candidate needed); pooled and per-cell judgement, per length, S4 on a search's subset; the lock's form and its timing and baselines checks |
+| `tests/test_v43_tools.py` | 9 | **the launcher's smoke chain** (2,048 PPO steps, smoke baselines, smoke dev reading, on PLACEHOLDER timing); a round not armed, run once, at most three; the round checks (every reason at once, in a test repository); the baselines' refusals (final, stretch, placeholders, limits, the binding path, no cell lock, a dirty tree); the dev evaluator's refusals (smoke mixing, a non-dev baseline, baselines that do not reproduce, an existing output); the one-shot's refusals (dev, no --one-shot, no lock; against a test lock: no cell lock, overwriting, the policy's sha256, run, seed, the set digest); the report's pairing and verdicts (on dev shifts dressed as one-shot outputs) and its refusals |
+| `tests/test_v43_cell_guard.py` | 7 | the seven cells and the seeds; the final guard is v4.2's plus v4.3's (a test's own cell lock and lock table: passes, then each failure named); the scheduler lock check (run, sha256, the cell lock's timings, training timings); the runner's dry runs (the final shifts refused today; the development shifts' refusals; an all-RL development dry run passes, NON-BINDING); the launcher refuses both phases today |
+| `tests/test_v43_training_cells.py` | 3 | the training configs list the evaluation cells and every loo cell `v42_cells.yaml` defines; building needs every loo cell's cell-lock entry |
