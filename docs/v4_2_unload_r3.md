@@ -259,7 +259,7 @@ Section 4's gate, items 1-5, is unchanged. That is pilot 2's gate with its valid
   - `for_evaluation` clears every centring field.
 - **`probes/ur2_pilot_reading.py`:** each row keeps `grip_belief_mm`, and the summary's `cell_belief_at_grip` covers the policy and the script.
 - **Not changed:** `scripts/evaluate_unload_policy_dev.py`. Its rows keep their keys, so the dev JSON has no belief. If round 3's replay should use the belief, that is a change for the cell agent to ask for before round 3's seeds finish.
-- **`tests/test_unload_r3.py`, 27 tests:**
+- **`tests/test_unload_r3.py`, 25 tests.** With `tests/test_unload_r2p2.py`, `test_cell_unload.py`, `test_unload_v42_oneshot.py`, `test_unload_dev_eval.py`, `test_unload_r1.py`, `test_unload_r2.py`, `test_cell_actors.py`, `test_v42_sets.py` and `test_fast_scripts.py`: 132 pass and 2 are skipped. They cover:
   - round 2's and A's envs carry no centring cost;
   - B's env is round 2's plus the six values;
   - B as evaluated is round 2's;
