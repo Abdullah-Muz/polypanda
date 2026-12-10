@@ -367,6 +367,8 @@ Run once with the user's go, 13:10-14:00, at `5c5a7de` (its code that of the loc
 
 **Why C4 is the honest number:** v4.1's learned door and insertion already lift the cell well past the scripted one (+16 to +27 % in v4.1). So C1 says the all-learned cell beats the scripted cell, but most of that lead is v4.1's. What the four v4.2 skills add is C4's difference, expected to be small: a few seconds per module if the skills win on time, nothing if they tie.
 
+*Noted 2026-12-10 (the user's decision; no target changed, nothing above reworded):* the learned presentation was stopped after three pilots (section 4.4, 2026-12-09; the user's decision) and stays the speed-matched script. So the v4.2 cell above is the learned chain with a **scripted presentation**: its learned pick, insertion, door, unload and place, and the fair cell's presentation, in every cell. The cells as run are recorded in [v4_2_cell.md](v4_2_cell.md) section 9 (on `v42-cell`, merged): `loo_present` removed, and the final-shift guard needs locks only for the skills some cell learns.
+
 ## 7. Not targets
 
 - Barcode reading, judging the image (vision code), the rail drive, the electrical test and the operator's tray swap: not robot learning jobs (plan §1).

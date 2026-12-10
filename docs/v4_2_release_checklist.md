@@ -15,19 +15,18 @@ The release is ready when every box in sections 4 and 5 is ticked and `grep -n "
 | 1 | `v42-pick-r2` | `838da4a` (locked; one-shot and stretch done) | already merged at `838da4a` (merge 5, `b28ba5b`): a no-op unless it moves |
 | 2 | `v42-present-env` | `69f9a90` (stopped; stays scripted) | already merged (merge 3, `29e24cb`): a no-op unless it moves |
 | 3 | `v42-unload-r2` | **its final tip**: round 3's lock and one-shot, or the commit recording that the unload stays scripted | clean at `e32cb69`. The tip moved to `a2f4a2e` during this prep ("the user chose 4M steps for round 3": `docs/v4_2_targets.md` +2, `docs/v4_2_unload_r3.md`), and it was re-checked there: still clean. Re-check at the final tip |
-| 4 | `v42-cell` | **its final tip**: the sensing fix, the unload's change (section 2.5), the cell lock, the final shifts, the report | clean at `80b2d00`. Its worktree has uncommitted cell-code changes. Re-check |
-| 5 | (on `v42-integration`) | README, `docs/results.md`, model cards, `fetch_models.sh` (section 5) | |
-| 6 | `v42-integration` into **main** (`--no-ff`) | | fast-forward would also be possible. Use `--no-ff`, as for every earlier release merge |
+| 4 | `v42-cell` | **its tip with every cell-code change**: the sensing fix and, only if round 3 fails, the pre-approved `unload: script` change (section 2.5) | clean at `80b2d00`. Its worktree has uncommitted cell-code changes. Re-check |
+| 5 | **The cell runs on `v42-integration`** (decided 2026-12-10, section 6, D3) | the development stage, the fits, **the cell lock commit** on `v42-integration`, the final shifts at that commit, then their results and the report committed | see section 4 |
+| 6 | (on `v42-integration`) | README, `docs/results.md`, model cards, `package_models.py`, `fetch_models.sh`, the one dated stale-wording note (D4) (section 5) | **docs, results and the release scripts only** (check below) |
+| 7 | `v42-integration` into **main** (`--no-ff`) | the exact `v42-integration` commit from step 6 | fast-forward would also be possible. Use `--no-ff`, as decided, so main's tree is the evaluated tree plus the documentation of it |
 
-**Why the unload goes before the cell:** the cell's final shifts need every learned skill's lock entry and environment code in the tree they run at (`docs/v4_2_cell.md` section 6, step 1). So the unload must be in the tree before the cell's development stage, the cell lock and the final shifts. The cell's results are committed on `v42-cell`, so `v42-cell` merges last.
+**Why the unload and the cell's code go before the cell runs:** the cell's final shifts need every learned skill's lock entry and environment code in the tree they run at (`docs/v4_2_cell.md` section 6, step 1). Any change to the cell's code invalidates the fits (section 6, step 3 there). So steps 3 and 4 both land before the development stage. The cell agent then commits the cell lock, runs the final shifts and commits their results on `v42-integration`. Step 4 is not merged again afterwards.
 
-**Decision needed: where the cell runs.** `docs/v4_2_cell.md` section 6, step 1 asks for the skills' code and lock entries "on main" before the cell runs. The final-shift guard checks a clean tree and the locks, not the branch. There are two orders:
-- **(a) Two-stage.** Steps 1-3 are merged into main first (the skills). The cell then runs on `v42-cell` after it has merged main, and steps 4-6 follow.
-- **(b) One stage.** The cell runs on `v42-integration` after step 3, and its results commit there or on `v42-cell`.
+**Where the cell runs (decided 2026-12-10, D3):** on `v42-integration`, after the unload and cell merges. Then that exact commit is merged into main with `--no-ff`, so main's tree equals the evaluated tree. The cell doc's "on main" in section 6, step 1 is stale wording, covered by D4's note.
+- **Check before step 7:** `git diff <cell lock commit> v42-integration --stat -- src/ configs/ environments/ scripts/run_v42_cell.py scripts/final_cell_v42.sh` must be empty. Run `git diff <cell lock commit> v42-integration --stat` as well: it should list only `results/`, `docs/`, `README.md`, `scripts/package_models.py` and `scripts/fetch_models.sh`. Anything else means the evaluated tree changed: stop and ask.
+- If a fix to cell code is needed after the cell lock, the cell is no longer evaluated at the tree being merged. That needs the user's decision, not a quiet re-merge.
 
-(a) follows the cell doc as written. Either works, but the cell lock's commit must be the commit the final shifts run at.
-
-**`v43-plan` is already in `v42-integration`** (merge 4, `0d4e1bc`), although v4.3 is not part of this release. It brings `docs/v4_3_plan.md` (a proposal awaiting approval), the `cell_schedule` env and `scripts/v43_feasibility.py`. **Decision needed** (also `docs/v4_2_integration.md` section 6, item 1). One option is to keep it and note in the README that v4.3 is a proposal. The other is to rebuild the integration branch without it before main. That is a re-merge of steps 1-4 on a fresh branch from main, plus `e24cf95`, `75393b4` and the integration doc, and then the full suite again.
+**`v43-plan` stays in `v42-integration`** (merge 4, `0d4e1bc`; decided 2026-12-10, D1). It brings `docs/v4_3_plan.md` (a proposal), the `cell_schedule` env and `scripts/v43_feasibility.py`. The README's roadmap row says v4.3 is a plan, not a result.
 
 ## 2. Conflicts and their resolutions
 
@@ -47,9 +46,9 @@ The conflicts below are **predicted** from what is still to be committed on thos
 - **The resolution:**
   - Keep all three v4.2 entries as each branch wrote them, in date order: `place` (2026-12-04), `pick` (2026-12-08), then `unload` (its lock date). Keep each comment, run template, `doc` and sha256 prefixes byte for byte. Compute, change or "fix" no hash.
   - After resolving, `git diff` against each parent must show only the other side's entries added.
-  - **Header.** The "Locked so far" sentence becomes "the place (2026-12-04), the pick (2026-12-08) and the unload (...)". Its "The unload and the presentation are not locked yet: the v4.2 cell's final shifts refuse to run until each has its entry" is stale: since `658feea` the presentation needs no entry. **Decision needed:** whether to reword that sentence now (a dated wording fix) or leave it as written (integration section 6, item 2).
+  - **Header.** The "Locked so far" sentence becomes "the place (2026-12-04), the pick (2026-12-08) and the unload (...)". Its "The unload and the presentation are not locked yet: the v4.2 cell's final shifts refuse to run until each has its entry" is stale: since `658feea` the presentation needs no entry. **Decided 2026-12-10 (D4):** leave the old sentence as written and add the stale-wording record to the one dated note made at merge time (section 6).
   - **Then verify.** Run the integration branch's read-only lock check (`docs/v4_2_integration.md` section 4). It was not committed, so rewrite it from that section: `evaluation/test_cell.skill_record` and `lock_problems` for every skill and seed, each lock's `env_config.yaml` prefix against its targets section, and the unload's own `scripts/evaluate_unload_v42.py` lock check if it has one. The expected result is `RESULT: all match` with the unload's three seeds added.
-- **If the unload stays scripted:** there is no entry and no conflict. Only the header needs its "not locked yet" wording settled.
+- **If the unload stays scripted:** there is no entry and no conflict. The header's "not locked yet" wording is covered by D4's one dated note.
 
 ### 2.3 `docs/v4_2_targets.md`: sections from several branches
 
@@ -61,7 +60,7 @@ The conflicts below are **predicted** from what is still to be committed on thos
 - **Where a conflict can come from:**
   - **(i)** The unload's last entry (its lock and one-shot, or "stays scripted") and a `v42-cell` note about the unload's cell change both land at the end of 4.3. **The resolution:** keep both in date order, verbatim.
   - **(ii)** The cell lock's note in section 6 and any "as it came" C1-C5 entry from `v42-cell`. Only `v42-cell` edits section 6, so no conflict is expected.
-- **Rule for any conflict in this file:** never reword a dated entry while resolving. Keep each side's text and order by date. Section 6's cell description stays as approved (see section 6 of this checklist, item 2).
+- **Rule for any conflict in this file:** never reword a dated entry while resolving. Keep each side's text and order by date. Section 6's cell description stays as approved. Its dated note of 2026-12-10 (D2, committed on this branch after the "Why C4" paragraph) records the scripted presentation. If `v42-cell`'s cell lock note also lands at the end of section 6, keep both, by date.
 
 ### 2.4 `src/polypanda/control/cell_actors.py` (and its tests)
 
@@ -93,7 +92,7 @@ The three guard tests and the "no lock" cases name the unload as the one unlocke
     - `scripts/v42_cell_report.py`'s C5 without an unload row;
     - the guard tests;
     - a dated `docs/v4_2_cell.md` section.
-  - The targets' round-3 rule already says "every v4.2 cell takes the speed-matched scripted unload". It needs the user's approval like 9.
+  - The targets' round-3 rule already says "every v4.2 cell takes the speed-matched scripted unload". **Pre-approved by the user on 2026-12-10 (D6), as a contingency only.** The cell agent makes the change on `v42-cell`, and only if round 3 fails. It is not made here or in advance.
 
 ### 2.6 Not conflicts, but check at the merge
 
@@ -127,13 +126,14 @@ Run in `v42-integration`'s worktree (or a fresh one with `uv sync`, and `externa
 - [ ] **The unload outcome**, committed on `v42-unload-r2` and merged. Either:
   - round 3's lock (all three seeds or none) and `unload_final_v1` run once at the lock commit, with the report (`scripts/unload_v42_report.py`), its results directory and its "as it came" entry in targets 4.3, then the stretch set if the user says; or
   - the record that the unload stays scripted for v4.2. That is round 3 failing (a), or its replay firing under model E, with no round 4 and no one-shot.
-- [ ] **If the unload stays scripted:** `v42-cell`'s change from section 2.5, approved and merged.
+- [ ] **If the unload stays scripted:** `v42-cell`'s change from section 2.5 (pre-approved, D6), made by the cell agent and merged.
 - [ ] **The sensing fix** on `v42-cell`, committed, merged, its tests passing. It must come before any development shift that feeds a fit.
 - [ ] **The place-gap replay's decision** (`docs/v4_2_cell.md` section 10) on the locked unload's dev rows, and check 7's (b), before the cell lock. This applies only if the unload locks.
-- [ ] **The development stage:** every cell's 3 lw fitting shifts (seeds 4-6), its fit and its svf check shift (seed 7), all at the final cell code.
-- [ ] **The cell lock** (the user's approval). One commit with every cell's Timing file, the development results, their sha256 in `cell_lock.visit_times` (`configs/v42_cells.yaml`) and the lock's note in targets section 6.
-- [ ] **The C1-C5 final shifts.** Seeds 2001-2006, 30 modules, svf, once, at the cell lock's commit, via `scripts/final_cell_v42.sh` (after its `--dry-run`). Integrity checks pass in the report.
-- [ ] **The cell report:** `scripts/v42_cell_report.py --md ... --json ...`, committed with an "as it came" entry in targets section 6 and `docs/v4_2_cell.md`.
+- [ ] **The development stage, on `v42-integration`** (D3): every cell's 3 lw fitting shifts (seeds 4-6), its fit and its svf check shift (seed 7), all at the final cell code, which means after steps 3 and 4 of section 1.
+- [ ] **The cell lock, on `v42-integration`** (the user's approval). One commit with every cell's Timing file, the development results, their sha256 in `cell_lock.visit_times` (`configs/v42_cells.yaml`) and the lock's note in targets section 6.
+- [ ] **The C1-C5 final shifts.** Seeds 2001-2006, 30 modules, svf, once, at the cell lock's commit on `v42-integration`, via `scripts/final_cell_v42.sh` (after its `--dry-run`). Integrity checks pass in the report.
+- [ ] **The cell report:** `scripts/v42_cell_report.py --md ... --json ...`, committed on `v42-integration` with an "as it came" entry in targets section 6 and `docs/v4_2_cell.md`.
+- [ ] **The one dated stale-wording note** (D4), committed at merge time (section 6, D4).
 - [ ] **The model cards** (`docs/model_cards.md`) for each locked v4.2 policy: the place (`cell_place_r2_seed{0,1,2}`), the pick (`cell_pick_r3_seed{0,1,2}`) and the unload if it locks. Each with scope and limitations, as v4.1's (`5607a3d`).
 - [ ] **`docs/results.md`:** a "v4.2" section after "v4.1" (sections 362-488 are its model), covering the place, the pick, the unload, the presentation (stopped) and the cell.
 - [ ] **A figure or video** (optional, as v4.0 and v4.1 had one). The episodes are chosen by a rule written into the recording script, not by eye. The file mode is 644.
@@ -154,29 +154,30 @@ The README on this branch has the v4.2 parts drafted (`README.md`). Final number
 | What I learned (v4.2) | candidates, each with its source | `TODO(v4.2 cell)`: choose 3-5 and add the cell's lesson |
 | Limitations (v4.2) | the known misses (force, the pick's seed 0, the quarter turns, the presentation) | `TODO(v4.2 cell)`, `TODO(unload r3)` |
 | Roadmap row | place and pick, the presentation stopped | `TODO(unload r3)`, `TODO(v4.2 cell)` |
+| Roadmap, v4.3 row (D1) | "a plan, not a result", linking `docs/v4_3_plan.md` | update only if the user approves the plan before release |
+| Results, the comparison (D5) | one column, the speed-matched fair script | — |
 | Limitations, "The cells are mostly scripted" (whole project) | — | rewrite for the v4.2 cell: which motions are learned (TODO) |
 | Hero figure at the top | — | optional v4.2 figure (section 4) |
 
 **Before tagging:** `grep -n "TODO(" README.md docs/results.md docs/model_cards.md` is empty, and every README number matches its source file. An independent fact-check, as v4.1 had (`4f75cd4`), is recommended.
 
-## 6. Inconsistencies found in the docs (for the user to decide)
+## 6. Decisions (the user, 2026-12-10) and the remaining notes
 
-1. **`docs/v4_2_targets.md` describes the v4.2 cell as learning the presentation, in sections 0, 5 and 6.** Its header says "With v4.1's learned door and insertion, every motion the robot makes in the cell is then learned". Section 6 says "The v4.2 cell, per seed: that seed's learned pick, insertion, door, unload, presentation and place". The presentation was stopped (4.4), and `docs/v4_2_cell.md` section 9 changed the cells. The targets' section 6 was not amended.
-   - The README must not claim an all-learned cell.
-   - **Decide:** a dated note in targets section 6 (like 4.4's), or leave it to the cell doc.
-   - If the unload stays scripted, the same applies to it.
-2. **`docs/v4_2_cell.md` sections 0-8 say 19 cells and 190 shifts. Section 9 says 16 and 160,** and the doc says section 9 holds. If the unload stays scripted it becomes 13. Quote only the final count in the README.
-3. **Dated "not yet" text that the merge makes stale.** None of it was reworded, as the integration branch also left it (its section 6, item 2):
-   - `cell_locks.yaml`'s header (the presentation "not locked yet");
-   - targets 4.2's "the pick joins the cell when that branch is merged";
-   - `docs/v4_2_cell.md` section 2 (the pick "not yet").
+**Decided by the user on 2026-12-10**, all six as recommended (relayed by the coordinator). No target changed.
 
-   **Decide:** one dated note at the merge, or leave them.
-4. **`v43-plan` is merged into the release's integration branch** (section 1). Decide keep or rebuild.
-5. **`docs/v4_2_integration.md` section 5 predicts `v42-unload-r2` at tip `376f5c6`.** Since then it moved to `1de468c`, `37e56d6`, `0713235`, `ab4e7a4`, `e32cb69` and, during this prep, `a2f4a2e`. The prediction (clean, targets auto-merged) still held at `e32cb69`.
-6. **Where the cell runs** (section 1: main first, or on the integration branch). The cell doc says "on main".
-7. **The pick's verdicts.** Seed 0's "miss" (K2) stands beside two wins. The README states it per seed, with no pooled verdict. The C1/C2 cell results will run seed 0's locked pick all the same, as the lock says.
-8. **The fair-script columns.** v4.1's README table had "Best script" and "Naive script" columns. v4.2 compares only with the speed-matched fair script, so the draft uses one script column. Confirm.
+| # | Decision | What it means here |
+|---|---|---|
+| D1 | **Keep `v43-plan` in `v42-integration`** (merge 4, `0d4e1bc`) | It goes to main with v4.2. The README's roadmap has a v4.3 row: "a plan, not a result" (done on this branch) |
+| D2 | **A dated (2026-12-10) note in `docs/v4_2_targets.md` section 6:** the presentation was stopped after three pilots (the user's decision; `docs/v4_2_cell.md` section 9) and stays scripted, so the v4.2 cell is the learned chain with a scripted presentation. A note only: nothing reworded, no target changed | Done on this branch, after section 6's "Why C4" paragraph. The README claims no all-learned cell. If the unload stays scripted, a like note for it goes in at that time (the cell agent's, with D6) |
+| D3 | **The cell runs on `v42-integration`,** after the unload and cell merges. Then that exact commit is merged into main with `--no-ff`, so main's tree equals the evaluated tree | Section 1, steps 3-7, and its check that nothing but docs, results and the release scripts changes after the cell lock commit. Section 4 |
+| D4 | **Stale wording gets one dated note at merge time;** no rewording of old text | One note, dated the merge day, in `docs/v4_2_integration.md` (or the release commit), listing: the `cell_locks.yaml` header (the presentation "not locked yet"; the final shifts refusing "until each has its entry"), targets 4.2's "the pick joins the cell when that branch is merged", `docs/v4_2_cell.md` section 2 (the pick "not yet") and section 6, step 1 ("on main"; D3 holds), and `docs/v4_2_cell.md` sections 0-8's cell counts (section 9 holds). Not made on this branch |
+| D5 | **One comparison column only:** the speed-matched fair script | The README draft's v4.2 table has the one column, and its text says the script is each skill's one comparison |
+| D6 | **Pre-approved contingency:** if unload round 3 fails, `v42-cell` switches every cell to `unload: script` and drops `loo_unload` (13 cells), with matching tests and report, like `658feea` | Recorded only (section 2.5). The cell agent makes it, and only if round 3 fails. Not made here |
+
+**Notes that need no decision:**
+- **Cell counts.** `docs/v4_2_cell.md` sections 0-8 say 19 cells and 190 shifts. Section 9 says 16 and 160, and the doc says section 9 holds. Under D6 the count becomes 13. Quote only the final count in the README. D4's note covers it.
+- **`docs/v4_2_integration.md` section 5 predicts `v42-unload-r2` at tip `376f5c6`.** Since then it moved to `1de468c`, `37e56d6`, `0713235`, `ab4e7a4`, `e32cb69` and, during this prep, `a2f4a2e`. The prediction (clean, targets auto-merged) still holds at `a2f4a2e`.
+- **The pick's verdicts.** Seed 0's "miss" (K2) stands beside two wins. The README states it per seed, with no pooled verdict. The cell runs seed 0's locked pick all the same, as the lock says.
 
 ## 7. Tag and release
 
@@ -189,8 +190,8 @@ The v4.1 precedent: package the models, put the archive's sha256 in `scripts/fet
    - Commit both. Never commit the archive itself.
 2. **The final docs.** README, `docs/results.md` and the model cards (sections 4 and 5), committed on `v42-integration`. Check that `grep TODO(` comes back empty.
 3. **Modes:** `git diff main --summary | grep mode` is empty, with no exec bit on docs, figures or configs. Fix with `chmod` and commit.
-4. **The final tests** (section 3) at the exact commit to be merged.
-5. **Merge to main:** `git checkout main && git merge --no-ff v42-integration`. Note in the message the tips merged and the cell lock commit.
+4. **The final tests** (section 3) at the exact commit to be merged, and section 1's check that only docs, results and the release scripts changed since the cell lock commit (D3).
+5. **Merge to main:** `git checkout main && git merge --no-ff <that exact v42-integration commit>` (D3). Note in the message the tips merged, the cell lock commit and the evaluated commit.
 6. **Push main, then tag it:**
    - `git push origin main`;
    - `git tag -a v4.2 -m "PolyPanda v4.2"` on the merge commit, then `git push origin v4.2`.
