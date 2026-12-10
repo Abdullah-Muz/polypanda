@@ -10,7 +10,7 @@ Round 2 locks nothing. Seed 1 misses U1 on `unload_dev_v1` (192/200, McNemar 8/0
 
 The approved terms:
 1. **The learning rate decays linearly to 0**, as in the pick's round 3 (`learning_rate_final: 0.0`).
-2. **A longer run:** 3M steps, "confirm or adjust from round 2's curves". Adjusted to **4M**; section 2 gives the reasons.
+2. **A longer run:** 3M steps, "confirm or adjust from round 2's curves". Adjusted to **4M**, which the user chose on 2026-12-10 in place of the 3M; section 2 gives the reasons.
 3. **A centring reward only if the place-gap replay fires under model E** (`docs/v4_2_cell.md` section 10 on `v42-cell` 80b2d00, fix (iv)). The replay decides, not the developer. Both variants are prepared now:
    - **A:** the decay and the length only.
    - **B:** A, plus a training-only centring cost at the hand-off. Its weight and shape are written below, before the replay's result is known.
@@ -28,9 +28,15 @@ The approved terms:
 
 Everything else is round 2's: the PPO settings (4 envs × 1024 steps, `torch_threads: 1`, the same noise and network), the reverse curriculum with its hover-only raise, the turned hover starts from 50 mm up, the stillness rule, the training-only stretch camera, the 15 s budget, and validation every 100k on the same 60 training-stream episodes.
 
-## 2. The step count: 4M, not 3M (pending the user's confirmation)
+## 2. The step count: 4M, not 3M (the user, 2026-12-10)
 
-The user approved 3M, "confirmed or adjusted from round 2's curves". This section adjusts it to 4M and is put to the user before any launch. If the user keeps 3M, the change is listed at the end of the section. All numbers are from the training stream (`probes/ur3_step_count.py`, output in `results/v4/v42_unload_r3/r2_curves_for_length.txt`). No dev number is used, and seed 2 is not read.
+**Decided by the user on 2026-12-10: 4M steps per seed, in place of the 3M in the round-3 terms.** The reason is the learning-rate total:
+- A linear decay from 1e-4 to 0 over T steps gives T/2 steps' worth of the starting rate.
+- Over 3M that is 1.5M: less than round 2's 2M at a constant 1e-4, at the end of which seed 1 was still learning.
+- Over 4M it is 2M, round 2's whole budget.
+- PPO's KL never neared `target_kl`'s stop in round 2, so the rate set the size of each update.
+
+The evidence follows. The user had approved 3M, "confirmed or adjusted from round 2's curves"; this section adjusted it to 4M before any launch, and the user chose 4M. All numbers are from the training stream (`probes/ur3_step_count.py`, output in `results/v4/v42_unload_r3/r2_curves_for_length.txt`). No dev number is used, and seed 2 is not read.
 
 **Round 2's validation** (60 training-stream episodes; the drawer, TB, of 14 in brackets):
 
@@ -67,7 +73,11 @@ Both curricula reached the carry start (0.3 m) at about 0.8M (785k and 807k). Af
 
 A longer run carries little risk of over-training: the last 1M runs at a quarter of the starting rate or less, and the seed's policy is the final checkpoint either way.
 
-**If the user keeps 3M:** before launch, one commit changes `total_timesteps` in the two PPO configs and the two assertions in `tests/test_unload_r3.py` that tie the length to 4M (the step count, and the decayed budget equal to round 2's). It also changes the pilot gate's last two validations below to 2.9M and 3M, and `STEPS` in the launchers' `common.sh`, whose code-commit check then names that commit.
+**Where 4M is carried:**
+- `total_timesteps` in the two PPO configs (ab4e7a4);
+- the two assertions in `tests/test_unload_r3.py` that tie the length to 4M (the step count, and the decayed budget equal to round 2's);
+- the pilot gate's last two validations below (3.9M and 4M);
+- `STEPS` in the launchers' `common.sh`.
 
 ## 3. Variant B's centring cost (weight and shape, fixed now)
 

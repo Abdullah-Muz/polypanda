@@ -254,6 +254,8 @@ K3, K4 and K5 are the win (at least one).
   - There is no round 4, and no one-shot runs.
   - Every v4.2 cell takes the speed-matched scripted unload (the compliant pull), and the learned chain reports the unload as scripted.
 
+*Decided by the user on 2026-12-10 (no target changed): **round 3's step count is 4M per seed**, in place of the 3M in the round-3 terms (the reasoning: [v4_2_unload_r3.md](v4_2_unload_r3.md) section 2).*
+
 ### 4.4 Present to the vision camera: fourth
 
 **The environment (to be built):** a small env on the cell's scene: the module in the hand as the unload leaves it; bring it to the vision camera and show its label and defect face, then move on. The reward comes from geometry; the cell's own inspection rule on the rendered image judges it. The capture speed limit (0.02 m/s at the capture) holds for every actor.
