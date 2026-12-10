@@ -451,4 +451,82 @@ Why either model counts:
 - The crashed batch's logs and markers are kept in `~/scratch/logs/v42_cell/place_gap/crashed_20261210_1122/`.
 - **Relaunched once** (marker `s01b.started`) from the clean fix commit, with the same rule, the same inputs, `nice 10` and at most 2 jobs. Per 10.2 only a crashed job is rerun. Nothing in 10.3 was changed.
 
-*Results: below, once the run has finished.*
+### 12.1 The run (s01b)
+
+- **When and where:** 11:23:55 to 12:16:46 on 2026-12-10, at `4a7c338` with a clean `src` (every run records `git 4a7c338`). `nice 10`, at most 2 jobs at once, one torch thread, beside unload seed 2's training.
+- **The plumbing checks:** 0 mismatches in 80 episodes per seed (40 of the policy, 40 of the script), against the committed development rows.
+- **The runs:** all 8 ran, each once, with exit code 0, and then the judge. Each took 9-21 min.
+- **The inputs:** unload round 2's development evaluations, `~/scratch/logs/v42_unload_r2/dev_seed{0,1}.json`.
+
+  | Unload seed | sha256 prefix | Successful rows with `in_hand_mm` (the offsets) | Offset median (x, y, z), mm | p90 of \|offset\| (x, y, z), mm |
+  |---|---|---|---|---|
+  | 0 | `baef7c577e899214` | 198 | -1.31, -0.12, **+4.28** | 4.09, 0.27, 7.81 |
+  | 1 | `25ccd938426ca3f4` | 192 | -0.57, -0.06, **+7.82** | 5.49, 0.41, 15.88 |
+
+  The median and p90 are over the 312 assigned episodes.
+
+  Round 2 locks nothing (unload seed 1 missed U1 on development). So this replay is not the binding measurement of 10.2. It is run exactly as 10.2-10.3 fix it, as the evidence the user named for whether the unload's round 3 adds a centring reward.
+- **Files:**
+  - in `results/v4/v42_cell/place_gap/`: `check_seed{0,1}.json`, the 8 runs `{policy,script}_seed{0,1}_{E,I}.json`, `judge_seeds01.json` (the rule's own output), and `describe_seeds01.json` (the descriptive tables below, by `probes/place_gap_describe.py`, which only reads the runs);
+  - the logs, in `~/scratch/logs/v42_cell/place_gap/`.
+
+### 12.2 The rule (section 10.3, as `judge` computes it; nothing reinterpreted)
+
+The reference is each actor on `place_dev_v1` as the set gives it: the locked place's committed rows (seed 0: 305 of 312; seed 1: 311 of 312) and the script's (312 of 312).
+
+| Seed, model | Policy places (unload hand-offs) | Its reference | Lost / won (net loss) | **T1** (net loss of at least 4) | Script places (same offsets) | Policy-only / script-only failures; exact McNemar p | On the set as it is: policy-only / script-only; p | **T2** | Fires |
+|---|---|---|---|---|---|---|---|---|---|
+| 0, E | 225 / 312 | 305 | 85 / 5 (**80**) | **yes** | 307 | 82 / 0; 4.1e-25 | 7 / 0; 0.0156 (already significant) | no (excepted: seed 0) | **yes** |
+| 0, I | 204 / 312 | 305 | 105 / 4 (**101**) | **yes** | 311 | 107 / 0; 1.2e-32 | 7 / 0; 0.0156 (already significant) | no (excepted: seed 0) | **yes** |
+| 1, E | 109 / 312 | 311 | 202 / 0 (**202**) | **yes** | 271 | 166 / 4; 4.6e-44 | 1 / 0; 1.0 | **yes** | **yes** |
+| 1, I | 120 / 312 | 311 | 192 / 1 (**191**) | **yes** | 312 | 192 / 0; 3.2e-58 | 1 / 0; 1.0 | **yes** | **yes** |
+
+**The rule fires under both models, E and I, for both seeds judged:** `judge_seeds01.json` gives `fires: true` and `fires_under: ["E", "I"]`.
+- T1 holds in all four cases, by 20 to 50 times its bar.
+- T2 holds for seed 1 under both models. For seed 0, T2 is excepted, as 10.3 fixed.
+
+Seed 2 is not judged yet. It gets its own launcher when its development evaluation exists. It cannot undo the result for seeds 0 and 1, because the rule fires if any seed fires.
+
+### 12.3 Reported either way (10.3): failure kinds, the script's own loss, success by offset
+
+**Failure kinds** (of 312):
+
+| Seed, model | Policy | Script (net loss against its reference) |
+|---|---|---|
+| 0, E | 86 not released, 1 damage | 5 damage (5) |
+| 0, I | 92 not seated, 14 not released, 2 damage | 1 damage (1) |
+| 1, E | 187 not released, 11 not seated, 5 damage | 25 damage, 16 knocked (41) |
+| 1, I | 128 not released, 50 not seated, 14 damage | none (0) |
+
+**Success by the offset along the fingers** (z, mm; places / episodes):
+
+| z (mm) | 0-2.6 | 2.6-5 | 5-8 | 8-12 | over 12 |
+|---|---|---|---|---|---|
+| Seed 0, E: policy / script | 44/46, 46/46 | 133/141, 141/141 | **47/101**, 97/101 | **0/23**, 22/23 | - |
+| Seed 0, I: policy / script | 34/46, 46/46 | 97/141, 141/141 | 66/101, 100/101 | 6/23, 23/23 | - |
+| Seed 1, E: policy / script | 15/18, 18/18 | 36/40, 40/40 | **23/69**, 68/69 | **7/70**, 58/70 | **6/81**, 62/81 |
+| Seed 1, I: policy / script | 10/18, 18/18 | 18/40, 40/40 | 25/69, 69/69 | 32/70, 70/70 | 31/81, 81/81 |
+
+(Below 0 mm: seed 0 has 1 episode, and the policy placed it under both models. Seed 1 has 34: the policy placed 22 of them under E and 4 under I, the script 25 and 34.)
+
+**Along the pads** (x; the per-bin counts are in `describe_seeds01.json`): seed 0's policy placed 177 of 218 within ±2 mm under E, and the script all 218. Beyond -3 mm the policy placed 19/56 (E) and 20/56 (I), the script 52/56 and 55/56. Seed 1's policy placed under half in every x bin under E. Under I it placed 68/92 within ±2 mm and under half in every other x bin.
+
+What the tables show (description, not part of the rule):
+- **Model E** is the module's place in the hand off from the belief by the unload's offset.
+  - Up to about 5 mm along the fingers, the locked place nearly holds (seed 0: 177/187 for z from 0 to 5 mm).
+  - Beyond 5 mm it fails mostly as **not released**. The module meets the floor or a wall's top before the believed bottom comes within the release interlock's 5 mm, which is 10.1's prediction.
+  - The script places nearly all of them: its guarded descent stops on contact. Its own loss under seed 1's offsets is 41: tipping (damage) and knocks at the largest offsets.
+- **Model I** is the offset given in the place's `in_hand` input, beyond its training range of -2.2 to -0.3 mm along z.
+  - The policy already loses places at small offsets, where E nearly holds: seed 0 placed 34/46 for z from 0 to 2.6 mm under I, against 44/46 under E.
+  - Seed 0's failures are mostly **not seated**, seed 1's mostly **not released**, with 50 not seated.
+  - The script is untouched: it aims by the belief, which is now the truth.
+
+### 12.4 What follows (10.3-10.4, fixed before; nothing implemented)
+
+The rule fired, so per 10.3 it goes to the user with these numbers and 10.4's recommendation. Nothing is implemented before approval.
+- **10.4, as fixed:** "Under model E (or both): **(iv)** if the unload is not locked and its round 3 is unused. Otherwise **(i)**, with its added time counted and reported."
+- Here it fires under both. The unload is not locked (round 2 locks nothing), and its round 3 is unused. So the pre-registered recommendation is **(iv)**:
+  - an unload round 3 config, committed before it trains, that also rewards a centred grasp (the in-hand offset at the hand-off), with U1-U3 unchanged;
+  - then the unload's own development read, and this replay on its rows, where the rule must not fire.
+- (iii)'s clamp is not the first step here, because the rule does not fire under model I alone.
+- The place lock (dbf9f6d) is unchanged, and so are the unload's targets and every set.
