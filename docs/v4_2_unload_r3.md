@@ -272,3 +272,12 @@ Section 4's gate, items 1-5, is unchanged. That is pilot 2's gate with its valid
   - Round 2's (and A's) training and evaluated envs, B's env with the cost off, and B as evaluated are identical to 0713235's.
   - B as trained differs only by the `centre` term on the finish step: 0, 0.33 and 0.56 on the three scripted episodes.
 - **The launchers' code-commit check** names this amendment's commit. Their config check reads the three new values.
+
+### 7.5 The dev evaluator keeps the belief (2026-12-10, the coordinator's request; additive)
+
+Round 3's place-gap replay should be able to use the belief the cell actually passes to the place, so `scripts/evaluate_unload_policy_dev.py` now records it. Until now it was not changed (7.4).
+- **Each row**, the policy's and the script rerun's, keeps `grip_belief_mm` next to `in_hand_mm`.
+- **The summary** gains `cell_belief_at_grip`: the policy, and the script if it was rerun.
+- **Nothing else changes.** `tests/test_unload_dev_eval.py::test_the_grip_belief_is_additive_to_round_2s_rows` runs the env's scripted unload in round 2's env for evaluation on the first two `unload_dev_v1` episodes. It finds every field of round 2's committed rows exactly: seed 0's dev run's script rerun (`results/v4/v42_unload_r2/dev_seed0.json`), the same env and episodes. The belief is the only new key.
+- **Round 2's seed 2** evaluates from its own worktree at 0713235 and is not affected.
+- **The launchers** pin the evaluator too: their code-commit check names this commit, and the evaluator must be unchanged since it.

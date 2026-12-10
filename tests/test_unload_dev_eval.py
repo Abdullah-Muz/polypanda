@@ -99,6 +99,28 @@ def test_the_scripted_unload_through_it_gives_the_scripts_rows(tmp_path):
     assert hand["n"] == 3 and hand["off_axis_mm"]["over_3mm"] == 0
 
 
+def test_the_grip_belief_is_additive_to_round_2s_rows(tmp_path):
+    """Round 3's `grip_belief_mm` (docs/v4_2_unload_r3.md section 7) only adds to a row: the
+    env's scripted unload in round 2's env for evaluation gives, on the first two episodes,
+    every field of round 2's committed rows exactly (seed 0's dev run's script rerun, the same
+    env and episodes), plus the belief, near 0 along the pads (the script aims at the estimate)."""
+    r2 = json.loads((ROOT / "results" / "v4" / "v42_unload_r2" / "dev_seed0.json").read_text())
+    out = tmp_path / "check.json"
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "evaluate_unload_policy_dev.py"),
+                    "--check-script", "--env", str(ROOT / "configs" / "cell_unload_r2p2.yaml"),
+                    "--n", "2", "--out", str(out)], cwd=ROOT, check=True, capture_output=True)
+    got = json.loads(out.read_text())
+    for r, old in zip(got["rows"], r2["script_rerun_rows"][:2], strict=True):
+        assert set(r) == set(old) | {"grip_belief_mm"}
+        assert {k: r[k] for k in old} == old
+        assert old["held"] and abs(r["grip_belief_mm"][0]) < 0.2 and r["grip_belief_mm"][1] == 0.0
+    b = got["summary"]["cell_belief_at_grip"]["policy"]
+    assert b["n"] == 2 and b["x_abs_p50_p90_max"][2] < 0.2
+    # the summary's earlier parts are unchanged in kind
+    assert {"policy", "paired_with_script", "check_script_rows_differ",
+            "in_hand_at_handoff"} <= set(got["summary"])
+
+
 def _row(i, xyz, success=True, tilt=0.5):
     return {"i": i, "tester": "TA", "success": success, "in_hand_mm": xyz, "tilt_deg": tilt}
 

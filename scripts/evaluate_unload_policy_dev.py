@@ -41,6 +41,13 @@ script again on the same episodes in the same env (`--no-script-rerun` skips it)
 must be its committed ones (`script_rerun_rows_differ`), and the pairing still uses the committed
 rows.
 
+**The cell's in-hand belief at the grip** (added 2026-12-10 for the unload's round 3,
+docs/v4_2_unload_r3.md section 7; additive: every earlier field and value is unchanged). Each row
+also keeps `grip_belief_mm` [x, y, z]: the belief the last grip that held leaves in the cell
+(sensing.in_hand_from_grasp with the camera estimate the grip aimed by; CellUnloadEnv's outcome),
+the input the place takes; None if no grip held. `summary.cell_belief_at_grip` reads its x along
+the pads over the successful unloads, for the policy and the script's rerun.
+
   uv run python scripts/evaluate_unload_policy_dev.py <run_dir> --out <json>
       [--which final|best|<steps>] [--n 10] [--no-script-rerun]
   # the plumbing check: the env's scripted unload as the actor, in configs/cell_unload_r1.yaml's
@@ -189,6 +196,17 @@ def in_hand_summary(rows: list[dict]) -> dict:
     }
 
 
+def belief_summary(rows: list[dict]) -> dict:
+    """The cell's in-hand belief at the grip along the pads (`grip_belief_mm` x, mm) over the
+    successful unloads: the signed median, |x|'s p50/p90/max, the count over 0.5 mm."""
+    xs = np.array([r["grip_belief_mm"][0] for r in rows
+                   if r["success"] and r.get("grip_belief_mm") is not None], dtype=float)
+    if not len(xs):
+        return {"n": 0}
+    return {"n": int(len(xs)), "x_median_signed": round(float(np.median(xs)), 3),
+            "x_abs_p50_p90_max": q3(np.abs(xs)), "x_over_0.5mm": int(np.sum(np.abs(xs) > 0.5))}
+
+
 def _over(r: dict) -> bool:
     """A successful unload that left the module over IN_HAND_OVER_MM off along the pads or the
     fingers."""
@@ -207,7 +225,8 @@ def run_rows(env, act, eps: list[dict], label: str, out_part: str | None = None)
         out = run_actor(env, act)
         rows.append({"i": i, **{k: out.get(k) for k in UNLOAD_KEYS},
                      "grip_moving": out.get("grip_moving"),       # (round 2's stillness rule)
-                     "in_hand_mm": in_hand_mm(env, out)})
+                     "in_hand_mm": in_hand_mm(env, out),
+                     "grip_belief_mm": out.get("grip_belief_mm")})    # (round 3; additive)
         r = rows[-1]
         print(label, i, r["tester"], r["success"], r["failure"], r["time_s"], r["peak_force"],
               r["tilt_deg"], r["grip_closes"], r["in_hand_mm"], f"{time.time() - t0:.0f}s",
@@ -344,6 +363,10 @@ def main() -> None:
             sum(_over(p) and not _over(s) for p, s in zip(rows, rerun, strict=True)),
             sum(_over(s) and not _over(p) for p, s in zip(rows, rerun, strict=True))]
     summary["in_hand_at_handoff"] = hand
+    summary["cell_belief_at_grip"] = {                      # (round 3; additive)
+        "what": "sensing.in_hand_from_grasp at the grip, with the estimate the grip aimed by",
+        "policy": belief_summary(rows),
+        **({"script": belief_summary(rerun)} if rerun is not None else {})}
     print(json.dumps(summary, indent=1))
     dump(a.out, {"what": f"{who} (deterministic) on {DEV['unload']}, paired with the "
                          f"speed-matched script ({a.script})",
