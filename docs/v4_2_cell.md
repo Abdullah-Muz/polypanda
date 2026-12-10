@@ -437,3 +437,11 @@ Why either model counts:
 - A one-module realistic shift with `PolicyUnload`: the learned grip records a belief from exactly the camera estimate the unload slot was handed, equal to the scripted grasp's rule at that moment. The place slot then holds that belief, not the scripted pick's (the stale candidate), and not the module's true place.
 - The same for `PolicyPick`.
 - `PolicyPlace` hands the cell's recorded belief to its env.
+
+**Test runs at the fix's commit `48106ed`** (2026-12-10, `nice 19`, at most 4 pytest processes): `uv run ruff check .` passes. `tests/test_grip_beliefs.py`: 4 passed. The cell's and actors' tests (`test_cell_actors`, `test_cell_learned`, `test_test_cell`, `test_fast_scripts`, `test_cell_watches`, `test_v42_cell`, `test_place_gap_replay`): 104 passed, 1 skipped (the presentation's equivalence case), v4.1's golden shifts unchanged. The full suite (84 files): 893 passed, 1 skipped.
+
+## 12. The place-gap replay, unload seeds 0 and 1 (2026-12-10)
+
+**Tooling change before the run** (the rule unchanged): `judge --seeds` judges only the seeds given, because seed 2's unload evaluation does not exist yet. Each seed's T1 and T2 are computed exactly as before. Tested in `tests/test_place_gap_replay.py`.
+
+*Results: below, once the run has finished.*

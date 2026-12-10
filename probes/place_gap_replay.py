@@ -149,12 +149,14 @@ def judge_seed(ref_policy: list[dict], ref_script: list[dict], policy: list[dict
             "script_net_loss": s_lost - s_won, "fires": bool(t1 or t2)}
 
 
-def judge(runs: Path, refs: dict) -> dict:
-    """Every seed and model from the run files in `runs` ({actor}_seed{s}_{model}.json) and the
-    committed references (`refs[(actor, s)]`: rows); fires if any seed fires under any model."""
+def judge(runs: Path, refs: dict, seeds=SEEDS) -> dict:
+    """Every seed (of `seeds`; 2026-12-10: seeds 0 and 1 are judged before seed 2's unload
+    evaluation exists, the rule per seed unchanged) and model from the run files in `runs`
+    ({actor}_seed{s}_{model}.json) and the committed references (`refs[(actor, s)]`: rows);
+    fires if any seed judged fires under any model."""
     out: dict = {"rule": "docs/v4_2_cell.md section 10.3", "loss_min": LOSS_MIN,
-                 "alpha": ALPHA, "seeds": {}}
-    for s in SEEDS:
+                 "alpha": ALPHA, "judged_seeds": list(seeds), "seeds": {}}
+    for s in seeds:
         for m in MODELS:
             pol = json.loads((runs / f"policy_seed{s}_{m}.json").read_text())
             scr = json.loads((runs / f"script_seed{s}_{m}.json").read_text())
@@ -277,6 +279,7 @@ def main() -> None:
     j = sub.add_parser("judge")
     j.add_argument("--runs", type=Path, required=True)
     j.add_argument("--out", type=Path, required=True)
+    j.add_argument("--seeds", type=int, nargs="+", choices=SEEDS, default=list(SEEDS))
     a = p.parse_args()
     if a.cmd == "check":
         check(a)
@@ -285,8 +288,11 @@ def main() -> None:
             p.error(f"{a.out} exists: a replay runs once")
         run(a)
     else:
-        refs = {(actor, s): reference(actor, s) for actor in ("policy", "script") for s in SEEDS}
-        res = judge(a.runs, refs)
+        refs = {(actor, s): reference(actor, s) for actor in ("policy", "script")
+                for s in a.seeds}
+        res = judge(a.runs, refs, tuple(sorted(set(a.seeds))))
+        if a.out.exists():
+            p.error(f"{a.out} exists")
         a.out.write_text(json.dumps(res, indent=1))
         print(json.dumps(res, indent=1))
 

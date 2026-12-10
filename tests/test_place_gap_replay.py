@@ -128,6 +128,15 @@ def test_judge_needs_the_same_offsets(gap, tmp_path):
     res = gap.judge(tmp_path, refs)
     assert res["fires"] and res["fires_under"] == ["I"]
     assert [k for k, v in res["seeds"].items() if v["fires"]] == ["seed2_I"]
+    # seeds judged before seed 2's runs exist (2026-12-10): only those, the rule per seed the same
+    for f in tmp_path.glob("*_seed2_*.json"):
+        f.unlink()
+    with pytest.raises(FileNotFoundError):
+        gap.judge(tmp_path, refs)
+    res = gap.judge(tmp_path, refs, (0, 1))
+    assert res["judged_seeds"] == [0, 1] and set(res["seeds"]) == {
+        f"seed{s}_{m}" for s in (0, 1) for m in gap.MODELS}
+    assert not res["fires"] and res["fires_under"] == []
 
 
 @pytest.mark.skipif(not (ROOT / "runs" / "cell_place_r2_seed0" / "env_config.yaml").exists(),
