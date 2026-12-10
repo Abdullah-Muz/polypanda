@@ -1,0 +1,24 @@
+# v4.3: the RAW-OBSERVATION ABLATION (decision 5: one seed, no bar) of the scheduler's environment
+# (environments/cell_scheduler.py, task cell_scheduler_raw): configs/cell_scheduler_v1.yaml
+# without the expected visit times in the observation; everything else the same.
+#
+# THE CELLS' TIMINGS COME FROM THE v4.2 CELL LOCK (configs/v42_cells.yaml cell_lock.visit_times,
+# checked by sha256 as the v4.2 final shifts check them). They do not exist yet: until the cell
+# lock is in, building this env stops with "the v4.2 cell lock lists no visit times yet". The
+# cells below are decision 8's (every v4.2 cell configuration with its own fit: the fair cell, the
+# v4.2 cells and the v4.1-style cells, per training seed); the list is checked against the cell
+# lock when it exists (docs/v4_3_progress.md).
+timing_cells: [fair, v42_seed0, v42_seed1, v42_seed2, v41style_seed0, v41style_seed1,
+               v41style_seed2]
+timing_files: []
+allow_placeholder: false
+scenarios: [s45, v43]          # the judged scenarios (S-45; S-v43 in the model only, decision 3)
+modules: [20, 60]              # training shift lengths, inclusive (decision 7)
+false_fail: [0.02, 0.10]       # S-v43's false-fail rate per training shift (judged 5 %; 2, 10 %)
+timing_spread: 0.10            # decision 8: robot times x U(0.9, 1.1) per group, per shift
+block_share: 0.2               # 2026-12-10: a tester blocked part way in 0.2 of training shifts
+seed_range: [1000000, 2000000] # the training stream (scheduling/sets.py)
+visit_features: false          # decision 5: the raw-observation ablation (one seed, no bar)
+reward_scale: 100.0            # s per unit of reward
+skip_penalty: 1000.0           # s per skipped retest (the headroom check's)
+invalid_penalty: 0.5           # decision 6: the fallback's cost (50 s)
