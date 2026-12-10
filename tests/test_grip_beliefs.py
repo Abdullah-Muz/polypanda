@@ -155,8 +155,9 @@ def test_a_learned_pick_records_the_scripted_grasps_belief():
 
 def test_the_learned_place_is_handed_the_cells_belief():
     """PolicyPlace's hand-over passes the cell's recorded belief (not None, which would make
-    the place env take the module's true place)."""
-    belief = InHand(np.array([0.001, 0.0, -0.002]), 0.0)
+    the place env take the module's true place). (2026-12-10: its x inside the place's input
+    clamp, docs/v4_2_cell.md section 14; outside it: tests/test_place_clamp.py.)"""
+    belief = InHand(np.array([0.0001, 0.0, -0.002]), 0.0)
     got = {}
 
     class Env:

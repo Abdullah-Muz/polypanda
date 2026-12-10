@@ -649,3 +649,35 @@ The script under C: seed 0, 1 damage; seed 1, none.
   - Combined with a round-3 unload whose grip lands closer to centred, the clamp covers the band where model I alone fails, which is pads offsets of about 0.15-3 mm. Beyond 3 mm, model C still fails 17 of 56 (seed 0) and 85 of 159 (seed 1) along the pads.
   - Whether to adopt the clamp, alone or with round 3, is for the user. If adopted, it would sit in `PolicyPlace.begin`, identical in every cell with the learned place.
 - Seed 2's model C run is proposed for its own launcher, under the same definition and bar.
+
+## 14. Change of 2026-12-10: the learned place's input clamp, in the cell
+
+**The user approved the clamp (model C, section 13) for the cell's design on 2026-12-10, after the section 13 replay.**
+- **This is a design change made after seeing the data.** The clamp alone missed its pre-registered bar (13.5): the locked place placed **276 and 214 of 312** for unload seeds 0 and 1 under C, against the script's **311 and 312**, and section 10.3's rule still fires under C.
+- The user also approved judging round 3's place replay under model C.
+- Sections 10, 12 and 13 stand as written: their verdicts are unchanged.
+
+**What changed** (`control/cell_actors.py`):
+- `PolicyPlace.begin`, the learned place's hand-over, now hands the place env the cell's in-hand belief with its x (along the finger pads) clipped to the place's training range (`PolicyPlace.clamp_belief`).
+- **The range is read from the pool file itself, not retyped.** `place_clamp_range` takes the min and max of the `belief_offset` x over the place run's training pool, which is its `env_config`'s `variation.handoff_pool`.
+  - Every locked seed's run names `data/handoff/cell_place_handoffs_train_v2.json` (`PLACE_CLAMP_POOL`), the source section 13 pre-registered.
+  - So the range is -0.1142 to +0.1350 mm, exactly section 13's `CLAMP_X` (tested).
+- The belief's y, z and rib are not changed.
+  - Inside the range the belief is handed as it is, the same object.
+  - With no belief (sensing "truth", v4.1's cells), None is handed as before, and the env takes the truth unclamped.
+- **It is identical in every cell that uses the learned place**, since all of them hand over through `PolicyPlace.begin`. The cells' definitions are unchanged.
+- **Not touched:**
+  - the cell's own belief (`TestCellController.in_hand`);
+  - the scripted place in every cell, and v4.1's;
+  - the slot's set-down (7b' (c)), which aims by the cell's unclamped belief;
+  - decision (a)'s hand-off error reading, which is truth minus the cell's own belief.
+
+**Tested** (`tests/test_place_clamp.py`):
+- the range equals section 13's, read from the pool, and every locked seed's `env_config` names that pool;
+- inside the range the clamp is an exact no-op: the same belief object, at both bounds too, and None stays None;
+- outside it, x is clipped to the bound and nothing else changes, the cell's belief included;
+- a realistic one-module scripted-place shift runs with the clamp made to fail if called.
+
+The scripted shifts' bit-for-bit equality is checked by the existing golden shifts (`tests/test_cell_actors.py`, `tests/test_fast_scripts.py`) and the fair shift of `tests/test_cell_watches.py`, all unchanged. `tests/test_grip_beliefs.py`'s hand-over test now uses a belief inside the range.
+
+**Test runs** (2026-12-10, `nice 19`, at most 4 pytest processes): `uv run ruff check .` passes. `tests/test_place_clamp.py` and `tests/test_grip_beliefs.py`: 8 passed. The full suite (85 files): 900 passed, 1 skipped, the golden shifts included.
