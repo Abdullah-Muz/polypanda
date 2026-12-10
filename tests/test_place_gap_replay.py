@@ -78,6 +78,48 @@ def test_assign_is_fixed_and_covers_every_offset(gap):
     assert sorted(set(a)) == list(range(198)) and a[198:] == a[:312 - 198]
 
 
+def test_model_c_clamps_only_the_learned_places_belief_along_the_pads(gap):
+    """Section 13 (pre-registered at 3735d6f): model C is model I with the belief's x clipped to
+    the locked place's training pool's min/max; the module, the weld, the belief's y, z and rib
+    as under I; inside the range the identity; the script is handed I's."""
+    h = _handoff()
+    lo, hi = gap.CLAMP_X
+    for u, want_x in (([-4.0, 0.3, 4.7], lo), ([4.0, 0.0, 9.0], hi)):
+        mi, mc = gap.moved_handoff(h, u, "I"), gap.moved_handoff(h, u, "C")
+        assert mc["rel_pos"] == mi["rel_pos"] and mc["weld"] == mi["weld"]
+        assert mc["belief_offset"][0] == want_x
+        assert mc["belief_offset"][1:] == mi["belief_offset"][1:]
+        assert mc["belief_rib"] == mi["belief_rib"]
+    # an offset leaving the belief inside the range: C is I exactly
+    small = [0.02, 0.0, 3.0]
+    mi, mc = gap.moved_handoff(h, small, "I"), gap.moved_handoff(h, small, "C")
+    assert lo < mi["belief_offset"][0] < hi and mc == mi
+    # the clamp on the set's own hand-off (check --model C): the identity
+    assert lo < h["belief_offset"][0] < hi and gap.clamped(h) == h
+    assert gap.handoff_model("policy", "C") == "C" and gap.handoff_model("script", "C") == "I"
+    assert gap.handoff_model("script", "E") == "E" and gap.handoff_model("policy", "I") == "I"
+    # the range is the pool's min/max, exactly
+    pool = ROOT / gap.CLAMP_POOL
+    if pool.exists():
+        import json
+        x = [b["belief_offset"][0] for b in json.loads(pool.read_text())["handoffs"]]
+        assert (min(x), max(x)) == gap.CLAMP_X
+
+
+def test_judge_model_c_alone(gap, tmp_path):
+    import json
+    for s in (0, 1):
+        for actor in ("policy", "script"):
+            fails = set(range(4)) if (actor, s) == ("policy", 1) else set()
+            (tmp_path / f"{actor}_seed{s}_C.json").write_text(
+                json.dumps({"unload_digest": "a", "rows": _rows(fails)}))
+    refs = {(a, s): _rows(set()) for a in ("policy", "script") for s in (0, 1)}
+    res = gap.judge(tmp_path, refs, (0, 1), ("C",))
+    assert set(res["seeds"]) == {"seed0_C", "seed1_C"} and res["models"] == ["C"]
+    assert res["fires_under"] == ["C"] and res["seeds"]["seed1_C"]["T1"]
+    assert not res["seeds"]["seed0_C"]["fires"]
+
+
 @pytest.mark.parametrize("model", ["E", "I"])
 def test_moved_handoff(gap, model):
     from polypanda.simulation.panda import TCP_OFFSET

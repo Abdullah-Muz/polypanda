@@ -56,7 +56,12 @@ RUN = "runs/cell_place_r2_seed{seed}@final"
 POLICY_DEV = ROOT / "results" / "v4" / "v42_place_r2" / "seed{seed}_final_place_dev.json"
 SCRIPT_DEV = ROOT / "results" / "v4" / "v42_sets" / "place_dev.json"
 SEEDS = (0, 1, 2)
-MODELS = ("E", "I")
+MODELS = ("E", "I")         # section 10's belief models (the rule's)
+# section 13 (2026-12-10, pre-registered at 3735d6f): model C, model I's belief with its x (along
+# the pads) clamped, for the learned place only, to the locked place's training pool's min/max
+CLAMP_POOL = "data/handoff/cell_place_handoffs_train_v2.json"     # sha256 8db7647748ae341e
+CLAMP_X = (-0.00011415107608961382, 0.00013503417952182177)       # m
+ALL_MODELS = (*MODELS, "C")
 ASSIGN_SEED = 20261209
 LOSS_MIN = 4             # section 10.3, T1: a net loss of 4 of 312 (over 1 %)
 ALPHA = 0.05             # section 10.3, T2: exact McNemar
@@ -92,10 +97,13 @@ def assign(n_offsets: int, n_episodes: int, seed: int) -> list[int]:
 def moved_handoff(h: dict, u_mm, model: str) -> dict:
     """The hand-off `h` (as the place env stores one) with the module moved in the hand so that
     its true centre (TCP frame) is the belief plus `u_mm` along x and z (y kept), the weld moved
-    with it; model "E" keeps the belief, "I" makes it the module's new place (y 0)."""
+    with it; model "E" keeps the belief, "I" makes it the module's new place (y 0), "C" (section
+    13) is I with the belief's x clamped to CLAMP_X (`clamped`)."""
     from polypanda.simulation.panda import TCP_OFFSET
-    if model not in MODELS:
-        raise ValueError(f"model {model!r}: one of {MODELS}")
+    if model not in ALL_MODELS:
+        raise ValueError(f"model {model!r}: one of {ALL_MODELS}")
+    if model == "C":
+        return clamped(moved_handoff(h, u_mm, "I"))
     h = copy.deepcopy(h)
     u = np.asarray(u_mm, dtype=float) / 1000.0
     rel = np.asarray(h["rel_pos"], dtype=float)
@@ -112,6 +120,23 @@ def moved_handoff(h: dict, u_mm, model: str) -> dict:
         new = truth + delta
         h["belief_offset"] = [float(new[0]), 0.0, float(new[2])]
     return h
+
+
+def clamped(h: dict) -> dict:
+    """Section 13's clamp: the hand-off with its belief's x (along the pads) clipped to CLAMP_X;
+    everything else (the module, the weld, the belief's y and z, its rib) as it is. Inside the
+    range, the identity."""
+    h = copy.deepcopy(h)
+    b = [float(x) for x in h["belief_offset"]]
+    b[0] = float(np.clip(b[0], *CLAMP_X))
+    h["belief_offset"] = b
+    return h
+
+
+def handoff_model(actor: str, model: str) -> str:
+    """The model the actor's hand-off is built by: the clamp is on the learned place's input
+    only, so the script under C is handed model I's (the cell's own) belief."""
+    return "I" if (model == "C" and actor == "script") else model
 
 
 def mcnemar_exact(b: int, c: int) -> float:
@@ -153,15 +178,17 @@ def judge_seed(ref_policy: list[dict], ref_script: list[dict], policy: list[dict
             "script_net_loss": s_lost - s_won, "fires": bool(t1 or t2)}
 
 
-def judge(runs: Path, refs: dict, seeds=SEEDS) -> dict:
+def judge(runs: Path, refs: dict, seeds=SEEDS, models=MODELS) -> dict:
     """Every seed (of `seeds`; 2026-12-10: seeds 0 and 1 are judged before seed 2's unload
-    evaluation exists, the rule per seed unchanged) and model from the run files in `runs`
+    evaluation exists, the rule per seed unchanged) and model (of `models`: section 10's E and I;
+    section 13's C alone, by the same rule) from the run files in `runs`
     ({actor}_seed{s}_{model}.json) and the committed references (`refs[(actor, s)]`: rows);
     fires if any seed judged fires under any model."""
     out: dict = {"rule": "docs/v4_2_cell.md section 10.3", "loss_min": LOSS_MIN,
-                 "alpha": ALPHA, "judged_seeds": list(seeds), "seeds": {}}
+                 "alpha": ALPHA, "judged_seeds": list(seeds), "models": list(models),
+                 "seeds": {}}
     for s in seeds:
-        for m in MODELS:
+        for m in models:
             pol = json.loads((runs / f"policy_seed{s}_{m}.json").read_text())
             scr = json.loads((runs / f"script_seed{s}_{m}.json").read_text())
             if pol["unload_digest"] != scr["unload_digest"]:
@@ -215,12 +242,15 @@ def check(a) -> None:
     import torch
     torch.set_num_threads(1)
     eps = place_dev()["episodes"][: a.n]
-    res: dict = {"what": "place-gap replay: the plumbing check", "n": a.n, "seed": a.seed}
+    res: dict = {"what": "place-gap replay: the plumbing check", "n": a.n, "seed": a.seed,
+                 "model": a.model}
     bad = []
     for actor in ("policy", "script"):
         env, act = actor_env(actor, a.seed)
         ref = reference(actor, a.seed)
         for i, ep in enumerate(eps):
+            if a.model == "C" and handoff_model(actor, "C") == "C":
+                ep = {**ep, "handoff": clamped(ep["handoff"])}   # (section 13: the identity here)
             r = one(env, act, ep)
             if any(r[k] != ref[i][k] for k in SAME):
                 bad.append({"actor": actor, "i": i, "got": {k: r[k] for k in SAME},
@@ -244,10 +274,11 @@ def run(a) -> None:
     eps = data["episodes"]
     which = assign(len(U), len(eps), a.seed)
     env, act = actor_env(a.actor, a.seed)
+    built = handoff_model(a.actor, a.model)
     rows, t0 = [], time.time()
     for i, ep in enumerate(eps):
         u = U[which[i]]
-        e = {**ep, "handoff": moved_handoff(ep["handoff"], u, a.model)}
+        e = {**ep, "handoff": moved_handoff(ep["handoff"], u, built)}
         rows.append({"i": i, "where": ep["target"]["where"], "pocket": ep["target"]["pocket"],
                      "offset": which[i], "u_mm": [round(float(x), 3) for x in u],
                      **one(env, act, e)})
@@ -260,7 +291,9 @@ def run(a) -> None:
     Path(a.out).write_text(json.dumps({
         "what": f"place-gap replay: {a.actor} seed {a.seed}, belief model {a.model}, on "
                 f"place_dev_v1 ({data['digest']})", "git": git_head(), "actor": a.actor,
-        "seed": a.seed, "model": a.model, "unload": str(a.unload),
+        "seed": a.seed, "model": a.model, "handoff_model": built,
+        **({"clamp_x_m": list(CLAMP_X), "clamp_pool": CLAMP_POOL} if built == "C" else {}),
+        "unload": str(a.unload),
         "unload_digest": hashlib.sha256(raw).hexdigest()[:16], "n_offsets": len(U),
         "assign_seed": [ASSIGN_SEED, a.seed], "wall_s": round(time.time() - t0),
         "rows": rows}, indent=1))
@@ -274,16 +307,19 @@ def main() -> None:
     c.add_argument("--seed", type=int, choices=SEEDS, required=True)
     c.add_argument("--n", type=int, default=40)
     c.add_argument("--out", required=True)
+    c.add_argument("--model", choices=("C",), default=None,
+                   help="section 13: the clamp applied (inside the range: the identity)")
     r = sub.add_parser("run")
     r.add_argument("--actor", choices=("policy", "script"), required=True)
     r.add_argument("--seed", type=int, choices=SEEDS, required=True)
-    r.add_argument("--model", choices=MODELS, required=True)
+    r.add_argument("--model", choices=ALL_MODELS, required=True)
     r.add_argument("--unload", required=True)
     r.add_argument("--out", required=True)
     j = sub.add_parser("judge")
     j.add_argument("--runs", type=Path, required=True)
     j.add_argument("--out", type=Path, required=True)
     j.add_argument("--seeds", type=int, nargs="+", choices=SEEDS, default=list(SEEDS))
+    j.add_argument("--models", nargs="+", choices=ALL_MODELS, default=list(MODELS))
     a = p.parse_args()
     if a.cmd == "check":
         check(a)
@@ -294,7 +330,8 @@ def main() -> None:
     else:
         refs = {(actor, s): reference(actor, s) for actor in ("policy", "script")
                 for s in a.seeds}
-        res = judge(a.runs, refs, tuple(sorted(set(a.seeds))))
+        res = judge(a.runs, refs, tuple(sorted(set(a.seeds))),
+                    tuple(m for m in ALL_MODELS if m in a.models))
         if a.out.exists():
             p.error(f"{a.out} exists")
         a.out.write_text(json.dumps(res, indent=1))
