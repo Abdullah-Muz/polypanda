@@ -216,6 +216,29 @@ K3, K4 and K5 are the win (at least one).
 - **What it showed** ([v4_2_unload_r2.md](v4_2_unload_r2.md) section 4): a NO-GO, 0/60 at every validation; its reverse curriculum stalled at 25-38 mm.
 - **Round 2 is still open,** and the unload still has 2 rounds left (2 and 3). Its second pilot (`configs/cell_unload_ppo_r2p2.yaml`, the user's approval of 2026-12-09) is judged on the training stream only, by the same gate.
 
+*Decided by the user on 2026-12-10 (no target changed): **the unload's round-2 lock rule.*** It is committed before any round-2 development number is read. Round 2 is the seeds `runs/cell_unload_r2_seed{0,1,2}` of `configs/cell_unload_ppo_r2p2.yaml`, after pilot 2's GO ([v4_2_unload_r2.md](v4_2_unload_r2.md) section 5.4). The unload has no earlier per-seed round to fall back to (round 1 was a single seed), so this rule takes the place of a fallback.
+- **All or none.** Round 2 locks all three seeds' final checkpoints (`@final`: each run's `final_model.zip` with `final_vecnormalize.pkl`), or none.
+  - The cell's learned cell takes, per training seed, every skill locked for that seed (`evaluation/test_cell.learned_cell`).
+  - So a partly locked unload would give the unlocked seeds' learned cells the scripted unload, and the seeds' cells would differ.
+- **It locks only if both hold:**
+  - **(a) Every seed meets U1 on `unload_dev_v1`:** `paired_with_script.U1.met` in its `scripts/evaluate_unload_policy_dev.py` output (`dev_seed{s}.json`), the final checkpoint, deterministic.
+    - That is at most **2 failures in 200** (U1's 297/300, scaled to 1 % of the set), and not significantly more than the script's on the same episodes. Exact McNemar on the discordant episodes: more failures with p < 0.05 fails.
+    - A failure is any episode not out and held in the carry posture: jammed (the weld stretched over 2 mm), cocked over 2° in the hand, any 2 ms nest force over 50 N, knocked or dropped, or not done within **the 15 s budget**.
+    - The budget is part of the env's success rule and applied equally to the policy and the script, though U1's line in the table above does not name it.
+    - So "meets U1" is the same as a dev read of tie or win.
+  - **(b) The place-gap replay does not fire.** The replay is `docs/v4_2_cell.md` section 10 on `v42-cell` (`80b2d00`), written before any round-2 development number. The cell agent runs it from each seed's `dev_seed{s}.json` in-hand offsets (`in_hand_mm` of its successful rows).
+    - If it fires only under **model I** (the belief takes the true offset), the cell's fix (iii) is tried first and **the unload still locks**.
+    - If it fires under **model E** (the belief stays the set's, the module off by the unload's offset), the unload does not lock.
+- **U2 and U3 on dev** (time and nest-force p90 against the script) are recorded and do not block the lock, as with the pick.
+- **If (a) fails, or the replay fires under model E:** nothing is locked and no one-shot runs.
+  - Round 3, the unload's last, would add a centring reward and learning-rate decay to zero.
+  - It needs the user's approval, and its own fallback rule is written before it trains.
+- **If it locks:** the lock commit names each seed's checkpoint (run, the sha256 prefixes of model and normalization, `env_config.yaml`'s hash and the training commit) here and in `configs/cell_locks.yaml` (`unload`). Then `unload_final_v1` runs once at the lock commit (`scripts/evaluate_unload_v42.py --one-shot`, the script alongside; `scripts/unload_v42_report.py`, committed at `00161fd`).
+- **The order after the seeds finish:**
+  1. read dev and write it up (the validation dips and the in-hand offsets included);
+  2. the replay;
+  3. the lock and the one-shot, or the stop, by this rule.
+
 ### 4.4 Present to the vision camera: fourth
 
 **The environment (to be built):** a small env on the cell's scene: the module in the hand as the unload leaves it; bring it to the vision camera and show its label and defect face, then move on. The reward comes from geometry; the cell's own inspection rule on the rendered image judges it. The capture speed limit (0.02 m/s at the capture) holds for every actor.
