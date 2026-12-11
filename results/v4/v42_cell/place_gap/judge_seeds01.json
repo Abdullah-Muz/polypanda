@@ -1,0 +1,112 @@
+{
+ "rule": "docs/v4_2_cell.md section 10.3",
+ "loss_min": 4,
+ "alpha": 0.05,
+ "judged_seeds": [
+  0,
+  1
+ ],
+ "seeds": {
+  "seed0_E": {
+   "n": 312,
+   "policy_success": 225,
+   "reference_success": 305,
+   "lost": 85,
+   "won": 5,
+   "net_loss": 80,
+   "T1": true,
+   "vs_script": {
+    "only_policy": 82,
+    "only_script": 0,
+    "p": 0.0
+   },
+   "reference_vs_script": {
+    "only_policy": 7,
+    "only_script": 0,
+    "p": 0.0156
+   },
+   "T2_already_significant": true,
+   "T2": false,
+   "script_success": 307,
+   "script_net_loss": 5,
+   "fires": true
+  },
+  "seed0_I": {
+   "n": 312,
+   "policy_success": 204,
+   "reference_success": 305,
+   "lost": 105,
+   "won": 4,
+   "net_loss": 101,
+   "T1": true,
+   "vs_script": {
+    "only_policy": 107,
+    "only_script": 0,
+    "p": 0.0
+   },
+   "reference_vs_script": {
+    "only_policy": 7,
+    "only_script": 0,
+    "p": 0.0156
+   },
+   "T2_already_significant": true,
+   "T2": false,
+   "script_success": 311,
+   "script_net_loss": 1,
+   "fires": true
+  },
+  "seed1_E": {
+   "n": 312,
+   "policy_success": 109,
+   "reference_success": 311,
+   "lost": 202,
+   "won": 0,
+   "net_loss": 202,
+   "T1": true,
+   "vs_script": {
+    "only_policy": 166,
+    "only_script": 4,
+    "p": 0.0
+   },
+   "reference_vs_script": {
+    "only_policy": 1,
+    "only_script": 0,
+    "p": 1.0
+   },
+   "T2_already_significant": false,
+   "T2": true,
+   "script_success": 271,
+   "script_net_loss": 41,
+   "fires": true
+  },
+  "seed1_I": {
+   "n": 312,
+   "policy_success": 120,
+   "reference_success": 311,
+   "lost": 192,
+   "won": 1,
+   "net_loss": 191,
+   "T1": true,
+   "vs_script": {
+    "only_policy": 192,
+    "only_script": 0,
+    "p": 0.0
+   },
+   "reference_vs_script": {
+    "only_policy": 1,
+    "only_script": 0,
+    "p": 1.0
+   },
+   "T2_already_significant": false,
+   "T2": true,
+   "script_success": 312,
+   "script_net_loss": 0,
+   "fires": true
+  }
+ },
+ "fires": true,
+ "fires_under": [
+  "E",
+  "I"
+ ]
+}

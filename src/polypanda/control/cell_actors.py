@@ -45,6 +45,8 @@ it is the scripted cell bit for bit (tests/test_cell_actors.py).
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import nullcontext
+from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
@@ -545,6 +547,19 @@ class LiveActor:
                 ctl.ik_failures += ectl.ik_failures
         return out, info.get("stats", getattr(env, "stats", {})), env
 
+    def gripping(self, ctl, part, seen):
+        """Around a learned grip's run (PolicyPick, PolicyUnload; 2026-12-10): each grip of
+        `part` records the cell's in-hand belief as a scripted grasp does
+        (TestCellController.grip_aim, `grasped`), from the same information: the cell's camera
+        estimate `seen` the actor was handed (None, with the cell's sensing "truth": the env's
+        own estimate, which it aims by; no belief is read then). The part's old belief is
+        dropped first. A controller without beliefs: nothing."""
+        f = getattr(ctl, "grip_aim", None)
+        if f is None:
+            return nullcontext()
+        env = self.env(ctl)
+        return f(part, lambda: seen if seen is not None else getattr(env, "seen", None))
+
     @staticmethod
     def judged(out: dict, stats: dict, keys=()) -> dict:
         """The env's own judgement, for the record ("skill")."""
@@ -598,7 +613,8 @@ class PolicyPick(LiveActor):
     def pick(self, ctl, part, tester, again=False) -> dict:
         seen = ctl.seen(part) if hasattr(ctl, "seen") else None
         belief = ctl.beliefs.get(tester) if tester is not None else None
-        out, st, _ = self.run(ctl, part=part, tester=tester, seen=seen, belief=belief)
+        with self.gripping(ctl, part, seen):
+            out, st, _ = self.run(ctl, part=part, tester=tester, seen=seen, belief=belief)
         rec = {"skill": self.judged(out, st, ("offset_mm", "right_way"))}
         self.hand_back(ctl, part, rec)
         return rec
@@ -617,8 +633,9 @@ class PolicyUnload(LiveActor):
     skill, task = "unload", SKILL_TASKS["unload"]
 
     def unload(self, ctl, part, tester, pull=None, seen=None) -> dict:
-        out, st, _ = self.run(ctl, part=part, tester=tester, belief=ctl.beliefs[tester],
-                              seen=seen)
+        with self.gripping(ctl, part, seen):
+            out, st, _ = self.run(ctl, part=part, tester=tester, belief=ctl.beliefs[tester],
+                                  seen=seen)
         rec = {"pull": self.name, "skill": self.judged(out, st, ("tilt_deg",))}
         self.hand_back(ctl, part, rec)
         return rec
@@ -667,16 +684,60 @@ class PolicyPlace(LiveActor):
 
     def begin(self, env, ctl, seed: int, **job) -> np.ndarray:
         """The hand-over (hook: `PolicyPlace.begin`): LiveActor's, plus the cell's in-hand
-        belief."""
+        belief, its x (along the pads) clamped to the place's training range (`clamp_belief`;
+        2026-12-10, docs/v4_2_cell.md section 14)."""
         f = getattr(ctl, "belief_in_hand", None)
         belief = None if f is None else f(job["part"])
+        belief = self.clamp_belief(belief)
         return env.begin_live(**job, belief=belief, q_cmd=ctl.q_cmd, grip=ctl.grip, seed=seed)
+
+    def clamp_belief(self, belief):
+        """The cell's in-hand belief as the learned place is handed it (the input clamp, model C
+        of docs/v4_2_cell.md section 13, approved for the cell 2026-12-10, section 14): its x,
+        along the finger pads, clipped to the range of the beliefs the place was trained on (the
+        min and max over its training pool, `place_clamp_range`); its y, z and rib as they are.
+        Inside the range it is the belief itself, unchanged; None (no belief: sensing "truth")
+        stays None. Only the learned place's hand-over: the cell's belief, the scripted place,
+        the slot's set-down and the hand-off error reading are not touched."""
+        if belief is None:
+            return None
+        lo, hi = place_clamp_range(self.training_pool())
+        x = float(belief.offset[0])
+        if lo <= x <= hi:
+            return belief
+        from polypanda.control.sensing import InHand
+        offset = np.array(belief.offset, dtype=float)
+        offset[0] = lo if x < lo else hi
+        return InHand(offset, belief.rib)
+
+    def training_pool(self) -> str:
+        """The hand-off pool the place was trained on: its run's env config's
+        `variation.handoff_pool` (every locked seed's: PLACE_CLAMP_POOL); a stand-in config
+        naming none: PLACE_CLAMP_POOL."""
+        if self._config is None and self._env_factory is None:
+            self._config = self.env_config()
+        var = getattr(self._config, "variation", None)
+        return str(getattr(var, "handoff_pool", None) or PLACE_CLAMP_POOL)
 
     def place(self, ctl, part, target) -> dict:
         out, st, _ = self.run(ctl, part=part, target=target)
         rec = {"skill": self.judged(out, st)}
         self.rise(ctl, rec)         # (a module still held: the slot sets it down, PlaceActor)
         return rec
+
+
+# (2026-12-10) the locked place's training pool, the source of its input clamp's range (section 13
+# of docs/v4_2_cell.md pre-registered it: every locked seed's env_config names it)
+PLACE_CLAMP_POOL = "data/handoff/cell_place_handoffs_train_v2.json"
+
+
+@cache
+def place_clamp_range(pool: str = PLACE_CLAMP_POOL) -> tuple[float, float]:
+    """The min and max (m) of the in-hand belief's x (along the pads) over a place training pool
+    (environments/cell_place.load_handoffs: `belief_offset`), read from the file itself."""
+    from polypanda.environments.cell_place import load_handoffs
+    x = [float(h["belief_offset"][0]) for h in load_handoffs(pool)]
+    return min(x), max(x)
 
 
 POLICIES = {"pick": PolicyPick, "unload": PolicyUnload, "present": PolicyPresent,

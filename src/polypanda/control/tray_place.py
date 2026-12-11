@@ -495,6 +495,9 @@ def _regrip(ctl, part, pocket: Pocket, cfg: TrayPlaceConfig, see,
         ctl.step(ctl.config.grip_steps)
         return None
     belief = in_hand_from_grasp(ctl, centre, rib)
+    keep = getattr(ctl, "grasped", None)   # (2026-12-10: the cell keeps the regrip's belief,
+    if keep is not None:                   # the old grasp's dropped at the attach)
+        keep(part, centre, rib)
     dz = _module_z_offset(ctl, belief, yaw)
     z = pocket.wall_top + cfg.lift + float(part.half_size[2]) - dz
     tcp = ctl.d.site_xpos[ctl.arm.tcp_site][:2].copy()
