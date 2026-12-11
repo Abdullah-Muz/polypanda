@@ -366,8 +366,10 @@ def recheck(a) -> None:
     if hashlib.sha256(raw).hexdigest()[:16] != run_["unload_digest"]:
         raise SystemExit("the run's unload input is not the file it was built from")
     built = handoff_model(run_["actor"], run_["model"])
-    if built != run_["handoff_model"]:
-        raise SystemExit(f"hand-off model {built}, the run's {run_['handoff_model']}")
+    # (the runs of 2026-12-10 before model C, seeds 0 and 1 under E and I, record no
+    # handoff_model: theirs was the model itself)
+    if built != run_.get("handoff_model", run_["model"]):
+        raise SystemExit(f"hand-off model {built}, the run's {run_.get('handoff_model')}")
     eps = place_dev()["episodes"]
     which = assign(len(U), len(eps), run_["seed"])
     env, act = actor_env(run_["actor"], run_["seed"])
