@@ -333,6 +333,73 @@ def test_the_preflight_checks_the_configs(tmp_path):
     assert "loo_weight -1" in probs
 
 
+def test_a_training_config_that_cannot_be_read_is_a_problem_never_consistent(tmp_path):
+    """With the unload scripted and loo_unload dropped: a training config that cannot be read
+    must not let the preflight call loo_unload consistent, nor print a mix for that config."""
+    preflight_mod()
+    make_lock(tmp_path, unload="scripted")
+    drop_loo_unload(tmp_path)
+    raw = tmp_path / "configs" / "cell_scheduler_raw_v1.yaml"
+    raw.unlink()
+    rep = run_pf(tmp_path)
+    p, notes = "\n".join(rep.problems), "\n".join(rep.notes)
+    assert "configs/cell_scheduler_raw_v1.yaml: the training config could not be read" in p
+    assert "loo_unload: not defined, and ['configs/cell_scheduler_raw_v1.yaml'] could not" in p
+    assert "NOT checked" in p
+    assert "consistent" not in notes
+    assert "cell_scheduler_raw_v1.yaml: training mix" not in notes
+    assert "cell_scheduler_v1.yaml: training mix" in notes          # the one that was read
+    raw.write_text("- not\n- a mapping\n")                            # read, but not a config
+    rep = run_pf(tmp_path)
+    assert any("raw_v1.yaml: the training config could not be read (not a mapping"
+               in x for x in rep.problems)
+    assert not any("consistent" in n for n in rep.notes)
+    for f in PF.ENV_CONFIGS:                                         # none read: no mix at all
+        (tmp_path / f).unlink(missing_ok=True)
+    rep = run_pf(tmp_path)
+    assert not any("training mix" in n or "consistent" in n for n in rep.notes)
+    assert sum("the training config could not be read" in x for x in rep.problems) == 2
+    assert any("NOT checked" in x for x in rep.problems)
+
+
+def test_the_default_training_configs_come_from_this_repository_for_a_v42_tree(tmp_path,
+                                                                                 capsys):
+    """--root a v4.2 tree (the cell lock and the lock table, no v4.3 configs): the default
+    training configs and pending decisions are this repository's, and a note says so; explicit
+    --env-configs are read as given."""
+    preflight_mod()
+    make_lock(tmp_path)                                     # the unload learned: ready
+    for f in (*PF.ENV_CONFIGS, "configs/v43_baselines.yaml"):
+        (tmp_path / f).unlink()
+    out = tmp_path / "report.json"
+    args = ["--cells-file", str(tmp_path / "configs" / "v42_cells.yaml"),
+            "--locks-file", str(tmp_path / "configs" / "cell_locks.yaml"),
+            "--root", str(tmp_path), "--json", str(out)]
+    assert PF.main(args) == 0, capsys.readouterr().out
+    rep = json.loads(out.read_text())
+    assert "read from this script's repository" in rep["notes"][0]
+    assert any("cell_scheduler_v1.yaml: training mix loo_weight" in n for n in rep["notes"])
+    assert sum(PENDING in w for w in rep["warnings"]) == 4  # this repository's pending decisions
+    # explicit --env-configs, absolute, elsewhere: read as given (here a bad mix)
+    other = tmp_path / "elsewhere"
+    other.mkdir()
+    mine = []
+    for f in PF.ENV_CONFIGS:
+        d = yaml.safe_load((ROOT / f).read_text())
+        d["loo_weight"] = -1
+        (other / Path(f).name).write_text(yaml.safe_dump(d, sort_keys=False))
+        mine.append(str(other / Path(f).name))
+    capsys.readouterr()
+    assert PF.main([*args, "--env-configs", *mine]) == 1
+    o = capsys.readouterr().out
+    assert "loo_weight -1" in o and "read from this script's repository" not in o
+    # one default config present under --root: --root is read, the missing one a problem
+    shutil.copy(ROOT / PF.ENV_CONFIGS[0], tmp_path / PF.ENV_CONFIGS[0])
+    assert PF.main(args) == 1
+    o = capsys.readouterr().out
+    assert f"{PF.ENV_CONFIGS[1]}: the training config could not be read" in o
+
+
 def test_the_preflight_on_the_repository_today_says_what_is_missing(capsys):
     """No cell lock yet: NOT READY, every training cell named, exit 1."""
     pf = preflight_mod()

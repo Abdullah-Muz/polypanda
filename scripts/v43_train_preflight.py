@@ -104,7 +104,10 @@ def check_definitions(defs: dict, rep: Report) -> None:
     rep.notes.append(f"loo cells defined: {loo_kinds(defs) or 'none'}")
 
 
-def check_unload(defs: dict, configs: dict[str, dict], rep: Report) -> None:
+def check_unload(defs: dict, configs: dict[str, dict], rep: Report,
+                 unread: list[str] | None = None) -> None:
+    """`unread`: the training configs that could not be read. Then nothing is said to be
+    consistent: what they name is unknown, so that is a problem, never a note."""
     cells = defs.get("cells") or {}
     v42 = set((cells.get("v42") or {}).get("learned") or [])
     unload_learned = "unload" in v42
@@ -120,7 +123,11 @@ def check_unload(defs: dict, configs: dict[str, dict], rep: Report) -> None:
                     "stays scripted, amendment 2): remove them from "
                     f"{' and '.join(ENV_CONFIGS)} in an explicit, committed edit (plan "
                     "section 13, five build choices 3); never dropped silently")
-        if not any(named.values()):
+        if unread:
+            rep.problems.append(
+                f"loo_unload: not defined, and {unread} could not be read, so whether the "
+                "training configs still name loo_unload_seed0-2 is NOT checked")
+        elif not any(named.values()):
             rep.notes.append("loo_unload: not defined and not in the training configs "
                              "(removed explicitly: consistent)")
     for k in loo_kinds(defs):
@@ -310,15 +317,20 @@ def preflight(cells_file: Path, locks_file: Path, root: Path, runs_dir: Path,
     rep = Report()
     defs = yaml.safe_load(Path(cells_file).read_text()) or {}
     locks = yaml.safe_load(Path(locks_file).read_text()) or {}
-    configs = {}
+    configs, unread = {}, []
     for p in env_configs:
         f = Path(p) if Path(p).is_absolute() else root / p
         try:
-            configs[str(p)] = yaml.safe_load(f.read_text()) or {}
-        except OSError as exc:
-            rep.problems.append(f"{p}: {exc}")
+            cfg = yaml.safe_load(f.read_text()) or {}
+            if not isinstance(cfg, dict):
+                raise ValueError(f"not a mapping ({type(cfg).__name__})")
+            configs[str(p)] = cfg
+        except (OSError, yaml.YAMLError, ValueError) as exc:
+            unread.append(str(p))
+            rep.problems.append(f"{p}: the training config could not be read ({exc}): its "
+                                "timing cells, training mix and loo_unload are not checked")
     check_definitions(defs, rep)
-    check_unload(defs, configs, rep)
+    check_unload(defs, configs, rep, unread)
     check_configs(defs, configs, rep)
     good = check_visit_times(defs, configs, root, rep)
     named = {c for cfg in configs.values() for c in cfg.get("timing_cells") or []}
@@ -332,20 +344,42 @@ def preflight(cells_file: Path, locks_file: Path, root: Path, runs_dir: Path,
     return rep
 
 
+def training_configs(root: Path, explicit: list[str] | None) -> tuple[list[str], Path, str]:
+    """The training configs to read, the root of the pending-decision files, and a note.
+    Explicit --env-configs are used as given (relative to --root, as before). The defaults are
+    v4.3's own files: under --root when --root has any of them (this repository, or a test's
+    copy; one missing there is then a problem, never replaced), else this script's repository
+    (--root a v4.2 tree, which has none of them)."""
+    if explicit:
+        return list(explicit), root, ""
+    if any((root / p).exists() for p in ENV_CONFIGS):
+        return list(ENV_CONFIGS), root, ""
+    return ([str(ROOT / p) for p in ENV_CONFIGS], ROOT,
+            f"the training configs and pending decisions read from this script's repository "
+            f"({ROOT}): --root {root} has no {' / '.join(ENV_CONFIGS)}")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--cells-file", type=Path, default=ROOT / "configs" / "v42_cells.yaml")
     ap.add_argument("--locks-file", type=Path, default=ROOT / "configs" / "cell_locks.yaml")
     ap.add_argument("--root", type=Path, default=ROOT,
-                    help="the directory the cell lock's files and the env configs are under")
+                    help="the directory the cell lock's files are under (and the training "
+                         "configs, if it has them: see --env-configs)")
     ap.add_argument("--runs-dir", type=Path, default=None,
                     help="where the locked skills' runs are (default <root>/runs)")
-    ap.add_argument("--env-configs", nargs="+", default=list(ENV_CONFIGS))
+    ap.add_argument("--env-configs", nargs="+", default=None,
+                    help="the training configs (absolute, or relative to --root); default the "
+                         "two scheduler configs, read under --root if they are there, else "
+                         "from this script's own repository (--root a v4.2 tree)")
     ap.add_argument("--json", type=Path, default=None, help="also write the report here")
     a = ap.parse_args(argv)
     root = a.root.resolve()
+    env_configs, pending_root, where = training_configs(root, a.env_configs)
     rep = preflight(a.cells_file, a.locks_file, root, a.runs_dir or root / "runs",
-                    a.env_configs, ROOT, root)
+                    env_configs, ROOT, pending_root)
+    if where:
+        rep.notes.insert(0, where)
     for title, items in (("notes", rep.notes), ("WARNINGS", rep.warnings),
                          ("PROBLEMS", rep.problems)):
         if items:
