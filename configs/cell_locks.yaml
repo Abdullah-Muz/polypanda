@@ -53,3 +53,15 @@ pick:
     0: ["f320f225b8c41825", "014e8c83e668b9ae"]
     1: ["445e4232073746f9", "ffbfb26c0033e697"]
     2: ["298da29ee430cb0d", "8637c79d71e2a5c6"]
+
+# v4.2's unload lock (2026-12-11): round 3's final checkpoint per seed (variant B with its second
+# pilot's cost), trained at 468545b (seeds 0, 1) and 0713235 (seed 2), the same src/ and configs/
+# from configs/cell_unload_ppo_r2p2.yaml on configs/cell_unload_r2p2.yaml; the prefixes computed
+# from runs/ for the lock (docs/v4_2_targets.md records the same).
+unload:
+  run: "runs/cell_unload_r2_seed{seed}@final"
+  doc: "docs/v4_2_targets.md, #### The unload lock (2026-12-11, approved by the user)"
+  seeds:
+    0: ["56115340d7ee54c6", "636ee3126cf1dee9"]
+    1: ["1e7ca29d71d1ae69", "6e5883934837cbf9"]
+    2: ["7570c0c682d0d129", "ddc9bd19c04d8d3d"]
