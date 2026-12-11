@@ -1,0 +1,295 @@
+# v4.2 the unload skill: development round 3 (the last)
+
+**Approved by the user on 2026-12-10. Written and committed before round 3 trains, and before the place-gap replay's result on round 2's rows is known.** Nothing here has been launched. The lock rule is in [v4_2_targets.md](v4_2_targets.md) section 4.3 (0713235): round 2's rule, unchanged; if round 3 fails, the unload stays scripted for v4.2.
+
+## 1. Why a round 3, and what the user approved
+
+Round 2 locks nothing. Seed 1 misses U1 on `unload_dev_v1` (192/200, McNemar 8/0, p 0.0078), so part (a) of round 2's rule fails whatever seed 2 and the replay show ([v4_2_unload_r2.md](v4_2_unload_r2.md) section 6). Two findings shaped round 3:
+- **The finals land wherever the last updates left them.** At a constant 1e-4, seed 1's final was 49/60 after 55/60 at 1.9M, and seed 0 dipped to 50/60 at 1.3M and 44/60 at 1.8M.
+- **The module is handed over off-centre along the fingers:** median +4.27 mm (seed 0) and +7.78 mm (seed 1), against −1.37 mm for the script. That is about ten times the place's training range on that axis (`docs/v4_2_cell.md` section 10.1 on `v42-cell`).
+
+The approved terms:
+1. **The learning rate decays linearly to 0**, as in the pick's round 3 (`learning_rate_final: 0.0`).
+2. **A longer run:** 3M steps, "confirm or adjust from round 2's curves". Adjusted to **4M**, which the user chose on 2026-12-10 in place of the 3M; section 2 gives the reasons.
+3. **A centring reward only if the place-gap replay fires under model E** (`docs/v4_2_cell.md` section 10 on `v42-cell` 80b2d00, fix (iv)). The replay decides, not the developer. Both variants are prepared now:
+   - **A:** the decay and the length only.
+   - **B:** A, plus a training-only centring cost at the hand-off. Its weight and shape are written below, before the replay's result is known.
+4. **A pilot for B only:** one seed, with pilot 2's gate plus an offset check on the training stream. A goes straight to three seeds.
+5. **The lock rule:** round 2's, plus "if round 3 fails, the unload stays scripted for v4.2".
+
+| | Variant A | Variant B |
+|---|---|---|
+| PPO config | `configs/cell_unload_ppo_r3a.yaml` | `configs/cell_unload_ppo_r3b.yaml` |
+| Env | `configs/cell_unload_r2p2.yaml` (round 2's, unchanged; the file round 2's seeds train on) | `configs/cell_unload_r3b.yaml` (round 2's plus `reward.centre`) |
+| Learning rate | 1e-4 linearly to 0 | the same |
+| Steps per seed | 4M, from scratch | the same |
+| Runs | `cell_unload_r3a_seed{0,1,2}` | the pilot `cell_unload_r3b_pilot_seed0`, then `cell_unload_r3b_seed{0,1,2}` |
+| Runs when | the replay on round 2's rows does not fire under model E (no firing, or model I only) | the replay fires under model E for any seed |
+
+Everything else is round 2's: the PPO settings (4 envs × 1024 steps, `torch_threads: 1`, the same noise and network), the reverse curriculum with its hover-only raise, the turned hover starts from 50 mm up, the stillness rule, the training-only stretch camera, the 15 s budget, and validation every 100k on the same 60 training-stream episodes.
+
+## 2. The step count: 4M, not 3M (the user, 2026-12-10)
+
+**Decided by the user on 2026-12-10: 4M steps per seed, in place of the 3M in the round-3 terms.** The reason is the learning-rate total:
+- A linear decay from 1e-4 to 0 over T steps gives T/2 steps' worth of the starting rate.
+- Over 3M that is 1.5M: less than round 2's 2M at a constant 1e-4, at the end of which seed 1 was still learning.
+- Over 4M it is 2M, round 2's whole budget.
+- PPO's KL never neared `target_kl`'s stop in round 2, so the rate set the size of each update.
+
+The evidence follows. The user had approved 3M, "confirmed or adjusted from round 2's curves"; this section adjusted it to 4M before any launch, and the user chose 4M. All numbers are from the training stream (`probes/ur3_step_count.py`, output in `results/v4/v42_unload_r3/r2_curves_for_length.txt`). No dev number is used, and seed 2 is not read.
+
+**Round 2's validation** (60 training-stream episodes; the drawer, TB, of 14 in brackets):
+
+| Steps | 0.7M | 0.8M | 1.0M | 1.2M | 1.3M | 1.5M | 1.6M | 1.7M | 1.8M | 1.9M | 2.0M |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Seed 0 | 18 (0) | 37 (4) | 51 (5) | **60 (14)** | 50 (9) | 59 (14) | 60 (14) | 56 (12) | 44 (6) | 58 (12) | 60 (14) |
+| Seed 1 | 16 (0) | 28 (2) | 44 (1) | 43 (2) | 48 (7) | 54 (9) | 49 (10) | 51 (6) | 54 (11) | **55 (9)** | 49 (7) |
+
+Both curricula reached the carry start (0.3 m) at about 0.8M (785k and 807k). After that the two seeds differ:
+- **Seed 0 had learned the task by about 1.5M.** Its hover starts' success rate (training, with the action noise) reached 0.85 at 1.5M and stayed at 0.79-0.85 to 2M. Its validation was 59-60/60 at 1.5M, 1.6M and 2.0M, between the dips.
+- **Seed 1 was still learning at 2M.** Its hover rate was 0.58 at 1.2M, 0.76 at 1.5M, 0.77 at 1.8M and 0.83 at 1.9M-2.0M: it reached seed 0's plateau only in the last 0.1-0.2M. Its validation never passed 55/60, nor its drawer 11/14. Its failures were mostly grips that never held (`not_held`, 3-10 per validation), not the force spikes.
+
+**The update size was set by the learning rate, not by `target_kl`.** PPO's mean KL per update (TensorBoard `train/approx_kl`) was 0.013-0.017 at the median in every quarter of both runs, p90 at most 0.021, against the 0.03 at which an update stops. The clip fraction was 0.15-0.20. So the KL limit almost never cut an update short, and a lower rate means proportionally smaller steps, less a little for the clip binding less often. This is why the rate × steps measure below is the one used.
+
+**Why not 3M.**
+- A linear decay to 0 over T steps gives the run a total of T/2 steps' worth of the starting rate.
+- At 3M that is **1.5M steps at 1e-4**: less than round 2's 2M, which seed 1 did not finish on. At round 2's 1.5M, seed 1 was at 54/60 with the drawer at 9/14 and a hover rate of 0.76.
+- Under a 3M decay, the run accumulates round 2's 1.2M (when seed 0 first reached 60/60) only by about 1.66M steps, and never accumulates round 2's 1.9M.
+- 3M would suit a seed like seed 0, which had learned the task by round 2's 1.5M. It would stop a seed like seed 1 at about its round-2 1.5M state, annealed, and that state was well short of U1.
+- Round 3 locks only if all three seeds meet U1, and this is the unload's last round. Round 2 had one such seed in two.
+
+**What the decay does not settle.** The 3M run has 1.5× round 2's samples. With smaller steps, each sample may teach more than at a constant 1e-4, so 3M could still be enough. No decayed unload run exists to say. The pick's round 3 decayed to 0, but it was warm-started from round 1, so it does not measure a run length from scratch. The heuristic and the KL reading both point to 4M. The size of the effect is not measured.
+
+**Why 4M.**
+- The total is **2M steps at 1e-4, round 2's whole budget.**
+- The rate stays at or above half its start until 2M, so the curriculum (about 0.8M in round 2, at 0.8× the rate here) and the drawer get round 2's pace.
+- The last 1M runs below 0.25e-4, where the swings seen at a constant 1e-4 (the dips at 1.3M and 1.8M, and seed 1's final) should settle.
+- The rate × steps measure is a heuristic. PPO's step is also bounded by `target_kl` 0.02 and the clip. But it is the only measure here that compares a decayed run with round 2's curves, and both readings point the same way.
+
+**The cost.** Round 2's 2M took 2:37-2:45 per seed with two seeds at once (`seed{0,1}_time.txt`), so 4M takes about 5.5 h per seed:
+- **A:** seeds 0 and 1 together, then seed 2: **about 11 h**, plus about 6 min of dev evaluation per seed.
+- **B:** the pilot **about 5.5 h**, then the seeds about 11 h.
+- At 3M these would be about 8.3 h and 4.1 + 8.3 h.
+
+A longer run carries little risk of over-training: the last 1M runs at a quarter of the starting rate or less, and the seed's policy is the final checkpoint either way.
+
+**Where 4M is carried:**
+- `total_timesteps` in the two PPO configs (ab4e7a4);
+- the two assertions in `tests/test_unload_r3.py` that tie the length to 4M (the step count, and the decayed budget equal to round 2's);
+- the pilot gate's last two validations below (3.9M and 4M);
+- `STEPS` in the launchers' `common.sh`.
+
+## 3. Variant B's centring cost (weight and shape, fixed now)
+
+**The term** (`UnloadRewardConfig.centre`, `centre_free_mm`, `centre_cap`; `CellUnloadEnv.centre_cost`):
+
+    centre = − min(8, 1.0 × (max(0, |x| − 1 mm) + max(0, |z| − 1 mm)))      (x, z in mm)
+
+- **The offset:**
+  - x is along the pads and z along the fingers: the module's centre in the TCP frame (`CellUnloadEnv.in_hand`).
+  - It is the same measure as the evaluator's `in_hand_mm`, against the cell's belief that the module is centred at the TCP.
+  - y (across the pads, the closing axis) is not costed: the fingers centre it.
+- **When:** once, at the hand-off, on the step the finish move runs, with the module held in the carry posture. It applies whatever the outcome (success or failure), so a failed hand-off never escapes it. No other step has the term.
+- **Weight 1 per mm past a 1 mm band per axis, capped at 8.** On round 2's medians, the cost would be:
+
+  | Hand-off | x, z (mm) | Cost |
+  |---|---|---|
+  | seed 0's median | −1.29, +4.27 | 3.56 |
+  | seed 1's median | −0.41, +7.78 | 6.78 |
+  | the script's median | −0.10, −1.37 | 0.37 |
+  | seed 1's max along the fingers | z +18.1 | 8 (capped) |
+
+  - **The scale** is about a third to two thirds of the success bonus (10): enough to move the grip height, which the policy sets itself (`grip_low`/`grip_high` −5 to +20 mm around the grip point).
+  - **The cap of 8 stays under the success bonus**, so a successful but off-centre hand-off still pays more than any failure (−5) or than holding to the budget. The cost cannot buy a failure.
+  - **It stays under the safety terms:** a 50 N spike costs damage (−10) plus the lost success (10).
+  - **The 1 mm band** is about the script's own hand-off along the fingers (−1.37 mm), well inside the 3 mm the reports count. Along the pads, the camera's error (training: σ 1.5 mm clipped at 4 mm) is not the policy's to fix, so the band keeps most of it free.
+- **Training only.** `CellUnloadConfig.for_evaluation` sets `centre` to 0. Validation during training, the probes, `unload_dev_v1`, the one-shot sets and the cell's `PolicyUnload` all run round 2's env exactly (`B.for_evaluation() == r2p2.for_evaluation()`, tested).
+- **With `centre` 0 (the default and round 2's env), the reward is exactly as before:** no `centre` term in any step's terms.
+
+## 4. Variant B's pilot: plan and go / no-go (written before it runs)
+
+**The run:** seed 0 of `configs/cell_unload_ppo_r3b.yaml`, 4M steps, run `cell_unload_r3b_pilot_seed0` in main's `runs/`, from this worktree at a clean commit. It is launched detached, once, behind markers (section 5).
+- **Judged on training-stream validation and probes only. `unload_dev_v1` is not read for a pilot.**
+- **The probes:** as round 2's pilots (`probes/ur2_pilot_reading.py`, the final checkpoint, deterministic, the evaluated carry start, the cell's camera, each draw run by the policy and by the speed-matched script):
+  - **A:** 100 episodes, all testers, reset seeds 730000-730099;
+  - **B:** 30 at the drawer, reset seeds 740000-740029.
+
+**GO to variant B's three seeds if all of the following hold.** This is pilot 2's gate (v4_2_unload_r2.md section 5.3), with its last two validations moved to the end of the longer run, plus item 5:
+1. **Validation:** at least **58/60** at each of the last two validations (**3.9M and 4M**), with no episode over 50 N at either.
+2. **The drawer from the carry start:** probe B at least **29/30**.
+3. **No 2 ms spike over 50 N** in probe A or probe B (130 episodes).
+4. **Reliable and faster than the script, on probe A:**
+   - at least 99/100, and not significantly more failures than the script (exact McNemar);
+   - the paired median time (policy − script, over the episodes both succeed on) at most −0.5 s, its 95 % bootstrap interval wholly below 0.
+5. **Centred along the fingers (new):** in **each** of probe A and probe B, the median |z| at the hand-off over the policy's successful episodes is at most **3.0 mm**. That is `in_hand_at_handoff.policy.along_fingers_z_mm.abs_p50_p90_max[0]` in the probe's output (`probes/ur2_pilot_reading.py`, through `evaluate_unload_policy_dev.in_hand_summary`), against the cell's belief. The median of |z| is used, not the signed median: it cannot pass on offsets that cancel.
+
+**Read, not gated:**
+- the signed medians and the counts over 3 mm on each axis, for the policy and the script;
+- the curriculum's arrival at the carry start;
+- U3, the refused moving grips, the tilt.
+
+**Otherwise NO-GO:** I commit the diagnosis (training-stream probes only) and stop. Since this is the last round, a NO-GO goes to the user with the numbers. There is no second B pilot without asking.
+
+## 5. The launchers (prepared, not armed)
+
+Three run-once scripts in `~/scratch/logs/v42_unload_r3/`, with the shared checks in `common.sh`:
+- `launch_r3a_seeds.sh`
+- `launch_r3b_pilot.sh`
+- `launch_r3b_seeds.sh`
+
+Each runs its checks in the foreground. It refuses, printing the reason and logging it to `chain.log`, unless all of the following hold:
+- **Round 2 is over:** its `chain.log` says ALL DONE, and no round-2 seed is training.
+- **The tree:** the branch is `v42-unload-r2`, and the tree is clean (`src configs scripts probes tests docs`).
+- **The commits:** HEAD contains the rule commit 0713235 and round 3's code commit ab4e7a4. The env source and the three round-3 configs are unchanged since ab4e7a4, and round 2's env file since 468545b.
+- **The configs:** `total_timesteps` 4M (`STEPS` in `common.sh`), a starting rate of 1e-4, `learning_rate_final: 0.0`, A's env round 2's, and B's env with the centre weight, band and cap above.
+- **Its own GO marker exists:** `GO_A`, `GO_B_PILOT` or `GO_B_SEEDS`.
+  - The markers are written only on the coordinator's go, and `GO_B_SEEDS` only after the pilot's GO is committed.
+  - B's seeds also need the pilot's `.started` marker, both probe files and `R3B PILOT DONE` in `chain.log`.
+- **Run once:** no `.started` marker of its own or of the other variant exists, no marker of the other variant exists, and no run dir it would create exists.
+
+Once every check passes, it writes its `launch_*.started` marker, logs the start with the commit, and re-runs itself detached: `setsid -f env R3_CHILD=1 bash <itself> > <itself>.out 2>&1 < /dev/null`. The detached copy skips the checks. So the launch is just `bash ~/scratch/logs/v42_unload_r3/<launcher>.sh`.
+
+**What they run:**
+- Training uses the worktree's `.venv/bin/python` (not `uv run`, which may sync the environment), with `/usr/bin/time -v`. Exit codes are logged.
+- Seeds 0 and 1 train together, then seed 2.
+- After each seed: `scripts/evaluate_unload_policy_dev.py` on its final checkpoint, paired with the script, with the in-hand report, to `dev_r3{a,b}_seed{s}.json`.
+- The pilot runs only the probes, never dev.
+
+The launchers were exercised once on 2026-12-10, before this version, with no marker. Each refused at its first check (round 2 not ALL DONE), which is logged in `chain.log`. None has been armed.
+
+## 6. Files and tests
+
+- **`src/polypanda/environments/cell_unload.py`:**
+  - `UnloadRewardConfig.centre` (default 0), `centre_free_mm` (1.0) and `centre_cap` (8.0);
+  - `CellUnloadEnv.centre_cost`;
+  - the term at the hand-off, only when `centre` is not 0;
+  - `for_evaluation` zeroes `centre`.
+- **The configs, new files only** (no existing config edited): `configs/cell_unload_ppo_r3a.yaml`, `configs/cell_unload_ppo_r3b.yaml`, `configs/cell_unload_r3b.yaml`.
+- **`tests/test_unload_r3.py` (13 tests):**
+  - A is round 2's seeds' config with only the decay and the length;
+  - the rate falls linearly from 1e-4 to 0, and `learning_rate_final` 0.0 is not taken for "none";
+  - B is A with its env, and B's env is round 2's plus the three reward values;
+  - B is training-only: `for_evaluation` equals round 2's;
+  - the cost's shape (the band, y not costed, round 2's medians, the cap, zero when not held, the weight);
+  - two speed-matched scripted episodes (TA and TB) in round 2's evaluated env and with the cost on give the same observations, outcome and rewards at every step but the hand-off's, which differs by exactly the cost; round 2's env has no `centre` term.
+- These tests, `tests/test_unload_r2p2.py`, `tests/test_cell_unload.py`, `tests/test_unload_v42_oneshot.py` and `tests/test_unload_dev_eval.py` pass: 51 tests.
+
+**The cost is inert when off, against the code before it** (`probes/ur3_centre_inert.py`; output in `results/v4/v42_unload_r3/centre_inert.txt`, 22 of 22 checks pass). The same fixed-seed rollouts were run under 0713235's code (a `git archive` of the rule commit, whose `src` is round 2's 468545b) and under ab4e7a4's. They were compared bit for bit: observations, every reward and reward term, the end flags and the outcome.
+- **Round 2's training env** (curriculum on, random actions, 3 episodes of 5, 300 and 300 steps), **its evaluated env** (the speed-matched script on TA, TB and TC; random actions, 2 × 300 steps), and **B's training env with the cost off**: identical to 0713235's.
+- **B's evaluated env:** identical to round 2's evaluated env under 0713235, for the same 5 episodes.
+- **B as trained, with the cost on:**
+  - The random episodes reach no hand-off and are identical, with no `centre` term.
+  - The three scripted episodes have identical observations and outcomes, and the same reward at every step but the finish step's. That one is lower by exactly the cost: 0, 0.53 and 0.97.
+
+**Round 2's seed 2 is unaffected.** Its relaunch (2026-12-10 10:55) trains and evaluates from its own clean worktree, `~/projects/polypanda_unloadr2s2`, at 0713235, and imports no code from this branch.
+
+## 7. Amendment of 2026-12-10: variant B along the pads, on the cell's belief (after the replay)
+
+**Written after the place-gap replay's result was known, and approved by the user on 2026-12-10 after seeing it.** Sections 3 and 4 were written before the replay and stand as written. This section replaces B's term along the pads and adds an item to B's pilot gate. Nothing has been launched.
+
+### 7.1 Why
+
+**The replay fires.** On round 2's seeds 0 and 1 it fires under both model E and model I (`docs/v4_2_cell.md` section 12 on `v42-cell` 239a908). Under the round-3 terms, round 3 is therefore **variant B**: its pilot first, then three seeds. Seed 2 cannot change this.
+
+**What the place needs along the pads.** A follow-up read of the committed rows (the cell agent's, descriptive) found:
+- **The real cell behaves like model I** (at 48106ed). A learned grip leaves the cell's in-hand belief `sensing.in_hand_from_grasp` with the camera estimate the grip aimed by (`TestCellController._on_attach`). The place takes that belief as its input.
+  - Along the pads, the belief is the true offset minus the camera's horizontal error, seen in the TCP frame at the grip.
+- **The locked place was trained only on scripted grasps' beliefs:** x from −0.11 to +0.14 mm along the pads, z from −2.2 to −0.3 mm.
+- **Under model I it places well only near that range:** about 59/67 and 31/32 with |belief x| ≤ 0.5 mm, but only about 50-60 % at 1-3 mm.
+- **An offset along the fingers alone seems tolerated.**
+
+So the first B (sections 3-4: a 1 mm band on the true offset, and a gate on |z| only) could pass its pilot and still leave the place failing in the cell.
+
+**A first revision was withdrawn before implementation.** It costed and gated the **true** x with a 0.5 mm band. It was withdrawn because the place's input is the belief, not the true offset. I measured the speed-matched script on 40 training-stream draws (round 2's evaluated env, the cell's camera, reset seeds 730000-730039):
+
+| The script, successful hand-offs | median \|x\| | p90 \|x\| | share ≤ 0.5 mm |
+|---|---|---|---|
+| **The cell's belief x at the grip** (the place's input) | **0.022 mm** | 0.065 mm | 100 % |
+| The true x at the grip | 0.59 mm | 1.35 mm | 38 % |
+| The true x at the hand-off | **0.72 mm** | 1.65 mm | 38 % |
+
+The committed probes agree on the script's true x at the hand-off: a median |x| of 0.74 mm on pilot 2's probe A, 0.62 mm on its probe B, and 0.57 mm on dev. From these numbers:
+- **A gate on the true x would fail the script itself.** The true x is mostly the camera's error: σ 0.8 mm per axis gives a median |e_x| of about 0.54 mm. The place was trained to absorb that error (truth minus belief, −3.4 to +1.5 mm along x).
+- **A cost on the true x would reward beating the camera.** The policy also sees the nest's independent estimate, so it could learn to fuse the two. In the cell, that moves the belief off 0.
+- **The script's belief is about 0 because it aims at the estimate.** That is the grip the place was trained on.
+
+### 7.2 The amended cost (variant B, training only)
+
+    centre = − min(8, 4.0 × max(0, |x_b| − 0.5 mm) + 1.0 × max(0, |z| − 1 mm))      (mm)
+
+- **x_b, along the pads, is the cell's belief at the grip:** `in_hand_from_grasp(env.ctl, env.seen)`'s x, recorded as the module attaches (`CellUnloadEnv.grip_belief`).
+  - It is taken at every grip that holds, including a held curriculum start's grip, and the last one counts, as the cell's `_on_attach` does.
+  - Recording it is a read only. If no grip was noted, the true x is used; this cannot happen at a hand-off, which needs a held module.
+- **z, along the fingers, is unchanged:** the true offset at the hand-off. The camera keeps the true height, so z has no camera error, and belief z and true z differ only by slip after the grip.
+- **When:** unchanged. Once, on the step the finish move runs, whatever the outcome.
+- **The cap is 8**, under the success bonus of 10, so a successful hand-off still pays more than any failure.
+- **Training only:** `for_evaluation` clears every centring field. The term runs only when `centre` or `centre_x` is non-zero.
+
+| \|x_b\| along the pads | 0.5 mm | 1 mm | 1.5 mm | 2 mm | ≥ 2.5 mm |
+|---|---|---|---|---|---|
+| Its part of the cost | 0 | 2 | 4 | 6 | 8 (the cap) |
+
+**Why weight 4 past 0.5 mm:**
+- The band is the place's good range: about 59/67 and 31/32 within 0.5 mm.
+- A belief offset of 1-2 mm, where the place falls to 50-60 %, costs 2-6: a fifth to three fifths of the success bonus. That is clearly worse than centring, which costs 0.
+- The script's own grips pay nothing along the pads (|x_b| p90 0.065 mm).
+- On three scripted hand-offs the whole cost comes to 0, 0.33 and 0.56, all of it from z.
+
+**The config:** `configs/cell_unload_r3b.yaml` adds `centre_x: 4.0`, `centre_free_x_mm: 0.5` and `centre_x_belief: true`. Its z values and cap are unchanged (`centre: 1.0`, `centre_free_mm: 1.0`, `centre_cap: 8.0`). Its header has an amendment note, and its earlier text is kept.
+
+### 7.3 B's pilot gate, amended
+
+Section 4's gate, items 1-5, is unchanged. That is pilot 2's gate with its validations at 3.9M and 4M, plus the median |z| ≤ 3.0 mm. One item is added:
+
+6. **The belief along the pads:** in **each** of probe A and probe B, the median |x_b| over the policy's successful episodes is at most **0.5 mm**.
+   - The field is `cell_belief_at_grip.policy.x_abs_p50_p90_max[0]` in `probes/ur2_pilot_reading.py`'s output.
+   - Its p90 (`[1]`), the signed median and the count over 0.5 mm are reported, not gated.
+
+**Reported, not gated:**
+- the true |x| at the hand-off (`in_hand_at_handoff.policy.along_pads_x_mm`);
+- the script's values of each, from the same probe.
+
+### 7.4 Files, tests and inertness
+
+- **`src/polypanda/environments/cell_unload.py`:**
+  - `UnloadRewardConfig.centre_x`, `centre_free_x_mm` and `centre_x_belief`. Their defaults, None, None and False, give section 3's first shape.
+  - `CellUnloadEnv._note_grip` and `grip_belief`;
+  - the outcome's `grip_belief_mm`;
+  - `centre_cost` as above;
+  - `for_evaluation` clears every centring field.
+- **`probes/ur2_pilot_reading.py`:** each row keeps `grip_belief_mm`, and the summary's `cell_belief_at_grip` covers the policy and the script.
+- **Not changed:** `scripts/evaluate_unload_policy_dev.py`. Its rows keep their keys, so the dev JSON has no belief. If round 3's replay should use the belief, that is a change for the cell agent to ask for before round 3's seeds finish.
+- **`tests/test_unload_r3.py`, 25 tests.** With `tests/test_unload_r2p2.py`, `test_cell_unload.py`, `test_unload_v42_oneshot.py`, `test_unload_dev_eval.py`, `test_unload_r1.py`, `test_unload_r2.py`, `test_cell_actors.py`, `test_v42_sets.py` and `test_fast_scripts.py`: 132 pass and 2 are skipped. They cover:
+  - round 2's and A's envs carry no centring cost;
+  - B's env is round 2's plus the six values;
+  - B as evaluated is round 2's;
+  - the first shape (round 2's medians) and the amended shape (the belief, not the true x, along the pads; the cap; the fallback);
+  - the scripted hand-off test under both shapes;
+  - the grip's belief equals `in_hand_from_grasp` at the attach, is near 0 along the pads for the script, and is in the outcome;
+  - a held curriculum start notes its grip.
+- **Inertness, against 0713235's code:** 22 of 22 checks pass (`results/v4/v42_unload_r3/centre_inert_amended.txt`), the same rollouts as section 6.
+  - The outcome is compared with the new `grip_belief_mm` key set aside, which 0713235's code lacks. Every other key is bit-identical.
+  - Round 2's (and A's) training and evaluated envs, B's env with the cost off, and B as evaluated are identical to 0713235's.
+  - B as trained differs only by the `centre` term on the finish step: 0, 0.33 and 0.56 on the three scripted episodes.
+- **The launchers' code-commit check** names this amendment's commit. Their config check reads the three new values.
+
+### 7.5 The dev evaluator keeps the belief (2026-12-10, the coordinator's request; additive)
+
+Round 3's place-gap replay should be able to use the belief the cell actually passes to the place, so `scripts/evaluate_unload_policy_dev.py` now records it. Until now it was not changed (7.4).
+- **Each row**, the policy's and the script rerun's, keeps `grip_belief_mm` next to `in_hand_mm`.
+- **The summary** gains `cell_belief_at_grip`: the policy, and the script if it was rerun.
+- **Nothing else changes.** `tests/test_unload_dev_eval.py::test_the_grip_belief_is_additive_to_round_2s_rows` runs the env's scripted unload in round 2's env for evaluation on the first two `unload_dev_v1` episodes. It finds every field of round 2's committed rows exactly: seed 0's dev run's script rerun (`results/v4/v42_unload_r2/dev_seed0.json`), the same env and episodes. The belief is the only new key.
+- **Round 2's seed 2** evaluates from its own worktree at 0713235 and is not affected.
+- **The launchers** pin the evaluator too: their code-commit check names this commit, and the evaluator must be unchanged since it.
+
+## 8. Amendment of 2026-12-10: round 3's replay is judged under model C (the user)
+
+**Decided by the user on 2026-12-10, after the model-C replay on round 2's rows (`docs/v4_2_cell.md` §13 on `v42-cell`), and before any round-3 training or result exists.** The same amendment is in [v4_2_targets.md](v4_2_targets.md) §4.3. Earlier sections stand as written.
+- **Model C** is model I with the in-hand belief's x along the pads clamped to the place's training range, −0.1142 to +0.1350 mm (`docs/v4_2_cell.md` §13.2).
+- **Why:** the real cell behaves like model I, and the user approved the clamp for every cell with the learned place.
+- **The lock rule's part (b) for round 3:** the place-gap replay on round 3's rows must not fire under **model C**.
+  - Models E and I are still run and reported, but they do not decide.
+  - The trigger (§10.3: T1 and T2) is unchanged.
+- **Unchanged:** part (a) (every seed meets U1 on `unload_dev_v1`), all or none, and "if round 3 fails, the unload stays scripted for v4.2".
+- **Variant B** (§7) is unchanged: its cost, its pilot gate and its configs.
+- **Round 3's dev rows** carry both the true offset at the hand-off (`in_hand_mm`) and the cell's belief at the grip (`grip_belief_mm`, §7.5), so the replay can read either.

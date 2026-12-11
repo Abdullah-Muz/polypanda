@@ -247,6 +247,11 @@ class InsertionCurriculumConfig:
     high_min: float = 0.005
     grow: float = 1.5
     carry_share: float = 0.0
+    # (reverse mode) which episodes the rule reads: "all" the curriculum's episodes (the engaged
+    # or held starts under the rim and those above it; the carry starts never count), or "hover"
+    # only the starts at or above the rim (the unload's open-hand hover starts: v4.2 unload round
+    # 2, pilot 2, docs/v4_2_unload_r2.md section 5), `window` of them per decision
+    raise_on: str = "all"
 
 
 @dataclass(frozen=True)

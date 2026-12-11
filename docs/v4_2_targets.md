@@ -285,6 +285,65 @@ Run once with the user's go, 13:10-14:00, at `5c5a7de` (its code that of the loc
   - **Tilt in the hand:** 0.23 / 0.72 / 0.81°.
 - **Round 1's configs**, committed and not trained: `configs/cell_unload_r1.yaml` is `cell_unload_v1.yaml` with `fast_scripts` and the training-only stretch camera (`train_stretch_camera`; validation and evaluation keep the cell's camera). `configs/cell_unload_ppo_r1.yaml` is the insertion's round-2 PPO at 4 envs × 1024 steps; its 1M steps are provisional until a pilot.
 
+*Decided by the user on 2026-12-08 (no target changed): **the unload's round 1 is spent.*** Round 1 is the one-seed run `runs/cell_unload_r1_pilot_seed0` (seed 0 of `configs/cell_unload_ppo_r1.yaml`, 1M steps, at `dc7d7ab`).
+- **Why it counts as a round:** its final checkpoint was read on `unload_dev_v1`, paired with the script, because the round's brief asked for it. Section 5 keeps one-seed pilots to training-stream validation, never the dev set. This pilot's dev read was against that rule and informed the diagnosis, so it counts as a development round: the unload has **2 rounds left** (2 and 3).
+- **What it showed** ([v4_2_unload_r1.md](v4_2_unload_r1.md) sections 4-5): 125/200 on `unload_dev_v1` (the drawer 0/67, 7 over 50 N; the script 200/200); 1.30 s faster where it succeeds; nest-force p90 1.79× the script's. A dev read of miss.
+- **Round 2's pilot is judged on training-stream validation and probes only**, as section 5 says.
+
+*Decided by the user on 2026-12-09 (no target changed): **round 2's first pilot was a pilot, not a round.*** The pilot is the one-seed run `runs/cell_unload_r2_pilot_seed0` (`configs/cell_unload_ppo_r2.yaml`, 2M steps, at `8de2563`).
+- **Why it doesn't count as a round:** it was judged on training-stream validation and probes only, and `unload_dev_v1` was never read for it. This follows the pick's precedent for failed pilots.
+- **What it showed** ([v4_2_unload_r2.md](v4_2_unload_r2.md) section 4): a NO-GO, 0/60 at every validation; its reverse curriculum stalled at 25-38 mm.
+- **Round 2 is still open,** and the unload still has 2 rounds left (2 and 3). Its second pilot (`configs/cell_unload_ppo_r2p2.yaml`, the user's approval of 2026-12-09) is judged on the training stream only, by the same gate.
+
+*Decided by the user on 2026-12-10 (no target changed): **the unload's round-2 lock rule.*** It is committed before any round-2 development number is read. Round 2 is the seeds `runs/cell_unload_r2_seed{0,1,2}` of `configs/cell_unload_ppo_r2p2.yaml`, after pilot 2's GO ([v4_2_unload_r2.md](v4_2_unload_r2.md) section 5.4). The unload has no earlier per-seed round to fall back to (round 1 was a single seed), so this rule takes the place of a fallback.
+- **All or none.** Round 2 locks all three seeds' final checkpoints (`@final`: each run's `final_model.zip` with `final_vecnormalize.pkl`), or none.
+  - The cell's learned cell takes, per training seed, every skill locked for that seed (`evaluation/test_cell.learned_cell`).
+  - So a partly locked unload would give the unlocked seeds' learned cells the scripted unload, and the seeds' cells would differ.
+- **It locks only if both hold:**
+  - **(a) Every seed meets U1 on `unload_dev_v1`:** `paired_with_script.U1.met` in its `scripts/evaluate_unload_policy_dev.py` output (`dev_seed{s}.json`), the final checkpoint, deterministic.
+    - That is at most **2 failures in 200** (U1's 297/300, scaled to 1 % of the set), and not significantly more than the script's on the same episodes. Exact McNemar on the discordant episodes: more failures with p < 0.05 fails.
+    - A failure is any episode not out and held in the carry posture: jammed (the weld stretched over 2 mm), cocked over 2° in the hand, any 2 ms nest force over 50 N, knocked or dropped, or not done within **the 15 s budget**.
+    - The budget is part of the env's success rule and applied equally to the policy and the script, though U1's line in the table above does not name it.
+    - So "meets U1" is the same as a dev read of tie or win.
+  - **(b) The place-gap replay does not fire.** The replay is `docs/v4_2_cell.md` section 10 on `v42-cell` (`80b2d00`), written before any round-2 development number. The cell agent runs it from each seed's `dev_seed{s}.json` in-hand offsets (`in_hand_mm` of its successful rows).
+    - If it fires only under **model I** (the belief takes the true offset), the cell's fix (iii) is tried first and **the unload still locks**.
+    - If it fires under **model E** (the belief stays the set's, the module off by the unload's offset), the unload does not lock.
+- **U2 and U3 on dev** (time and nest-force p90 against the script) are recorded and do not block the lock, as with the pick.
+- **If (a) fails, or the replay fires under model E:** nothing is locked and no one-shot runs.
+  - Round 3, the unload's last, would add a centring reward and learning-rate decay to zero.
+  - It needs the user's approval, and its own fallback rule is written before it trains.
+- **If it locks:** the lock commit names each seed's checkpoint (run, the sha256 prefixes of model and normalization, `env_config.yaml`'s hash and the training commit) here and in `configs/cell_locks.yaml` (`unload`). Then `unload_final_v1` runs once at the lock commit (`scripts/evaluate_unload_v42.py --one-shot`, the script alongside; `scripts/unload_v42_report.py`, committed at `00161fd`).
+- **The order after the seeds finish:**
+  1. read dev and write it up (the validation dips and the in-hand offsets included);
+  2. the replay;
+  3. the lock and the one-shot, or the stop, by this rule.
+
+*Decided by the user on 2026-12-10 (no target changed): **the unload's round 3, its last, and its lock rule.*** Committed before round 3 trains and before any round-3 development number exists. Round 2 locks nothing: seed 1 misses U1 on dev (192/200, McNemar 8/0, p 0.0078; [v4_2_unload_r2.md](v4_2_unload_r2.md) section 6), so part (a) of round 2's rule fails whatever seed 2 and the replay show.
+- **Round 3** is planned in [v4_2_unload_r3.md](v4_2_unload_r3.md). Its seeds are `runs/cell_unload_r3a_seed{0,1,2}` or `runs/cell_unload_r3b_seed{0,1,2}`; the place-gap replay picks which, not the developer:
+  - **Variant A** (`configs/cell_unload_ppo_r3a.yaml`): round 2's env unchanged, the learning rate decayed linearly to 0, and the longer run. It goes straight to three seeds.
+  - **Variant B** (`configs/cell_unload_ppo_r3b.yaml`): A, plus a training-only centring reward at the hand-off (`configs/cell_unload_r3b.yaml`). Its weight and shape were committed before the replay's result was known. One pilot seed first, with its own gate; then three seeds.
+  - **B runs only if** the replay on round 2's development rows (`docs/v4_2_cell.md` section 10 on `v42-cell` 80b2d00) fires under **model E**, for any seed it is run on. Otherwise (no firing, or firing under model I only), A runs.
+- **The lock rule is round 2's, unchanged** (the entry above, 37e56d6), applied to round 3's seeds:
+  - All three seeds' `@final` checkpoints or none.
+  - It locks only if (a) every seed meets U1 on `unload_dev_v1` (`paired_with_script.U1.met` in its `dev_seed{s}.json`: at most 2 failures in 200, not significantly more than the script by exact McNemar, every failure kind and the 15 s budget counted), and (b) the place-gap replay on round 3's rows does not fire under model E.
+  - If it fires under model I only, the cell's fix (iii) is tried first and the unload still locks.
+  - U2 and U3 are recorded and do not block.
+  - If it locks: the lock commit, the entry in `configs/cell_locks.yaml` (`unload`) and the one-shot at the lock commit, exactly as round 2's rule says.
+- **If round 3 fails (a), or its replay fires under model E: the unload stays scripted for v4.2.**
+  - There is no round 4, and no one-shot runs.
+  - Every v4.2 cell takes the speed-matched scripted unload (the compliant pull), and the learned chain reports the unload as scripted.
+
+*Decided by the user on 2026-12-10 (no target changed): **round 3's step count is 4M per seed**, in place of the 3M in the round-3 terms (the reasoning: [v4_2_unload_r3.md](v4_2_unload_r3.md) section 2).*
+
+*Decided by the user on 2026-12-10 (no target changed): **round 3's place-gap replay is judged under model C**, the clamped cell.* This was decided after the model-C replay on round 2's rows (`docs/v4_2_cell.md` §13 on `v42-cell`), and before any round-3 training or result exists.
+- **Model C** is model I with the in-hand belief's x along the pads clamped to the place's training range, −0.1142 to +0.1350 mm (`docs/v4_2_cell.md` §13.2).
+- **Why:** the real cell behaves like model I, and the user approved the clamp for every cell with the learned place.
+- **What changes:** part (b) of the round-3 rule above now reads "the place-gap replay on round 3's rows does not fire under model C". This replaces "under model E", and the model-I-only clause with fix (iii).
+- **What does not change:**
+  - Models E and I are still run and reported, but they do not decide.
+  - The trigger is §10.3's, unchanged: T1, a net loss of at least 4 of 312; T2, exact McNemar p < 0.05 against the script.
+  - Part (a), the all-or-none lock, and "if round 3 fails, the unload stays scripted for v4.2" are unchanged. So is the variant: B, picked by the replay on round 2's rows.
+
 ### 4.4 Present to the vision camera: fourth
 
 **The environment (to be built):** a small env on the cell's scene: the module in the hand as the unload leaves it; bring it to the vision camera and show its label and defect face, then move on. The reward comes from geometry; the cell's own inspection rule on the rendered image judges it. The capture speed limit (0.02 m/s at the capture) holds for every actor.
