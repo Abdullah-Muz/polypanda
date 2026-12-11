@@ -21,6 +21,9 @@ B = CellUnloadConfig.from_yaml(ROOT / "configs" / "cell_unload_r3b.yaml")
 PPO_R2 = TrainConfig.from_yaml(ROOT / "configs" / "cell_unload_ppo_r2p2.yaml")
 PPO_A = TrainConfig.from_yaml(ROOT / "configs" / "cell_unload_ppo_r3a.yaml")
 PPO_B = TrainConfig.from_yaml(ROOT / "configs" / "cell_unload_ppo_r3b.yaml")
+# B's second and final pilot (the user, 2026-12-11; docs section 11): the corrected weights and cap
+B2 = CellUnloadConfig.from_yaml(ROOT / "configs" / "cell_unload_r3b2.yaml")
+PPO_B2 = TrainConfig.from_yaml(ROOT / "configs" / "cell_unload_ppo_r3b2.yaml")
 # B's first version (ab4e7a4, withdrawn 2026-12-10): both axes the true offset, 1 per mm past 1 mm
 B_V1 = replace(B, reward=replace(B.reward, centre_x=None, centre_free_x_mm=None,
                                  centre_x_belief=False))
@@ -121,6 +124,70 @@ def test_the_centring_cost_is_zero_when_not_held_and_scales_with_its_weights():
                                            centre_x=2.0)) == pytest.approx(2.0)
 
 
+# --- variant B, pilot 2 (2026-12-11): the corrected cost -----------------------------------------
+def test_variant_b2_is_b_with_its_env():
+    assert PPO_B2.env_config == "configs/cell_unload_r3b2.yaml"
+    assert replace(PPO_B2, env_config=PPO_B.env_config) == PPO_B      # 4M, the decay, seed 0
+    assert PPO_B.env_config == "configs/cell_unload_r3b.yaml"          # pilot 1's, as it ran
+
+
+def test_variant_b2s_env_is_bs_with_three_values_changed():
+    r = B2.reward
+    assert (r.centre, r.centre_free_mm, r.centre_cap) == (1.5, 1.0, 9.0)
+    assert (r.centre_x, r.centre_free_x_mm, r.centre_x_belief) == (1.5, 0.5, True)
+    assert r.centre_cap < r.success
+    assert replace(B2, reward=replace(r, centre=1.0, centre_cap=8.0, centre_x=4.0)) == B
+    assert replace(B2, reward=replace(r, centre_cap=8.0, **NO_CENTRE)) == P2
+
+
+def test_variant_b2_is_training_only():
+    """for_evaluation clears the weights and the belief switch but not centre_cap, so B2's
+    evaluated config keeps cap 9 where round 2's has the default 8. The cap is read only inside
+    centre_cost, which runs only when centre or centre_x is set; as evaluated both are cleared.
+    So that one field is inert, and everything else equals round 2's evaluated env."""
+    ev = B2.for_evaluation()
+    assert ev.reward.centre == 0.0 and ev.reward.centre_x is None and not ev.reward.centre_x_belief
+    assert ev.reward.centre_cap == 9.0
+    assert replace(ev, reward=replace(ev.reward, centre_cap=8.0)) == P2.for_evaluation()
+    assert B.for_evaluation() == P2.for_evaluation()
+
+
+@pytest.mark.parametrize("seed, tester", [(31, "TA"), (32, "TB")])
+def test_b2_as_evaluated_runs_round_2s_evaluated_env(seed, tester):
+    """Behaviourally: the same scripted episode in B2's evaluated env and round 2's gives the same
+    observations, rewards, reward terms and outcome, with no centre term."""
+    o0, r0, t0, out0, _ = _episode(P2.for_evaluation(), seed, tester)
+    o1, r1, t1, out1, _ = _episode(B2.for_evaluation(), seed, tester)
+    np.testing.assert_array_equal(o1, o0)
+    assert r1 == r0 and t1 == t0 and out1 == out0
+    assert not any("centre" in t for t in t1)
+
+
+@pytest.mark.parametrize("true_mm, belief_mm, cost", [
+    ((3.46, 0.0, -3.14), (-3.25, 0.0, -3.14), 1.5 * 2.75 + 1.5 * 2.14),   # pilot 1, probe B medians
+    ((1.21, 0.0, 3.58), (0.69, 0.0, 3.58), 1.5 * 0.19 + 1.5 * 2.58),      # pilot 1, probe A medians
+    ((0.0, 0.0, 3.6), (3.3, 0.0, 3.6), 1.5 * 2.8 + 1.5 * 2.6),            # the coordinator's 8.1
+    ((0.72, 0.0, -1.27), (0.02, 0.0, -1.27), 1.5 * 0.27),                 # the script
+    ((0.0, 0.0, 8.0), (5.0, 0.0, 8.0), 9.0),                              # capped
+])
+def test_the_pilot_2_shape(true_mm, belief_mm, cost):
+    assert CellUnloadEnv.centre_cost(_stub(B2, True, true_mm, belief_mm)) == pytest.approx(cost)
+
+
+@pytest.mark.parametrize("x_b, z", [(3.25, 3.14), (0.69, 3.58), (3.3, 3.6)])
+def test_pilot_2_keeps_a_gradient_on_both_axes_at_pilot_1s_medians(x_b, z):
+    """Pilot 1's failure: at probe B's medians its cost sat on the cap, flat in x and z. Under B2
+    both axes still pay 1.5 per mm there; under B neither did at probe B's (the cap)."""
+    def c(cfg, xb, zz):
+        return CellUnloadEnv.centre_cost(_stub(cfg, True, (0.0, 0.0, zz), (xb, 0.0, zz)))
+    here = c(B2, x_b, z)
+    assert here < B2.reward.centre_cap
+    assert c(B2, x_b - 0.1, z) == pytest.approx(here - 0.15)
+    assert c(B2, x_b, z - 0.1) == pytest.approx(here - 0.15)
+    if x_b > 3:      # probe B's medians under pilot 1's cost: capped, no gradient either way
+        assert c(B, x_b, z) == c(B, x_b - 0.1, z) == c(B, x_b, z - 0.1) == B.reward.centre_cap
+
+
 def _episode(cfg: CellUnloadConfig, seed: int, tester: str):
     env = CellUnloadEnv(cfg)
     try:
@@ -141,14 +208,14 @@ def _episode(cfg: CellUnloadConfig, seed: int, tester: str):
         env.close()
 
 
-@pytest.mark.parametrize("which", ["first", "amended"])
+@pytest.mark.parametrize("which", ["first", "amended", "pilot2"])
 @pytest.mark.parametrize("seed, tester", [(31, "TA"), (32, "TB")])
 def test_the_cost_comes_once_at_the_hand_off_and_changes_nothing_else(seed, tester, which):
     """The same scripted episode in round 2's evaluated env and with the centring cost switched
     on: the same observations, outcome and rewards at every step but the hand-off's, which
     differs by exactly the cost; round 2's env has no "centre" term at all."""
     e0 = P2.for_evaluation()
-    e1 = replace(e0, reward=(B_V1 if which == "first" else B).reward)
+    e1 = replace(e0, reward={"first": B_V1, "amended": B, "pilot2": B2}[which].reward)
     o0, r0, t0, out0, _ = _episode(e0, seed, tester)
     o1, r1, t1, out1, cost = _episode(e1, seed, tester)
     assert out0["success"] and out1 == out0

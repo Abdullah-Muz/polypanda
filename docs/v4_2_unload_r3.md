@@ -293,3 +293,144 @@ Round 3's place-gap replay should be able to use the belief the cell actually pa
 - **Unchanged:** part (a) (every seed meets U1 on `unload_dev_v1`), all or none, and "if round 3 fails, the unload stays scripted for v4.2".
 - **Variant B** (§7) is unchanged: its cost, its pilot gate and its configs.
 - **Round 3's dev rows** carry both the true offset at the hand-off (`in_hand_mm`) and the cell's belief at the grip (`grip_belief_mm`, §7.5), so the replay can read either.
+
+## 9. Variant B's first pilot: the reading (2026-12-11): NO-GO
+
+**The run:**
+- `cell_unload_r3b_pilot_seed0`, seed 0 of `configs/cell_unload_ppo_r3b.yaml` (§7's cost), at f611456, launched 2026-12-10 15:31:59 by `launch_r3b_pilot.sh`.
+- Training ended 22:36 with exit 0: 7 h 04 min, 647 MB. Other jobs shared the host.
+- Final checkpoint: model `e766248301e3232c`, vecnormalize `dacd22dc2dfd758b`.
+- Probe B ended 22:37 and probe A at 09:58 on 2026-12-11, both with exit 0. Probe A's 100 episodes took 11 h. The log shows no error, so the host probably slept.
+- The gate was read by the coordinator's `r3_pilot_gate.py` (on `~/projects/polypanda_r3post`), and I checked it against the probe files.
+- Training stream only. `unload_dev_v1` was not read.
+
+**The gate (§4 items 1-5, §7.3 item 6):**
+
+| Item | Bar | Pilot 1 | |
+|---|---|---|---|
+| 1. Validation at 3.9M and 4M | ≥ 58/60 each, none over 50 N | 60/60 and 60/60, none over 50 N | met |
+| 2. Probe B (drawer, carry start) | ≥ 29/30 | 30/30 | met |
+| 3. 2 ms spikes over 50 N, probes A and B | none | none (the policy's highest nest force 31.8 N) | met |
+| 4. Probe A | ≥ 99/100, McNemar; median time ≤ −0.5 s, CI below 0 | 100/100 (p 1.0); −1.55 s (−1.6, −1.5) | met |
+| 5. Median \|z\| along the fingers, each probe | ≤ 3.0 mm | **A 3.577, B 3.140** | **not met** |
+| 6. Median \|x_b\| (the cell's belief at the grip), each probe | ≤ 0.5 mm | **A 0.694, B 3.251** | **not met** |
+
+**Read, not gated:**
+- **Signed medians:**
+  - x_b: A +0.065 mm, B **−3.251 mm**. At the drawer, the belief offset is systematic: 27 of 30 are over 0.5 mm, and the p10 is 0.88 mm.
+  - z: A +3.25 mm, B −1.98 mm.
+  - Over 0.5 mm on x_b: A 59/100, B 27/30.
+- **True |x| at the hand-off (median):** A 1.21 mm, B 3.46 mm. The script: 0.74 and 0.62 mm.
+- **The script on the same draws:**
+  - |x_b| median: A 0.019 mm, B 0.047 mm.
+  - |z| median: A 1.27 mm, B 1.17 mm.
+- **U3 (nest-force p90):** A 24.5 N against the script's 21.5 N (1.14×); B 23.8 N against 19.2 N (1.24×).
+- **Training:**
+  - The curriculum reached the carry start at 721k.
+  - Validation was first 60/60 at 1.5M. From 2.0M on it was 58-60/60.
+  - A moving grip was refused in every probe episode.
+
+**Diagnosis (the coordinator's, checked against the code and the probe rows):**
+- `centre_cost` adds the two axes and applies **one** cap: `min(cap, 4.0·max(0, |x_b| − 0.5) + 1.0·max(0, |z| − 1))`.
+- **Probe B (the drawer):** the median x part alone is 4.0 × 2.75 = 11.0, over the cap of 8. On probe B's rows, 19 of 30 hand-offs sit on the cap, where the cost is flat in x **and** z. So the drawer had no gradient to centre on either axis.
+- **Probe A:** the cap binds on only 17 of 100.
+  - The median x part is 0.78, and x nearly met the bar (0.694 against 0.5 mm).
+  - The median z part is 2.58: 1.0 per mm of z was too weak against everything else the policy is paid for.
+- **Caveat:** the probes are the deterministic final policy in the evaluated env. The training stream is stochastic and includes curriculum starts, so the share on the cap during training is not measured. The probe rows are the best record available.
+
+**What follows (the user, 2026-12-11):**
+- **A second and final pilot of variant B**, with the cost corrected so that each term keeps a gradient at the observed medians and their sum stays under the cap (§11).
+- **If pilot 2 is NO-GO, round 3 fails, and the unload stays scripted for v4.2** (`docs/v4_2_targets.md` §4.3). There is no third pilot.
+
+**Files:** `results/v4/v42_unload_r3/`: `r3b_pilot_probe_A.json`, `r3b_pilot_probe_B.json`, `r3b_pilot_validation_cells.jsonl`, `r3b_pilot_curriculum.jsonl`, `r3b_pilot_time.txt`, `r3b_pilot_chain.log`.
+
+## 10. Amendment of 2026-12-11: under model C, the place's input is the cell's belief (the user)
+
+**Decided by the user on 2026-12-11, before any round-3 seed's rows exist.** The only round-3 results so far are pilot 1's training-stream probes (§9), and the replay does not read them. The same amendment is in [v4_2_targets.md](v4_2_targets.md) §4.3. §8 stands, with this one change.
+- **What decides part (b):** the place-gap replay on round 3's dev rows under model C, with each place handed the cell's belief at the grip as recorded (`grip_belief_mm`, §7.5). This is how the real cell works. Its x is clamped to the place's training range, as §8 says.
+- **Reported alongside, not deciding:**
+  - model C with the input reconstructed from the true offset at the hand-off (`in_hand_mm`), as on round 2's rows;
+  - models E and I.
+- **Unchanged:** the trigger (T1, T2), part (a), all or none, and "if round 3 fails, the unload stays scripted for v4.2".
+
+## 11. Variant B's second and final pilot: the corrected cost (written before it runs)
+
+**Approved by the user on 2026-12-11** after pilot 1's reading (§9). Pilot 1's configs stay as they ran. The correction is in new files only: `configs/cell_unload_r3b2.yaml` and `configs/cell_unload_ppo_r3b2.yaml`. **No code changes:** `centre_cost` already takes each weight, band and the cap from the config (§7.4).
+
+### 11.1 The cost (training only, once at the hand-off, as before)
+
+    centre = − min(9, 1.5 × max(0, |x_b| − 0.5 mm) + 1.5 × max(0, |z| − 1 mm))      (mm)
+
+- **x_b** is the cell's belief along the pads at the grip, as in §7.2. **z** is the true offset along the fingers at the hand-off.
+- **Changed from pilot 1:**
+  - `centre_x` 4.0 → **1.5**;
+  - `centre` (z's weight) 1.0 → **1.5**;
+  - `centre_cap` 8 → **9**.
+- **Unchanged:** the bands (0.5 mm and 1 mm), `centre_x_belief`, when the cost applies, and training only (`for_evaluation` clears every field).
+- **The cap of 9 stays under the success bonus of 10**, so a successful hand-off still nets at least +1.
+
+**The rule it is built to** (the coordinator's, from §9): each term must keep a gradient at the observed medians, and their sum must stay under the cap there.
+
+| At pilot 1's medians | x part | z part | Sum | Under the cap? | Pilot 1's cost there |
+|---|---|---|---|---|---|
+| Probe B: \|x_b\| 3.25, \|z\| 3.14 mm | 4.13 | 3.21 | **7.34** | yes (9) | 8, on the cap (11.0 + 2.14) |
+| Probe A: \|x_b\| 0.69, \|z\| 3.58 mm | 0.29 | 3.87 | **4.16** | yes | 3.35 |
+| The coordinator's round figures, 3.3 and 3.6 mm | 4.20 | 3.90 | **8.10** | yes | 8, on the cap |
+| The script (0.02, 1.27 mm) | 0 | 0.41 | 0.41 | yes | 0.27 |
+
+**On pilot 1's own probe rows** (the successful hand-offs), the share on the cap:
+
+| | Pilot 1's cost | This cost |
+|---|---|---|
+| Probe B (30) | 19 (63 %) | 3 (10 %) |
+| Probe A (100) | 17 | 3 |
+
+The rows' median cost falls from 8.00 to 6.49 on probe B and rises from 3.99 to 4.90 on probe A.
+
+**Why these values (the coordinator's suggestion, checked; kept as suggested):**
+- **The weights are equal, 1.5 per mm on each axis.** Pilot 1 missed both bars by a few mm, and both its terms must stay live together.
+  - At probe B's medians, x and z each pay 1.5 per mm of improvement.
+  - At probe A's, z's pull is 1.5 per mm against 1.0 before.
+- **x's weight falls from 4 to 1.5.** At 4 per mm, the drawer's systematic offset of about 3.3 mm was worth 11 alone, so it would sit on any cap under the success bonus. Under 1.5, it is worth 4.1.
+- **Alternatives I checked on the same rows:**
+  - x 1.0 and z 1.5 (nothing on the cap) weakens x at probe A's near-miss further.
+  - z 2.0 with x 1.5 puts 27 % of probe B on the cap.
+  - A cap above 9 is not allowed (it must stay under 10), and it changes almost nothing: 0 % on the cap at 12 against 10 % at 9.
+- **The cost of this choice:** at probe A's near-miss along the pads (0.69 mm), the pull is 1.5 per mm instead of 4. Pilot 1's x at probe A came close to the bar under the stronger weight. Whether 1.5 keeps it there is what pilot 2 measures.
+
+### 11.2 The pilot: plan and go / no-go
+
+**Everything is as pilot 1 (§4, §7.3) but the env:**
+- seed 0 of `configs/cell_unload_ppo_r3b2.yaml`: 4M steps, the rate decayed from 1e-4 to 0, 4 envs;
+- run `cell_unload_r3b2_pilot_seed0`;
+- the same probes (A: 100, reset seeds 730000+; B: 30 at the drawer, 740000+);
+- the same gate, items 1-6, word for word as §4 and §7.3: median |z| ≤ 3.0 mm and median |x_b| ≤ 0.5 mm in each probe;
+- training stream only.
+
+**On GO:** variant B's three seeds `cell_unload_r3b2_seed{0,1,2}` from the same config, each read on `unload_dev_v1`, then the lock rule (§8, §10).
+
+**On NO-GO: round 3 fails, and the unload stays scripted for v4.2.** There is no third pilot.
+
+### 11.3 Launchers, files, tests
+
+- **`~/scratch/logs/v42_unload_r3/launch_r3b2_pilot.sh`** (marker `GO_B2_PILOT`) is new, and run-once like the others. It also needs pilot 1's chain done (`R3B PILOT DONE`), and it refuses if variant A was armed or launched.
+- **`launch_r3b_seeds.sh`** now trains `configs/cell_unload_ppo_r3b2.yaml` as `cell_unload_r3b2_seed{0,1,2}`, with dev output `dev_r3b2_seed{s}.json`.
+  - It needs `GO_B_SEEDS`, pilot 2's marker, both of pilot 2's probe files and `R3B2 PILOT DONE`.
+- **`common.sh`:**
+  - Its code-commit pin names this section's commit. Since c1ef360, the only changes under `src configs scripts tests` are the two new configs and the tests.
+  - Its config checks also read r3b2's six values and its PPO config's length and rate.
+  - r3b's files are pinned unchanged.
+- **`tests/test_unload_r3.py`, new tests:**
+  - B2's PPO config is B's with only its env;
+  - B2's env is r3b's with only the three values changed, and r3b's values are as pilot 1 ran;
+  - B2 as evaluated is round 2's, with one inert difference (below), and scripted TA and TB episodes in B2's evaluated env equal round 2's step for step, with no `centre` term;
+  - the shape at pilot 1's medians, the script's and the cap's;
+  - at pilot 1's medians, B2 pays 1.5 per mm on each axis while pilot 1's cost sat flat on its cap at probe B's;
+  - the scripted hand-off test under B2.
+- **Test results:**
+  - `tests/test_unload_r3.py`: 40 pass.
+  - With the other nine unload files (§7.4's list), 148 pass and 2 are skipped, under `nice -n 19`, single process.
+- **One inert difference, found by the tests:** `for_evaluation` clears the centring weights and the belief switch, but not `centre_cap`. So B2's evaluated config keeps cap 9, where round 2's has the default 8.
+  - The cap is read only inside `centre_cost`, which runs only when `centre` or `centre_x` is set. As evaluated, both are cleared, so the cap has no effect.
+  - The behavioural test above confirms it.
+  - The code was left as pilot 1 ran it, so pilot 2 runs exactly pilot 1's `src` (pinned in `common.sh`) and §7.4's inertness evidence still applies.
