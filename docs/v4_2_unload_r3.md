@@ -423,8 +423,14 @@ The rows' median cost falls from 8.00 to 6.49 on probe B and rises from 3.99 to 
 - **`tests/test_unload_r3.py`, new tests:**
   - B2's PPO config is B's with only its env;
   - B2's env is r3b's with only the three values changed, and r3b's values are as pilot 1 ran;
-  - B2 as evaluated is round 2's;
+  - B2 as evaluated is round 2's, with one inert difference (below), and scripted TA and TB episodes in B2's evaluated env equal round 2's step for step, with no `centre` term;
   - the shape at pilot 1's medians, the script's and the cap's;
   - at pilot 1's medians, B2 pays 1.5 per mm on each axis while pilot 1's cost sat flat on its cap at probe B's;
   - the scripted hand-off test under B2.
-- **Test results:** TESTCOUNT
+- **Test results:**
+  - `tests/test_unload_r3.py`: 40 pass.
+  - With the other nine unload files (§7.4's list), 148 pass and 2 are skipped, under `nice -n 19`, single process.
+- **One inert difference, found by the tests:** `for_evaluation` clears the centring weights and the belief switch, but not `centre_cap`. So B2's evaluated config keeps cap 9, where round 2's has the default 8.
+  - The cap is read only inside `centre_cost`, which runs only when `centre` or `centre_x` is set. As evaluated, both are cleared, so the cap has no effect.
+  - The behavioural test above confirms it.
+  - The code was left as pilot 1 ran it, so pilot 2 runs exactly pilot 1's `src` (pinned in `common.sh`) and §7.4's inertness evidence still applies.
