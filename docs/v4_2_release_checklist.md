@@ -161,6 +161,30 @@ The README on this branch has the v4.2 parts drafted (`README.md`). Final number
 
 **Before tagging:** `grep -n "TODO(" README.md docs/results.md docs/model_cards.md` is empty, and every README number matches its source file. An independent fact-check, as v4.1 had (`4f75cd4`), is recommended.
 
+*Noted 2026-12-10 (a README pass on this branch; no target, result or other branch changed; the table above is left as written):* the README was filled from committed results where they exist. The sources are named in HTML comments beside each addition: `v42-unload-r2` `f611456` (`docs/v4_2_unload_r2.md`, `docs/v4_2_unload_r3.md`, `docs/v4_2_targets.md` 4.3) and `v42-cell` `50d5bc4` (`docs/v4_2_cell.md` sections 7b, 10-15).
+- **Filled, independent of round 3:**
+  - the status block: the unload's round 2, no lock;
+  - a Results paragraph on the learned place and learned hand-offs: the place-gap replay; the clamp, its missed pre-registered bar and its adoption after the data;
+  - candidate 2's unload sentence, and "What I learned" candidates 7-10;
+  - two v4.2 limitation bullets: the place's off-centre hand-offs and the clamp; the true-height belief;
+  - a clause in the v4.2 roadmap row: the clamp.
+- **Drafted twice, in HTML comments labelled VARIANT L (the unload locks) and VARIANT S (it stays scripted):**
+  - the status headline;
+  - the table's unload row;
+  - the unload's sentence;
+  - the whole-project "cells are mostly scripted" sentence;
+  - the unload's limitation bullet;
+  - the roadmap's unload clause.
+
+  Each keeps its `TODO(unload r3)` / `TODO(v4.2 cell)` markers for the numbers still to come, so this section's grep still catches them.
+- **Still TODO:**
+  - every C1-C5 number, and the results.md anchor (the cell report);
+  - every round-3 number and verdict (the unload's round 3 or its stop);
+  - the choice of 3-5 lessons.
+- **For the user** (README comment under the roadmap): the v4.3 row's wording. The v4.3 plan was approved on `v43-plan` `a1e7a59`, after this tree's merge 4. The row is unchanged.
+- **New:** `docs/v4_3_writeup_outline.md`, the v4.3 write-up's sections, tables and figures and the tool or result that fills each. A plan, not a result (D1).
+- **Links:** `docs/v4_2_unload_r2.md` and `docs/v4_2_unload_r3.md`, named in the drafts, exist only after step 3's merge. The README's visible text links only files in this tree. Its new place-gap paragraph links `docs/v4_2_cell.md`, whose sections 10-15 arrive with step 4's merge.
+
 ## 6. Decisions (the user, 2026-12-10) and the remaining notes
 
 **Decided by the user on 2026-12-10**, all six as recommended (relayed by the coordinator). No target changed.
