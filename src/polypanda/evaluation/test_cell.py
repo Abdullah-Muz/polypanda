@@ -382,7 +382,8 @@ def run_shift(n: int, seed: int = 0, door="feel_v2", handover: str = "door_start
               max_time: float | None = None, log=None, unload="script",
               slots: dict | None = None, speed_limit=None, check_contracts: bool = False,
               sensing: str = "truth", place=None, fast_scripts=False, scheduler: str = "lw",
-              visit_times=None, force_watch: str = "v4.1", policy=None, **cell) -> dict:
+              visit_times=None, force_watch: str = "v4.1", policy=None, recorder=None,
+              **cell) -> dict:
     """One shift of `n` modules (or the given `truths`), seeded by `seed`. `door` and
     `insertion` fill the controller's actor slots (a door actor's name or the actor; an
     insertion actor, default the straight-down placeholder). `unload`: the unload slot (its
@@ -399,6 +400,9 @@ def run_shift(n: int, seed: int = 0, door="feel_v2", handover: str = "door_start
     insertion and every tray place, whatever actor; control/test_cell.FORCE_WATCHES).
     `policy` (v4.3, with `scheduler` "policy": control/cell_scheduler.py): the scheduler; its
     decision log is returned ("decisions"; only then).
+    `recorder` (v4.3's film, visualization/cell_video.FilmRecorder): None (off), or a callable
+    taking the controller and returning a context manager the shift runs inside (it only reads:
+    the result is the same with it as without, tests/test_render_cell_video.py).
     `cell`: further TestCellConfig fields (e.g. `testers`, `tray_walls`,
     `grasp_torquescale`)."""
     from dataclasses import asdict
@@ -415,7 +419,11 @@ def run_shift(n: int, seed: int = 0, door="feel_v2", handover: str = "door_start
                              scheduler=scheduler, visit_times=visit_times,
                              force_watch=force_watch, policy=policy)
     try:
-        ctl.run_shift(truths, seed=seed, max_time=max_time)
+        if recorder is None:
+            ctl.run_shift(truths, seed=seed, max_time=max_time)
+        else:
+            with recorder(ctl):
+                ctl.run_shift(truths, seed=seed, max_time=max_time)
     finally:
         built.close()
     named = {s: ctl.slot_actor(s).name for s in ("pick", "present", "place")}
