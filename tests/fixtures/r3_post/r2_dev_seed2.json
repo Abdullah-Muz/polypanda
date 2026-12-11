@@ -1,0 +1,296 @@
+{
+ "fixture": "round 2's dev_seed2.json without its rows (made for tests/test_r3_post.py)",
+ "fixture_source_sha256_16": "e7da2775026a209c",
+ "what": "cell_unload_r2_seed2@final (deterministic) on unload_dev_v1, paired with the speed-matched script (/home/fwdev/projects/polypanda_unloadr2s2/results/v4/v42_sets/unload_dev.json)",
+ "git": "0713235",
+ "run": "/home/fwdev/projects/polypanda/runs/cell_unload_r2_seed2",
+ "which": "final",
+ "env_config": "/home/fwdev/projects/polypanda/runs/cell_unload_r2_seed2/env_config.yaml",
+ "wall_s": 204,
+ "summary": {
+  "set": "unload_dev_v1",
+  "set_digest": "6680b25a8ce7",
+  "n": 200,
+  "policy": {
+   "n": 200,
+   "success": "198/200 = 99.0 % (96.4-99.7)",
+   "failures": {
+    "damage": 1,
+    "jammed": 1
+   },
+   "failed_episodes": [
+    {
+     "i": 52,
+     "tester": "TB",
+     "failure": "damage",
+     "time_s": 6.3,
+     "peak_force": 78.694,
+     "tilt_deg": null,
+     "stretch_mm": 0.0,
+     "held": false,
+     "out": false,
+     "finished": false,
+     "steps": 126
+    },
+    {
+     "i": 58,
+     "tester": "TB",
+     "failure": "jammed",
+     "time_s": 7.35,
+     "peak_force": 21.82,
+     "tilt_deg": 1.945,
+     "stretch_mm": 2.205,
+     "held": true,
+     "out": false,
+     "finished": false,
+     "steps": 147
+    }
+   ],
+   "by_tester": {
+    "TA": "67/67",
+    "TB": "65/67",
+    "TC": "66/66"
+   },
+   "time_s_p50_p90_max": {
+    "all": [
+     4.55,
+     6.455,
+     8.9
+    ],
+    "successes": [
+     4.55,
+     6.45,
+     8.9
+    ],
+    "TA": [
+     4.5,
+     4.6,
+     4.65
+    ],
+    "TB": [
+     6.3,
+     7.13,
+     8.9
+    ],
+    "TC": [
+     4.5,
+     4.6,
+     4.7
+    ]
+   },
+   "nest_force_n_p50_p90_max": [
+    20.239,
+    25.736,
+    78.694
+   ],
+   "nest_force_held_n_p50_p90_max": [
+    19.148,
+    23.793,
+    29.867
+   ],
+   "nest_force_50ms_n_p50_p90_max": [
+    5.965,
+    9.835,
+    13.64
+   ],
+   "nest_force_over_30_50": [
+    3,
+    1
+   ],
+   "tilt_in_hand_deg_p50_p90_max": [
+    0.469,
+    0.754,
+    1.945
+   ],
+   "tilt_in_nest_deg_p50_p90_max": [
+    1.138,
+    2.076,
+    2.471
+   ],
+   "weld_stretch_mm_p50_p90_max": [
+    0.776,
+    1.397,
+    2.205
+   ],
+   "jammed_cocked_over50": [
+    1,
+    0,
+    1
+   ],
+   "grip_closes_p50_max": [
+    1.0,
+    1
+   ],
+   "peak_arm_force_n_p50_p90_max": [
+    0.0,
+    0.0,
+    17.717
+   ],
+   "over_budget_steps": 0,
+   "grip_refused_moving_episodes": 200
+  },
+  "paired_with_script": {
+   "policy_success": "198/200",
+   "script_success": "200/200",
+   "U1": {
+    "failures": 2,
+    "allowed_on_this_set": 2,
+    "only_policy_failed": 2,
+    "only_script_failed": 0,
+    "mcnemar_exact_p": 0.5,
+    "jammed_policy_script": [
+     1,
+     0
+    ],
+    "cocked_policy_script": [
+     0,
+     0
+    ],
+    "over_50N_policy_script": [
+     1,
+     0
+    ],
+    "met": true
+   },
+   "U2_time": {
+    "all": {
+     "n": 198,
+     "median_s": -1.35,
+     "ci95_s": [
+      -1.375,
+      -1.3
+     ]
+    },
+    "TA": {
+     "n": 67,
+     "median_s": -1.35
+    },
+    "TB": {
+     "n": 65,
+     "median_s": -1.35
+    },
+    "TC": {
+     "n": 66,
+     "median_s": -1.3
+    },
+    "win_at": -0.5,
+    "met": true
+   },
+   "U3_nest_force_p90": {
+    "policy": 25.74,
+    "script": 17.56,
+    "policy_over_script": 1.466,
+    "difference_ci95_n": [
+     5.72,
+     11.54
+    ],
+    "win_at": 0.8,
+    "met": false
+   },
+   "dev_read": "win"
+  },
+  "script_rerun_rows_differ": [],
+  "in_hand_at_handoff": {
+   "belief": "the module centred in the hand: its centre at the TCP (x along the pads, y across them, z along the fingers, all 0)",
+   "at": "the episode's end (the carry posture, the hand-off)",
+   "policy": {
+    "n": 198,
+    "along_pads_x_mm": {
+     "median_signed": -0.372,
+     "abs_p50_p90_max": [
+      2.416,
+      6.452,
+      11.004
+     ],
+     "over_3mm": 87
+    },
+    "across_y_mm": {
+     "median_signed": -0.003,
+     "abs_p50_p90_max": [
+      0.237,
+      0.544,
+      0.798
+     ],
+     "over_3mm": 0
+    },
+    "along_fingers_z_mm": {
+     "median_signed": 4.448,
+     "abs_p50_p90_max": [
+      4.694,
+      9.214,
+      14.084
+     ],
+     "over_3mm": 136
+    },
+    "off_axis_mm": {
+     "p50_p90_max": [
+      2.44,
+      6.461,
+      11.005
+     ],
+     "over_3mm": 87
+    },
+    "pads_or_fingers_over_3mm": 165,
+    "tilt_in_hand_deg": {
+     "p50_p90_max": [
+      0.467,
+      0.746,
+      1.329
+     ],
+     "over_1deg": 5
+    }
+   },
+   "script": {
+    "n": 200,
+    "along_pads_x_mm": {
+     "median_signed": -0.097,
+     "abs_p50_p90_max": [
+      0.566,
+      1.287,
+      2.007
+     ],
+     "over_3mm": 0
+    },
+    "across_y_mm": {
+     "median_signed": 0.004,
+     "abs_p50_p90_max": [
+      0.013,
+      0.042,
+      0.071
+     ],
+     "over_3mm": 0
+    },
+    "along_fingers_z_mm": {
+     "median_signed": -1.374,
+     "abs_p50_p90_max": [
+      1.374,
+      1.832,
+      2.706
+     ],
+     "over_3mm": 0
+    },
+    "off_axis_mm": {
+     "p50_p90_max": [
+      0.567,
+      1.288,
+      2.007
+     ],
+     "over_3mm": 0
+    },
+    "pads_or_fingers_over_3mm": 0,
+    "tilt_in_hand_deg": {
+     "p50_p90_max": [
+      0.234,
+      0.72,
+      0.808
+     ],
+     "over_1deg": 0
+    }
+   },
+   "pads_or_fingers_over_3mm_only_policy_only_script": [
+    165,
+    0
+   ]
+  }
+ }
+}
