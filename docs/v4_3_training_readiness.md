@@ -69,6 +69,7 @@ Today (no cell lock) it says NOT READY: no visit times for any of the 16 cells, 
 7. `bash scripts/train_scheduler_v43.sh --round r1 --dry-run` (every check: tree, targets, baselines, config, cells).
 8. **On the user's go:** `touch ~/scratch/logs/v43_sched_train/GO_r1`; `bash scripts/train_scheduler_v43.sh --round r1` (detaches; about 2.3 h; progress in `~/scratch/logs/v43_sched_train/chain.log`, each seed's dev reading in `dev_cell_scheduler_r1_seed<S>.json`).
 9. Rounds 2-3 only if needed (at most 3), each config committed first. The raw ablation (one seed, `configs/cell_scheduler_raw_ppo.yaml` through `scripts/train.py`) has no launcher yet.
+10. After the rounds (phase 4), the results are scored by the report tools of [v4_3_tooling.md](v4_3_tooling.md) section 11 (`v43_physics_report.py`, `plot_v43_model.py`, `v43_decision_log.py`).
 
 ## 6. Tests
 
