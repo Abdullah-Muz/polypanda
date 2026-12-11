@@ -399,22 +399,40 @@ def test_the_pick_lock_is_the_one_docs_v4_2_targets_recorded():
         assert f"seed {seed} `{model}` / `{norm}`" in section
 
 
+def test_the_unload_lock_is_the_one_docs_v4_2_targets_recorded():
+    """configs/cell_locks.yaml's unload entry is the unload lock of docs/v4_2_targets.md: the
+    run, and each seed's model and normalization sha256 prefixes as the lock wrote them.
+    (Prepared before the lock: the heading and the line format follow the place's and the pick's
+    locks; adjust them to the lock's text as committed, never the other way round.)"""
+    doc = (ROOT / "docs/v4_2_targets.md").read_text()
+    section = doc.split("#### The unload lock")[1].split("\n#### ")[0].split("\n### ")[0]
+    run = ev.LOCK_TABLE["unload"]["run"]
+    assert run.startswith("runs/cell_unload_r3") and run.endswith("_seed{seed}@final")
+    assert set(ev.LOCKED["unload"]) == {0, 1, 2}
+    for seed, (model, norm) in ev.LOCKED["unload"].items():
+        assert model in section and norm in section, seed
+
+
 def test_the_learned_cell_takes_a_seed_a_seed_per_skill_and_leave_one_out():
-    # (the place joined the lock table, 2026-12-04, and the pick, 2026-12-08: a seed's learned
-    # cell now includes both; the presentation has no lock, its learned version stopped)
+    # (the place joined the lock table, 2026-12-04, the pick, 2026-12-08, and the unload (round
+    # 3): a seed's learned cell now includes all three; the presentation has no lock, its
+    # learned version stopped)
+    unload = "run:" + ev.LOCK_TABLE["unload"]["run"]
     assert ev.learned_cell(1) == {"door": "run:runs/door_v3_ppo_r3_seed1@final",
                                   "insertion": "run:runs/insertion_ppo_r2_seed1@final",
                                   "place": "run:runs/cell_place_r2_seed1@final",
-                                  "pick": "run:runs/cell_pick_r3_seed1@final"}
+                                  "pick": "run:runs/cell_pick_r3_seed1@final",
+                                  "unload": unload.format(seed=1)}
     assert ev.learned_cell(seeds={"door": 0, "insertion": 2}) == {
         "door": "run:runs/door_v3_ppo_r3_seed0@final",
         "insertion": "run:runs/insertion_ppo_r2_seed2@final"}
     assert ev.learned_cell(0, script=("insertion",)) == {
         "door": "run:runs/door_v3_ppo_r3_seed0@final", "insertion": "search",
         "place": "run:runs/cell_place_r2_seed0@final",
-        "pick": "run:runs/cell_pick_r3_seed0@final"}
+        "pick": "run:runs/cell_pick_r3_seed0@final", "unload": unload.format(seed=0)}
     assert ev.learned_cell(0, script=("place",))["place"] == "script"
     assert ev.learned_cell(0, script=("pick",))["pick"] == "script"
+    assert ev.learned_cell(0, script=("unload",))["unload"] == "script"
     assert ev.learned_cell(0, skills=("door",)) == {"door": "run:runs/door_v3_ppo_r3_seed0@final"}
     with pytest.raises(ValueError):
         ev.learned_cell(0, skills=("present",))        # (no lock for the presentation)
@@ -422,7 +440,8 @@ def test_the_learned_cell_takes_a_seed_a_seed_per_skill_and_leave_one_out():
         ev.learned_cell(3)
     with pytest.raises(ValueError):
         ev.learned_cell(0, script=("present",))
-    assert ev.parse_learned("2") == {"door": 2, "insertion": 2, "place": 2, "pick": 2}
+    assert ev.parse_learned("2") == {"door": 2, "insertion": 2, "place": 2, "pick": 2,
+                                     "unload": 2}
     assert ev.parse_learned("door=1,insertion=0") == {"door": 1, "insertion": 0}
     assert ev.parse_learned("place=0,pick=1") == {"place": 0, "pick": 1}
     with pytest.raises(ValueError):
@@ -451,8 +470,8 @@ def test_any_learned_slot_is_checked_against_its_locks_hashes(tmp_path, monkeypa
     assert ev.lock_problems({"place": good, "door": {"actor": "feel_v2"}}) == []
     assert ev.lock_problems({"place": bad}) == [
         f"the place run run:{tmp_path / 'place_other'}@final is not its lock's checkpoint"]
-    unload = ev.skill_record(f"run:{tmp_path / 'place_seed5'}@final", "unload")
-    assert "no lock" in ev.lock_problems({"unload": unload})[0]      # (no unload lock yet)
+    present = ev.skill_record(f"run:{tmp_path / 'place_seed5'}@final", "present")
+    assert "no lock" in ev.lock_problems({"present": present})[0]   # (the presentation: never)
     assert ev.learned_cell(seeds={"place": 5}) == {
         "place": f"run:{tmp_path / 'place_seed5'}@final"}
 
