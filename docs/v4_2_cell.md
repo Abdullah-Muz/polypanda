@@ -741,3 +741,39 @@ What it shows (description), as for seeds 0 and 1:
   - modules more than 5 mm off along the pads: 27/78 for seed 2, told centred while off;
   - large offsets along the fingers, mostly "not released".
 - The script places everything under I and C. Under E it loses 32 (tipping and knocks at the largest offsets).
+
+## 16. Contingency, prepared 2026-12-10: the unload stays scripted in every cell (D6; only if round 3 fails)
+
+*Branch `v42-cell-unload-scripted`, from `v42-cell` `50d5bc4`. Prepared before the unload's round 3 resolved, at the coordinator's request, so it is ready to merge the moment it is needed. **It applies only if round 3 fails.** If round 3 locks the unload, this branch is not merged and this section does not apply. Nothing was merged, and no target changed.*
+
+**Why.** The round-3 rule in `docs/v4_2_targets.md` section 4.3 says: "If round 3 fails (a), or its replay fires [under model C, as amended]: the unload stays scripted for v4.2 ... Every v4.2 cell takes the speed-matched scripted unload (the compliant pull)." Without this change, `learned_skills()` would still list the unload. The final shifts' guard would then refuse every `v42_seedS` and `loo_*` cell forever, the same trap the presentation was in before `658feea` (section 9). The user pre-approved this change on 2026-12-10 as a contingency (D6 in `docs/v4_2_release_checklist.md` section 6, on `v42-release-prep`).
+
+**What changed** (`configs/v42_cells.yaml`, `tests/test_v42_cell.py`, and docstrings in `evaluation/v42_cell.py`, `scripts/run_v42_cell.py` and `scripts/v42_cell_report.py`):
+- **The v4.2 cell** learns the pick, the insertion, the door and the place. **The unload runs the fair cell's speed-matched script** (`compliant`) in it, as in every other cell, and so does the presentation (section 9).
+- **`loo_unload` is removed**: with the unload scripted, it would be the v4.2 cell itself, shift for shift. `loo_pick` and `loo_place` drop the unload from their learned slots, so each is still the v4.2 cell with exactly one skill scripted. `fair` and `v41style` are unchanged.
+- **No logic changed.** `learned_skills()` follows the definitions, so it is now pick, insertion, door and place, and the final guard needs no unload lock. A trained unload in any cell is refused as "scripted in the cell but runs" a policy. The report's C5 has pick and place rows only (`loo_skills()`). In `evaluation/` only a docstring changed. Nothing in `control/`, `simulation/`, `scheduling/` or `environments/` changed.
+- `candidates: unload: script` is kept. No cell learns the unload, so it is never used, just as with the presentation's entry.
+
+**Tested** (`tests/test_v42_cell.py`):
+- The cells are the 13 below, and every one runs the presentation and the unload by script.
+- With the pick, door, insertion and place locked (mocked) and no unload lock, every cell passes the guard.
+- On this branch, where the pick is not locked, every cell is still refused, and no refusal names the unload.
+- A trained unload is refused in the v4.2 cell and in the fair cell.
+- A learned skill with no lock, or with a lock missing seeds 1 and 2, is still refused. The example skill is now the pick.
+- The report's C5 has no unload row, and no `loo_unload` cell is pending.
+
+**The counts.** There are 13 cells: `fair`, plus `v42`, `v41style`, `loo_pick` and `loo_place` for each of seeds 0-2. Section 6's run plan becomes 130 shifts of 30 modules:
+- 52 development shifts: 39 lw fitting shifts and 13 svf checks;
+- 78 final shifts: fair 6, v4.2 18, v4.1-style 18, leave-one-out 36;
+- about 33 CPU-hours at section 6's 0.25 per shift.
+
+There are 13 fits.
+
+**The analysis plan is unchanged.** C1 and C2 compare each seed's v4.2 cell with the fair cell, and C3-C5 are reported with no bar. Two things change:
+- C5 has no unload row;
+- the v4.2 cell now measures every v4.2 motion learned except the presentation and the unload. Those two run the fair script in both cells compared.
+
+**When it is enacted** (the cell agent, only after round 3's failure is committed on `v42-unload-r2`):
+1. Fast-forward `v42-cell` to this branch's commit, or merge it if `v42-cell` has moved.
+2. Merge it into `v42-integration` (`docs/v4_2_release_checklist.md` section 1, step 4). `tests/test_v42_cell.py` will conflict with integration's own version (`e24cf95`, where the pick is locked). Resolve it as in integration merge 7: the pick runs its lock on the merged tree, and no skill is left unlocked. `missing_locks()` is then `[]`, and the guard refuses only for want of the cell lock's visit times. `docs/v4_2_cell_run_readiness.md` on `v42-integration-dryrun2` gives the resolution.
+3. Add a dated note in `docs/v4_2_targets.md` section 6, like D2's for the presentation: the unload stays scripted (round 3 failed) and runs the fair script in every cell. A note only. It is not made here, because round 3 has not failed.

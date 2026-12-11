@@ -28,14 +28,16 @@ FAIR_SHIFTS = ROOT / "results/v4/v42_fair_baselines/shifts"
 # --- the cells --------------------------------------------------------------------------------
 def test_the_cells_are_section_6s():
     assert vc.cell_names() == [
-        "fair", *[f"{k}_seed{s}" for k in ("v42", "v41style", "loo_pick", "loo_unload",
-                                           "loo_place") for s in (0, 1, 2)]]
-    # (2026-12-09: the presentation stopped, scripted in every cell, never locked: no
-    # leave-one-out cell of its own, and no lock needed for it)
-    assert vc.learned_skills() == ["pick", "insertion", "door", "unload", "place"]
-    assert vc.loo_skills() == ["pick", "unload", "place"]
-    assert all(vc.resolve(n, candidates=True).actors["present"] == "script"
-               for n in vc.cell_names())
+        "fair", *[f"{k}_seed{s}" for k in ("v42", "v41style", "loo_pick", "loo_place")
+                  for s in (0, 1, 2)]]
+    assert len(vc.cell_names()) == 13
+    # (2026-12-09: the presentation stopped, scripted in every cell, never locked; and the
+    # unload, its round 3 failed (D6, docs/v4_2_cell.md section 16): no leave-one-out cell of
+    # their own, and no lock needed for either)
+    assert vc.learned_skills() == ["pick", "insertion", "door", "place"]
+    assert vc.loo_skills() == ["pick", "place"]
+    assert all(vc.resolve(n).actors["present"] == "script" for n in vc.cell_names())
+    assert all(vc.resolve(n).actors["unload"] == "compliant" for n in vc.cell_names())
     assert vc.FINAL_SEEDS == (2001, 2002, 2003, 2004, 2005, 2006) and vc.FINAL_MODULES == 30
     for bad in ("fair_seed0", "v42", "v42_seed3", "nope_seed0"):
         with pytest.raises(ValueError):
@@ -88,7 +90,8 @@ def test_the_cells_differ_only_where_section_6_says():
         v42 = vc.resolve(f"v42_seed{seed}", locks=locks)
         assert v42.binding
         assert v42.actors == {s: f"run:runs/{s}_seed{seed}@final" for s in vc.SKILLS
-                              if s != "present"} | {"present": FAIR["present"]}
+                              if s not in ("present", "unload")} | {
+            "present": FAIR["present"], "unload": FAIR["unload"]}
         v41 = vc.resolve(f"v41style_seed{seed}", locks=locks)
         assert {s: a for s, a in v41.actors.items() if s in vc.NEW_SKILLS} == {
             s: FAIR[s] for s in vc.NEW_SKILLS}
@@ -101,38 +104,41 @@ def test_the_cells_differ_only_where_section_6_says():
 
 
 def test_a_skill_not_locked_is_refused_or_stands_in_non_binding():
-    # (v42-integration: the pick's lock joined the table from v42-pick-r2, 2026-12-08, and the
-    # presentation, scripted in every cell since 2026-12-09, needs none: the unload alone)
-    with pytest.raises(ValueError, match=r"seed 0 of unload \("):
-        vc.resolve("v42_seed0")
-    cell = vc.resolve("v42_seed0", candidates=True)
-    assert not cell.binding and set(cell.non_binding) == {"unload"}
+    # (v42-integration with D6: every skill a cell learns (pick, insertion, door, place) is
+    # locked, and the presentation and the unload are scripted in every cell, so the v4.2 cell
+    # resolves binding. A table without the pick shows the refusal and the stand-in.)
+    cell = vc.resolve("v42_seed0")
+    assert cell.binding and cell.non_binding == {}
     assert cell.actors["place"] == "run:runs/cell_place_r2_seed0@final"      # (the place lock)
     assert cell.actors["pick"] == "run:runs/cell_pick_r3_seed0@final"        # (the pick lock)
     assert cell.actors["door"] == "run:runs/door_v3_ppo_r3_seed0@final"
     assert cell.actors["present"] == "script"         # (scripted: not a stand-in, 2026-12-09)
-    assert {s: cell.actors[s] for s in cell.non_binding} == {"unload": "compliant"}
-    assert vc.resolve("v41style_seed1").binding                  # (door and insertion locked)
+    assert cell.actors["unload"] == "compliant"       # (scripted: not a stand-in, D6)
+    locks = {k: v for k, v in tc.LOCK_TABLE.items() if k != "pick"}
+    with pytest.raises(ValueError, match=r"seed 0 of pick \("):
+        vc.resolve("v42_seed0", locks=locks)
+    cell = vc.resolve("v42_seed0", candidates=True, locks=locks)
+    assert not cell.binding and cell.non_binding == {"pick": "script"}
+    assert vc.resolve("v41style_seed1", locks=locks).binding     # (door and insertion locked)
     with pytest.raises(ValueError):
-        vc.resolve("loo_place_seed0")                            # (the unload: not locked)
+        vc.resolve("loo_place_seed0", locks=locks)               # (the pick: not locked there)
 
 
 def test_a_lock_joining_the_table_needs_no_change_and_a_candidate_takes_its_seed(monkeypatch):
-    # (v42-integration: the pick is locked in the table now, so the unload is the one joining)
-    locks = dict(tc.LOCK_TABLE) | {"unload": {"run": "runs/unload_lock_seed{seed}", "doc": None,
-                                              "seeds": {0: ("a", "b"), 1: ("c", "d"),
-                                                        2: ("e", "f")}}}
+    # (v42-integration with D6: every learned skill is locked, so the pick is taken out and
+    # joins again; the unload, scripted in every cell, never joins)
+    base = {k: v for k, v in tc.LOCK_TABLE.items() if k != "pick"}
+    locks = base | {"pick": {"run": "runs/pick_lock_seed{seed}", "doc": None,
+                             "seeds": {0: ("a", "b"), 1: ("c", "d"), 2: ("e", "f")}}}
     cell = vc.resolve("v42_seed2", candidates=True, locks=locks)
-    assert cell.actors["unload"] == "run:runs/unload_lock_seed2@final"
-    assert cell.actors["pick"] == "run:runs/cell_pick_r3_seed2@final"
-    assert cell.actors["present"] == "script"
+    assert cell.actors["pick"] == "run:runs/pick_lock_seed2@final"
+    assert cell.actors["present"] == "script" and cell.actors["unload"] == "compliant"
     assert cell.binding and cell.non_binding == {}     # (every learned slot locked)
     defs = vc.load_definitions() | {"candidates": {
-        "pick": "run:runs/cell_pick_r2_seed{seed}",
-        "unload": "run:runs/unload_candidate_seed{seed}", "present": "script"}}
-    cell = vc.resolve("v42_seed1", candidates=True, defs=defs)
-    assert cell.non_binding["unload"] == "run:runs/unload_candidate_seed1@final"
-    assert cell.actors["pick"] == "run:runs/cell_pick_r3_seed1@final"  # (locked: no candidate)
+        "pick": "run:runs/pick_candidate_seed{seed}", "unload": "script", "present": "script"}}
+    cell = vc.resolve("v42_seed1", candidates=True, defs=defs, locks=base)
+    assert cell.non_binding == {"pick": "run:runs/pick_candidate_seed1@final"}
+    assert cell.actors["unload"] == "compliant"        # (scripted: no candidate, D6)
 
 
 def test_development_seeds_are_4_to_99():
@@ -181,19 +187,18 @@ def _skills(cell):
 
 
 def test_the_final_shifts_are_refused_today():
-    """Today the unload has no lock and no cell has its visit times in the cell lock: every
-    cell's final shifts are refused, the fair cell's too. (v42-integration: the pick's lock
-    joined the table from v42-pick-r2; the presentation, scripted in every cell since
-    2026-12-09, needs no lock.)"""
+    """Until the cell lock, no cell has its visit times in it: every cell's final shifts are
+    refused, the fair cell's too. (v42-integration with D6: every skill a cell learns is locked;
+    the presentation and the unload, scripted in every cell, need no lock.)"""
     fair = vc.resolve("fair")
     problems = vc.final_problems(fair, _skills(fair), SEEDS, 30, "svf")
-    assert not any("the pick is not locked" in p for p in problems)
-    assert any("the unload is not locked" in p for p in problems)
-    assert not any("present" in p for p in problems)
-    assert vc.missing_locks() == [
-        "the unload is not locked (no entry in configs/cell_locks.yaml)"]
+    assert vc.missing_locks() == []
+    assert not any("not locked" in p for p in problems)
+    assert not any("present" in p or "unload" in p for p in problems)
     assert any("no visit times in the cell lock" in p for p in problems)
-    for name in ("fair", "v42_seed0", "v41style_seed2", "loo_unload_seed1"):
+    with pytest.raises(ValueError):
+        vc.parse_name("loo_unload_seed1")                 # (no such cell: D6)
+    for name in ("fair", "v42_seed0", "v41style_seed2", "loo_pick_seed1"):
         with pytest.raises(SystemExit):
             runner.main(["--cell", name, "--seeds", *map(str, SEEDS), "--final-shift",
                          "--dry-run", "--out", "/nonexistent/x.json"])
@@ -201,8 +206,10 @@ def test_the_final_shifts_are_refused_today():
 
 def test_the_final_shifts_pass_with_every_lock_and_refuse_any_gap(locked_cell, monkeypatch):
     v42 = vc.resolve("v42_seed1")
-    # (the presentation scripted, with no lock in the table: it passes, 2026-12-09)
+    # (the presentation scripted, with no lock in the table: it passes, 2026-12-09; the
+    # unload too, after its round 3 failed, D6)
     assert "present" not in tc.LOCK_TABLE and v42.actors["present"] == "script"
+    assert "unload" not in tc.LOCK_TABLE and v42.actors["unload"] == "compliant"
     assert v42.binding and vc.final_problems(v42, _skills(v42), SEEDS, 30, "svf") == []
     for name in vc.cell_names():
         cell = vc.resolve(name)
@@ -220,7 +227,7 @@ def test_the_final_shifts_pass_with_every_lock_and_refuse_any_gap(locked_cell, m
     bad = dict(ok) | {"pick": tc.skill_record(f"run:{other}@final", "pick")}
     assert any("not its lock's" in p for p in vc.final_problems(v42, bad, SEEDS, 30, "svf"))
     # a learned slot running a script
-    scripted = dict(ok) | {"unload": tc.skill_record("compliant", "unload")}
+    scripted = dict(ok) | {"pick": tc.skill_record("script", "pick")}
     assert any("learned in the cell" in p
                for p in vc.final_problems(v42, scripted, SEEDS, 30, "svf"))
     # the seeds, the size, the scheduler
@@ -234,19 +241,24 @@ def test_the_final_shifts_pass_with_every_lock_and_refuse_any_gap(locked_cell, m
     assert any("non-binding" in p for p in vc.final_problems(nb, ok, SEEDS, 30, "svf"))
     # one lock entry missing (one seed of one skill)
     table = {k: dict(v) for k, v in tc.LOCK_TABLE.items()}
-    table["unload"]["seeds"] = {0: table["unload"]["seeds"][0]}
-    assert any("unload's lock has no training seed [1, 2]" in p
+    table["pick"]["seeds"] = {0: table["pick"]["seeds"][0]}
+    assert any("pick's lock has no training seed [1, 2]" in p
                for p in vc.final_problems(v42, ok, SEEDS, 30, "svf", locks=table))
-    # a learned skill with no lock at all (the unload, not locked yet) is still refused, in
-    # every cell, the fair cell's too
-    table = {k: v for k, v in tc.LOCK_TABLE.items() if k != "unload"}
+    # a learned skill with no lock at all (the pick here) is still refused, in every cell, the
+    # fair cell's too
+    table = {k: v for k, v in tc.LOCK_TABLE.items() if k != "pick"}
     for cell in (v42, fair):
-        assert any("the unload is not locked" in p for p in vc.final_problems(
+        assert any("the pick is not locked" in p for p in vc.final_problems(
             cell, _skills(cell), SEEDS, 30, "svf", locks=table))
     # the presentation is scripted in the cell: a trained presentation there is refused
     present = dict(ok) | {"present": tc.skill_record(f"run:{other}@final", "present")}
     assert any("the present slot is scripted in the cell" in p
                for p in vc.final_problems(v42, present, SEEDS, 30, "svf"))
+    # so is the unload (D6): a trained unload there is refused, in every cell
+    for cell in (v42, fair):
+        unload = _skills(cell) | {"unload": tc.skill_record(f"run:{other}@final", "unload")}
+        assert any("the unload slot is scripted in the cell" in p
+                   for p in vc.final_problems(cell, unload, SEEDS, 30, "svf"))
     # visit times changed after the cell lock
     entry = vc.visit_times_lock("v42_seed1")
     Path(entry["file"]).write_text(json.dumps({"observed": {"source": {"cell": "v42_seed1",
@@ -361,7 +373,9 @@ def test_the_report_judges_each_seed_against_the_fair_cell(monkeypatch):
     assert r["C5"]["seed0"]["place"]["skill_adds_per_hour"] == round(
         60 / 3900 * 3600 - 60 / 3950 * 3600, 2)
     assert r["C5"]["seed0"]["pick"] == "PENDING"
-    assert "loo_unload_seed2" in r["pending"]
+    assert set(r["C5"]["seed0"]) == {"pick", "place"}           # (no unload row: D6)
+    assert "loo_pick_seed2" in r["pending"]
+    assert not any("unload" in name for name in r["pending"])
 
 
 def test_the_report_checks_the_same_truths_and_the_final_shifts():
