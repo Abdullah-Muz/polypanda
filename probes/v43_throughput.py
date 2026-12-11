@@ -32,7 +32,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import platform
 import sys
 import time
 from dataclasses import replace
@@ -249,7 +248,7 @@ def main(argv=None) -> int:
         "what": "v4.3 training throughput PROBE on PLACEHOLDER timing fixtures: not a training "
                 "round, not a baseline, not a scheduler",
         "tool": "probes/v43_throughput.py", "placeholder": True, "timing_files": PLACEHOLDERS,
-        "machine": {"host": platform.node(), "cpus": os.cpu_count(),
+        "machine": {"cpus": os.cpu_count(),
                     "load_before": os.getloadavg(), "nice": os.nice(0),
                     "started": time.strftime("%Y-%m-%d %H:%M:%S")}}
     out["env"] = env_rate(env_cfg, a.env_steps)
