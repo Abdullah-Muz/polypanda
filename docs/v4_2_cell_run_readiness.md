@@ -29,14 +29,18 @@
 
 ### 2.1 What the unload's lock must bring (the unload agent's lock commit, on `v42-unload-r2`)
 
-`docs/v4_2_targets.md` 4.3's lock entry, and this entry appended at the end of `configs/cell_locks.yaml`. The run is variant B's (the targets: "So is the variant: B"). Only the prefixes and dates are unknown today:
+`docs/v4_2_targets.md` 4.3's lock entry, and this entry appended at the end of `configs/cell_locks.yaml`. The run is variant B's (the targets: "So is the variant: B"), **with its second pilot's cost: the `r3b2` names** (updated 2026-12-11: pilot 1 was NO-GO, and the seeds are `cell_unload_r3b2_seed{s}`; `docs/v4_2_unload_r3.md` sections 9-11 on `v42-unload-r2`).
+- The entry is printed by `~/scratch/logs/v42_unload_r3/prep/fill_unload_lock.py` from the verdict JSON. Only the prefixes, the training commit and the date are unknown today.
+- As in the pick's entry, there is no lock commit SHA, because a commit cannot name itself.
+- This was rehearsed end to end on the throwaway branch `v42-rehearsal`, 2026-12-11, with round 2's checkpoints as stand-ins.
 
 ```yaml
-# v4.2's unload lock (<date>, lock commit <sha>): round 3's final checkpoint per seed, trained at
-# <training commit> from configs/cell_unload_ppo_r3b.yaml on configs/cell_unload_r3b.yaml; the
-# prefixes computed from runs/ for the lock (docs/v4_2_targets.md records the same).
+# v4.2's unload lock (<date>): round 3's final checkpoint per seed (variant B with its second
+# pilot's cost), trained at <training commit>
+# from configs/cell_unload_ppo_r3b2.yaml on configs/cell_unload_r3b2.yaml; the prefixes computed
+# from runs/ for the lock (docs/v4_2_targets.md records the same).
 unload:
-  run: "runs/cell_unload_r3b_seed{seed}@final"
+  run: "runs/cell_unload_r3b2_seed{seed}@final"
   doc: "docs/v4_2_targets.md, #### The unload lock (<date>, approved by the user)"
   seeds:
     0: ["<model sha256[:16]>", "<vecnormalize sha256[:16]>"]
