@@ -1,7 +1,7 @@
 """v4.2: run shifts of a named cell (docs/v4_2_targets.md section 6; docs/v4_2_cell.md).
 
 The cells are the definitions of configs/v42_cells.yaml (evaluation/v42_cell.py): `fair`, and
-per training seed S `v42_seedS`, `v41style_seedS`, `loo_{pick,unload,place}_seedS`.
+per training seed S `v42_seedS`, `v41style_seedS`, `loo_{pick,place}_seedS`.
 Each runs with every v4.2 condition and the svf scheduler; its learned slots take their locks
 from configs/cell_locks.yaml.
 
