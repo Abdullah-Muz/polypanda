@@ -434,3 +434,9 @@ The rows' median cost falls from 8.00 to 6.49 on probe B and rises from 3.99 to 
   - The cap is read only inside `centre_cost`, which runs only when `centre` or `centre_x` is set. As evaluated, both are cleared, so the cap has no effect.
   - The behavioural test above confirms it.
   - The code was left as pilot 1 ran it, so pilot 2 runs exactly pilot 1's `src` (pinned in `common.sh`) and §7.4's inertness evidence still applies.
+
+## 12. Pilot 2 stopped by the user's cut-off (2026-12-11)
+
+Pilot 2 (`cell_unload_r3b2_pilot_seed0`, launched 10:11:31 at 4943545) was stopped at 12:00 on 2026-12-11 by the user's decision to end all work at noon before moving to a new computer. Training was killed with its whole process session. It did not reach 4M steps, and its probes never ran, so **its gate was not read and round 3 was not judged.** Last validation line: `Eval num_timesteps=1500000, episode_reward=19.65 +/- 3.91`. Last curriculum record: `"timesteps": 1494664`. Its logs are in `results/v4/v42_unload_r3/r3b2_pilot_stopped/`; its partial run directory is in the GitHub pre-release `archive-2026-12-11`.
+
+What this means, pending the user's decision: by §9 and the targets doc §4.3, the unload stays scripted for v4.2 (outcome B, 13 cells) unless the user chooses to rerun pilot 2 from scratch. A rerun takes about 5–7 h, under the same corrected cost, gate and launcher, with the run directory moved aside first. The pilot-1 diagnostic in `v42-r3-post` docs/v4_2_r3_post.md §6 suggests that even a passing pilot would likely fail the replay rule under model Cb, because the learned place fails beyond about 2 mm along the pads. See `future-place-tolerance` docs/future_place_tolerance.md (a proposal).
