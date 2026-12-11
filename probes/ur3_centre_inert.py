@@ -36,11 +36,11 @@ def rollout(env_cls, cfg, seed, actor, tester=None):
         act = actor(cfg) if actor else None
         if act is not None:
             act.reset()
-        O, Rw, T, D = [obs.copy()], [], [], []
+        Obs, Rw, T, D = [obs.copy()], [], [], []
         while True:
             a = act(obs) if act is not None else rng.uniform(-1, 1, env.action_space.shape)
             obs, r, term, trunc, info = env.step(a)
-            O.append(obs.copy())
+            Obs.append(obs.copy())
             Rw.append(r)
             T.append(sorted(info["reward_terms"].items()))
             D.append((term, trunc))
@@ -51,7 +51,7 @@ def rollout(env_cls, cfg, seed, actor, tester=None):
             cost = env.centre_cost()
         out = dict(info.get("outcome") or {})
         belief = out.pop("grip_belief_mm", None)
-        return {"obs": np.asarray(O), "rew": Rw, "terms": T, "done": D,
+        return {"obs": np.asarray(Obs), "rew": Rw, "terms": T, "done": D,
                 "outcome": repr(out), "belief": belief, "cost": cost}
     finally:
         env.close()
@@ -59,8 +59,11 @@ def rollout(env_cls, cfg, seed, actor, tester=None):
 
 def record(out):
     import polypanda
-    from polypanda.environments.cell_unload import (CellUnloadConfig, CellUnloadEnv,
-                                                    ScriptedUnloadPolicy)
+    from polypanda.environments.cell_unload import (
+        CellUnloadConfig,
+        CellUnloadEnv,
+        ScriptedUnloadPolicy,
+    )
     print("polypanda from", polypanda.__file__)
     P2 = CellUnloadConfig.from_yaml(W / "configs" / "cell_unload_r2p2.yaml")
     scripted = ((21, "TA"), (22, "TB"), (23, "TC"))
