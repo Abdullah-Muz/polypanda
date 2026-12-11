@@ -293,3 +293,62 @@ Round 3's place-gap replay should be able to use the belief the cell actually pa
 - **Unchanged:** part (a) (every seed meets U1 on `unload_dev_v1`), all or none, and "if round 3 fails, the unload stays scripted for v4.2".
 - **Variant B** (§7) is unchanged: its cost, its pilot gate and its configs.
 - **Round 3's dev rows** carry both the true offset at the hand-off (`in_hand_mm`) and the cell's belief at the grip (`grip_belief_mm`, §7.5), so the replay can read either.
+
+## 9. Variant B's first pilot: the reading (2026-12-11): NO-GO
+
+**The run:**
+- `cell_unload_r3b_pilot_seed0`, seed 0 of `configs/cell_unload_ppo_r3b.yaml` (§7's cost), at f611456, launched 2026-12-10 15:31:59 by `launch_r3b_pilot.sh`.
+- Training ended 22:36 with exit 0: 7 h 04 min, 647 MB. Other jobs shared the host.
+- Final checkpoint: model `e766248301e3232c`, vecnormalize `dacd22dc2dfd758b`.
+- Probe B ended 22:37 and probe A at 09:58 on 2026-12-11, both with exit 0. Probe A's 100 episodes took 11 h. The log shows no error, so the host probably slept.
+- The gate was read by the coordinator's `r3_pilot_gate.py` (on `~/projects/polypanda_r3post`), and I checked it against the probe files.
+- Training stream only. `unload_dev_v1` was not read.
+
+**The gate (§4 items 1-5, §7.3 item 6):**
+
+| Item | Bar | Pilot 1 | |
+|---|---|---|---|
+| 1. Validation at 3.9M and 4M | ≥ 58/60 each, none over 50 N | 60/60 and 60/60, none over 50 N | met |
+| 2. Probe B (drawer, carry start) | ≥ 29/30 | 30/30 | met |
+| 3. 2 ms spikes over 50 N, probes A and B | none | none (the policy's highest nest force 31.8 N) | met |
+| 4. Probe A | ≥ 99/100, McNemar; median time ≤ −0.5 s, CI below 0 | 100/100 (p 1.0); −1.55 s (−1.6, −1.5) | met |
+| 5. Median \|z\| along the fingers, each probe | ≤ 3.0 mm | **A 3.577, B 3.140** | **not met** |
+| 6. Median \|x_b\| (the cell's belief at the grip), each probe | ≤ 0.5 mm | **A 0.694, B 3.251** | **not met** |
+
+**Read, not gated:**
+- **Signed medians:**
+  - x_b: A +0.065 mm, B **−3.251 mm**. At the drawer, the belief offset is systematic: 27 of 30 are over 0.5 mm, and the p10 is 0.88 mm.
+  - z: A +3.25 mm, B −1.98 mm.
+  - Over 0.5 mm on x_b: A 59/100, B 27/30.
+- **True |x| at the hand-off (median):** A 1.21 mm, B 3.46 mm. The script: 0.74 and 0.62 mm.
+- **The script on the same draws:**
+  - |x_b| median: A 0.019 mm, B 0.047 mm.
+  - |z| median: A 1.27 mm, B 1.17 mm.
+- **U3 (nest-force p90):** A 24.5 N against the script's 21.5 N (1.14×); B 23.8 N against 19.2 N (1.24×).
+- **Training:**
+  - The curriculum reached the carry start at 721k.
+  - Validation was first 60/60 at 1.5M. From 2.0M on it was 58-60/60.
+  - A moving grip was refused in every probe episode.
+
+**Diagnosis (the coordinator's, checked against the code and the probe rows):**
+- `centre_cost` adds the two axes and applies **one** cap: `min(cap, 4.0·max(0, |x_b| − 0.5) + 1.0·max(0, |z| − 1))`.
+- **Probe B (the drawer):** the median x part alone is 4.0 × 2.75 = 11.0, over the cap of 8. On probe B's rows, 19 of 30 hand-offs sit on the cap, where the cost is flat in x **and** z. So the drawer had no gradient to centre on either axis.
+- **Probe A:** the cap binds on only 17 of 100.
+  - The median x part is 0.78, and x nearly met the bar (0.694 against 0.5 mm).
+  - The median z part is 2.58: 1.0 per mm of z was too weak against everything else the policy is paid for.
+- **Caveat:** the probes are the deterministic final policy in the evaluated env. The training stream is stochastic and includes curriculum starts, so the share on the cap during training is not measured. The probe rows are the best record available.
+
+**What follows (the user, 2026-12-11):**
+- **A second and final pilot of variant B**, with the cost corrected so that each term keeps a gradient at the observed medians and their sum stays under the cap (§11).
+- **If pilot 2 is NO-GO, round 3 fails, and the unload stays scripted for v4.2** (`docs/v4_2_targets.md` §4.3). There is no third pilot.
+
+**Files:** `results/v4/v42_unload_r3/`: `r3b_pilot_probe_A.json`, `r3b_pilot_probe_B.json`, `r3b_pilot_validation_cells.jsonl`, `r3b_pilot_curriculum.jsonl`, `r3b_pilot_time.txt`, `r3b_pilot_chain.log`.
+
+## 10. Amendment of 2026-12-11: under model C, the place's input is the cell's belief (the user)
+
+**Decided by the user on 2026-12-11, before any round-3 seed's rows exist.** The only round-3 results so far are pilot 1's training-stream probes (§9), and the replay does not read them. The same amendment is in [v4_2_targets.md](v4_2_targets.md) §4.3. §8 stands, with this one change.
+- **What decides part (b):** the place-gap replay on round 3's dev rows under model C, with each place handed the cell's belief at the grip as recorded (`grip_belief_mm`, §7.5). This is how the real cell works. Its x is clamped to the place's training range, as §8 says.
+- **Reported alongside, not deciding:**
+  - model C with the input reconstructed from the true offset at the hand-off (`in_hand_mm`), as on round 2's rows;
+  - models E and I.
+- **Unchanged:** the trigger (T1, T2), part (a), all or none, and "if round 3 fails, the unload stays scripted for v4.2".

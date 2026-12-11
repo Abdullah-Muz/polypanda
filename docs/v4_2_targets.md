@@ -265,6 +265,14 @@ K3, K4 and K5 are the win (at least one).
   - The trigger is §10.3's, unchanged: T1, a net loss of at least 4 of 312; T2, exact McNemar p < 0.05 against the script.
   - Part (a), the all-or-none lock, and "if round 3 fails, the unload stays scripted for v4.2" are unchanged. So is the variant: B, picked by the replay on round 2's rows.
 
+*Decided by the user on 2026-12-11 (no target changed): **under model C, the place's input is the cell's belief at the grip** (`grip_belief_mm` in round 3's dev rows), as the real cell works.* This was decided before any round-3 seed's rows exist. The only round-3 results so far are variant B's first pilot's training-stream probes, and the replay does not read them.
+- **What decides part (b):** the place-gap replay on round 3's rows under model C, with each place handed the recorded `grip_belief_mm`, its x along the pads clamped as above.
+- **Reported alongside, not deciding:**
+  - model C with the input reconstructed from the true offset at the hand-off (`in_hand_mm`), as on round 2's rows;
+  - models E and I.
+- **Unchanged:** the trigger (T1, T2), part (a), the all-or-none lock, and "if round 3 fails, the unload stays scripted for v4.2".
+- The same day, the user approved a second and final pilot of variant B with a corrected centring cost ([v4_2_unload_r3.md](v4_2_unload_r3.md) sections 9-11). If it is NO-GO, round 3 fails.
+
 ### 4.4 Present to the vision camera: fourth
 
 **The environment (to be built):** a small env on the cell's scene: the module in the hand as the unload leaves it; bring it to the vision camera and show its label and defect face, then move on. The reward comes from geometry; the cell's own inspection rule on the rendered image judges it. The capture speed limit (0.02 m/s at the capture) holds for every actor.
