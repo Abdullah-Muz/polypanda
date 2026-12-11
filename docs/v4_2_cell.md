@@ -681,3 +681,63 @@ The script under C: seed 0, 1 damage; seed 1, none.
 The scripted shifts' bit-for-bit equality is checked by the existing golden shifts (`tests/test_cell_actors.py`, `tests/test_fast_scripts.py`) and the fair shift of `tests/test_cell_watches.py`, all unchanged. `tests/test_grip_beliefs.py`'s hand-over test now uses a belief inside the range.
 
 **Test runs** (2026-12-10, `nice 19`, at most 4 pytest processes): `uv run ruff check .` passes. `tests/test_place_clamp.py` and `tests/test_grip_beliefs.py`: 8 passed. The full suite (85 files): 900 passed, 1 skipped, the golden shifts included.
+
+## 15. The place-gap replay, unload seed 2, models E, I and C (2026-12-10)
+
+Seed 2's replay under section 10's E and I and section 13's C: the same definitions, rule and bar as seeds 0 and 1 (sections 12-13). Nothing was changed after any number was seen.
+
+**The run (`s2`):**
+- **When and where:** 15:58:29 to 16:34:21 on 2026-12-10, at `ed27f24` with a clean `src`. Every run records `git ed27f24`.
+  - The cell's clamp (section 14) is in that commit, but the replay does not go through `PolicyPlace.begin`: model C is the probe's clamp, the same range (tested).
+- **Launcher:** run-once (marker `s2.started`), `setsid -f`, `nice 10`, at most 2 jobs at once.
+- **The input:** `~/scratch/logs/v42_unload_r2/dev_seed2.json` (written 13:37), sha256 prefix `e7da2775026a209c`.
+  - 198 offsets, the successful rows of 200.
+  - Offset median (x, y, z): -0.26, 0.01, **+4.49** mm. p90 of |offset|: 6.78, 0.54, 9.01 mm.
+- **Checks:** `check` and `check --model C` had 0 mismatches (40 episodes each, policy and script).
+- **The runs:** all 6 and both judges ran with exit code 0. The script's C run equals its I run row for row.
+- **Files** (`results/v4/v42_cell/place_gap/`): `check_seed2.json`, `check_C_seed2.json`, `{policy,script}_seed2_{E,I,C}.json`, `judge_seed2.json`, `judge_C_seed2.json`, `describe_EIC_seeds2.json`.
+
+**All three seeds, places out of 312** (the reference is the locked place on the set as it is: seeds 0 / 1 / 2 place 305 / 311 / 312; the script places 312):
+
+| Seed | Model | Policy | Net loss (lost / won) | Script | Policy-only / script-only; exact McNemar p | T1 | T2 | Fires |
+|---|---|---|---|---|---|---|---|---|
+| 0 | E | 225 | 80 (85 / 5) | 307 | 82 / 0; 4.1e-25 | yes | excepted | yes |
+| 0 | I | 204 | 101 (105 / 4) | 311 | 107 / 0; 1.2e-32 | yes | excepted | yes |
+| 0 | C | 276 | 29 (36 / 7) | 311 | 36 / 1; 5.5e-10 | yes | excepted | yes |
+| 1 | E | 109 | 202 (202 / 0) | 271 | 166 / 4; 4.6e-44 | yes | yes | yes |
+| 1 | I | 120 | 191 (192 / 1) | 312 | 192 / 0; 3.2e-58 | yes | yes | yes |
+| 1 | C | 214 | 97 (98 / 1) | 312 | 98 / 0; 6.3e-30 | yes | yes | yes |
+| **2** | **E** | **176** | **136 (136 / 0)** | **280** | 110 / 6; 7.5e-26 | **yes** | **yes** | **yes** |
+| **2** | **I** | **184** | **128 (128 / 0)** | **312** | 128 / 0; 5.9e-39 | **yes** | **yes** | **yes** |
+| **2** | **C** | **249** | **63 (63 / 0)** | **312** | 63 / 0; 2.2e-19 | **yes** | **yes** | **yes** |
+
+Seed 2 on the set as it is: policy-only 0, script-only 0, p 1.0, so T2 is not excepted for seed 2.
+
+**Verdicts:**
+- **Section 10.3:** for seed 2 the rule fires under both E and I (`judge_seed2.json`). That agrees with seeds 0 and 1 (section 12), so it fires for every seed under both models.
+- **Section 13.5's bar for the clamp:** missed for seed 2 too. The rule fires under C (`judge_C_seed2.json`), with a net loss of 63, against 128 under I and 136 under E.
+
+**Failure kinds of the policy for seed 2:**
+- E: 65 not released, 58 damage, 13 not seated;
+- I: 113 not released, 10 not seated, 5 damage;
+- C: 34 not released, 28 damage, 1 not seated.
+
+The script under E: 21 damage, 11 knocked. The script under I and C: none.
+
+**Success by |offset| (mm), policy vs script** (seed 2; places / episodes; `describe_EIC_seeds2.json`):
+
+| Axis, model | ≤1 | 1–2 | 2–3 | 3–5 | >5 |
+|---|---|---|---|---|---|
+| pads (x), E | 43/62 v 57/62 | 46/67 v 66/67 | 30/42 v 35/42 | 43/63 v 53/63 | 14/78 v 69/78 |
+| pads (x), I | 60/62 v 62/62 | 25/67 v 67/67 | 22/42 v 42/42 | 35/63 v 63/63 | 42/78 v 78/78 |
+| pads (x), C | 60/62 v 62/62 | 66/67 v 67/67 | 38/42 v 42/42 | 58/63 v 63/63 | 27/78 v 78/78 |
+| fingers (z), E | 25/31 v 31/31 | 26/31 v 27/31 | 23/34 v 31/34 | 50/72 v 68/72 | 52/144 v 123/144 |
+| fingers (z), I | 19/31 v 31/31 | 12/31 v 31/31 | 19/34 v 34/34 | 38/72 v 72/72 | 96/144 v 144/144 |
+| fingers (z), C | 27/31 v 31/31 | 28/31 v 31/31 | 26/34 v 34/34 | 50/72 v 72/72 | 118/144 v 144/144 |
+
+What it shows (description), as for seeds 0 and 1:
+- **The clamp is the best of the three models for every seed** (net loss 29 / 97 / 63, against I's 101 / 191 / 128 and E's 80 / 202 / 136). Within 3 mm along the pads, seed 2 places 164/171 under C.
+- **What is left:**
+  - modules more than 5 mm off along the pads: 27/78 for seed 2, told centred while off;
+  - large offsets along the fingers, mostly "not released".
+- The script places everything under I and C. Under E it loses 32 (tipping and knocks at the largest offsets).
