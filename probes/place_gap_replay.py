@@ -31,6 +31,16 @@ script's own development env (as results/v4/v42_sets/place_dev.json).
          unload seed's development JSON
   judge  section 10.3's trigger, per seed and model, from the runs in --runs
 
+2026-12-11 (the user; docs/v4_2_r3_post.md section 6): model Cb, round 3's deciding model. The
+module is moved exactly as under E, I and C (true centre = the set's belief plus `in_hand_mm`),
+and the learned place is handed the cell's belief from the unload's GRIP (`grip_belief_mm`: the
+set's belief plus it, along x and z; y 0), its x clamped as under C. The script place is handed
+the same belief unclamped (hand-off model "Ib"). Rows without `grip_belief_mm` are refused for
+Cb. E, I and C are unchanged, byte for byte. Also: `run --unload-probe` takes the unload's
+training-stream probe files (probes/ur2_pilot_reading.py's output, the policy's rows) instead of
+a development evaluation, for a diagnostic reading only (never an evaluation set); `recheck`
+re-runs a committed run's first episodes and compares its rows exactly.
+
   uv run python probes/place_gap_replay.py check --seed 0 --n 40 --out <json>
   uv run python probes/place_gap_replay.py run --actor policy --seed 0 --model E \\
       --unload <dev_seed0.json> --out <dir>/policy_seed0_E.json
@@ -62,6 +72,10 @@ MODELS = ("E", "I")         # section 10's belief models (the rule's)
 CLAMP_POOL = "data/handoff/cell_place_handoffs_train_v2.json"     # sha256 8db7647748ae341e
 CLAMP_X = (-0.00011415107608961382, 0.00013503417952182177)       # m
 ALL_MODELS = (*MODELS, "C")
+# 2026-12-11: model Cb (the module as under C, the place's input from the grip's belief) and the
+# script's unclamped counterpart Ib (a hand-off model only, never a run's --model)
+BELIEF_MODELS = ("Cb",)
+RUN_MODELS = (*ALL_MODELS, *BELIEF_MODELS)
 ASSIGN_SEED = 20261209
 LOSS_MIN = 4             # section 10.3, T1: a net loss of 4 of 312 (over 1 %)
 ALPHA = 0.05             # section 10.3, T2: exact McNemar
@@ -88,17 +102,59 @@ def unload_offsets(data: dict) -> np.ndarray:
     return np.asarray(ok, dtype=float)
 
 
+def unload_beliefs(data: dict, key: str = "rows") -> np.ndarray:
+    """The cell's grip belief (`grip_belief_mm`, [x, y, z] mm) of exactly the rows
+    `unload_offsets` takes, in the same order; refuses rows without it (model Cb needs it)."""
+    ok = [r for r in data[key] if r.get("success") and r.get("in_hand_mm") is not None]
+    lack = [r.get("i") for r in ok if r.get("grip_belief_mm") is None]
+    if lack:
+        raise ValueError(f"model Cb needs grip_belief_mm: {len(lack)} of {len(ok)} successful "
+                         f"rows lack it (e.g. episodes {lack[:5]})")
+    return np.asarray([r["grip_belief_mm"] for r in ok], dtype=float)
+
+
+def probe_offsets(datas: list[dict]) -> tuple[np.ndarray, np.ndarray | None, list[str]]:
+    """A diagnostic's offsets from the unload's TRAINING-STREAM probes (ur2_pilot_reading.py's
+    output; its policy's rows), concatenated in the order given: (in_hand_mm, grip_belief_mm or
+    None if any row lacks it, the source of each). Refuses anything that names a set."""
+    import re
+    U, B, src = [], [], []
+    for d in datas:
+        what = str(d.get("what", ""))
+        if ("training-stream" not in what or "(not an evaluation set)" not in what
+                or re.findall(r"\bunload_[a-z]+_v\d+\b", what) or "policy_rows" not in d):
+            raise ValueError(f"not an unload training-stream probe: {what!r}")
+        ok = [r for r in d["policy_rows"] if r.get("success") and r.get("in_hand_mm") is not None]
+        U += [r["in_hand_mm"] for r in ok]
+        B += [r.get("grip_belief_mm") for r in ok]
+        s = d.get("summary", {})
+        src += [f"{s.get('seed0')}/{s.get('tester') or 'all'}"] * len(ok)
+    if not U:
+        raise ValueError("no successful unload with its in-hand place")
+    beliefs = None if any(b is None for b in B) else np.asarray(B, dtype=float)
+    return np.asarray(U, dtype=float), beliefs, src
+
+
 def assign(n_offsets: int, n_episodes: int, seed: int) -> list[int]:
     """Episode i's offset: a fixed permutation of the unload seed's successes, repeated."""
     perm = np.random.default_rng([ASSIGN_SEED, seed]).permutation(n_offsets)
     return [int(perm[i % n_offsets]) for i in range(n_episodes)]
 
 
-def moved_handoff(h: dict, u_mm, model: str) -> dict:
+def moved_handoff(h: dict, u_mm, model: str, b_mm=None) -> dict:
     """The hand-off `h` (as the place env stores one) with the module moved in the hand so that
     its true centre (TCP frame) is the belief plus `u_mm` along x and z (y kept), the weld moved
     with it; model "E" keeps the belief, "I" makes it the module's new place (y 0), "C" (section
-    13) is I with the belief's x clamped to CLAMP_X (`clamped`)."""
+    13) is I with the belief's x clamped to CLAMP_X (`clamped`). 2026-12-11: "Ib" moves the
+    module as I does but makes the belief the set's belief plus the grip's belief `b_mm` (x, z;
+    y 0); "Cb" is Ib with the belief's x clamped."""
+    if model in ("Ib", "Cb"):
+        if b_mm is None:
+            raise ValueError(f"model {model} needs the grip's belief (grip_belief_mm)")
+        m = moved_handoff(h, u_mm, "I")
+        b = np.asarray(h["belief_offset"], dtype=float) + np.asarray(b_mm, dtype=float) / 1000.0
+        m["belief_offset"] = [float(b[0]), 0.0, float(b[2])]
+        return clamped(m) if model == "Cb" else m
     from polypanda.simulation.panda import TCP_OFFSET
     if model not in ALL_MODELS:
         raise ValueError(f"model {model!r}: one of {ALL_MODELS}")
@@ -135,7 +191,10 @@ def clamped(h: dict) -> dict:
 
 def handoff_model(actor: str, model: str) -> str:
     """The model the actor's hand-off is built by: the clamp is on the learned place's input
-    only, so the script under C is handed model I's (the cell's own) belief."""
+    only, so the script under C is handed model I's (the cell's own) belief, and under Cb model
+    Ib's (the grip's belief, unclamped)."""
+    if model == "Cb" and actor == "script":
+        return "Ib"
     return "I" if (model == "C" and actor == "script") else model
 
 
@@ -264,12 +323,72 @@ def check(a) -> None:
         sys.exit(1)
 
 
+def offsets(unload, probe: bool, model: str):
+    """A run's inputs: (the raw bytes digested, in_hand_mm U, grip_belief_mm B or None, each
+    offset's source or None, the run's `unload` field). A development evaluation (`--unload`)
+    or, for a diagnostic, training-stream probes (`--unload-probe`)."""
+    if probe:
+        raws = [Path(p).read_bytes() for p in unload]
+        U, B, src = probe_offsets([json.loads(r) for r in raws])
+        if model in BELIEF_MODELS and B is None:
+            raise ValueError("model Cb needs grip_belief_mm in every successful probe row")
+        return b"".join(raws), U, (B if model in BELIEF_MODELS else None), src, \
+            [str(p) for p in unload]
+    raw = Path(unload).read_bytes()
+    data = json.loads(raw)
+    U = unload_offsets(data)
+    B = unload_beliefs(data) if model in BELIEF_MODELS else None
+    return raw, U, B, None, str(unload)
+
+
+def replay_row(env, act, ep: dict, i: int, k: int, U, B, src, built: str) -> dict:
+    """Episode `ep` (the i-th) with offset k: its row, as `run` writes it."""
+    u = U[k]
+    if B is None:
+        e = {**ep, "handoff": moved_handoff(ep["handoff"], u, built)}
+    else:
+        e = {**ep, "handoff": moved_handoff(ep["handoff"], u, built, B[k])}
+    extra = {} if B is None else {"b_mm": [round(float(x), 3) for x in B[k]]}
+    if src is not None:
+        extra["source"] = src[k]
+    return {"i": i, "where": ep["target"]["where"], "pocket": ep["target"]["pocket"],
+            "offset": k, "u_mm": [round(float(x), 3) for x in u], **extra, **one(env, act, e)}
+
+
+def recheck(a) -> None:
+    """A committed run's first --n episodes again, from its own recorded inputs: every row must
+    be the committed one exactly (the replay unchanged for that model)."""
+    import torch
+    torch.set_num_threads(1)
+    run_ = json.loads(Path(a.run).read_text())
+    probe = isinstance(run_["unload"], list)
+    raw, U, B, src, _ = offsets(run_["unload"], probe, run_["model"])
+    if hashlib.sha256(raw).hexdigest()[:16] != run_["unload_digest"]:
+        raise SystemExit("the run's unload input is not the file it was built from")
+    built = handoff_model(run_["actor"], run_["model"])
+    if built != run_["handoff_model"]:
+        raise SystemExit(f"hand-off model {built}, the run's {run_['handoff_model']}")
+    eps = place_dev()["episodes"]
+    which = assign(len(U), len(eps), run_["seed"])
+    env, act = actor_env(run_["actor"], run_["seed"])
+    bad = []
+    for i in range(a.n):
+        r = replay_row(env, act, eps[i], i, which[i], U, B, src, built)
+        if r != run_["rows"][i]:
+            bad.append({"i": i, "got": r, "committed": run_["rows"][i]})
+    env.close()
+    print(f"{Path(a.run).name}: {len(bad)} rows differ of {a.n}")
+    if bad:
+        print(json.dumps(bad[:3], indent=1))
+        sys.exit(1)
+
+
 def run(a) -> None:
     import torch
     from evaluate_v42_dev_scripts import git_head
     torch.set_num_threads(1)
-    raw = Path(a.unload).read_bytes()
-    U = unload_offsets(json.loads(raw))
+    probe = a.unload_probe is not None
+    raw, U, B, src, unload_field = offsets(a.unload_probe if probe else a.unload, probe, a.model)
     data = place_dev()
     eps = data["episodes"]
     which = assign(len(U), len(eps), a.seed)
@@ -277,11 +396,7 @@ def run(a) -> None:
     built = handoff_model(a.actor, a.model)
     rows, t0 = [], time.time()
     for i, ep in enumerate(eps):
-        u = U[which[i]]
-        e = {**ep, "handoff": moved_handoff(ep["handoff"], u, built)}
-        rows.append({"i": i, "where": ep["target"]["where"], "pocket": ep["target"]["pocket"],
-                     "offset": which[i], "u_mm": [round(float(x), 3) for x in u],
-                     **one(env, act, e)})
+        rows.append(replay_row(env, act, ep, i, which[i], U, B, src, built))
         if (i + 1) % 25 == 0:
             Path(a.out + ".part").write_text(json.dumps({"rows": rows}))
             print(i + 1, sum(bool(r["success"]) for r in rows), f"{time.time() - t0:.0f}s",
@@ -292,8 +407,13 @@ def run(a) -> None:
         "what": f"place-gap replay: {a.actor} seed {a.seed}, belief model {a.model}, on "
                 f"place_dev_v1 ({data['digest']})", "git": git_head(), "actor": a.actor,
         "seed": a.seed, "model": a.model, "handoff_model": built,
-        **({"clamp_x_m": list(CLAMP_X), "clamp_pool": CLAMP_POOL} if built == "C" else {}),
-        "unload": str(a.unload),
+        **({"clamp_x_m": list(CLAMP_X), "clamp_pool": CLAMP_POOL} if built in ("C", "Cb")
+           else {}),
+        **({"belief_from": "grip_belief_mm (the set's belief plus the grip's)"}
+           if B is not None else {}),
+        **({"unload_kind": "the unload's training-stream probes (a diagnostic; not an "
+                           "evaluation set)"} if probe else {}),
+        "unload": unload_field,
         "unload_digest": hashlib.sha256(raw).hexdigest()[:16], "n_offsets": len(U),
         "assign_seed": [ASSIGN_SEED, a.seed], "wall_s": round(time.time() - t0),
         "rows": rows}, indent=1))
@@ -312,14 +432,20 @@ def main() -> None:
     r = sub.add_parser("run")
     r.add_argument("--actor", choices=("policy", "script"), required=True)
     r.add_argument("--seed", type=int, choices=SEEDS, required=True)
-    r.add_argument("--model", choices=ALL_MODELS, required=True)
-    r.add_argument("--unload", required=True)
+    r.add_argument("--model", choices=RUN_MODELS, required=True)
+    src = r.add_mutually_exclusive_group(required=True)
+    src.add_argument("--unload", help="the unload seed's development evaluation (JSON)")
+    src.add_argument("--unload-probe", nargs="+", default=None,
+                     help="(a diagnostic only) the unload's training-stream probe JSONs")
     r.add_argument("--out", required=True)
+    k = sub.add_parser("recheck")
+    k.add_argument("--run", required=True, help="a committed run's JSON")
+    k.add_argument("--n", type=int, default=3)
     j = sub.add_parser("judge")
     j.add_argument("--runs", type=Path, required=True)
     j.add_argument("--out", type=Path, required=True)
     j.add_argument("--seeds", type=int, nargs="+", choices=SEEDS, default=list(SEEDS))
-    j.add_argument("--models", nargs="+", choices=ALL_MODELS, default=list(MODELS))
+    j.add_argument("--models", nargs="+", choices=RUN_MODELS, default=list(MODELS))
     a = p.parse_args()
     if a.cmd == "check":
         check(a)
@@ -327,11 +453,13 @@ def main() -> None:
         if Path(a.out).exists():
             p.error(f"{a.out} exists: a replay runs once")
         run(a)
+    elif a.cmd == "recheck":
+        recheck(a)
     else:
         refs = {(actor, s): reference(actor, s) for actor in ("policy", "script")
                 for s in a.seeds}
         res = judge(a.runs, refs, tuple(sorted(set(a.seeds))),
-                    tuple(m for m in ALL_MODELS if m in a.models))
+                    tuple(m for m in RUN_MODELS if m in a.models))
         if a.out.exists():
             p.error(f"{a.out} exists")
         a.out.write_text(json.dumps(res, indent=1))

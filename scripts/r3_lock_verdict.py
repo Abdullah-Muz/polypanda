@@ -22,8 +22,14 @@ The reading:
   judgements not firing, each judgement built from that seed's own dev file (the replay runs'
   `unload_digest` equals the dev file's sha256 prefix, when --runs is given).
 
+2026-12-11 (the user): part (b) is judged under **model Cb**, model C with the place's input taken
+from the cell's belief at the grip (`grip_belief_mm`; probes/place_gap_replay.py, key
+`seed{s}_Cb`). Model C on `in_hand_mm`, E and I are reported beside it and do not decide
+(`--decides C` gives the earlier reading). Round 3's seeds are `cell_unload_r3b2_seed{s}` (the
+second B pilot's variant), the default run name.
+
   python scripts/r3_lock_verdict.py [--dev 0=<json> ...] [--judge <json> ...] [--runs <dir>]
-      [--run-name cell_unload_r3b_seed{s}] [--out-md <md>] [--out-json <json>]
+      [--run-name cell_unload_r3b2_seed{s}] [--decides Cb|C] [--out-md <md>] [--out-json <json>]
 Exit code: 0 LOCK (draft), 1 NO LOCK, 2 INCOMPLETE. Standard library only.
 """
 
@@ -38,16 +44,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 HOME = Path.home()
 SEEDS = (0, 1, 2)
-MODELS = ("E", "I", "C")
-DECIDES = "C"                                   # the amendment of 2026-12-10
+MODELS = ("E", "I", "C", "Cb")
+DECIDES = "Cb"                       # the user, 2026-12-11 (C on 2026-12-10; E before that)
 DEV_SET, DEV_N = "unload_dev_v1", 200
 LOGS = HOME / "scratch" / "logs" / "v42_unload_r3"
 POST = HOME / "scratch" / "logs" / "v42_r3_post"
 RUNS = ROOT / "results" / "v4" / "v42_r3_post" / "place_gap"
-RUN_NAME = "cell_unload_r3b_seed{s}"
-RULE = ("docs/v4_2_targets.md 4.3 (0713235), amended 2026-12-10: (a) every seed meets U1 on "
-        "unload_dev_v1; (b) the place-gap replay on round 3's rows does not fire under model C; "
-        "all three seeds or none; U2/U3 recorded, not blocking")
+RUN_NAME = "cell_unload_r3b2_seed{s}"
+
+
+def rule(decides: str) -> str:
+    what = {"C": "model C (the clamped place, its input from in_hand_mm; 2026-12-10)",
+            "Cb": "model Cb (the clamped place, its input from the cell's grip belief "
+                  "grip_belief_mm; the user, 2026-12-11)"}[decides]
+    return ("docs/v4_2_targets.md 4.3 (0713235), as amended: (a) every seed meets U1 on "
+            "unload_dev_v1; (b) the place-gap replay on round 3's rows does not fire under "
+            f"{what}; all three seeds or none; U2/U3 recorded, not blocking")
 
 
 def sha(path: Path, k: int = 16) -> str:
@@ -161,14 +173,14 @@ def checkpoint(run: str | None) -> dict | None:
 
 
 def verdict(devs: dict[int, dict], judged: dict, digests: dict[int, dict] | None,
-            judge_problems: list[str]) -> dict:
+            judge_problems: list[str], decides: str = DECIDES) -> dict:
     seeds: dict = {}
     fails, gaps = [], list(judge_problems)
     for s in SEEDS:
         d = devs[s]
         rep = {m: judged.get(f"seed{s}_{m}") for m in MODELS}
         a = d.get("U1_met")
-        c = rep[DECIDES]
+        c = rep[decides]
         seeds[s] = {"dev": d, "replay": rep,
                     "digest_problems": digests[s] if digests is not None else "not checked"}
         if d["problems"]:
@@ -178,13 +190,13 @@ def verdict(devs: dict[int, dict], judged: dict, digests: dict[int, dict] | None
                          f"{d.get('failures')} failures of {d.get('allowed')} allowed; McNemar "
                          f"{d.get('only_policy')}/{d.get('only_script')}, p {d.get('mcnemar_p')})")
         if c is None:
-            gaps.append(f"seed {s}: no model-C judgement (seed{s}_C)")
+            gaps.append(f"seed {s}: no model-{decides} judgement (seed{s}_{decides})")
         else:
-            dig_bad = digests[s][DECIDES] if digests is not None else []
+            dig_bad = digests[s][decides] if digests is not None else []
             if dig_bad:
-                gaps.append(f"seed {s} model C runs: {'; '.join(dig_bad)}")
+                gaps.append(f"seed {s} model {decides} runs: {'; '.join(dig_bad)}")
             elif c.get("fires"):
-                fails.append(f"seed {s}: the replay fires under model C (net loss "
+                fails.append(f"seed {s}: the replay fires under model {decides} (net loss "
                              f"{c.get('net_loss')}, T1 {c.get('T1')}, T2 {c.get('T2')}; policy "
                              f"{c.get('policy_success')}/{c.get('n')}, script "
                              f"{c.get('script_success')})")
@@ -197,10 +209,11 @@ def verdict(devs: dict[int, dict], judged: dict, digests: dict[int, dict] | None
         reading = "INCOMPLETE"
     else:
         reading = "LOCK"
-    return {"reading": reading, "rule": RULE, "fails": fails, "gaps": gaps, "seeds": seeds,
+    return {"reading": reading, "rule": rule(decides), "decides": decides, "fails": fails,
+            "gaps": gaps, "seeds": seeds,
             "part_a": {s: devs[s].get("U1_met") for s in SEEDS},
-            "part_b_fires_under_C": {s: (seeds[s]["replay"][DECIDES] or {}).get("fires")
-                                     for s in SEEDS}}
+            "part_b_fires": {s: (seeds[s]["replay"][decides] or {}).get("fires")
+                             for s in SEEDS}}
 
 
 def _yn(v) -> str:
@@ -240,7 +253,9 @@ def markdown(res: dict, title: str) -> str:
                  f"**{_yn(d.get('U1_met'))}** | {_yn(d.get('U2_met'))} ({d.get('U2_median_s')} s, "
                  f"{d.get('U2_ci95_s')}) | {_yn(d.get('U3_met'))} ({d.get('U3_ratio')}) | "
                  f"{d.get('dev_read')} | `{d.get('sha256_16')}` |")
-    L += ["", "## Part (b): the place-gap replay (model C decides; E and I reported)", "",
+    dec = res["decides"]
+    others = ", ".join(m for m in MODELS if m != dec)
+    L += ["", f"## Part (b): the place-gap replay (model {dec} decides; {others} reported)", "",
           "| Seed | Model | Policy places | Net loss (lost / won) | T1 | Script places | "
           "Policy-only / script-only, p | T2 (already significant) | Fires | Decides |",
           "|---|---|---|---|---|---|---|---|---|---|"]
@@ -248,7 +263,7 @@ def markdown(res: dict, title: str) -> str:
         for m in MODELS:
             j = v["replay"][m]
             if j is None:
-                L.append(f"| {s} | {m} | missing | | | | | | | {'yes' if m == DECIDES else 'no'} |")
+                L.append(f"| {s} | {m} | missing | | | | | | | {'yes' if m == dec else 'no'} |")
                 continue
             vs = j.get("vs_script", {})
             L.append(f"| {s} | {m} | {j.get('policy_success')} / {j.get('n')} | "
@@ -256,7 +271,7 @@ def markdown(res: dict, title: str) -> str:
                      f"| {j.get('script_success')} | {vs.get('only_policy')} / "
                      f"{vs.get('only_script')}, {vs.get('p')} | {_yn(j.get('T2'))} "
                      f"({_yn(j.get('T2_already_significant'))}) | **{_yn(j.get('fires'))}** | "
-                     f"{'**yes**' if m == DECIDES else 'no'} |")
+                     f"{'**yes**' if m == dec else 'no'} |")
     L += ["", "## Beside it (no bar)", ""]
     for s, v in res["seeds"].items():
         d = v["dev"]
@@ -278,6 +293,8 @@ def main() -> int:
     ap.add_argument("--runs", type=Path, default=RUNS, help="the replay runs (digest check)")
     ap.add_argument("--no-digest-check", action="store_true")
     ap.add_argument("--run-name", default=RUN_NAME)
+    ap.add_argument("--decides", choices=("Cb", "C"), default=DECIDES,
+                    help="the model part (b) is judged under (Cb, the user's of 2026-12-11)")
     ap.add_argument("--title", default="v4.2 unload round 3: the lock rule's reading")
     ap.add_argument("--out-md", type=Path, default=POST / "r3_verdict_draft.md")
     ap.add_argument("--out-json", type=Path, default=POST / "r3_verdict_draft.json")
@@ -288,12 +305,12 @@ def main() -> int:
         s, _, p = x.partition("=")
         dev_paths[int(s)] = Path(p)
     judges = a.judge if a.judge is not None else [
-        RUNS / f"judge{'_C' if c else ''}_seed{s}.json" for s in SEEDS for c in (False, True)]
+        RUNS / f"judge{c}_seed{s}.json" for s in SEEDS for c in ("", "_C", "_Cb")]
     devs = {s: read_dev(dev_paths[s], s, a.run_name) for s in SEEDS}
     judged, jprob = merge_judges(judges)
     digests = None if a.no_digest_check else {
         s: digest_problems(a.runs, s, devs[s].get("sha256_16")) for s in SEEDS}
-    res = verdict(devs, judged, digests, jprob)
+    res = verdict(devs, judged, digests, jprob, a.decides)
     for s in SEEDS:
         res["seeds"][s]["checkpoint"] = checkpoint(devs[s].get("run"))
     res["inputs"] = {"dev": {s: str(p) for s, p in dev_paths.items()},

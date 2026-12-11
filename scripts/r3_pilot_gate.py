@@ -27,7 +27,10 @@ The gate, as committed (GO to variant B's three seeds only if every item holds):
 Anything missing or malformed counts as not met, never as met. Until the chain says the pilot is
 done (with exit 0 for training and both probes), the verdict is PENDING.
 
-  python scripts/r3_pilot_gate.py [--logs DIR] [--run DIR] [--json]
+2026-12-11: `--pilot b2` (the default) reads the second B pilot (cell_unload_r3b2_pilot_seed0, its
+lines and probes tagged r3b2), by the same gate; `--pilot b` reads pilot 1 as before.
+
+  python scripts/r3_pilot_gate.py [--pilot b|b2] [--logs DIR] [--run DIR] [--json]
 Exit code: 0 GO, 1 NO-GO, 2 PENDING. Standard library only.
 """
 
@@ -40,9 +43,16 @@ from math import comb
 from pathlib import Path
 
 HOME = Path.home()
-LOGS = HOME / "scratch" / "logs" / "v42_unload_r3"
-RUN = HOME / "projects" / "polypanda" / "runs" / "cell_unload_r3b_pilot_seed0"
-NAME = "cell_unload_r3b_pilot_seed0"
+# 2026-12-11: two pilots. "b" is pilot 1 (NO-GO, 2026-12-11; its reading stays reproducible),
+# "b2" the second and final B pilot (the corrected cost; the user, 2026-12-11). Each sets the
+# run's name, the chain's tag (its lines and its probe files) and the paths; `use` selects one.
+PILOTS = {
+    "b": {"name": "cell_unload_r3b_pilot_seed0", "tag": "r3b",
+          "logs": HOME / "scratch" / "logs" / "v42_unload_r3"},
+    "b2": {"name": "cell_unload_r3b2_pilot_seed0", "tag": "r3b2",
+           "logs": HOME / "scratch" / "logs" / "v42_unload_r3"},
+}
+RUNS_DIR = HOME / "projects" / "polypanda" / "runs"
 
 LAST_TWO = (3_900_000, 4_000_000)      # item 1: the last two validations of the 4M run
 VAL_N, VAL_MIN = 60, 58
@@ -53,8 +63,21 @@ TIME_MAX_S = -0.5                      # item 4b
 Z_MAX_MM = 3.0                         # item 5
 XB_MAX_MM = 0.5                        # item 6
 CARRY_M = 0.3                          # the carry start (read, not gated)
-PROBES = {"A": {"file": "r3b_pilot_probe_A.json", "n": A_N, "seed0": 730000, "tester": None},
-          "B": {"file": "r3b_pilot_probe_B.json", "n": B_N, "seed0": 740000, "tester": "TB"}}
+
+
+def use(pilot: str) -> None:
+    """Select a pilot: its run name, chain tag, probe files and default paths (module state)."""
+    global PILOT, NAME, TAG, LOGS, RUN, PROBES
+    p = PILOTS[pilot]
+    PILOT, NAME, TAG, LOGS = pilot, p["name"], p["tag"], p["logs"]
+    RUN = RUNS_DIR / NAME
+    PROBES = {"A": {"file": f"{TAG}_pilot_probe_A.json", "n": A_N, "seed0": 730000,
+                    "tester": None},
+              "B": {"file": f"{TAG}_pilot_probe_B.json", "n": B_N, "seed0": 740000,
+                    "tester": "TB"}}
+
+
+use("b2")
 
 
 def mcnemar_exact(b: int, c: int) -> float:
@@ -66,16 +89,17 @@ def mcnemar_exact(b: int, c: int) -> float:
 
 
 def chain_state(text: str) -> dict:
-    """The pilot's lines in the round-3 chain log (launch_r3b_pilot.sh writes them)."""
+    """The selected pilot's lines in the round-3 chain log (launch_r3b_pilot.sh's form, with the
+    pilot's tag: `r3b pilot start`, `R3B PILOT DONE`; pilot 2: `r3b2 ...`, `R3B2 ...`)."""
     def code(pat):
         m = re.findall(pat, text, flags=re.M)
         return int(m[-1]) if m else None
-    return {"started": bool(re.search(r"^r3b pilot start ", text, flags=re.M)),
+    return {"started": bool(re.search(rf"^{TAG} pilot start ", text, flags=re.M)),
             "train_exit": code(rf"^{NAME} train ended .* exit (-?\d+)\s*$"),
             "no_final_model": bool(re.search(rf"^{NAME} NO final_model", text, flags=re.M)),
-            "probe_B_exit": code(r"^r3b pilot probe B exit (-?\d+) "),
-            "probe_A_exit": code(r"^r3b pilot probe A exit (-?\d+) "),
-            "done": bool(re.search(r"^R3B PILOT DONE", text, flags=re.M))}
+            "probe_B_exit": code(rf"^{TAG} pilot probe B exit (-?\d+) "),
+            "probe_A_exit": code(rf"^{TAG} pilot probe A exit (-?\d+) "),
+            "done": bool(re.search(rf"^{TAG.upper()} PILOT DONE", text, flags=re.M))}
 
 
 def read_validations(path: Path) -> dict[int, dict]:
@@ -149,7 +173,7 @@ def gate(state: dict, probes: dict[str, dict | None], vals: dict[int, dict]) -> 
     exist; then GO only if every item is met."""
     pending = []
     if not state["done"]:
-        pending.append("the chain has no 'R3B PILOT DONE' yet")
+        pending.append(f"the chain has no '{TAG.upper()} PILOT DONE' yet")
     for k in ("train_exit", "probe_B_exit", "probe_A_exit"):
         if state["done"] and state[k] != 0:
             pending.append(f"{k} is {state[k]} (not 0)")
@@ -254,6 +278,7 @@ def read_all(logs: Path, run: Path) -> dict:
         probes[k] = json.loads(f.read_text()) if f.exists() else None
     vals = read_validations(run / "eval" / "cells.jsonl")
     res = gate(state, probes, vals)
+    res["pilot"] = {"pilot": PILOT, "run": NAME, "tag": TAG}
     res["chain"] = state
     res["validations_seen"] = sorted(vals)[-3:]
     res["read_not_gated"] = read_not_gated(probes, run / "curriculum.jsonl")
@@ -264,7 +289,8 @@ def read_all(logs: Path, run: Path) -> dict:
 
 
 def show(res: dict) -> str:
-    lines = [f"VARIANT B PILOT GATE (docs/v4_2_unload_r3.md 4 and 7.3): {res['verdict']}"]
+    lines = [f"VARIANT B PILOT GATE (docs/v4_2_unload_r3.md 4 and 7.3), {res['pilot']['run']}: "
+             f"{res['verdict']}"]
     for p in res["pending"]:
         lines.append(f"  pending: {p}")
     for k, v in res["items"].items():
@@ -279,11 +305,14 @@ def show(res: dict) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--logs", type=Path, default=LOGS)
-    ap.add_argument("--run", type=Path, default=RUN)
+    ap.add_argument("--pilot", choices=sorted(PILOTS), default="b2",
+                    help="b: pilot 1 (cell_unload_r3b_pilot_seed0); b2: pilot 2 (default)")
+    ap.add_argument("--logs", type=Path, default=None, help="default: the pilot's logs")
+    ap.add_argument("--run", type=Path, default=None, help="default: the pilot's run dir")
     ap.add_argument("--json", action="store_true", help="print the reading as JSON")
     a = ap.parse_args()
-    res = read_all(a.logs, a.run)
+    use(a.pilot)
+    res = read_all(a.logs or LOGS, a.run or RUN)
     print(json.dumps(res, indent=1, default=str) if a.json else show(res))
     return {"GO": 0, "NO-GO": 1}.get(res["verdict"], 2)
 

@@ -1,0 +1,277 @@
+{
+ "verdict": "NO-GO",
+ "pending": [],
+ "items": {
+  "0_probe_files": {
+   "met": true,
+   "value": {
+    "A": [],
+    "B": []
+   },
+   "bar": "the committed probes A (100, 730000+) and B (30 TB, 740000+)"
+  },
+  "1_validation": {
+   "met": true,
+   "value": {
+    "3900000": "60/60, over 50 N: 0",
+    "4000000": "60/60, over 50 N: 0"
+   },
+   "bar": ">= 58/60 at 3.9M and 4M, none over 50 N"
+  },
+  "2_probe_B": {
+   "met": true,
+   "value": "30/30",
+   "bar": ">= 29/30"
+  },
+  "3_no_spike": {
+   "met": true,
+   "value": {
+    "A": 0,
+    "B": 0
+   },
+   "bar": "0 over 50 N in 130"
+  },
+  "4a_probe_A_reliable": {
+   "met": true,
+   "value": {
+    "policy": "100/100",
+    "only_policy": 0,
+    "only_script": 0,
+    "mcnemar_p": 1.0,
+    "probe_summary_p": 1.0
+   },
+   "bar": ">= 99/100, not more failures than the script at p < 0.05"
+  },
+  "4b_probe_A_faster": {
+   "met": true,
+   "value": {
+    "median_s": -1.55,
+    "ci95_s": [
+     -1.6,
+     -1.5
+    ],
+    "n": 100
+   },
+   "bar": "paired median <= -0.5 s, 95 % CI wholly below 0"
+  },
+  "5_z_fingers": {
+   "met": false,
+   "value": {
+    "A": 3.577,
+    "B": 3.14
+   },
+   "bar": "median |z| <= 3.0 mm in each of A and B"
+  },
+  "6_belief_x_pads": {
+   "met": false,
+   "value": {
+    "A": 0.694,
+    "B": 3.251
+   },
+   "bar": "median |x_b| <= 0.5 mm in each of A and B"
+  }
+ },
+ "failed": [
+  "5_z_fingers",
+  "6_belief_x_pads"
+ ],
+ "pilot": {
+  "pilot": "b",
+  "run": "cell_unload_r3b_pilot_seed0",
+  "tag": "r3b"
+ },
+ "chain": {
+  "started": true,
+  "train_exit": 0,
+  "no_final_model": false,
+  "probe_B_exit": 0,
+  "probe_A_exit": 0,
+  "done": true
+ },
+ "validations_seen": [
+  3800000,
+  3900000,
+  4000000
+ ],
+ "read_not_gated": {
+  "probe_A": {
+   "policy": {
+    "pads_x_true": {
+     "median_signed": 0.025,
+     "abs_p50_p90_max": [
+      1.214,
+      3.656,
+      5.852
+     ],
+     "over_3mm": 14
+    },
+    "fingers_z": {
+     "median_signed": 3.248,
+     "abs_p50_p90_max": [
+      3.577,
+      5.235,
+      7.187
+     ],
+     "over_3mm": 67
+    },
+    "belief_x_at_grip": {
+     "n": 100,
+     "x_median_signed": 0.065,
+     "x_abs_p50_p90_max": [
+      0.694,
+      3.119,
+      4.048
+     ],
+     "x_over_0.5mm": 59
+    },
+    "tilt_in_hand_deg_p50_p90_max": [
+     0.287,
+     0.464,
+     0.729
+    ],
+    "grip_refused_moving_episodes": 100
+   },
+   "script": {
+    "pads_x_true": {
+     "median_signed": 0.034,
+     "abs_p50_p90_max": [
+      0.741,
+      1.584,
+      2.273
+     ],
+     "over_3mm": 0
+    },
+    "fingers_z": {
+     "median_signed": -1.268,
+     "abs_p50_p90_max": [
+      1.268,
+      1.72,
+      2.316
+     ],
+     "over_3mm": 0
+    },
+    "belief_x_at_grip": {
+     "n": 100,
+     "x_median_signed": -0.002,
+     "x_abs_p50_p90_max": [
+      0.019,
+      0.063,
+      0.079
+     ],
+     "x_over_0.5mm": 0
+    },
+    "tilt_in_hand_deg_p50_p90_max": [
+     0.283,
+     0.743,
+     0.801
+    ],
+    "grip_refused_moving_episodes": 0
+   },
+   "U3_nest_force_p90": {
+    "policy": 24.49,
+    "script": 21.49,
+    "policy_over_script": 1.14,
+    "difference_ci95_n": [
+     1.24,
+     6.36
+    ],
+    "win_at": 0.8,
+    "met": false
+   }
+  },
+  "probe_B": {
+   "policy": {
+    "pads_x_true": {
+     "median_signed": -3.458,
+     "abs_p50_p90_max": [
+      3.458,
+      5.311,
+      6.222
+     ],
+     "over_3mm": 17
+    },
+    "fingers_z": {
+     "median_signed": -1.984,
+     "abs_p50_p90_max": [
+      3.14,
+      4.057,
+      5.303
+     ],
+     "over_3mm": 20
+    },
+    "belief_x_at_grip": {
+     "n": 30,
+     "x_median_signed": -3.251,
+     "x_abs_p50_p90_max": [
+      3.251,
+      4.213,
+      4.645
+     ],
+     "x_over_0.5mm": 27
+    },
+    "tilt_in_hand_deg_p50_p90_max": [
+     0.404,
+     0.579,
+     0.733
+    ],
+    "grip_refused_moving_episodes": 30
+   },
+   "script": {
+    "pads_x_true": {
+     "median_signed": -0.141,
+     "abs_p50_p90_max": [
+      0.62,
+      1.347,
+      2.346
+     ],
+     "over_3mm": 0
+    },
+    "fingers_z": {
+     "median_signed": -1.165,
+     "abs_p50_p90_max": [
+      1.165,
+      1.289,
+      1.336
+     ],
+     "over_3mm": 0
+    },
+    "belief_x_at_grip": {
+     "n": 30,
+     "x_median_signed": -0.034,
+     "x_abs_p50_p90_max": [
+      0.047,
+      0.074,
+      0.078
+     ],
+     "x_over_0.5mm": 0
+    },
+    "tilt_in_hand_deg_p50_p90_max": [
+     0.702,
+     0.73,
+     0.765
+    ],
+    "grip_refused_moving_episodes": 0
+   },
+   "U3_nest_force_p90": {
+    "policy": 23.76,
+    "script": 19.2,
+    "policy_over_script": 1.237,
+    "difference_ci95_n": [
+     1.64,
+     14.66
+    ],
+    "win_at": 0.8,
+    "met": false
+   }
+  },
+  "curriculum_carry_start_at_steps": 720836
+ },
+ "inputs": {
+  "chain": "/home/fwdev/scratch/logs/v42_unload_r3/chain.log",
+  "probes": {
+   "A": "/home/fwdev/scratch/logs/v42_unload_r3/r3b_pilot_probe_A.json",
+   "B": "/home/fwdev/scratch/logs/v42_unload_r3/r3b_pilot_probe_B.json"
+  },
+  "validation": "/home/fwdev/projects/polypanda/runs/cell_unload_r3b_pilot_seed0/eval/cells.jsonl"
+ }
+}
