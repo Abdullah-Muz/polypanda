@@ -88,6 +88,27 @@ def obs_size(visit_features: bool = True) -> int:
     return 3 * PER_TESTER + glob + (N_ACTIONS if visit_features else 0)
 
 
+def feature_names(visit_features: bool = True) -> list[str]:
+    """Each observation feature's name, in `observe_state`'s order (the decision log's range
+    check reads them)."""
+    out = []
+    for k in TESTERS:
+        out += [f"{k}_{x}" for x in ("empty", "running", "done", "door_open", "elapsed",
+                                     "remaining", "nominal", "retest", "waited", "has_work",
+                                     "blocked")]
+    out += [f"robot_at_{p}" for p in PLACES]
+    out += ["left_share", "left_per_60", "left_any"]
+    out += [f"pick_family_{f}" for f in range(MAX_FAMILIES)]
+    for i in range(MAX_BUFFER):
+        out += [f"buffer{i}_full"] + [f"buffer{i}_failed_{k}" for k in TESTERS]
+    out += ["shift_h"]
+    out += [f"family{f}_nominal_{k}" for f in range(MAX_FAMILIES) for k in TESTERS]
+    out += ["p_false_fail_x10", "retest_on", "buffer_fill"]
+    if visit_features:
+        out += [f"visit_{k}_{s}" for k in TESTERS for s in ("parked_first", "conveyor_first")]
+    return out
+
+
 def obs_schema(visit_features: bool = True) -> str:
     return f"{OBS_SCHEMA}{'' if visit_features else '-raw'}-{obs_size(visit_features)}d"
 

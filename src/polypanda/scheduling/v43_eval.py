@@ -42,7 +42,7 @@ from pathlib import Path
 import numpy as np
 
 from polypanda.scheduling import sets as model_sets
-from polypanda.scheduling.cell import Cell, Scenario, Shift, play
+from polypanda.scheduling.cell import NONE, Cell, Scenario, Shift, play
 from polypanda.scheduling.rules import CHOICES, LOADS, Rule, SvfWithout
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -130,6 +130,23 @@ class Agreeing:
         return a
 
 
+class Loads:
+    """Wraps a player: counts the visits that load a module, per tester (figure 7.2: modules
+    loaded per tester per shift, the policy against svf). Measures only."""
+
+    def __init__(self, inner) -> None:
+        self.inner, self.n = inner, [0, 0, 0]
+
+    def __call__(self, c: Cell) -> tuple:
+        a = self.inner(c)
+        if a[0] != "wait" and a[1] != NONE:
+            self.n[int(a[0])] += 1
+        return a
+
+    def kpis(self) -> dict:
+        return {f"loads_{t}": n for t, n in zip("ABC", self.n, strict=True)}
+
+
 def check_seeds(shifts: Sequence[dict], held_out: bool) -> None:
     if held_out:
         return
@@ -159,11 +176,13 @@ def play_one(player: str, variant: str, tm, shift: dict, stretch: bool = False,
     if player.startswith("policy:"):
         p.invalid = 0
         wrapped = Agreeing(p)
-        play(sh, wrapped, cell=cell)
+        loads = Loads(wrapped)
+        play(sh, loads, cell=cell)
         extra = {"decisions": wrapped.n, "agree_svf": wrapped.same, "invalid": p.invalid}
     else:
-        play(sh, p, cell=cell)
-    return {**cell.kpis(), **extra}
+        loads = Loads(p)
+        play(sh, loads, cell=cell)
+    return {**cell.kpis(), **extra, **loads.kpis()}
 
 
 # --- running a block of shifts (one cell, one variant, one player) -------------------------------
