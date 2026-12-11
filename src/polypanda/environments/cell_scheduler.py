@@ -24,7 +24,8 @@ times); `visit_features: false` is the raw-observation ablation (task `cell_sche
 makespan.
 
 **What a training shift is** (drawn from its shift seed, `seed_range`, so a shift is a function
-of its seed and the config): a cell (one of the Timings, uniformly), a scenario (`scenarios`,
+of its seed and the config): a cell (one of the Timings, uniformly by default; `loo_weight`
+weighs the leave-one-out cells, PENDING USER DECISION), a scenario (`scenarios`,
 uniformly), a length (`modules`, 20-60, decision 7), for the v4.3 scenario a false-fail rate
 (`false_fail`), and the disturbances (decision 8, `scheduling/disturb.py`): every robot time
 scaled ±10 % (`timing_spread`) and, in 20 % of shifts (`block_share`), a tester blocked part way.
@@ -97,6 +98,33 @@ def scenario(name: str, n: int, p_false_fail: float | None = None) -> Scenario:
     return sc
 
 
+def is_loo(name: str) -> bool:
+    """A leave-one-out cell's fit (`loo_<skill>_seed<S>`): training only (build choice 3)."""
+    return name.startswith("loo_")
+
+
+def cell_probabilities(names, loo_weight: float) -> np.ndarray | None:
+    """Each training cell's draw probability for `loo_weight` (see CellSchedulerConfig), or
+    None when every cell is drawn equally (loo_weight 1, or no loo cell): the plan's draw."""
+    w = float(loo_weight)
+    if not np.isfinite(w) or w < 0:
+        raise ValueError(f"loo_weight {loo_weight!r}: a weight >= 0")
+    weights = np.array([w if is_loo(n) else 1.0 for n in names], dtype=float)
+    if not len(weights) or weights.sum() <= 0:
+        raise ValueError(f"loo_weight {loo_weight!r} leaves no cell to draw from {list(names)}")
+    if np.all(weights == weights[0]):
+        return None
+    return weights / weights.sum()
+
+
+def cell_shares(names, loo_weight: float) -> dict[str, float]:
+    """The training mix: the share of shifts from the evaluation cells and from the loo cells."""
+    p = cell_probabilities(names, loo_weight)
+    p = np.full(len(names), 1 / len(names)) if p is None else p
+    loo = sum(float(x) for x, n in zip(p, names, strict=True) if is_loo(n))
+    return {"evaluation": round(1 - loo, 4), "loo": round(loo, 4)}
+
+
 @dataclass(frozen=True)
 class CellSchedulerConfig:
     # the cells' Timings: by name through the v4.2 cell lock, and/or by path
@@ -110,6 +138,12 @@ class CellSchedulerConfig:
     timing_spread: float = SPREAD            # decision 8: ±10 % per shift (training only)
     block_share: float = BLOCK_SHARE         # 2026-12-10: 0.2 of training shifts (training only)
     seed_range: tuple[int, int] = model_sets.TRAINING_SEEDS
+    # PENDING USER DECISION (docs/v4_3_training_readiness.md): the training mix of the
+    # evaluation cells and the leave-one-out cells (`loo_*`, training only: build choice 3).
+    # Each loo cell's draw weight relative to each other cell's; 1.0 (the plan as written:
+    # "one of the Timings, uniformly") draws every cell equally, so with 7 evaluation and 9 loo
+    # cells 7/16 of the shifts are an evaluation cell's. 0 never draws a loo cell.
+    loo_weight: float = 1.0
     # the observation (decision 5) and the reward
     visit_features: bool = True              # False: the raw-observation ablation
     reward_scale: float = 100.0
@@ -148,6 +182,7 @@ class CellSchedulerEnv(gym.Env):
         self.timings = timings if timings is not None else load_timings(
             cfg.timing_cells, cfg.timing_files, cfg.allow_placeholder)
         self.cell_names = [n for n, _ in self.timings]
+        self.cell_p = cell_probabilities(self.cell_names, cfg.loo_weight)
         self.observation_space = spaces.Box(-np.inf, np.inf, (obs_size(cfg.visit_features),),
                                             np.float32)
         self.action_space = spaces.Discrete(N_ACTIONS)
@@ -161,7 +196,11 @@ class CellSchedulerEnv(gym.Env):
         """A training shift from its seed (see the module doc)."""
         cfg = self.config
         rng = np.random.default_rng([shift_seed, EPISODE_STREAM])
-        cell = int(rng.integers(len(self.timings)))
+        if self.cell_p is None:          # every cell equally (the plan's draw, unchanged)
+            cell = int(rng.integers(len(self.timings)))
+        else:                            # loo_weight != 1: one uniform draw, the weights' CDF
+            cell = int(min(np.searchsorted(np.cumsum(self.cell_p), rng.random(), side="right"),
+                           len(self.cell_p) - 1))
         name = cfg.scenarios[int(rng.integers(len(cfg.scenarios)))]
         n = int(rng.integers(cfg.modules[0], cfg.modules[1] + 1))
         pff = float(rng.uniform(*cfg.false_fail))

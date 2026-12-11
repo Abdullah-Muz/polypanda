@@ -3,7 +3,8 @@ section 6 and decision 4; docs/v4_3_tooling.md).
 
 Every rule (lw, ect, srt, svf, cyc, rnd, each with the `imm` and `bat` retest policies), svf
 without one tester (A, B or C; both loads), the 8- and 32-future look-aheads and the offline
-best (on the 200-shift subset: the first 100 shifts of each length, judged scenarios only by
+best (each on its subset of configs/v43_baselines.yaml: the first N shifts of each length, the
+plan's 100 by default, look32's and offline's PENDING USER DECISION; judged scenarios only by
 default) on every cell of the v4.2 cell lock, under every scenario variant (S-45; S-v43 at 5 %
 false fails, judged; 2 % and 10 %, reported), each set shift on the cell's own Timing unchanged.
 Writes per-shift results (for pairing), their digests, the set's digest, the Timing files'
@@ -98,13 +99,18 @@ def plan(a, p: argparse.ArgumentParser) -> dict:
     shifts = data["shifts"]
     index = ev.subset(shifts, a.limit) if a.limit else list(range(len(shifts)))
     shifts = [shifts[i] for i in index]
-    look = ev.subset(shifts, a.search_subset)
+    try:
+        subsets = (dict.fromkeys(ev.SEARCHES, a.search_subset) if a.search_subset
+                   else ev.search_subsets(a.search_config))
+    except (ValueError, OSError) as exc:
+        p.error(f"REFUSED: {exc}")
+    look = ev.search_index(shifts, subsets)
     n_rules = sum(x in ev.RULE_NAMES for x in a.players)
     cost = (len(cells) * len(a.variants) * len(shifts) * n_rules * COST_S["rule"]
-            + sum(len(cells) * len(a.search_variants) * len(look) * COST_S[s]
+            + sum(len(cells) * len(a.search_variants) * len(look[s]) * COST_S[s]
                   for s in ev.SEARCHES if s in a.players))
     return {"data": data, "cells": cells, "index": index, "shifts": shifts, "look": look,
-            "cost_cpu_h": round(cost / 3600, 2)}
+            "subsets": subsets, "cost_cpu_h": round(cost / 3600, 2)}
 
 
 def summary(results: dict, bar: dict) -> dict:
@@ -142,8 +148,11 @@ def main(argv=None) -> None:
     p.add_argument("--variants", nargs="+", default=list(ev.VARIANTS))
     p.add_argument("--search-variants", nargs="+", default=list(ev.JUDGED),
                    help="the variants the look-aheads and the offline best run under")
-    p.add_argument("--search-subset", type=int, default=ev.SEARCH_SUBSET,
-                   help="the look-aheads' and offline best's shifts per length")
+    p.add_argument("--search-subset", type=int, default=0,
+                   help="every search's shifts per length (default: --search-config's, per "
+                        "search)")
+    p.add_argument("--search-config", type=Path, default=ev.SEARCH_CONFIG,
+                   help="each search's shifts per length (search_subset)")
     p.add_argument("--jobs", type=int, default=1)
     p.add_argument("--out", type=Path, default=OUT)
     p.add_argument("--force", action="store_true")
@@ -154,7 +163,7 @@ def main(argv=None) -> None:
     tag = "SMOKE on PLACEHOLDER timing (not a baseline)" if a.smoke else "BINDING (dev set)"
     print(f"v4.3 baselines, {tag}: {len(pl['shifts'])} shifts of {pl['data']['name']} "
           f"(digest {pl['data']['digest']}), {len(cells)} cells, variants {a.variants}, "
-          f"{len(a.players)} players; searches on {len(pl['look'])} shifts under "
+          f"{len(a.players)} players; searches on {pl['subsets']} shifts per length under "
           f"{a.search_variants}; about {pl['cost_cpu_h']} CPU-h -> {a.out}")
     for c in cells:
         print(f"   {c.name}: {c.path} sha256 {c.sha256}{' PLACEHOLDER' if c.placeholder else ''}")
@@ -183,7 +192,7 @@ def main(argv=None) -> None:
         "cells": {c.name: c.as_dict() for c in cells},
         "variants": a.variants, "judged": list(ev.JUDGED), "players": a.players,
         "search": {"players": [s for s in ev.SEARCHES if s in a.players],
-                   "variants": a.search_variants, "per_length": a.search_subset,
+                   "variants": a.search_variants, "per_length": pl["subsets"],
                    "index": pl["look"]},
         "bar_candidates": list(ev.BAR_CANDIDATES), "complete": complete, "bar": bar,
         "git": ev.git_state(), "args": {k: str(v) for k, v in vars(a).items()},

@@ -4,8 +4,8 @@
 Two kinds of run, each once per set, each its own output; scripts/scheduler_v43_report.py pairs
 them:
 - `--rules`: every rule, svf without one tester, and (final set only) the 8- and 32-future
-  look-aheads and the offline best on the 200-shift subset (the first 100 of each length,
-  judged scenarios), on every cell of the lock;
+  look-aheads and the offline best on their subsets (configs/v43_baselines.yaml: the first N of
+  each length, the plan's 100 by default; judged scenarios), on every cell of the lock;
 - `--policy-seed S`: the locked scheduler of training seed S (its final checkpoint,
   deterministic), on every cell of the lock.
 
@@ -132,7 +132,7 @@ def main(argv=None) -> None:
         players = ["policy:" + spec]
         what = f"the locked scheduler of seed {a.policy_seed} ({spec})"
         record = ev.policy_record(spec)
-    look = ev.subset(shifts, ev.SEARCH_SUBSET)
+    look = ev.search_index(shifts, ev.search_subsets())      # configs/v43_baselines.yaml
     print(f"ONE-SHOT {data['name']} (digest {data['digest']}): {what}, {len(cells)} cells, "
           f"{variants}, {len(shifts)} shifts -> {a.out}")
     if a.dry_run:

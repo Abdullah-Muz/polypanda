@@ -27,6 +27,13 @@ false_fail: [0.02, 0.10]       # S-v43's false-fail rate per training shift (jud
 timing_spread: 0.10            # decision 8: robot times x U(0.9, 1.1) per group, per shift
 block_share: 0.2               # 2026-12-10: a tester blocked part way in 0.2 of training shifts
 seed_range: [1000000, 2000000] # the training stream (scheduling/sets.py)
+# PENDING USER DECISION (docs/v4_3_training_readiness.md section 3): the training mix of the
+# seven evaluation cells against the leave-one-out cells (training only). loo_weight is each loo
+# cell's draw weight relative to an evaluation cell's. 1.0 is the plan as written (every cell
+# drawn equally: 7 evaluation + 9 loo cells -> 43.75 % / 56.25 % of the shifts; 7 + 6 if
+# loo_unload is removed -> 53.8 % / 46.2 %); 0.5 would give 60.9 % / 39.1 % (7 + 9). Set by the
+# user before round 1's config is committed; not chosen here.
+loo_weight: 1.0                # PENDING USER DECISION (the plan's: every cell equally)
 visit_features: true           # decision 5 (configs/cell_scheduler_raw_v1.yaml: the ablation)
 reward_scale: 100.0            # s per unit of reward
 skip_penalty: 1000.0           # s per skipped retest (the headroom check's)

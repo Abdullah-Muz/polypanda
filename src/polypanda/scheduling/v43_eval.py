@@ -77,6 +77,9 @@ BAR_CANDIDATES = ("svf-imm", "lw-imm", "srt-imm", "ect-imm",
 SEARCHES = ("look8", "look32", "offline")    # model only, on a subset (section 6)
 SVF, LW = "svf-imm", "lw-imm"
 SEARCH_SUBSET = 100                          # per length: the 200-shift subset of section 6
+# each search's shifts per length, as configured (configs/v43_baselines.yaml `search_subset`:
+# the plan's SEARCH_SUBSET for each by default; look32's and offline's PENDING USER DECISION)
+SEARCH_CONFIG = ROOT / "configs" / "v43_baselines.yaml"
 PER_SHIFT = ("jph", "skipped", "makespan", "not_tested")
 
 # --- decision 9's margins (approved 2026-12-10) ---------------------------------------------------
@@ -274,21 +277,47 @@ def subset(shifts: list[dict], per_length: int) -> list[int]:
     return out
 
 
+def search_subsets(path: str | Path = SEARCH_CONFIG) -> dict[str, int]:
+    """Each search's (look8, look32, offline) shifts per length: configs/v43_baselines.yaml
+    `search_subset`, every search named, each a whole number >= 1."""
+    import yaml
+    d = yaml.safe_load(Path(path).read_text()) or {}
+    sub = d.get("search_subset") or {}
+    if sorted(sub) != sorted(SEARCHES):
+        raise ValueError(f"{path}: search_subset names {sorted(sub)}, not {sorted(SEARCHES)}")
+    bad = {k: v for k, v in sub.items() if not isinstance(v, int) or isinstance(v, bool)
+           or v < 1}
+    if bad:
+        raise ValueError(f"{path}: search_subset {bad}: shifts per length, whole numbers >= 1")
+    return {p: int(sub[p]) for p in SEARCHES}
+
+
+def search_index(shifts: list[dict], subsets: dict[str, int]) -> dict[str, list[int]]:
+    """Each search's shifts: the first `subsets[p]` of each length (indices into `shifts`)."""
+    return {p: subset(shifts, n) for p, n in subsets.items()}
+
+
 def run(players: Sequence[str], cells: Sequence[CellTiming], variants: Sequence[str],
         shifts: list[dict], held_out: bool = False, stretch: bool = False, jobs: int = 1,
-        search_index: Sequence[int] | None = None, search_variants: Sequence[str] | None = None,
+        search_index: Sequence[int] | dict[str, Sequence[int]] | None = None,
+        search_variants: Sequence[str] | None = None,
         progress=None) -> dict:
     """Every player on every cell under every variant over `shifts` (a search player only on
-    `search_index` and `search_variants`). {variant: {cell: {player: summary}}}; each summary
+    `search_index`, one list for every search or a list per search, and `search_variants`).
+    {variant: {cell: {player: summary}}}; each summary
     has "index" (the set's indices its per-shift arrays follow)."""
     check_seeds(shifts, held_out)
     every = list(range(len(shifts)))
-    look = list(search_index) if search_index is not None else every
+    if isinstance(search_index, dict):
+        look = {p: list(i) for p, i in search_index.items()}
+    else:
+        one = list(search_index) if search_index is not None else every
+        look = dict.fromkeys(SEARCHES, one)
     todo = []
     for v in variants:
         for ct in cells:
             for p in players:
-                idx = look if p in SEARCHES else every
+                idx = look.get(p, every) if p in SEARCHES else every
                 if p in SEARCHES and search_variants is not None and v not in search_variants:
                     continue
                 todo.append({"player": p, "variant": v, "cell": ct.__dict__, "stretch": stretch,
