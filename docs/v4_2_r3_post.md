@@ -182,7 +182,7 @@ These are the relevant tests only, under `nice 19` (the pilot is training):
 - They run `check` and `check --model C`, then 8 replays: E, I, C and Cb, each by policy and script.
 - They run three judges: E and I; C; Cb.
 - Then the draft, which **decides on Cb** (`scripts/r3_lock_verdict.py`; `--decides C` gives the earlier reading). Its default run name is `cell_unload_r3b2_seed{s}`.
-- The replay and the draft are now pinned to 0a55bbd. The env code and the references are still pinned to 50d5bc4.
+- The replay and the draft are now pinned to b5938a4 (0a55bbd plus the `recheck` fix). The env code and the references are still pinned to 50d5bc4.
 - **Time per seed:** about 45-60 min, at most 2 jobs at once across the three chains.
 - **Tested** with the stand-in replay: the normal path for three seeds (at most 2 jobs at once, 39 calls, all three judges and the draft), each STOP, and a dev file without `grip_belief_mm`, which stops before any job.
 
