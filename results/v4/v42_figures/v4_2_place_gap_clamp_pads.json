@@ -1,0 +1,278 @@
+{
+ "figure": "docs/figures/v4_2_place_gap_clamp_pads.png",
+ "script": "scripts/plot_v42_writeup.py",
+ "inputs": {
+  "results/v4/v42_cell/place_gap/describe_EIC_seeds01.json": {
+   "sha256": "0a32f09ea33c0599e939f45a6df6ae9b60c648645c3cdc5d2c0dd072854c51aa",
+   "source": "v42-cell 50d5bc4:results/v4/v42_cell/place_gap/describe_EIC_seeds01.json"
+  },
+  "results/v4/v42_cell/place_gap/describe_EIC_seeds2.json": {
+   "sha256": "d159588497cccab67430b059b598821dd511262307033113f3908565953a83a5",
+   "source": "v42-cell 50d5bc4:results/v4/v42_cell/place_gap/describe_EIC_seeds2.json"
+  }
+ },
+ "what": "the place-gap replay under model C: places / episodes by |offset| along the finger pads (describe_EIC_*.json, by_abs_x), the learned place against the speed-matched script place on the same offsets",
+ "seeds": {
+  "0": [
+   {
+    "abs_x_mm": [
+     0,
+     1
+    ],
+    "n": 119,
+    "policy": 109,
+    "script": 119,
+    "policy_wilson95": [
+     0.8522,
+     0.9537
+    ],
+    "script_wilson95": [
+     0.9687,
+     1.0
+    ]
+   },
+   {
+    "abs_x_mm": [
+     1,
+     2
+    ],
+    "n": 99,
+    "policy": 93,
+    "script": 99,
+    "policy_wilson95": [
+     0.874,
+     0.9719
+    ],
+    "script_wilson95": [
+     0.9626,
+     1.0
+    ]
+   },
+   {
+    "abs_x_mm": [
+     2,
+     3
+    ],
+    "n": 38,
+    "policy": 35,
+    "script": 38,
+    "policy_wilson95": [
+     0.792,
+     0.9728
+    ],
+    "script_wilson95": [
+     0.9082,
+     1.0
+    ]
+   },
+   {
+    "abs_x_mm": [
+     3,
+     5
+    ],
+    "n": 42,
+    "policy": 33,
+    "script": 41,
+    "policy_wilson95": [
+     0.6406,
+     0.8829
+    ],
+    "script_wilson95": [
+     0.8768,
+     0.9958
+    ]
+   },
+   {
+    "abs_x_mm": [
+     5,
+     99
+    ],
+    "n": 14,
+    "policy": 6,
+    "script": 14,
+    "policy_wilson95": [
+     0.2138,
+     0.6741
+    ],
+    "script_wilson95": [
+     0.7847,
+     1.0
+    ]
+   }
+  ],
+  "1": [
+   {
+    "abs_x_mm": [
+     0,
+     1
+    ],
+    "n": 52,
+    "policy": 47,
+    "script": 52,
+    "policy_wilson95": [
+     0.7939,
+     0.9582
+    ],
+    "script_wilson95": [
+     0.9312,
+     1.0
+    ]
+   },
+   {
+    "abs_x_mm": [
+     1,
+     2
+    ],
+    "n": 40,
+    "policy": 40,
+    "script": 40,
+    "policy_wilson95": [
+     0.9124,
+     1.0
+    ],
+    "script_wilson95": [
+     0.9124,
+     1.0
+    ]
+   },
+   {
+    "abs_x_mm": [
+     2,
+     3
+    ],
+    "n": 61,
+    "policy": 53,
+    "script": 61,
+    "policy_wilson95": [
+     0.762,
+     0.932
+    ],
+    "script_wilson95": [
+     0.9408,
+     1.0
+    ]
+   },
+   {
+    "abs_x_mm": [
+     3,
+     5
+    ],
+    "n": 100,
+    "policy": 59,
+    "script": 100,
+    "policy_wilson95": [
+     0.492,
+     0.6813
+    ],
+    "script_wilson95": [
+     0.963,
+     1.0
+    ]
+   },
+   {
+    "abs_x_mm": [
+     5,
+     99
+    ],
+    "n": 59,
+    "policy": 15,
+    "script": 59,
+    "policy_wilson95": [
+     0.1606,
+     0.378
+    ],
+    "script_wilson95": [
+     0.9389,
+     1.0
+    ]
+   }
+  ],
+  "2": [
+   {
+    "abs_x_mm": [
+     0,
+     1
+    ],
+    "n": 62,
+    "policy": 60,
+    "script": 62,
+    "policy_wilson95": [
+     0.8898,
+     0.9911
+    ],
+    "script_wilson95": [
+     0.9417,
+     1.0
+    ]
+   },
+   {
+    "abs_x_mm": [
+     1,
+     2
+    ],
+    "n": 67,
+    "policy": 66,
+    "script": 67,
+    "policy_wilson95": [
+     0.9202,
+     0.9974
+    ],
+    "script_wilson95": [
+     0.9458,
+     1.0
+    ]
+   },
+   {
+    "abs_x_mm": [
+     2,
+     3
+    ],
+    "n": 42,
+    "policy": 38,
+    "script": 42,
+    "policy_wilson95": [
+     0.7793,
+     0.9623
+    ],
+    "script_wilson95": [
+     0.9162,
+     1.0
+    ]
+   },
+   {
+    "abs_x_mm": [
+     3,
+     5
+    ],
+    "n": 63,
+    "policy": 58,
+    "script": 63,
+    "policy_wilson95": [
+     0.8273,
+     0.9656
+    ],
+    "script_wilson95": [
+     0.9425,
+     1.0
+    ]
+   },
+   {
+    "abs_x_mm": [
+     5,
+     99
+    ],
+    "n": 78,
+    "policy": 27,
+    "script": 78,
+    "policy_wilson95": [
+     0.2501,
+     0.4567
+    ],
+    "script_wilson95": [
+     0.9531,
+     1.0
+    ]
+   }
+  ]
+ }
+}
