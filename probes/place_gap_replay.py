@@ -174,6 +174,18 @@ def clamp_ranges(axes: str = "x", pool: str = CLAMP_POOL) -> dict:
     return {AXES[a]: place_clamp_range(pool, AXES[a]) for a in sorted(axes)}
 
 
+def clamp_unused(actor: str, model: str, axes: str = "x", pool: str = CLAMP_POOL) -> str | None:
+    """Why a clamp option other than the default would have no effect (v4.4 plumbing: `run`
+    refuses it rather than ignore it), or None: the clamp is only on the learned place's input
+    under model C."""
+    if (axes, pool) == ("x", CLAMP_POOL):
+        return None
+    if handoff_model(actor, model) != "C":
+        return (f"--clamp-axes/--clamp-pool have no effect for the {actor} under model {model}: "
+                "the clamp is the learned place's input under model C only")
+    return None
+
+
 def handoff_model(actor: str, model: str) -> str:
     """The model the actor's hand-off is built by: the clamp is on the learned place's input
     only, so the script under C is handed model I's (the cell's own) belief."""
@@ -382,6 +394,9 @@ def main() -> None:
     elif a.cmd == "run":
         if Path(a.out).exists():
             p.error(f"{a.out} exists: a replay runs once")
+        why = clamp_unused(a.actor, a.model, a.clamp_axes, a.clamp_pool)
+        if why:
+            p.error(why)
         run(a)
     else:
         refs = {(actor, s): reference(actor, s) for actor in ("policy", "script")

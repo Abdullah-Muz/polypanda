@@ -117,3 +117,25 @@ def test_the_run_cli_defaults(gap, monkeypatch):
     gap.main()
     assert seen["pad_correction_mm"] == 0.0 and seen["clamp_axes"] == "x"
     assert seen["clamp_pool"] == gap.CLAMP_POOL
+
+
+def test_run_refuses_a_clamp_option_with_no_effect(gap, monkeypatch, tmp_path):
+    assert gap.clamp_unused("policy", "C", "xz", "p.json") is None
+    for actor, model in (("script", "C"), ("policy", "I"), ("policy", "E"), ("script", "E")):
+        assert gap.clamp_unused(actor, model) is None             # the defaults: never refused
+        for axes, pool in (("xz", gap.CLAMP_POOL), ("x", "other.json"), ("none", gap.CLAMP_POOL)):
+            assert gap.clamp_unused(actor, model, axes, pool)
+    ran = []
+    monkeypatch.setattr(gap, "run", lambda a: ran.append(a))
+    base = ["x", "run", "--seed", "0", "--unload", "u.json", "--out", str(tmp_path / "o.json")]
+    for extra in (["--actor", "script", "--model", "C", "--clamp-axes", "xz"],
+                  ["--actor", "policy", "--model", "I", "--clamp-pool", "p.json"]):
+        monkeypatch.setattr(sys, "argv", base + extra)
+        with pytest.raises(SystemExit):
+            gap.main()
+    assert not ran
+    for extra in (["--actor", "policy", "--model", "C", "--clamp-axes", "xz"],
+                  ["--actor", "script", "--model", "C"], ["--actor", "policy", "--model", "E"]):
+        monkeypatch.setattr(sys, "argv", base + extra)
+        gap.main()
+    assert len(ran) == 3
