@@ -4,10 +4,13 @@ No simulation, training or evaluation: every number plotted is read from a resul
 with its sha256, in results/v4/v42_figures/inputs.json. The script checks every listed input
 first and refuses to plot if one is missing or differs.
 
-Usage: uv run python scripts/plot_v42_writeup.py [--only NAME ...]
+Usage: uv run python scripts/plot_v42_writeup.py [--only NAME ...] [--r3-pilot-only]
+       uv run python scripts/plot_v42_writeup.py --stage NAME [--from REF | --runs DIR]
 
 Each figure NAME is written as docs/figures/NAME.png, with the numbers it plots in
-results/v4/v42_figures/NAME.json.
+results/v4/v42_figures/NAME.json. A figure whose inputs are not all listed in inputs.json is
+refused: it writes nothing, names each missing input, and the script exits non-zero (after the
+other figures asked for).
 
 - v4_2_unload_r2_learning: the unload's round 2, seeds 0-2. The training evaluation every 100k
   steps (60 fixed training-stream episodes, the same at every point): its mean reward and spread
@@ -21,13 +24,29 @@ results/v4/v42_figures/NAME.json.
   speed-matched script place on the same offsets (judge_*.json, as the rule's judge wrote them).
 - v4_2_place_gap_clamp_pads: under model C, the clamp the cell adopted, success by the
   module's |offset| along the finger pads, policy against script (describe_EIC_*.json).
+- v4_2_unload_r3_learning: the unload's round 3 (variant B2, docs/v4_2_unload_r3.md section 11:
+  the rate decayed to 0 over 4M steps, the corrected centring cost): per run, the validation's
+  successes of 60 every 100k steps (each run's eval/cells.jsonl) and the curriculum's start
+  height (its curriculum.jsonl), for pilot 2 (cell_unload_r3b2_pilot_seed0) and the seeds
+  (cell_unload_r3b2_seed{0,1,2}), with round 2's seeds dotted beside them. Each run must have
+  finished: a validation every 100k steps to 4M. With --r3-pilot-only (pilot 2 NO-GO, so no
+  seeds were trained) the pilot alone.
+- v4_2_unload_r3_dev: round 3's final checkpoints on unload_dev_v1, each paired with the
+  speed-matched script (dev_r3b2_seed{s}.json): U1 successes of 200 with 95 % Wilson intervals,
+  U2 the paired median time, U3 the nest-force p90, and the hand-off offsets the centring cost
+  targets (the cell's belief along the pads at the grip, |x_b|; the true offset along the
+  fingers at the hand-off, |z|), policy against script. Only if pilot 2 was GO.
+- v4_2_cell_c1: the cell's final shifts (scripts/v42_cell_report.py --json, the final shifts
+  2001-2006): judged modules per hour per training seed, the v4.2 cell, its v4.1-style cell and
+  each leave-one-out cell against the fully scripted fair cell, with C1 and C2. Either outcome
+  of the unload: 16 cells (loo_unload present) or 13 (the unload scripted), read from the report.
 
-Pending figures (hooks): each prints its TODO and writes nothing until its inputs are copied
-into results/ and listed in inputs.json.
-- v4_2_unload_r3_learning and v4_2_unload_r3_dev: TODO(unload r3), round 3 by the same
-  functions as round 2 (docs/v4_2_unload_r3.md; variant B, 4M steps).
-- v4_2_cell_c1: TODO(v4.2 cell), the cell's final shifts, C1 and C2 per training seed, from
-  scripts/v42_cell_report.py's --json output.
+--stage NAME copies NAME's missing inputs into results/ and lists each in inputs.json with its
+sha256 and source: from a committed ref with --from REF (git show REF:<path>, e.g. --from
+v42-unload-r2, or --from HEAD for the cell report committed in this tree), or else from where
+the runs wrote them (--runs DIR, default ./runs: the run directories' eval/cells.jsonl and
+curriculum.jsonl; ~/scratch/logs/v42_unload_r3/ for the dev JSONs). It never overwrites a listed
+input, and refuses a round-3 run that has not finished.
 
 Comparisons have one baseline only: the speed-matched fair script of each skill.
 """
@@ -35,16 +54,19 @@ Comparisons have one baseline only: the speed-matched fair script of each skill.
 from __future__ import annotations
 
 import argparse
+import datetime
 import hashlib
 import json
 import math
 import re
+import subprocess
 from pathlib import Path
 
 import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.lines import Line2D  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = Path("results/v4/v42_figures/inputs.json")
@@ -53,6 +75,7 @@ DATA = Path("results/v4/v42_figures")
 SEEDS = (0, 1, 2)
 
 LEARNED = [plt.cm.Blues(s) for s in (0.85, 0.65, 0.45)]  # one shade per training seed
+PILOT = plt.cm.Purples(0.8)  # round 3's pilot 2 (seed 0 of the same config as the seeds)
 SCRIPT = "0.6"  # the speed-matched script, the one baseline (as scripts/plot_cell_heights.py)
 BAR = "tab:red"  # a pre-registered bar
 
@@ -60,17 +83,35 @@ UNLOAD_R2 = {
     "round": "round 2",
     "log": "results/v4/v42_figures/scratch_copies/v42_unload_r2_seed{s}.log",
     "validation": "results/v4/v42_unload_r2/seed{s}_validation_cells.jsonl",
+    "curriculum": "results/v4/v42_unload_r2/seed{s}_curriculum.jsonl",
     "dev": "results/v4/v42_unload_r2/dev_seed{s}.json",
+    "steps": 2_000_000,
 }
-# TODO(unload r3): set these to round 3's committed names when its results exist (variant B,
-# docs/v4_2_unload_r3.md section 5: dev_r3b_seed{s}.json; the validation and log names follow
-# round 2's), copy them in, and list each with its sha256 in inputs.json.
+# Round 3 (docs/v4_2_unload_r3.md sections 11-13 on v42-unload-r2): variant B2's pilot 2, then,
+# only if it is GO, its three seeds and their dev reads. The names follow pilot 1's committed
+# copies (results/v4/v42_unload_r3/r3b_pilot_*) and the launchers' dev_r3b2_seed{s}.json; if
+# round 3's results are committed under other names, change them here.
 UNLOAD_R3 = {
     "round": "round 3",
-    "log": "results/v4/v42_figures/scratch_copies/v42_unload_r3b_seed{s}.log",
-    "validation": "results/v4/v42_unload_r3/r3b_seed{s}_validation_cells.jsonl",
-    "dev": "results/v4/v42_unload_r3/dev_r3b_seed{s}.json",
+    "pilot": {"validation": "results/v4/v42_unload_r3/r3b2_pilot_validation_cells.jsonl",
+              "curriculum": "results/v4/v42_unload_r3/r3b2_pilot_curriculum.jsonl",
+              "run": "cell_unload_r3b2_pilot_seed0"},
+    "validation": "results/v4/v42_unload_r3/r3b2_seed{s}_validation_cells.jsonl",
+    "curriculum": "results/v4/v42_unload_r3/r3b2_seed{s}_curriculum.jsonl",
+    "run": "cell_unload_r3b2_seed{s}",
+    "dev": "results/v4/v42_unload_r3/dev_r3b2_seed{s}.json",
+    "dev_scratch": "dev_r3b2_seed{s}.json",
+    "steps": 4_000_000,
 }
+R3_LOGS = Path.home() / "scratch/logs/v42_unload_r3"  # the launchers' dev output (read by --stage)
+CARRY_M = 0.3  # the curriculum's last start height, the carry start (the evaluated start)
+# B2's centring cost, training only (docs/v4_2_unload_r3.md 7.2 and 11.1): free within 0.5 mm of
+# the cell's belief along the pads and 1 mm along the fingers; pilot 2's gate items 5 and 6
+# (sections 4, 7.3): median |z| <= 3.0 mm and median |x_b| <= 0.5 mm (a pilot gate, not a dev bar)
+CENTRE_FREE_XB_MM, CENTRE_FREE_Z_MM = 0.5, 1.0
+PILOT_GATE_XB_MM, PILOT_GATE_Z_MM = 0.5, 3.0
+PILOT_GATE_VALIDATION = 58  # pilot gate item 1: at least 58/60 at 3.9M and at 4M
+
 PLACE_GAP = {
     "judge": ["results/v4/v42_cell/place_gap/judge_seeds01.json",
               "results/v4/v42_cell/place_gap/judge_C_seeds01.json",
@@ -79,9 +120,12 @@ PLACE_GAP = {
     "describe": ["results/v4/v42_cell/place_gap/describe_EIC_seeds01.json",
                  "results/v4/v42_cell/place_gap/describe_EIC_seeds2.json"],
 }
-# TODO(v4.2 cell): the cell report of the final shifts, once run (scripts/v42_cell_report.py
-# results/v4/v42_cell/final --json <this path>); copy it in and list it in inputs.json.
+# The cell report of the final shifts, written on v42-integration at the cell lock's commit
+# (docs/v4_2_release_checklist.md section 4): scripts/v42_cell_report.py results/v4/v42_cell/final
+# --json <this path>. List it with --stage v4_2_cell_c1 --from HEAD once it is committed.
 CELL_REPORT = "results/v4/v42_cell/final/report.json"
+FINAL_SHIFTS = list(range(2001, 2007))  # the final shifts' seeds (evaluation/v42_cell.FINAL_SEEDS)
+JOBS = ("pick", "insertion", "door", "unload", "present", "place")  # scripts/v42_cell_report.py
 MODELS = {  # docs/v4_2_cell.md 10.2 (E, I) and 13.2 (C)
     "E": "E: belief centred,\nmodule off by the offset",
     "I": "I: the offset in\nthe place's input",
@@ -116,6 +160,18 @@ def listed_all(listed: dict, paths: list[str]) -> bool:
     return all(p in listed for p in paths)
 
 
+def require(listed: dict, name: str, inputs: list[str], why: str = "") -> None:
+    """Refuse NAME (SystemExit, nothing written) unless every input is listed in the manifest."""
+    missing = [p for p in inputs if p not in listed]
+    if missing:
+        raise SystemExit(
+            f"{name}: refused, {len(missing)} of its {len(inputs)} inputs not in {MANIFEST}:\n"
+            + "".join(f"    missing: {p}\n" for p in missing)
+            + (f"  {why}\n" if why else "")
+            + f"  To copy them in and list them: scripts/plot_v42_writeup.py --stage {name} "
+            "[--from REF | --runs DIR]")
+
+
 def provenance(listed: dict, paths: list[str]) -> dict:
     return {p: {"sha256": listed[p]["sha256"], "source": listed[p]["source"]} for p in paths}
 
@@ -141,8 +197,12 @@ def wilson(k: int, n: int, z: float = 1.959964) -> tuple[float, float]:
     return max(0.0, c - h), min(1.0, c + h)
 
 
+def read_jsonl(path: Path) -> list[dict]:
+    return [json.loads(x) for x in path.read_text().splitlines() if x.strip()]
+
+
 # ---------------------------------------------------------------------------------------------
-# the unload: learning curves and the development read (round 2 now, round 3 by the same code)
+# the unload: learning curves and the development read
 
 EVAL = re.compile(r"Eval num_timesteps=(\d+), episode_reward=(-?[\d.]+) \+/- ([\d.]+)")
 RATE = re.compile(r"Success rate: ([\d.]+)%")
@@ -163,15 +223,11 @@ def read_log(path: Path) -> list[dict]:
 
 def unload_learning(listed: dict, spec: dict, name: str) -> None:
     inputs = [spec[k].format(s=s) for s in SEEDS for k in ("log", "validation")]
-    if not listed_all(listed, inputs):
-        print(f"{name}: TODO({'unload r3' if 'r3' in name else 'inputs'}): pending, "
-              f"its inputs are not in {MANIFEST}")
-        return
+    require(listed, name, inputs)
     seeds = {}
     for s in SEEDS:
         log = read_log(ROOT / spec["log"].format(s=s))
-        val = [json.loads(x) for x in
-               (ROOT / spec["validation"].format(s=s)).read_text().splitlines() if x.strip()]
+        val = read_jsonl(ROOT / spec["validation"].format(s=s))
         if [p["timesteps"] for p in log] != [v["timesteps"] for v in val]:
             raise SystemExit(f"seed {s}: the log's eval steps differ from the validation file's")
         for p, v in zip(log, val, strict=True):  # the same evaluation, two records of it
@@ -216,32 +272,185 @@ def unload_learning(listed: dict, spec: dict, name: str) -> None:
                       "(EvalCallback) per seed", "seeds": seeds}, listed, inputs)
 
 
+def run_problems(label: str, val: list[dict], cur: list[dict], steps: int) -> list[str]:
+    """A finished run: a validation every 100k steps to `steps` on the same n, and a curriculum
+    record within the last 100k."""
+    problems = []
+    want = list(range(100_000, steps + 1, 100_000))
+    got = [v["timesteps"] for v in val]
+    if got != want:
+        last = got[-1] if got else None
+        problems.append(f"{label}: {len(got)} validations, the last at {last}; a finished run "
+                        f"has {len(want)}, every 100k to {steps}")
+    if len({v["n"] for v in val}) > 1:
+        problems.append(f"{label}: the validations differ in size")
+    if not cur or cur[-1]["timesteps"] < steps - 100_000:
+        problems.append(f"{label}: the curriculum's last record is at "
+                        f"{cur[-1]['timesteps'] if cur else None}, not within 100k of {steps}")
+    return problems
+
+
+def carry_at(cur: list[dict]) -> int | None:
+    """The first curriculum record with the carry start (the start height CARRY_M)."""
+    return next((c["timesteps"] for c in cur if c["high_m"] >= CARRY_M - 1e-9), None)
+
+
+def r3_runs(pilot_only: bool) -> dict[str, dict]:
+    runs = {"pilot": UNLOAD_R3["pilot"]}
+    if not pilot_only:
+        runs |= {f"seed{s}": {k: UNLOAD_R3[k].format(s=s) for k in ("validation", "curriculum",
+                                                                    "run")} for s in SEEDS}
+    return runs
+
+
+def r3_learning_inputs(pilot_only: bool) -> list[str]:
+    r3 = [r[k] for r in r3_runs(pilot_only).values() for k in ("validation", "curriculum")]
+    r2 = [UNLOAD_R2[k].format(s=s) for s in SEEDS for k in ("validation", "curriculum")]
+    return r3 + r2
+
+
+def unload_r3_learning(listed: dict, args) -> None:
+    name, pilot_only = "v4_2_unload_r3_learning", args.r3_pilot_only
+    inputs = r3_learning_inputs(pilot_only)
+    require(listed, name, inputs,
+            "Round 3's runs are copied in once finished (runs/<run>/eval/cells.jsonl and "
+            "curriculum.jsonl). If pilot 2 was NO-GO and no seeds were trained, add "
+            "--r3-pilot-only (with --stage too).")
+    runs, problems = {}, []
+    for key, spec in r3_runs(pilot_only).items():
+        val, cur = read_jsonl(ROOT / spec["validation"]), read_jsonl(ROOT / spec["curriculum"])
+        problems += run_problems(f"round 3 {key} ({spec['validation']})", val, cur,
+                                 UNLOAD_R3["steps"])
+        runs[key] = {"run": spec["run"], "val": val, "cur": cur}
+    r2 = {}
+    for s in SEEDS:
+        val = read_jsonl(ROOT / UNLOAD_R2["validation"].format(s=s))
+        cur = read_jsonl(ROOT / UNLOAD_R2["curriculum"].format(s=s))
+        problems += run_problems(f"round 2 seed {s}", val, cur, UNLOAD_R2["steps"])
+        r2[f"seed{s}"] = {"run": f"cell_unload_r2_seed{s}", "val": val, "cur": cur}
+    if problems:
+        raise SystemExit(f"{name}: refused:\n  " + "\n  ".join(problems))
+    n = runs["pilot"]["val"][0]["n"]
+    if {r["val"][0]["n"] for r in (runs | r2).values()} != {n}:
+        raise SystemExit(f"{name}: refused, the runs' validations differ in size")
+
+    def numbers(r: dict) -> dict:
+        return {"run": r["run"], "n": r["val"][0]["n"],
+                "timesteps": [v["timesteps"] for v in r["val"]],
+                "success": [v["success"] for v in r["val"]],
+                "damage_episodes": [v["damage_episodes"] for v in r["val"]],
+                "curriculum_timesteps": [c["timesteps"] for c in r["cur"]],
+                "curriculum_high_m": [c["high_m"] for c in r["cur"]],
+                "carry_start_at": carry_at(r["cur"])}
+
+    out3 = {k: numbers(r) for k, r in runs.items()}
+    out2 = {k: numbers(r) for k, r in r2.items()}
+
+    def style(key: str) -> dict:
+        return {"color": PILOT, "marker": "s"} if key == "pilot" else \
+            {"color": LEARNED[int(key[-1])], "marker": "o"}
+
+    def label(key: str) -> str:
+        return "pilot 2 (seed 0, the gate's run)" if key == "pilot" else f"seed {key[-1]}"
+
+    def mega(t: int | None) -> str:
+        return "never" if t is None else f"{t / 1e6:.2f}M"
+
+    fig, (top, bottom) = plt.subplots(2, 1, figsize=(9, 7.2), sharex=True)
+    for key, d in out2.items():  # round 2 beside it: dotted, the same shade per seed
+        colour = LEARNED[int(key[-1])]
+        top.plot([t / 1e6 for t in d["timesteps"]], d["success"], ls=":", lw=1.1, color=colour,
+                 label=f"round 2 {label(key)} (final {d['success'][-1]}/{n})")
+        bottom.step([t / 1e6 for t in d["curriculum_timesteps"]],
+                    [h * 1000 for h in d["curriculum_high_m"]], where="post", ls=":", lw=1.1,
+                    color=colour, label=f"round 2 {label(key)} (carry start at "
+                    f"{mega(d['carry_start_at'])})")
+    for key, d in out3.items():
+        st = style(key)
+        steps = [t / 1e6 for t in d["timesteps"]]
+        top.plot(steps, d["success"], ms=3, lw=1.6, **st,
+                 label=f"round 3 {label(key)} (final {d['success'][-1]}/{n})")
+        top.plot(steps[-1], d["success"][-1], marker="o", ms=10, mfc="none", color=st["color"])
+        bottom.step([t / 1e6 for t in d["curriculum_timesteps"]],
+                    [h * 1000 for h in d["curriculum_high_m"]], where="post", lw=1.6,
+                    color=st["color"], label=f"round 3 {label(key)} (carry start at "
+                    f"{mega(d['carry_start_at'])})")
+    end = UNLOAD_R3["steps"] / 1e6
+    top.hlines(PILOT_GATE_VALIDATION, end - 0.15, end + 0.05, color=BAR, ls="--", lw=1.4,
+               label=f"pilot 2's gate: at least {PILOT_GATE_VALIDATION}/{n} at 3.9M and 4M")
+    top.set_ylabel(f"validation successes of {n}")
+    top.set_ylim(-2, n + 2)
+    top.grid(alpha=0.3)
+    top.legend(fontsize=7, loc="lower right", ncol=2)
+    bottom.set_yscale("log")
+    bottom.set_yticks([5, 10, 20, 50, 100, 300], ["5", "10", "20", "50", "100", "300"])
+    bottom.axhline(CARRY_M * 1000, color="0.4", ls="--", lw=0.8)
+    bottom.text(end + 0.05, CARRY_M * 1000 * 1.06, "the carry start (the evaluated start)",
+                color="0.4", fontsize=7.5, ha="right", va="bottom")
+    bottom.set_ylim(4, 420)
+    bottom.set_ylabel("curriculum start height (mm, log)")
+    bottom.set_xlabel("environment steps (millions); circled: the final checkpoint, the one "
+                      "read on development")
+    bottom.grid(alpha=0.3)
+    bottom.legend(fontsize=7, loc="lower right", ncol=2)
+    who = "pilot 2 only (no seeds trained)" if pilot_only else "pilot 2 and seeds 0-2"
+    top.set_title("Learned unload, round 3 (PPO, variant B2: the rate decayed to 0 over 4M "
+                  f"steps, the corrected centring cost)\n{who}: evaluation every 100k steps "
+                  f"({n} fixed training-stream episodes, not the development set)\nand the "
+                  "reverse curriculum's start height; dotted: round 2 (2M steps at a constant "
+                  "rate)", fontsize=9)
+    fig.tight_layout()
+    write(fig, name, {"what": f"the unload's round 3 ({who}): validation successes and the "
+                      "curriculum's start height per run, with round 2's seeds for comparison",
+                      "steps": UNLOAD_R3["steps"], "carry_start_m": CARRY_M,
+                      "pilot_gate_validation": f"at least {PILOT_GATE_VALIDATION}/{n} at 3.9M "
+                      "and 4M (docs/v4_2_unload_r3.md section 4, item 1)",
+                      "round3": out3, "round2": out2}, listed, inputs)
+
+
+def dev_numbers(d: dict) -> dict:
+    """One seed's dev read against U1-U3, as the dev evaluator wrote it (paired_with_script)."""
+    p = d["summary"]["paired_with_script"]
+    u1, u2, u3 = p["U1"], p["U2_time"], p["U3_nest_force_p90"]
+    return {
+        "what": d["what"].split(" (")[0], "git": d["git"],
+        "success": p["policy_success"], "failures": u1["failures"],
+        "failures_allowed": u1["allowed_on_this_set"],
+        "only_policy_failed": u1["only_policy_failed"],
+        "only_script_failed": u1["only_script_failed"],
+        "mcnemar_exact_p": u1["mcnemar_exact_p"], "U1_met": u1["met"],
+        "U2_median_s": u2["all"]["median_s"], "U2_ci95_s": u2["all"]["ci95_s"],
+        "U2_n": u2["all"]["n"], "U2_win_at_s": u2["win_at"], "U2_met": u2["met"],
+        "U3_policy_p90_n": u3["policy"], "U3_script_p90_n": u3["script"],
+        "U3_ratio": u3["policy_over_script"], "U3_win_at_ratio": u3["win_at"],
+        "U3_met": u3["met"], "dev_read": p["dev_read"],
+    }
+
+
+def verdicts(seeds: dict, us: tuple[str, ...] = ("U1", "U2", "U3")) -> str:
+    def one(u: str) -> str:
+        met = [str(s) for s in SEEDS if seeds[str(s)][f"{u}_met"]]
+        miss = [str(s) for s in SEEDS if not seeds[str(s)][f"{u}_met"]]
+        if not miss:
+            return f"{u} met by every seed"
+        if not met:
+            return f"{u} missed by every seed"
+        return (f"{u} met by seed{'s' if len(met) > 1 else ''} {', '.join(met)}, missed by "
+                f"seed{'s' if len(miss) > 1 else ''} {', '.join(miss)}")
+    return "; ".join(one(u) for u in us)
+
+
 def unload_dev(listed: dict, spec: dict, name: str) -> None:
     inputs = [spec["dev"].format(s=s) for s in SEEDS]
-    if not listed_all(listed, inputs):
-        print(f"{name}: TODO({'unload r3' if 'r3' in name else 'inputs'}): pending, "
-              f"its inputs are not in {MANIFEST}")
-        return
+    require(listed, name, inputs)
     seeds, script = {}, None
     for s in SEEDS:
         d = json.loads((ROOT / spec["dev"].format(s=s)).read_text())
         p, summ = d["summary"]["paired_with_script"], d["summary"]
-        u1, u2, u3 = p["U1"], p["U2_time"], p["U3_nest_force_p90"]
-        seeds[str(s)] = {
-            "what": d["what"].split(" (")[0], "git": d["git"],
-            "success": p["policy_success"], "failures": u1["failures"],
-            "failures_allowed": u1["allowed_on_this_set"],
-            "only_policy_failed": u1["only_policy_failed"],
-            "only_script_failed": u1["only_script_failed"],
-            "mcnemar_exact_p": u1["mcnemar_exact_p"], "U1_met": u1["met"],
-            "U2_median_s": u2["all"]["median_s"], "U2_ci95_s": u2["all"]["ci95_s"],
-            "U2_n": u2["all"]["n"], "U2_win_at_s": u2["win_at"], "U2_met": u2["met"],
-            "U3_policy_p90_n": u3["policy"], "U3_script_p90_n": u3["script"],
-            "U3_ratio": u3["policy_over_script"], "U3_win_at_ratio": u3["win_at"],
-            "U3_met": u3["met"], "dev_read": p["dev_read"],
-        }
-        this = {"success": p["script_success"], "nest_force_p90_n": u3["script"],
-                "set": summ["set"], "n": summ["n"]}
+        seeds[str(s)] = dev_numbers(d)
+        this = {"success": p["script_success"],
+                "nest_force_p90_n": p["U3_nest_force_p90"]["script"], "set": summ["set"],
+                "n": summ["n"]}
         if script not in (None, this):
             raise SystemExit("the seeds are not paired with the same script rows")
         script = this
@@ -269,6 +478,28 @@ def unload_dev(listed: dict, spec: dict, name: str) -> None:
                  "exact McNemar)", fontsize=9)
 
     ax = axes[1]  # U2
+    u2_panel(ax, v)
+
+    ax = axes[2]  # U3
+    u3_panel(ax, v, script["nest_force_p90_n"])
+
+    for i, ax in enumerate(axes):
+        ticks = x + ([] if i == 1 else [3])
+        ax.set_xticks(ticks, names + ([] if i == 1 else ["script"]), fontsize=8)
+        ax.grid(axis="y", alpha=0.3)
+
+    fig.suptitle(f"Learned unload, {spec['round']}: final checkpoints on {script['set']} "
+                 f"({n} episodes, a development read), each paired with the speed-matched "
+                 f"script\n{verdicts(seeds)}", fontsize=10)
+    fig.tight_layout()
+    write(fig, name, {"what": f"the unload's {spec['round']} on {script['set']}, paired with "
+                      "the speed-matched script (U1-U3 as the dev evaluator applies them)",
+                      "seeds": seeds, "script": script}, listed, inputs)
+
+
+def u2_panel(ax, v: list[dict]) -> None:
+    """U2: the paired median time, policy - script, with its 95 % bootstrap interval."""
+    x = list(SEEDS)
     med = [d["U2_median_s"] for d in v]
     err = [[m - d["U2_ci95_s"][0] for m, d in zip(med, v, strict=True)],
            [d["U2_ci95_s"][1] - m for m, d in zip(med, v, strict=True)]]
@@ -285,42 +516,151 @@ def unload_dev(listed: dict, spec: dict, name: str) -> None:
     ax.set_title("U2 faster: paired median time, policy − script\n(95 % bootstrap interval)",
                  fontsize=9)
 
-    ax = axes[2]  # U3
+
+def u3_panel(ax, v: list[dict], script_p90: float) -> None:
+    """U3: the nest-force p90 (2 ms), each seed and the script, with the win line."""
+    x = list(SEEDS)
     ax.bar(x, [d["U3_policy_p90_n"] for d in v], 0.6, color=LEARNED)
-    ax.bar(3, script["nest_force_p90_n"], 0.6, color=SCRIPT)
-    bar = v[0]["U3_win_at_ratio"] * script["nest_force_p90_n"]
+    ax.bar(3, script_p90, 0.6, color=SCRIPT)
+    bar = v[0]["U3_win_at_ratio"] * script_p90
     ax.axhline(bar, color=BAR, ls="--", lw=1)
     ax.text(3.45, bar - 1.9, f"win at {v[0]['U3_win_at_ratio']:g} × the script's or less",
             color=BAR, fontsize=8, ha="right")
     for i, d in enumerate(v):
         ax.text(i, d["U3_policy_p90_n"] + 0.4, f"{d['U3_ratio']:.2f}×\n"
                 f"{'met' if d['U3_met'] else 'MISSED'}", ha="center", fontsize=7.5)
-    ax.text(3, script["nest_force_p90_n"] + 0.4, f"{script['nest_force_p90_n']:.1f} N",
-            ha="center", fontsize=7.5)
+    ax.text(3, script_p90 + 0.4, f"{script_p90:.1f} N", ha="center", fontsize=7.5)
     ax.set_ylim(0, max(d["U3_policy_p90_n"] for d in v) + 6)
     ax.set_ylabel("N")
     ax.set_title("U3 gentler: nest-force p90 (2 ms)", fontsize=9)
 
-    for i, ax in enumerate(axes):
-        ticks = x + ([] if i == 1 else [3])
-        ax.set_xticks(ticks, names + ([] if i == 1 else ["script"]), fontsize=8)
-        ax.grid(axis="y", alpha=0.3)
-    def verdict(u: str) -> str:
-        met = [str(s) for s in SEEDS if seeds[str(s)][f"{u}_met"]]
-        miss = [str(s) for s in SEEDS if not seeds[str(s)][f"{u}_met"]]
-        if not miss:
-            return f"{u} met by every seed"
-        if not met:
-            return f"{u} missed by every seed"
-        return (f"{u} met by seed{'s' if len(met) > 1 else ''} {', '.join(met)}, missed by "
-                f"seed{'s' if len(miss) > 1 else ''} {', '.join(miss)}")
 
-    fig.suptitle(f"Learned unload, {spec['round']}: final checkpoints on {script['set']} "
-                 f"({n} episodes, a development read), each paired with the speed-matched "
-                 f"script\n{'; '.join(verdict(u) for u in ('U1', 'U2', 'U3'))}", fontsize=10)
+def handoff_offsets(summ: dict, who: str) -> dict:
+    """The two offsets B2's centring cost prices (successful unloads): the cell's belief along
+    the pads at the grip (x_b, cell_belief_at_grip) and the true offset along the fingers at
+    the hand-off (z, in_hand_at_handoff), each median |.|, p90 |.|, signed median and count."""
+    b, z = summ["cell_belief_at_grip"][who], summ["in_hand_at_handoff"][who]["along_fingers_z_mm"]
+    return {"xb_n": b["n"], "xb_abs_p50_p90_max_mm": b["x_abs_p50_p90_max"],
+            "xb_median_signed_mm": b["x_median_signed"], "xb_over_0.5mm": b["x_over_0.5mm"],
+            "z_n": summ["in_hand_at_handoff"][who]["n"],
+            "z_abs_p50_p90_max_mm": z["abs_p50_p90_max"],
+            "z_median_signed_mm": z["median_signed"], "z_over_3mm": z["over_3mm"]}
+
+
+def unload_r3_dev(listed: dict, args) -> None:
+    name = "v4_2_unload_r3_dev"
+    inputs = [UNLOAD_R3["dev"].format(s=s) for s in SEEDS]
+    require(listed, name, inputs,
+            "Round 3's seeds are read on unload_dev_v1 only if pilot 2 was GO (the launcher "
+            "writes dev_r3b2_seed{s}.json); after a NO-GO this figure has no inputs.")
+    seeds, script = {}, None
+    for s in SEEDS:
+        path = UNLOAD_R3["dev"].format(s=s)
+        d = json.loads((ROOT / path).read_text())
+        summ, p = d["summary"], d["summary"]["paired_with_script"]
+        absent = [k for k in ("cell_belief_at_grip", "in_hand_at_handoff") if k not in summ
+                  or "script" not in summ[k]]
+        if absent:
+            raise SystemExit(f"{name}: refused, {path} has no {' or '.join(absent)} for the "
+                             "policy and the script (the round-3 dev evaluator writes both)")
+        k, n = int(p["policy_success"].split("/")[0]), summ["n"]
+        lo, hi = wilson(k, n)
+        seeds[str(s)] = dev_numbers(d) | {"successes": k, "n": n,
+                                          "wilson95": [round(lo, 4), round(hi, 4)]} \
+            | handoff_offsets(summ, "policy")
+        ks = int(p["script_success"].split("/")[0])
+        lo, hi = wilson(ks, n)
+        this = {"success": p["script_success"], "successes": ks, "n": n,
+                "wilson95": [round(lo, 4), round(hi, 4)], "set": summ["set"],
+                "nest_force_p90_n": p["U3_nest_force_p90"]["script"]} \
+            | handoff_offsets(summ, "script")
+        if script not in (None, this):
+            raise SystemExit(f"{name}: refused, the seeds are not paired with the same script "
+                             "rows")
+        script = this
+
+    v = [seeds[str(s)] for s in SEEDS]
+    n, x = script["n"], list(SEEDS)
+    names = [f"seed {s}" for s in SEEDS] + ["script"]
+    fig = plt.figure(figsize=(13, 8.4))
+    grid = fig.add_gridspec(2, 6)
+    a1, a2, a3 = (fig.add_subplot(grid[0, i:i + 2]) for i in (0, 2, 4))
+    a4, a5 = fig.add_subplot(grid[1, 0:3]), fig.add_subplot(grid[1, 3:6])
+
+    # U1: successes of n, with 95 % Wilson intervals
+    rows = v + [script]
+    colours = LEARNED + [SCRIPT]
+    for i, (d, c) in enumerate(zip(rows, colours, strict=True)):
+        lo, hi = d["wilson95"]
+        k = d["successes"]  # (the rounded bounds can sit a hair past k)
+        a1.errorbar(i, k, yerr=[[max(0.0, k - lo * n)], [max(0.0, hi * n - k)]], fmt="o", ms=7,
+                    color=c, ecolor=c, capsize=4, lw=1.5)
+    need = n - v[0]["failures_allowed"]
+    a1.axhline(need, color=BAR, ls="--", lw=1, label=f"U1: at least {need}/{n}")
+    a1.legend(fontsize=7.5, loc="lower right")
+    for i, d in enumerate(v):
+        a1.text(i + 0.12, d["successes"], f"{d['successes']}/{n}\n"
+                f"{'met' if d['U1_met'] else 'MISSED'}\np={d['mcnemar_exact_p']:.2g}",
+                fontsize=7.5, va="center")
+    a1.text(3.12, script["successes"], f"{script['successes']}/{n}", fontsize=7.5, va="center")
+    bottom = min(min(d["wilson95"][0] for d in rows) * n, need) - 3
+    a1.set_ylim(bottom, n + 1.5)
+    a1.set_xlim(-0.5, 3.8)
+    a1.set_ylabel(f"successes of {n}")
+    a1.set_title(f"U1 reliable: successes of {n} (95 % Wilson)\nand not significantly more "
+                 "failures than the script (exact McNemar)", fontsize=9)
+    a1.set_xticks(x + [3], names, fontsize=8)
+
+    u2_panel(a2, v)
+    a2.set_xticks(x, names[:3], fontsize=8)
+    u3_panel(a3, v, script["nest_force_p90_n"])
+    a3.set_xticks(x + [3], names, fontsize=8)
+
+    for ax, key, free, gate, what in (
+            (a4, "xb", CENTRE_FREE_XB_MM, PILOT_GATE_XB_MM,
+             "|x_b|: the cell's belief along the pads at the grip (the place's input)"),
+            (a5, "z", CENTRE_FREE_Z_MM, PILOT_GATE_Z_MM,
+             "|z|: the true offset along the fingers at the hand-off")):
+        over = "xb_over_0.5mm" if key == "xb" else "z_over_3mm"
+        lim = "0.5" if key == "xb" else "3"
+        for i, (d, c) in enumerate(zip(rows, colours, strict=True)):
+            p50, p90, _ = d[f"{key}_abs_p50_p90_max_mm"]
+            ax.bar(i, p50, 0.6, color=c)
+            ax.errorbar(i, p50, yerr=[[0], [p90 - p50]], fmt="none", ecolor="0.25", capsize=4)
+            ax.text(i, p90 * 1.02 + 0.05, f"{p50:.2f}\n({d[over]}/{d[f'{key}_n']} > {lim} mm)",
+                    ha="center", va="bottom", fontsize=7.5)
+        top = max(d[f"{key}_abs_p50_p90_max_mm"][1] for d in rows)
+        if gate == free:
+            ax.axhline(free, color=BAR, ls="--", lw=1, label=f"{free:g} mm: the cost's free "
+                       "band, and pilot 2's gate on the median (not a dev bar)")
+        else:
+            ax.axhline(free, color="0.35", ls=":", lw=1.2, label=f"{free:g} mm: the cost's "
+                       "free band")
+            ax.axhline(gate, color=BAR, ls="--", lw=1, label=f"{gate:g} mm: pilot 2's gate on "
+                       "the median (not a dev bar)")
+        ax.legend(fontsize=7.5, loc="upper left")
+        ax.set_ylim(0, max(top, gate) * 1.45 + 0.3)
+        ax.set_xticks(x + [3], names, fontsize=8)
+        ax.set_ylabel("mm (bar: median; whisker: p90)")
+        ax.set_title(f"{what}\n(successful unloads; B2's centring cost prices it in training "
+                     "only)", fontsize=9)
+    for ax in (a1, a2, a3, a4, a5):
+        ax.grid(axis="y", alpha=0.3)
+
+    part_a = all(d["U1_met"] for d in v)
+    fig.suptitle(f"Learned unload, round 3 (variant B2): final checkpoints on {script['set']} "
+                 f"({n} episodes, a development read), each paired with the speed-matched script"
+                 f"\n{verdicts(seeds)}\nthe lock's part (a), U1 for every seed: "
+                 f"{'met' if part_a else 'MISSED'} (part (b), the place-gap replay under model "
+                 "C, is not in this figure)", fontsize=10)
     fig.tight_layout()
-    write(fig, name, {"what": f"the unload's {spec['round']} on {script['set']}, paired with "
-                      "the speed-matched script (U1-U3 as the dev evaluator applies them)",
+    write(fig, name, {"what": f"the unload's round 3 on {script['set']}, paired with the "
+                      "speed-matched script: U1-U3 as the dev evaluator applies them, and the "
+                      "hand-off offsets B2's centring cost prices",
+                      "centring_cost_free_band_mm": {"xb": CENTRE_FREE_XB_MM,
+                                                     "z": CENTRE_FREE_Z_MM},
+                      "pilot_gate_median_mm": {"xb": PILOT_GATE_XB_MM, "z": PILOT_GATE_Z_MM},
+                      "lock_part_a_U1_every_seed": part_a,
                       "seeds": seeds, "script": script}, listed, inputs)
 
 
@@ -330,8 +670,7 @@ def unload_dev(listed: dict, spec: dict, name: str) -> None:
 
 def place_gap(listed: dict) -> None:
     name, inputs = "v4_2_place_gap", PLACE_GAP["judge"] + PLACE_GAP["describe"]
-    if not listed_all(listed, inputs):
-        raise SystemExit(f"{name}: inputs not in {MANIFEST}")
+    require(listed, name, inputs)
     rows, rules = {}, []
     for path in PLACE_GAP["judge"]:
         j = json.loads((ROOT / path).read_text())
@@ -389,8 +728,7 @@ def place_gap(listed: dict) -> None:
 
 def place_gap_clamp_pads(listed: dict) -> None:
     name, inputs = "v4_2_place_gap_clamp_pads", PLACE_GAP["describe"]
-    if not listed_all(listed, inputs):
-        raise SystemExit(f"{name}: inputs not in {MANIFEST}")
+    require(listed, name, inputs)
     described = {}
     for path in inputs:
         described.update(json.loads((ROOT / path).read_text())["runs"])
@@ -445,62 +783,254 @@ def place_gap_clamp_pads(listed: dict) -> None:
 
 
 # ---------------------------------------------------------------------------------------------
-# the cell's final shifts (pending)
+# the cell's final shifts
 
 
-def cell_c1(listed: dict) -> None:
+def cell_problems(rep: dict) -> list[str]:
+    """A final report, complete: no integrity problem, no pending cell, the final shifts."""
+    problems = [f"integrity: {p}" for p in rep["integrity"]["problems"]]
+    if rep.get("pending"):
+        problems.append(f"cells pending: {', '.join(rep['pending'])}")
+    loo = None
+    for key in sorted(rep["C1"]):
+        c1, c4, c5 = rep["C1"][key], rep["C4"].get(key), rep["C5"].get(key, {})
+        if "PENDING" in (c1, rep["C2"].get(key), c4) or "PENDING" in c5.values():
+            problems.append(f"{key}: a result is PENDING")
+            continue
+        if c1["shifts"] != FINAL_SHIFTS:
+            problems.append(f"{key}: C1 on shifts {c1['shifts']}, not the final shifts "
+                            f"{FINAL_SHIFTS[0]}-{FINAL_SHIFTS[-1]}")
+        if loo not in (None, list(c5)):
+            problems.append(f"{key}: other leave-one-out cells ({list(c5)}) than {loo}")
+        loo = list(c5)
+    if sorted(rep["C1"]) != [f"seed{s}" for s in SEEDS]:
+        problems.append(f"training seeds {sorted(rep['C1'])}, not seeds 0-2")
+    return problems
+
+
+def cell_c1(listed: dict, args=None) -> None:
     name = "v4_2_cell_c1"
-    if CELL_REPORT not in listed:
-        print(f"{name}: TODO(v4.2 cell): pending, {CELL_REPORT} is not in {MANIFEST}")
-        return
-    report = json.loads((ROOT / CELL_REPORT).read_text())
-    if report["integrity"]["problems"]:
-        raise SystemExit(f"{CELL_REPORT}: integrity problems {report['integrity']['problems']}")
-    seeds = {k: {"C1": report["C1"][k], "C2": report["C2"][k]}
-             for k in sorted(report["C1"]) if report["C1"][k] != "PENDING"}
-    fig, ax = plt.subplots(figsize=(7, 4.3))
-    for i, r in enumerate(seeds.values()):
-        c1, c2 = r["C1"], r["C2"]
-        ax.bar(i - 0.18, c1["v42"], 0.34, color=LEARNED[i],
-               label="the v4.2 cell (learned)" if i == 0 else None)
-        ax.bar(i + 0.18, c1["fair"], 0.34, color=SCRIPT,
-               label="the fully scripted fair cell" if i == 0 else None)
-        ax.text(i - 0.18, c1["v42"] + 0.5, f"{c1['v42']:.1f}\n{c2['v42']} not tested",
-                ha="center", fontsize=7.5)
-        ax.text(i + 0.18, c1["fair"] + 0.5, f"{c1['fair']:.1f}\n{c2['fair']} not tested",
-                ha="center", fontsize=7.5)
-    ax.set_xticks(range(len(seeds)), [k.replace("seed", "seed ") for k in seeds])
-    ax.set_xlim(-0.6, len(seeds) - 0.4)
-    ax.set_ylim(0, 1.15 * max(max(r["C1"]["v42"], r["C1"]["fair"]) for r in seeds.values()))
-    ax.set_ylabel("judged modules per hour (pooled over the shifts)")
+    require(listed, name, [CELL_REPORT],
+            "The final shifts' report: scripts/v42_cell_report.py results/v4/v42_cell/final "
+            f"--json {CELL_REPORT}, committed with the final shifts on v42-integration.")
+    rep = json.loads((ROOT / CELL_REPORT).read_text())
+    problems = cell_problems(rep)
+    if problems:
+        raise SystemExit(f"{name}: refused, {CELL_REPORT} is not a complete final report:\n  "
+                         + "\n  ".join(problems))
+    keys = [f"seed{s}" for s in SEEDS]
+    loo = list(rep["C5"]["seed0"])
+    n_cells = 1 + len(keys) * (2 + len(loo))
+    learned = {k: [j for j in JOBS if j in rep["C3"][f"v42_{k}"]["learned_skills"]]
+               for k in keys}
+    if len({tuple(v) for v in learned.values()}) != 1:
+        raise SystemExit(f"{name}: refused, the seeds' v4.2 cells learn different jobs: "
+                         f"{learned}")
+    learned = learned["seed0"]
+    scripted = [j for j in JOBS if j not in learned]
+
+    seeds = {}
+    for k in keys:
+        c1, c2, c4 = rep["C1"][k], rep["C2"][k], rep["C4"][k]
+        fair = c1["fair"]
+        rates = {"fair": fair, "v42": c1["v42"], "v41style": c4["v41style"]["per_hour"]}
+        rates |= {f"loo_{s}": rep["C5"][k][s]["loo"]["per_hour"] for s in loo}
+        seeds[k] = {"rates_per_hour": rates,
+                    "vs_fair_pct": {c: round(100 * (r / fair - 1), 1) for c, r in rates.items()
+                                    if c != "fair"},
+                    "C1": c1, "C2": c2}
+
+    kinds = ["v42", "v41style"] + [f"loo_{s}" for s in loo]
+    tick = {"v42": "v4.2", "v41style": "v4.1-\nstyle"} | {f"loo_{s}": f"{s}\nscripted"
+                                                          for s in loo}
+    marker = {"v42": "o", "v41style": "s"} | {f"loo_{s}": "D" for s in loo}
+    every = [x for d in seeds.values() for x in d["rates_per_hour"].values()]
+    span = (max(every) - min(every)) or 1.0
+    gap = 1.4
+    fig, ax = plt.subplots(figsize=(11, 5.8))
+    ticks, labels = [], []
+    for g, k in enumerate(keys):
+        s, base = SEEDS[g], g * (len(kinds) + gap)
+        r = seeds[k]["rates_per_hour"]
+        fair = r["fair"]
+        ax.hlines(fair, base - 0.5, base + len(kinds) - 0.5, color=SCRIPT, lw=2.5, zorder=1)
+        ax.text(base - 0.55, fair, f"fair\n{fair:.1f}", color="0.35", fontsize=7.5,
+                ha="right", va="center")
+        for i, kind in enumerate(kinds):
+            xpos, val, big = base + i, r[kind], kind == "v42"
+            ax.vlines(xpos, fair, val, color=LEARNED[s], lw=3 if big else 1.6, zorder=2)
+            ax.plot(xpos, val, marker=marker[kind], ms=10 if big else 7, color=LEARNED[s],
+                    mec="k" if big else LEARNED[s], zorder=3, ls="none")
+            up = val >= fair
+            ax.text(xpos, val + (0.06 if up else -0.06) * span,
+                    f"{val:.1f}\n{seeds[k]['vs_fair_pct'][kind]:+.1f} %", ha="center",
+                    va="bottom" if up else "top", fontsize=7)
+            ticks.append(xpos)
+            labels.append(tick[kind])
+        c1, c2 = seeds[k]["C1"], seeds[k]["C2"]
+        ax.text(base + (len(kinds) - 1) / 2, -0.13, f"training seed {s}\nC1 "
+                f"{'MET' if c1['met'] else 'MISSED'}: {c1['change_pct']:+.1f} % "
+                f"({c1['shifts_above']} shifts above)\nC2 {'MET' if c2['met'] else 'MISSED'}: "
+                f"{c2['v42']} not tested, fair {c2['fair']}", ha="center", va="top",
+                fontsize=8, transform=ax.get_xaxis_transform())
+    ax.set_xticks(ticks, labels, fontsize=7.5)
+    ax.set_xlim(-1.6, len(keys) * (len(kinds) + gap) - gap - 0.4)
+    ax.set_ylim(min(every) - 0.3 * span, max(every) + 0.55 * span)
+    ax.set_ylabel("judged modules per hour\n(pooled over the 6 final shifts)")
     ax.grid(axis="y", alpha=0.3)
-    ax.legend(fontsize=8, loc="lower right")
-    ax.set_title("v4.2 cell against the fully scripted cell: C1 throughput and C2 not tested",
-                 fontsize=10)
+    handles = [Line2D([], [], color=SCRIPT, lw=2.5, label="the fully scripted fair cell (the "
+                      "one baseline)"),
+               Line2D([], [], color=LEARNED[0], marker="o", ms=9, mec="k", lw=3,
+                      label="the v4.2 cell (C1, C2)"),
+               Line2D([], [], color=LEARNED[0], marker="s", ms=7, lw=1.6,
+                      label="the v4.1-style cell: learned door and insertion only (C4)"),
+               Line2D([], [], color=LEARNED[0], marker="D", ms=7, lw=1.6,
+                      label="the v4.2 cell with one skill scripted (leave one out, C5)")]
+    ax.legend(handles=handles, fontsize=7.5, loc="upper center", ncol=2, frameon=False)
+
+    def who(seed_keys: list[str]) -> str:
+        nums = [k.removeprefix("seed") for k in seed_keys]
+        return f"seed{'s' if len(nums) > 1 else ''} {', '.join(nums)}"
+
+    met = [k for k in keys if seeds[k]["C1"]["met"]]
+    miss = [k for k in keys if not seeds[k]["C1"]["met"]]
+    c1_line = ("C1 met by every seed" if not miss else "C1 missed by every seed" if not met
+               else f"C1 met by {who(met)}, missed by {who(miss)}")
+    ax.set_title(f"The v4.2 cell's final shifts ({n_cells} cells × {len(FINAL_SHIFTS)} shifts, "
+                 f"seeds {FINAL_SHIFTS[0]}-{FINAL_SHIFTS[-1]}), each learned cell against the "
+                 f"fair cell: {c1_line}\nlearned in each v4.2 cell: {', '.join(learned)}; "
+                 f"scripted: {', '.join(scripted) or 'nothing'}; shade: the training seed",
+                 fontsize=9)
     fig.tight_layout()
-    write(fig, name, {"what": "the cell's final shifts, C1 and C2 per training seed",
-                      "seeds": seeds}, listed, [CELL_REPORT])
+    write(fig, name, {"what": "the cell's final shifts: judged modules per hour per training "
+                      "seed, every learned cell against the fair cell (scripts/"
+                      "v42_cell_report.py: C1, C2, C4's v4.1-style cell, C5's leave-one-out "
+                      "cells)", "cells": n_cells, "shifts": FINAL_SHIFTS,
+                      "learned_in_v42": learned, "scripted_in_v42": scripted,
+                      "leave_one_out": loo, "seeds": seeds}, listed, [CELL_REPORT])
 
 
 FIGURES_ALL = {
-    "v4_2_unload_r2_learning": lambda m: unload_learning(m, UNLOAD_R2, "v4_2_unload_r2_learning"),
-    "v4_2_unload_r2_dev": lambda m: unload_dev(m, UNLOAD_R2, "v4_2_unload_r2_dev"),
-    "v4_2_place_gap": place_gap,
-    "v4_2_place_gap_clamp_pads": place_gap_clamp_pads,
-    "v4_2_unload_r3_learning": lambda m: unload_learning(m, UNLOAD_R3, "v4_2_unload_r3_learning"),
-    "v4_2_unload_r3_dev": lambda m: unload_dev(m, UNLOAD_R3, "v4_2_unload_r3_dev"),
+    "v4_2_unload_r2_learning":
+        lambda m, a: unload_learning(m, UNLOAD_R2, "v4_2_unload_r2_learning"),
+    "v4_2_unload_r2_dev": lambda m, a: unload_dev(m, UNLOAD_R2, "v4_2_unload_r2_dev"),
+    "v4_2_place_gap": lambda m, a: place_gap(m),
+    "v4_2_place_gap_clamp_pads": lambda m, a: place_gap_clamp_pads(m),
+    "v4_2_unload_r3_learning": unload_r3_learning,
+    "v4_2_unload_r3_dev": unload_r3_dev,
     "v4_2_cell_c1": cell_c1,
 }
 
 
-def main() -> None:
+# ---------------------------------------------------------------------------------------------
+# --stage: copy a figure's inputs into results/ and list them
+
+
+def stage_inputs(name: str, pilot_only: bool) -> list[str]:
+    if name == "v4_2_unload_r3_learning":
+        return r3_learning_inputs(pilot_only)
+    if name == "v4_2_unload_r3_dev":
+        return [UNLOAD_R3["dev"].format(s=s) for s in SEEDS]
+    return [CELL_REPORT]
+
+
+def raw_sources(runs: Path) -> dict[str, Path]:
+    """Where the runs and the launchers wrote round 3's files (scratch, not committed)."""
+    src = {}
+    for spec in r3_runs(pilot_only=False).values():
+        src[spec["validation"]] = runs / spec["run"] / "eval" / "cells.jsonl"
+        src[spec["curriculum"]] = runs / spec["run"] / "curriculum.jsonl"
+    for s in SEEDS:
+        src[UNLOAD_R3["dev"].format(s=s)] = R3_LOGS / UNLOAD_R3["dev_scratch"].format(s=s)
+    return src
+
+
+def stage(name: str, ref: str | None, runs: Path, pilot_only: bool) -> None:
+    manifest = json.loads((ROOT / MANIFEST).read_text())
+    listed, sources = manifest["inputs"], raw_sources(runs)
+    r3_validation = {r["validation"] for r in r3_runs(pilot_only=False).values()}
+    r3_curriculum = {r["curriculum"] for r in r3_runs(pilot_only=False).values()}
+    steps = UNLOAD_R3["steps"]
+    commit = None
+    if ref:
+        out = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", ref],
+                             capture_output=True, text=True)
+        if out.returncode:
+            raise SystemExit(f"--from {ref}: not a git ref here")
+        commit = out.stdout.strip()
+    added, failed = [], []
+    for rel in stage_inputs(name, pilot_only):
+        if rel in listed:
+            continue
+        if ref:
+            out = subprocess.run(["git", "-C", str(ROOT), "show", f"{ref}:{rel}"],
+                                 capture_output=True)
+            if out.returncode:
+                failed.append(f"{rel}: not committed at {ref}")
+                continue
+            data, source = out.stdout, f"{ref} {commit}:{rel}"
+        else:
+            raw = sources.get(rel)
+            if raw is None or not raw.exists():
+                failed.append(f"{rel}: no file at {raw or 'a known scratch path'} (use --from "
+                              "REF for a committed copy)")
+                continue
+            data = raw.read_bytes()
+            source = f"scratch only: {raw}, copied {datetime.date.today().isoformat()}"
+        if rel in r3_validation or rel in r3_curriculum:  # a finished run only
+            got = [json.loads(x)["timesteps"] for x in data.decode().splitlines() if x.strip()]
+            if rel in r3_validation and got != list(range(100_000, steps + 1, 100_000)):
+                failed.append(f"{rel}: not a finished run ({len(got)} validations, the last at "
+                              f"{got[-1] if got else None})")
+                continue
+            if rel in r3_curriculum and (not got or got[-1] < steps - 100_000):
+                failed.append(f"{rel}: not a finished run (the curriculum's last record at "
+                              f"{got[-1] if got else None})")
+                continue
+        path = ROOT / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        listed[rel] = {"sha256": hashlib.sha256(data).hexdigest(), "source": source}
+        added.append(rel)
+    if added:
+        (ROOT / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n")
+    for rel in added:
+        print(f"listed {rel} ({listed[rel]['source']})")
+    if failed:
+        raise SystemExit(f"--stage {name}: {len(failed)} input(s) not staged:\n  "
+                         + "\n  ".join(failed))
+    print(f"--stage {name}: every input listed in {MANIFEST}")
+
+
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--only", nargs="+", choices=list(FIGURES_ALL))
-    args = parser.parse_args()
+    parser.add_argument("--r3-pilot-only", action="store_true",
+                        help="round 3's learning curves for pilot 2 alone (it was NO-GO, so no "
+                        "seeds were trained)")
+    parser.add_argument("--stage", choices=["v4_2_unload_r3_learning", "v4_2_unload_r3_dev",
+                                            "v4_2_cell_c1"],
+                        help="copy this figure's missing inputs into results/ and list them")
+    parser.add_argument("--from", dest="ref", help="--stage: copy from this git ref")
+    parser.add_argument("--runs", type=Path, help="--stage: the run directories (default ./runs)")
+    args = parser.parse_args(argv)
+    if args.stage:
+        stage(args.stage, args.ref, args.runs or ROOT / "runs", args.r3_pilot_only)
+        return
     listed = check_inputs()
     print(f"{len(listed)} inputs match {MANIFEST}")
+    refused = []
     for name in args.only or FIGURES_ALL:
-        FIGURES_ALL[name](listed)
+        try:
+            FIGURES_ALL[name](listed, args)
+        except SystemExit as exc:
+            if exc.code in (None, 0):
+                raise
+            refused.append(str(exc.code))
+            plt.close("all")
+    if refused:
+        raise SystemExit(f"{len(refused)} figure(s) refused, nothing written for them:\n"
+                         + "\n".join(refused))
 
 
 if __name__ == "__main__":
