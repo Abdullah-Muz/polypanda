@@ -10,8 +10,9 @@
 # lock when it exists (docs/v4_3_progress.md).
 #
 # 2026-12-10 (docs/v4_3_plan.md section 13, five build choices, 3): the leave-one-out cells' fits
-# join the training cells, FOR TRAINING ONLY, as in cell_scheduler_v1.yaml (the same list; if the
-# unload stays scripted, loo_unload's three names are removed from both, explicitly).
+# join the training cells, FOR TRAINING ONLY, as in cell_scheduler_v1.yaml (the same list).
+# 2026-12-12: the unload stayed scripted (v4.2 outcome S, D6), so loo_unload's three names were
+# removed from both configs, explicitly (cf10002). 13 cells: 7 evaluation + 6 loo.
 timing_cells: [fair, v42_seed0, v42_seed1, v42_seed2, v41style_seed0, v41style_seed1,
                v41style_seed2,
                loo_pick_seed0, loo_pick_seed1, loo_pick_seed2,
@@ -26,9 +27,10 @@ block_share: 0.2               # 2026-12-10: a tester blocked part way in 0.2 of
 seed_range: [1000000, 2000000] # the training stream (scheduling/sets.py)
 # The training mix of the seven evaluation cells against the leave-one-out cells (training
 # only), decided by the user 2026-12-11 (docs/v4_3_training_readiness.md section 3): loo_weight 0.75,
-# each loo cell's draw weight relative to an evaluation cell's: 7 evaluation + 9 loo cells ->
-# 50.9 % / 49.1 % of the shifts; 7 + 6 if loo_unload is removed -> 60.9 % / 39.1 %. (1.0, the
-# plan as written, drew every cell equally: 43.75 % / 56.25 %.)
+# each loo cell's draw weight relative to an evaluation cell's: 7 evaluation + 6 loo cells (the
+# 13 above, loo_unload removed 2026-12-12) -> 60.9 % / 39.1 % of the shifts; with all 9 loo
+# cells (outcome A) it would have been 50.9 % / 49.1 %. (1.0, the plan as written, draws every
+# cell equally: 53.8 % / 46.2 % of the 13 cells; 43.75 % / 56.25 % of 16.)
 loo_weight: 0.75               # decided by the user 2026-12-11 (docs/v4_3_training_readiness.md section 3)
 visit_features: false          # decision 5: the raw-observation ablation (one seed, no bar)
 reward_scale: 100.0            # s per unit of reward

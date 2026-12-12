@@ -142,10 +142,11 @@ class CellSchedulerConfig:
     # The training mix of the evaluation cells and the leave-one-out cells (`loo_*`, training
     # only: build choice 3): each loo cell's draw weight relative to each other cell's. The
     # committed configs set 0.75, decided by the user on 2026-12-11
-    # (docs/v4_3_training_readiness.md section 3 (a)): 7 evaluation and 9 loo cells -> 50.9 %
-    # of the shifts an evaluation cell's. The default here stays 1.0 (the plan as written: "one
-    # of the Timings, uniformly", every cell equally, the plan's draw bit for bit). 0 never
-    # draws a loo cell.
+    # (docs/v4_3_training_readiness.md section 3 (a)): 7 evaluation and 6 loo cells -> 60.9 %
+    # of the shifts an evaluation cell's (loo_unload removed 2026-12-12, v4.2 outcome S: the
+    # unload scripted; 50.9 % with all 9 loo cells). The default here stays 1.0 (the plan as
+    # written: "one of the Timings, uniformly", every cell equally, the plan's draw bit for
+    # bit). 0 never draws a loo cell.
     loo_weight: float = 1.0
     # the observation (decision 5) and the reward
     visit_features: bool = True              # False: the raw-observation ablation
