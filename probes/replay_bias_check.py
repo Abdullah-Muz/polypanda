@@ -1,23 +1,35 @@
 """v4.4 plumbing (docs/v4_4_code_notes.md; NOT pre-registered): the place-gap replay's realized
-in-hand offset against the intended one, read only.
+in-hand offset against the intended one, read only, with a verdict per cell and axis.
 
 The replay's `moved_handoff` (probes/place_gap_replay.py) moves the module and its grasp weld so
 that its true centre in the TCP frame is the cell's belief plus `u` (x along the pads, z along
 the fingers). After the place env's reset (its settle) the module is not exactly there: about
 +0.8 mm along x (docs/future_place_tolerance.md 4.1). This probe measures it, with the pad-axis
-correction `--pad-correction-mm` applied (default 0: v4.2's replay), at a grid of (x, z): per
-cell, the realized offset (truth minus the belief, after the reset) and the residual (realized
-minus u), their median and p10-p90 per axis.
+correction `--pad-correction-mm` applied (default 0: v4.2's replay), at a list of (x, z) cells:
+per cell, the realized offset (truth minus the belief, after the reset) and the residual
+(realized minus u), their median and p10-p90 per axis, and the verdict per axis: the residual's
+median within `--median-tol-mm` and its p10 and p90 within `--spread-tol-mm` of 0.
+
+The defaults are the draft pre-registration's bias check (docs/v4_4_preregistration_DRAFT.md
+section 2, v44-candidates 7c9c485; a draft, its numbers may change): cells x -5, 0, +5 (z 0),
+z -4 (x 0) and x -5 / +5 with z -4; tolerances 0.3 and 0.75 mm; 20 episodes per cell.
+
+The envs (`--envs`, default both):
+  place   the locked place's training env (`--env-config`, configs/cell_place_r2.yaml) for
+          evaluation: where the learned place's replays and pool go;
+  script  the script's replay env (place_gap_replay.actor_env's for the script: CellPlaceConfig's
+          defaults for evaluation with fast_scripts) but with the training pool
+          (`--env-config`'s), not place_dev_v1's: a probe draws no set's hand-off.
 
 No place is run (no policy, no script): each episode is a reset only, under belief model E (the
-belief is the episode's own, so the realized offset is truth minus belief). The episodes are the
-env's own draws from its training pool (`--env-config`, for evaluation), episode i of every cell
-the same (drawn by default_rng(seed + i), reset with seed + i): never an evaluation set's. The
-seed is the caller's (`--seed`, no default); the v4.x set-seed band 20261200-20261299 is refused.
-Writes only `--out` (refused if it exists).
+belief is the episode's own, so the realized offset is truth minus belief). Episode i (the same
+in every cell and env) is the env's own draw from its training pool by
+default_rng([seed, i, DRAW_KEY]); its reset seed is seed + i (a different stream: gymnasium seeds
+the reset from the integer itself). The seed is the caller's (`--seed`, no default); every seed
+range the draft reserves is refused but the bias check's own, 780000-780199
+(polypanda.evaluation.v44_seeds). Writes only `--out` (refused if it exists).
 
-  uv run python probes/replay_bias_check.py --seed <s> --n 20 --x-mm -4 0 4 --z-mm -4 0 8 \\
-      --pad-correction-mm 0 --out <json>
+  uv run python probes/replay_bias_check.py --seed <s> --pad-correction-mm <c> --out <json>
 """
 
 from __future__ import annotations
@@ -26,6 +38,7 @@ import argparse
 import json
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -35,25 +48,37 @@ sys.path.insert(0, str(ROOT / "probes"))
 
 import place_gap_replay as pgr  # noqa: E402
 
+from polypanda.evaluation.v44_seeds import BIAS_CHECK, check_seeds  # noqa: E402
+
 ENV_CONFIG = "configs/cell_place_r2.yaml"     # the locked place's training env (round 2)
-# the tolerance reading's single-axis grids (probes/place_tolerance_curve.py on
-# future-place-tolerance), crossed; the caller's --x-mm / --z-mm replace them
-X_MM = (-4.0, -3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0, 4.0)
-Z_MM = (-4.0, -2.0, 0.0, 2.0, 4.0, 8.0)
-SET_SEEDS = range(20261200, 20261300)        # v4.x evaluation-set seeds: never a probe's
+ENVS = ("place", "script")
+# the draft's six cells (u_x, u_z) mm
+CELLS = ((-5.0, 0.0), (0.0, 0.0), (5.0, 0.0), (0.0, -4.0), (-5.0, -4.0), (5.0, -4.0))
+MEDIAN_TOL_MM = 0.3
+SPREAD_TOL_MM = 0.75
+N = 20
+DRAW_KEY = 1                                  # the episode draw's spawn key
 
 
 # --- no simulation (tests/test_replay_bias_check.py) ------------------------------------------
 def check_seed(seed: int, n: int) -> None:
-    hit = [s for s in range(seed, seed + n) if s in SET_SEEDS]
-    if hit:
-        raise SystemExit(f"seeds {hit[0]}..: the set-seed band {SET_SEEDS.start}-"
-                         f"{SET_SEEDS.stop - 1}, not for a probe")
+    try:
+        check_seeds(range(seed, seed + n), own=BIAS_CHECK)
+    except ValueError as exc:
+        raise SystemExit(f"{exc}: not for this probe") from None
 
 
-def grid(xs, zs) -> list[tuple[float, float]]:
-    """The cells (u_x, u_z) mm, x outer."""
-    return [(float(x), float(z)) for x in xs for z in zs]
+def draw_rng(seed: int, i: int) -> np.random.Generator:
+    return np.random.default_rng([seed, i, DRAW_KEY])
+
+
+def parse_cell(s: str) -> tuple[float, float]:
+    """"x,z" (mm) -> (x, z)."""
+    try:
+        x, z = (float(v) for v in s.split(","))
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"a cell is x,z in mm, not {s!r}") from None
+    return x, z
 
 
 def spread(v) -> dict:
@@ -66,37 +91,64 @@ def spread(v) -> dict:
             "p90": round(float(q90), 3)}
 
 
-def summarize(rows: list[dict]) -> dict:
-    """Per cell ("x{u_x:+.1f}_z{u_z:+.1f}"): the realized offset and the residual (realized minus
-    u) along x and z, and the realized y; `all`: the residuals pooled over the cells."""
-    cells: dict = {}
-    for r in rows:
-        cells.setdefault(cell_key(r["u_mm"]), []).append(r)
-    out: dict = {}
-    for key, rs in cells.items():
-        real = np.asarray([r["realized_mm"] for r in rs], dtype=float)
-        u = np.asarray(rs[0]["u_mm"], dtype=float)
-        out[key] = {"u_mm": [float(u[0]), float(u[2])], "n": len(rs),
-                    "realized_x": spread(real[:, 0]), "realized_z": spread(real[:, 2]),
-                    "realized_y": spread(real[:, 1]),
-                    "residual_x": spread(real[:, 0] - u[0]),
-                    "residual_z": spread(real[:, 2] - u[2])}
-    allr = np.asarray([r["realized_mm"] for r in rows], dtype=float).reshape(-1, 3)
-    allu = np.asarray([r["u_mm"] for r in rows], dtype=float).reshape(-1, 3)
-    return {"cells": out, "all": {"residual_x": spread(allr[:, 0] - allu[:, 0]),
-                                  "residual_z": spread(allr[:, 2] - allu[:, 2])}}
+def verdict(s: dict, median_tol: float = MEDIAN_TOL_MM, spread_tol: float = SPREAD_TOL_MM) -> bool:
+    """A residual's spread passes: its median within ±median_tol and its p10 and p90 within
+    ±spread_tol of 0 (mm)."""
+    if not s["n"]:
+        return False
+    return (abs(s["median"]) <= median_tol and abs(s["p10"]) <= spread_tol
+            and abs(s["p90"]) <= spread_tol)
 
 
 def cell_key(u_mm) -> str:
     return f"x{float(u_mm[0]):+.1f}_z{float(u_mm[2]):+.1f}"
 
 
+def summarize(rows: list[dict], median_tol: float = MEDIAN_TOL_MM,
+              spread_tol: float = SPREAD_TOL_MM) -> dict:
+    """Per env (`env`, default "place") and cell ("x{u_x:+.1f}_z{u_z:+.1f}"): the realized
+    offset and the residual (realized minus u) along x and z, the realized y, and the verdict
+    per axis; `all` per env: the residuals pooled; `pass`: every cell and axis of every env."""
+    groups: dict = {}
+    for r in rows:
+        groups.setdefault(r.get("env", "place"), {}).setdefault(cell_key(r["u_mm"]), []).append(r)
+    out: dict = {"median_tol_mm": median_tol, "spread_tol_mm": spread_tol, "envs": {}}
+    ok = bool(groups)
+    for env, cells in groups.items():
+        per: dict = {}
+        for key, rs in cells.items():
+            real = np.asarray([r["realized_mm"] for r in rs], dtype=float)
+            u = np.asarray(rs[0]["u_mm"], dtype=float)
+            rx, rz = spread(real[:, 0] - u[0]), spread(real[:, 2] - u[2])
+            v = {"x": verdict(rx, median_tol, spread_tol), "z": verdict(rz, median_tol, spread_tol)}
+            ok = ok and v["x"] and v["z"]
+            per[key] = {"u_mm": [float(u[0]), float(u[2])], "n": len(rs),
+                        "realized_x": spread(real[:, 0]), "realized_z": spread(real[:, 2]),
+                        "realized_y": spread(real[:, 1]), "residual_x": rx, "residual_z": rz,
+                        "verdict": v}
+        rs = [r for v in cells.values() for r in v]
+        allr = np.asarray([r["realized_mm"] for r in rs], dtype=float).reshape(-1, 3)
+        allu = np.asarray([r["u_mm"] for r in rs], dtype=float).reshape(-1, 3)
+        out["envs"][env] = {"cells": per,
+                            "all": {"residual_x": spread(allr[:, 0] - allu[:, 0]),
+                                    "residual_z": spread(allr[:, 2] - allu[:, 2])}}
+    out["pass"] = ok
+    return out
+
+
 # --- the simulation ---------------------------------------------------------------------------
-def make_env(path: str):
-    from polypanda.environments.cell_place import CellPlaceConfig, CellPlaceEnv
+def env_config(which: str, path: str):
+    """The env's config for evaluation (see the module's docstring)."""
+    from polypanda.environments.cell_place import CellPlaceConfig
     p = Path(path)
     cfg = CellPlaceConfig.from_yaml(p if p.is_absolute() or p.exists() else ROOT / p)
-    return CellPlaceEnv(cfg.for_evaluation())
+    if which == "place":
+        return cfg.for_evaluation()
+    if which == "script":
+        base = CellPlaceConfig().for_evaluation()
+        return replace(base, fast_scripts=True, variation=replace(
+            base.variation, handoff_pool=cfg.variation.handoff_pool))
+    raise ValueError(f"env {which!r}: one of {ENVS}")
 
 
 def realized(env, ep: dict, seed: int) -> list[float]:
@@ -109,36 +161,43 @@ def realized(env, ep: dict, seed: int) -> list[float]:
 
 
 def run(a) -> dict:
-    env = make_env(a.env_config)
-    eps = [env.draw_episode(np.random.default_rng(a.seed + i)) for i in range(a.n)]
+    from polypanda.environments.cell_place import CellPlaceEnv
     rows, t0 = [], time.time()
-    try:
-        for ux, uz in grid(a.x_mm, a.z_mm):
-            u = [ux, 0.0, uz]
-            for i, ep in enumerate(eps):
-                e = {**ep, "handoff": pgr.moved_handoff(ep["handoff"], u, "E",
-                                                        a.pad_correction_mm)}
-                rows.append({"i": i, "reset_seed": a.seed + i, "where": ep["target"]["where"],
-                             "tester": ep["handoff"].get("tester"), "u_mm": u,
-                             "realized_mm": realized(env, e, a.seed + i)})
-            print(cell_key(u), f"{time.time() - t0:.0f}s", flush=True)
-    finally:
-        env.close()
+    for which in a.envs:
+        env = CellPlaceEnv(env_config(which, a.env_config))
+        try:
+            eps = [env.draw_episode(draw_rng(a.seed, i)) for i in range(a.n)]
+            for ux, uz in a.cells:
+                u = [ux, 0.0, uz]
+                for i, ep in enumerate(eps):
+                    e = {**ep, "handoff": pgr.moved_handoff(ep["handoff"], u, "E",
+                                                            a.pad_correction_mm)}
+                    rows.append({"env": which, "i": i, "reset_seed": a.seed + i,
+                                 "where": ep["target"]["where"],
+                                 "tester": ep["handoff"].get("tester"), "u_mm": u,
+                                 "realized_mm": realized(env, e, a.seed + i)})
+                print(which, cell_key(u), f"{time.time() - t0:.0f}s", flush=True)
+        finally:
+            env.close()
     return {"what": "v4.4 plumbing: the place-gap replay's realized against intended in-hand "
                     "offset (reset only, belief model E; not pre-registered)",
-            "env_config": a.env_config, "seed": a.seed, "n": a.n,
-            "pad_correction_mm": a.pad_correction_mm, "x_mm": list(a.x_mm),
-            "z_mm": list(a.z_mm), "wall_s": round(time.time() - t0),
-            "summary": summarize(rows), "rows": rows}
+            "env_config": a.env_config, "envs": list(a.envs), "seed": a.seed, "n": a.n,
+            "draw": f"default_rng([seed, i, {DRAW_KEY}])", "reset_seed": "seed + i",
+            "pad_correction_mm": a.pad_correction_mm, "cells": [list(c) for c in a.cells],
+            "wall_s": round(time.time() - t0),
+            "summary": summarize(rows, a.median_tol_mm, a.spread_tol_mm), "rows": rows}
 
 
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--seed", type=int, required=True, help="the first reset seed (no default)")
-    p.add_argument("--n", type=int, default=20, help="episodes per cell")
-    p.add_argument("--x-mm", type=float, nargs="+", default=list(X_MM))
-    p.add_argument("--z-mm", type=float, nargs="+", default=list(Z_MM))
+    p.add_argument("--n", type=int, default=N, help="episodes per cell")
+    p.add_argument("--cells", type=parse_cell, nargs="+", default=list(CELLS),
+                   help="x,z mm each (default: the draft's six)")
+    p.add_argument("--envs", nargs="+", choices=ENVS, default=list(ENVS))
     p.add_argument("--pad-correction-mm", type=float, default=pgr.PAD_CORRECTION_MM)
+    p.add_argument("--median-tol-mm", type=float, default=MEDIAN_TOL_MM)
+    p.add_argument("--spread-tol-mm", type=float, default=SPREAD_TOL_MM)
     p.add_argument("--env-config", default=ENV_CONFIG)
     p.add_argument("--out", required=True)
     a = p.parse_args(argv)
@@ -151,11 +210,16 @@ def main(argv=None) -> None:
     res = run(a)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, indent=1))
-    for key, c in res["summary"]["cells"].items():
-        rx, rz = c["residual_x"], c["residual_z"]
-        print(f"{key}: residual x median {rx['median']:+.3f} (p10-p90 {rx['p10']:+.3f} to "
-              f"{rx['p90']:+.3f}), z median {rz['median']:+.3f} (p10-p90 {rz['p10']:+.3f} to "
-              f"{rz['p90']:+.3f}) mm, n {c['n']}")
+    s = res["summary"]
+    for env, per in s["envs"].items():
+        for key, c in per["cells"].items():
+            for ax in ("x", "z"):
+                r = c[f"residual_{ax}"]
+                print(f"{env} {key} {ax}: residual median {r['median']:+.3f}, p10-p90 "
+                      f"{r['p10']:+.3f} to {r['p90']:+.3f} mm (n {r['n']}): "
+                      f"{'PASS' if c['verdict'][ax] else 'FAIL'}")
+    print(f"bias check (median within ±{s['median_tol_mm']} mm, p10 and p90 within "
+          f"±{s['spread_tol_mm']} mm, every cell and axis): {'PASS' if s['pass'] else 'FAIL'}")
 
 
 if __name__ == "__main__":
