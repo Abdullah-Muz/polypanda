@@ -3,12 +3,12 @@
 # archive's checksum. Afterwards every "run:runs/<name>" command in the docs works without
 # training, e.g.: uv run python scripts/view_workcell.py --pick run:runs/grasp_cart_seed2 \
 #     --place run:runs/place_stack_v3_seed2
-# Usage: scripts/fetch_models.sh   (v4.1 holds every run of v1.0 to v4.0 as well)
+# Usage: scripts/fetch_models.sh   (v4.2 holds every run of v1.0 to v4.1 as well)
 set -euo pipefail
 
-TAG="v4.1"
+TAG="v4.2"
 ARCHIVE="polypanda-models-${TAG}.tar.gz"
-SHA256="778ce7a01798d0baa4cd85a97c06bbf959c89cd8e3515af22565bd1711bda239"
+SHA256="8aac42037240abb20fbf811e4a1db89e4ea0c453ef1f20046b352947063d496d"
 URL="https://github.com/Abdullah-Muz/polypanda/releases/download/${TAG}/${ARCHIVE}"
 
 cd "$(dirname "$0")/.."
