@@ -9,6 +9,8 @@
 
 Paths below are as they are on `v43-eval` `88c8197` unless said otherwise.
 
+*Re-checked 2026-12-11 on `v42-figures`, against `v43-train-ready` `18f8774` (which contains `v43-eval`) and `v43-video` `51ab6d5`. Every item that said "to write" or "not checked" now says where it lives, or that it is still to write. The outline now follows the user's v4.3 decisions of 2026-12-11 (`docs/v4_3_training_readiness.md` section 3 on `v43-train-ready`): (a) `loo_weight` 0.75; (b) the 32-future look-ahead on 25 shifts per length; (c) the decision log's committed defaults; (d) `every_cell` the binding judged unit, so Table 7.1 is every cell and Table 7.2 pooled. Still a plan: none of these tools has run on real data.*
+
 ## 0. The rules the write-up follows
 
 - **RL-first.** The learned scheduler and the all-RL cell are the headline. svf, the other rules and the fully scripted cell are side-by-side baselines (plan section 1).
@@ -22,7 +24,7 @@ Paths below are as they are on `v43-eval` `88c8197` unless said otherwise.
 
 | Item | Filled from | State |
 |---|---|---|
-| Status sentence: the scheduler's verdict per seed and judged scenario (win / tie / miss), C1 and C2 per seed, C6 per seed | `results/v4/v43_final/report.json` (`scripts/scheduler_v43_report.py`) and the physics report (section 9 below) | to write after the results |
+| Status sentence: the scheduler's verdict per seed and judged scenario (win / tie / miss), C1 and C2 per seed, C6 per seed | `results/v4/v43_final/report.json` (`scripts/scheduler_v43_report.py`) and the physics report (`scripts/v43_physics_report.py`, section 9 below) | to write after the results |
 | Roadmap row "v4.3" | today "a plan, not a result" (README on this branch); then the verdicts | the row's current wording is for the user to confirm (README comment under the roadmap) |
 
 ## 2. What v4.3 learns, and what stays scripted
@@ -52,6 +54,7 @@ Sources:
   - a tester blocked part way through in 0.2 of training shifts;
   - S-v43's false-fail rate uniform in 2-10 %;
   - shifts of 20-60 modules.
+- **Text: the training mix** (decided 2026-12-11, (a); `configs/cell_scheduler_v1.yaml` and `cell_scheduler_raw_v1.yaml` on `v43-train-ready`): each leave-one-out cell is drawn at `loo_weight` **0.75** of an evaluation cell's weight. That gives the seven evaluation cells 50.9 % of the training shifts with all nine loo cells, or 60.9 % if `loo_unload` goes (`docs/v4_3_training_readiness.md` section 3 (a)). Evaluation is on the seven evaluation cells only.
 - **Table 4.1, the model's sets** (`docs/v4_3_progress.md` section 1 on `v43-dev`; `eval_sets/scheduler_{dev,final,stretch}_v1.json`):
 
   | Set | Shifts | Digest |
@@ -73,12 +76,12 @@ Sources:
 | 5.2: the bar per cell and scenario (decision 4) | the same file, and `docs/v4_3_targets.md` section 4 once approved | the same |
 
 - **The rules in table 5.1:** svf, lw, srt, ect, cyc and rnd (imm and bat), svf without A, B or C, the 8- and 32-future look-aheads, and the offline best.
-- **The searches** run on a 200-shift subset: the first 100 shifts of each length (`docs/v4_3_tooling.md` sections 1-2). The write-up states the subset as run.
-- **Figure 5.1 (optional):** each rule against svf, per cell, with its 95 % interval. `scripts/plot_baselines.py` exists from earlier milestones. Whether it reads `dev.json` is not checked; a small new plot script may be needed.
+- **The searches** run on subsets, decided 2026-12-11 ((b); `configs/v43_baselines.yaml` `search_subset` on `v43-train-ready`): the 8-future look-ahead and the offline best on the first 100 shifts of each length (200 shifts), the 32-future look-ahead on the first 25 of each length (50 shifts). The final set's S4 readings run the same subsets. The write-up states the subsets as run; the output records them.
+- **Figure 5.1 (optional):** each rule against svf, per cell, with its 95 % interval. **To write.** Checked on `v43-train-ready`: `scripts/plot_baselines.py` plots the reach task's baselines (TCP distance over time), not `dev.json`, so this needs a small new plot script.
 
 ## 6. Training (development readings, not results)
 
-- **Figure 6.1, learning curves:** per seed and round, development-stream validation against svf (judged modules per hour, paired). From each run's logs (`runs/cell_scheduler_<R>_seed<S>/`). `scripts/plot_learning.py` exists from earlier milestones; whether it reads these runs is not checked.
+- **Figure 6.1, learning curves:** per seed and round, development-stream validation against svf (judged modules per hour, paired). From each run's logs (`runs/cell_scheduler_<R>_seed<S>/`). Checked on `v43-train-ready`: `scripts/plot_learning.py` overlays each run's `eval/evaluations.npz` (the EvalCallback's curves). Whether the scheduler runs record their validation, paired with svf in judged modules per hour, in that file is not checked. If they do not, this figure is **to write**.
 - **Table 6.1, the development reading per round and seed:** S1-S3 and the verdict, pooled and per cell, read on the development set. From `scripts/evaluate_scheduler_dev.py` (a JSON per run). Labelled as development readings that steered the rounds.
 - **Text:** rounds used (at most 3 per seed), each round's config commit, and what changed between rounds. The raw-observation ablation (one seed, no bar) goes beside it.
 
@@ -86,13 +89,13 @@ Sources:
 
 | Table or figure | Filled from | Tool |
 |---|---|---|
-| **Table 7.1** (the headline table): per training seed × judged scenario (S-45; S-v43 at 5 %): mean paired difference against the bar (%), its 95 % t-interval, shifts better / worse and the exact sign test, skipped retests per shift against the bar's, **S1 / S2 / S3 and the verdict**, in the binding judged unit | `results/v4/v43_final/report.json` | `scripts/evaluate_scheduler_v43.py --set final --one-shot` (rules once, each locked seed once), then `scripts/scheduler_v43_report.py` |
-| Table 7.2: the same in the other judged unit (pooled or every cell), reported | the same report | the same |
-| Table 7.3 (S4, reported): against svf as v4.2 runs it, lw, the best rule picked on the final set, the look-aheads and the offline best; S-v43 at 2 % and 10 %; per cell and per length | the same report | the same |
-| Figure 7.1: per seed, the distribution of the per-shift paired difference against the bar, with the −0.5 % and +0.5 % margins marked | the one-shot's per-shift outputs | **to write** (no plotting script for it yet) |
-| Figure 7.2: where the policy differs from svf: the share of its choices svf would make (Wilson), and modules loaded per tester per shift, policy against svf | the one-shot's outputs (choices against svf at every decision) | **to write** |
+| **Table 7.1** (the headline table): per training seed × judged scenario (S-45; S-v43 at 5 %): mean paired difference against the bar (%), its 95 % t-interval, shifts better / worse and the exact sign test, skipped retests per shift against the bar's, **S1 / S2 / S3 and the verdict**, in the binding judged unit, **every cell** (decided 2026-12-11, (d): the checks in each cell, the seed's verdict its weakest cell's) | `results/v4/v43_final/report.json` | `scripts/evaluate_scheduler_v43.py --set final --one-shot` (rules once, each locked seed once), then `scripts/scheduler_v43_report.py` |
+| Table 7.2: the same, **pooled** over the seven cells and both lengths (reported, not binding) | the same report | the same |
+| Table 7.3 (S4, reported): against svf as v4.2 runs it, lw, the best rule picked on the final set, the look-aheads and the offline best (on section 5's subsets); S-v43 at 2 % and 10 %; per cell and per length | the same report | the same |
+| Figure 7.1: per seed, the distribution of the per-shift paired difference against the bar, with the −0.5 % and +0.5 % margins marked | the one-shot's per-shift outputs | `scripts/plot_v43_model.py` on `v43-train-ready`: `--rules <the one-shot's rules JSON> --policy seed0=<json> seed1=<json> seed2=<json> --out-dir docs/figures` writes `v43_fig7_1.png` and its `.json`. **For the user:** as written it pools each seed's per-shift differences over the cells and both lengths (Table 7.2's unit), while its title names the binding unit; a panel per cell would match Table 7.1 |
+| Figure 7.2: where the policy differs from svf: the share of its choices svf would make (Wilson), and modules loaded per tester per shift, policy against svf | the one-shot's outputs (choices against svf at every decision) | `scripts/plot_v43_model.py`, the same command: `v43_fig7_2.png` and its `.json`, (a) the share of choices svf would make and (b) modules loaded per tester per shift, svf-imm and each seed, both pooled over the cells |
 
-**Open before approval:** the binding judged unit, pooled or every cell (`docs/v4_3_targets.md` section 5.3, the user's choice). It is recorded in the scheduler lock's `judged_unit`.
+**Decided 2026-12-11 ((d)):** the binding judged unit is **every cell**; pooled is computed and reported (Table 7.2). It is in `docs/v4_3_targets.md` section 5.3 and the scheduler lock's `judged_unit`, and `scheduling/v43_lock` refuses any other value (on `v43-train-ready`).
 
 ## 8. The stretch set (reported, no bar)
 
@@ -102,13 +105,13 @@ Sources:
 
 | Table or figure | Filled from | Tool |
 |---|---|---|
-| **Table 9.1:** C1 (judged modules per hour, all-RL against the fair scripted cell under svf) and C2 (modules not tested), per training seed, pooled over shifts 3001-3006 | `results/v4/v43_cell/final/` | `scripts/run_v43_cell.py`, `scripts/final_cell_v43.sh --phase final` |
+| **Table 9.1:** C1 (judged modules per hour, all-RL against the fair scripted cell under svf) and C2 (modules not tested), per training seed, pooled over shifts 3001-3006 | `results/v4/v43_cell/final/` | `scripts/run_v43_cell.py`, `scripts/final_cell_v43.sh --phase final`; scored by `scripts/v43_physics_report.py` (on `v43-train-ready`) |
 | **Table 9.2:** C6, all-RL against the v4.2 cell (svf) per seed, beside the model's prediction for the same cells. A gap is found if a seed is more than 3 % below svf (decision 10) | the same; the model's prediction from the one-shot's numbers for those cells | the same |
 | Table 9.3 (C3, reported): escapes, false rejects, sort correctness, force watches, failures by stage, robot time per job, tester utilisation, lead time | the same | the same |
-| Table 9.4, the gap check's inputs and choices: each observation feature against the model's training range, observed visit durations against the Timing's means, the share of choices svf would make in physics against the model's | the shifts' decision logs (`decisions`, `control/cell_scheduler.py`) | **to write** (the log exists, the summary does not) |
+| Table 9.4, the gap check's inputs and choices: each observation feature against the model's training range, observed visit durations against the Timing's means, the share of choices svf would make in physics against the model's | the shifts' decision logs (`decisions`, `control/cell_scheduler.py`) | `scripts/v43_decision_log.py` on `v43-train-ready`, one invocation per training seed, with the defaults decided 2026-12-11 ((c)): `--range-player policy`, `--range-shifts 300`, `--env-config configs/cell_scheduler_v1.yaml` (or `--range-json` to reuse a seed's range), and `--model-policy seedS=<one-shot json>` for the model's share |
 | Text: the development shifts (seeds 100-101), wiring and gap only | `results/v4/v43_cell/dev/` | `scripts/final_cell_v43.sh --phase dev` |
 
-**A gap in the tooling, for the user:** `docs/v4_3_tooling.md` lists no report script that scores C1, C2, C3 and C6 from `results/v4/v43_cell/final/`. `scripts/v42_cell_report.py` scores v4.2's cells; whether it can read the all-RL cells is not checked. A v4.3 physics report, or an extension of v4.2's, is needed before tables 9.1-9.4 can be filled. It should be written and committed before the final shifts run.
+**The physics report** (the gap in the tooling noted here on 2026-12-10) is now `scripts/v43_physics_report.py` on `v43-train-ready` (`docs/v4_3_tooling.md` section 11 there). It scores C1, C2, C3 and C6 from `results/v4/v43_cell/final/`, with C6 beside the model's prediction (`--model-rules`, `--model-policy`). It reads its bars from `docs/v4_3_targets.md` section 5.4, and gives a verdict only for final shifts and only once that file is approved with no TBD.
 
 **Text:** what 6 physics shifts can and cannot resolve (about 3 %; plan section 5.2). The precise comparison is the model's, and the physics one is the transfer check.
 
@@ -120,12 +123,14 @@ Sources:
 - a sped-up shift beside the scripted cell;
 - the scripted presentation (and the unload, if scripted) labelled on screen (amendment 1).
 
-**What exists:** the recorder's scaffolding (`visualization/cell_video.py`): frames, captions that say learned or scripted, the last decision.
+**What exists on `v43-train-ready`:** the recorder's scaffolding (`visualization/cell_video.py`): frames, captions that say learned or scripted, the last decision.
 
-**To build:**
-- the overlay of the policy's action probabilities beside svf's choice;
-- the split screen;
-- a recording script whose episode-choice rule is written into the script, as v4.0's and v4.1's videos were.
+**Built on `v43-video` `51ab6d5`** (not merged into `v43-train-ready`; `docs/v4_3_video.md` there): `scripts/render_cell_video.py`, with
+- the overlay: at each decision the policy's probability per tester, beside svf's choice;
+- the split screen: the all-RL cell beside the fair cell, same seed;
+- its choice rule written into the script: development seed 100 and the shift's first module (`--featured 0`).
+
+Only a smoke film with stand-ins exists. The video itself needs the v4.2 cell lock and the scheduler lock.
 
 File mode 644.
 
