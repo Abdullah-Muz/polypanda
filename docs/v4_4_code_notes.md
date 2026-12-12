@@ -1,0 +1,23 @@
+# v4.4 code notes: place v2 plumbing
+
+**This is plumbing, not a pre-registration.** Nothing here is pre-registered, approved, run or measured. It is code that every version of the v4.4 plan (`docs/v4_x_learned_unload_proposal.md`, approved direction 2026-12-12; the draft pre-registration `docs/v4_4_preregistration_DRAFT.md`, under revision, both on `v44-candidates`) needs. **Every switch defaults to v4.2's behaviour exactly.** The numbers come from the caller (a CLI flag or a config value), never from this code. v4.2's own tests for these modules pass unchanged (`tests/test_place_gap_replay.py`, `tests/test_place_clamp.py`, `tests/test_grip_beliefs.py`, `tests/test_cell_actors.py`, `tests/test_cell_place.py`).
+
+Branch `v44-place-v2-code`, from `v42-integration` at d8505b0.
+
+## Switches and their defaults
+
+| Switch | Where | Default (v4.2) | What it does |
+|---|---|---|---|
+| `pad_correction_mm` / `--pad-correction-mm` | `probes/place_gap_replay.py`: `moved_handoff`, `run` | `0.0` | The module and its weld are put at u + c along x (the pads), so that after the reset's settle the module sits at about u. Model I's belief stays the intended place (the set's belief plus u, y 0), not the put place. Model C is I's, clipped. Recorded in the run file only when not 0. |
+| `clamp_ranges` / `--clamp-axes`, `--clamp-pool` | `probes/place_gap_replay.py`: `clamped`, `clamp_ranges`, `moved_handoff` (model C), `run` | `x` and `CLAMP_POOL`, i.e. `{0: CLAMP_X}` (section 13) | The replay's model C clips the belief on x, z, both, or neither (`none`), each axis to that pool's min/max. Recorded in the run file only when not the default. |
+| `PolicyPlace(..., clamp=PlaceClamp(...))` | `src/polypanda/control/cell_actors.py` | `PlaceClamp(x=True, z=False, pool=None)`: x clipped, z off, the place's own training pool (v4.2's section 14 clamp) | The learned place's hand-over clips the cell's belief per axis: x and/or z, each to its own min/max over the pool, or off on both (unclamped). `PlaceClamp.parse("x" \| "z" \| "xz" \| "none", pool)` builds one from a config or CLI value. Inside the range the belief itself is handed over, as before. |
+| `place_clamp_range(pool, axis=0)` | same | `axis=0` (x) | The range along z (`axis=2`) from the same pool. |
+| `scripts/make_place_v2_pool.py --share --n --seed --scripted --offcentre --out` | new | no defaults: every number is the caller's | Mixes off-centre hand-offs with scripted ones at the share. Refuses v4.2's pool file names (`cell_place_handoffs_{train_v1,train_v2,dev_v1,final_v1,stretch_v1}.json`), an existing output and an output that is an input. Records each input's path, kind and sha256, the share, the seed, the hand-offs' digest, and each hand-off's source. |
+| `probes/replay_bias_check.py --seed --n --x-mm --z-mm --pad-correction-mm --env-config --out` | new, read only | correction `0.0`; the env `configs/cell_place_r2.yaml` for evaluation; the grid is the tolerance reading's x and z values, crossed; `--seed` has no default | Resets only (no place is run), belief model E: per (x, z) cell, the realized offset (truth minus belief) and the residual (realized minus u), median and p10-p90. It refuses the set-seed band 20261200-20261299. |
+
+## What is not here
+
+- The value of the correction (the draft says −0.8 mm), the clamp's axes for place v2, the pool's share, its size and its seeds are the pre-registration's to fix, not this code's.
+- No new belief model (C2, the recorded `grip_belief_mm`) is added to the replay. The clamp it would use is here (`clamp_ranges("xz", pool)`, `PlaceClamp.parse("xz", pool)`).
+- `make_slot("place", "run:...")` still builds v4.2's actor. A per-axis clamp in the cell is set by handing `make_slot` a `PolicyPlace(spec, clamp=...)`. There is no cell CLI flag for it yet.
+- The probe was run only as a 2-episode smoke test (a throwaway seed outside every reserved range). Its numbers are not a reading.
