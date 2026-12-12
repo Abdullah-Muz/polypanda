@@ -357,6 +357,10 @@ class Workcell:
     config: WorkcellConfig
     cubes: list[CubeIndices] = field(default_factory=list)
     order: WorkOrder | None = None
+    # (v4.2) called with the cube after every verified grip (`attach`), whoever grips: the
+    # test cell's controller keeps its in-hand belief by it (TestCellController._on_attach).
+    # Not a dataclass field; None (v4.1, the skills' own scenes): nothing is called.
+    on_attach = None
 
     @classmethod
     def build(cls, config: WorkcellConfig | None = None, cube: CubeSpec | None = None
@@ -451,6 +455,8 @@ class Workcell:
         m.eq_data[eq, 6:10] = rel_quat
         m.eq_data[eq, 10] = self.config.grasp_torquescale   # torque scale (v4.1: 1)
         d.eq_active[eq] = 1
+        if self.on_attach is not None:
+            self.on_attach(cube)
         return True
 
     def detach(self, cube: CubeIndices | None = None) -> None:

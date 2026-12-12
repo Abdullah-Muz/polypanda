@@ -14,7 +14,8 @@ table, every cell runs it, with no change here.
 
 `final_problems` is the guard of the final shifts (seeds 2001-2006, 30 modules, run once): every
 skill some cell learns locked for every training seed (a skill scripted in every cell, as the
-presentation since 2026-12-09, needs none), the cell binding, each learned slot running its
+presentation since 2026-12-09 and the unload after its round 3 failed, needs none), the cell
+binding, each learned slot running its
 lock of the cell's own training seed (evaluation/test_cell.lock_problems and the seed), the
 cell's visit times fixed at the cell lock (sha256), and nothing else than the final shifts' seeds
 and size.
@@ -219,8 +220,8 @@ def sha16(path: str | Path) -> str:
 
 def learned_skills(defs: dict | None = None) -> list[str]:
     """The skills some cell has learned (in SKILLS' order): the ones the final shifts need
-    locked. A skill no cell learns (the presentation, stopped 2026-12-09) runs its script in
-    every cell and needs no lock."""
+    locked. A skill no cell learns (the presentation, stopped 2026-12-09; the unload, round 3
+    failed) runs its script in every cell and needs no lock."""
     defs = defs or DEFINITIONS
     learned = {s for c in defs["cells"].values() for s in c["learned"]}
     return [s for s in SKILLS if s in learned]

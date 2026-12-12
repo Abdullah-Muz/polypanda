@@ -116,7 +116,7 @@ from polypanda.config import load_yaml
 from polypanda.control.extraction import CompliantPullConfig
 from polypanda.control.ik import closing_yaw, grasp_closing_yaw, top_down_quat
 from polypanda.control.scripted_cell import ARRIVE_STEPS, ARRIVED, CellControllerConfig
-from polypanda.control.sensing import CameraModel
+from polypanda.control.sensing import CameraModel, in_hand_from_grasp
 from polypanda.control.speed_limit import PROPOSED, SpeedGovernor, SpeedLimitConfig, cosine_steps
 from polypanda.environments.grasp import GRIPPER_CLOSED, GRIPPER_OPEN
 from polypanda.environments.insertion import (
@@ -200,6 +200,14 @@ class UnloadActionConfig:
     grip_low: float = -0.005
     grip_high: float = 0.02
     regrip_rise: float = 0.002
+    # v4.2 unload round 2 (user, 2026-12-08; docs/v4_2_unload_r2.md section 2): the grip's
+    # stillness rule. A grasp cycle starts only with the TCP moving at most this fast (m/s; its
+    # linear velocity, what the Panda's joint encoders give through its Jacobian), else the
+    # action is refused ("grip_moving"). The speed-matched scripted unload starts its grip at
+    # 5.9 mm/s at most (600 training-stream episodes), so the rule never binds it; round 1's
+    # policy started at 43-98 mm/s, and every one of its 2 ms nest-force spikes over 50 N came
+    # in such a moving grip. None: no rule (round 1, the env as built).
+    grip_speed: float | None = None
 
 
 @dataclass(frozen=True)
@@ -275,6 +283,23 @@ class UnloadRewardConfig:
     time: float = 0.01              # per step
     action: float = 0.001           # x |hand action|^2
     non_finite: float = 10.0
+    # v4.2 unload round 3, variant B (the user, 2026-12-10; docs/v4_2_unload_r3.md section 3):
+    # the centring cost, TRAINING ONLY (for_evaluation sets `centre` to 0). Once, at the hand-off
+    # (the step the finish move runs, the module held in the carry posture), whatever the outcome:
+    # centre x (the part of |x| over centre_free_mm + the part of |z| over centre_free_mm), capped
+    # at centre_cap; x along the pads, z along the fingers, in mm, the module's centre in the TCP
+    # frame (in_hand(), the evaluator's in_hand_mm; the cell's belief is the module centred at the
+    # TCP). 0 (the default): no term, the reward exactly as before.
+    centre: float = 0.0             # per mm over the free band
+    centre_free_mm: float = 1.0     # mm, per axis
+    centre_cap: float = 8.0         # the most it costs (under the success bonus)
+    # The amendment of 2026-12-10 (after the place-gap replay, the user's approval;
+    # docs/v4_2_unload_r3.md section 7): along the pads its own weight and band, on the cell's
+    # in-hand belief at the grip (CellUnloadEnv.grip_belief: the input the place takes) rather
+    # than the true offset. None / False: as above (both axes `centre` past centre_free_mm, true).
+    centre_x: float | None = None           # per mm along the pads over its band (None: centre)
+    centre_free_x_mm: float | None = None   # mm along the pads (None: centre_free_mm)
+    centre_x_belief: bool = False           # x: the belief at the grip, not the true offset
 
 
 def _curriculum_default() -> InsertionCurriculumConfig:
@@ -315,6 +340,19 @@ class CellUnloadConfig:
     # the variation as written (the cell's): the env's own episodes take `stretched()`, and
     # for_evaluation turns it off. A live env (the cell's scene) never widens its camera.
     train_stretch_camera: bool = False
+    # v4.2 unload round 2 (user, 2026-12-08; docs/v4_2_unload_r2.md): the reverse curriculum's
+    # hover starts (the open hand h >= 0 over the grip point) put the wrist at a yaw drawn
+    # uniformly between the carry start's and the commanded grasp's, instead of at the commanded
+    # one, so the wrist's turn (90 deg at the drawer) is trained from every height, not only
+    # from the carry start (round 1's drawer failure, docs/v4_2_unload_r1.md section 5).
+    # Training only: for_evaluation turns it off; held starts (h < 0) grip at the commanded yaw.
+    train_hover_turn: bool = False
+    # v4.2 unload round 2, pilot 2 (user, 2026-12-09; docs/v4_2_unload_r2.md section 5): the turn
+    # only for hover starts at least this high (m over the grip point); lower ones start at the
+    # commanded yaw, as round 1's. Pilot 1's turned starts low over the module gripped 3-5 deg
+    # short of the turn (13-15 of 60 over 50 N at 10 and 25 mm, against 1-5 unturned) and its
+    # curriculum stalled at 25-38 mm. (The draw is unchanged: the share is drawn, then dropped.)
+    train_hover_turn_min: float = 0.0
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> CellUnloadConfig:
@@ -322,10 +360,13 @@ class CellUnloadConfig:
 
     def for_evaluation(self) -> CellUnloadConfig:
         """The task as evaluated: no training curriculum (every episode starts at the carry
-        posture, the hand open), the camera as written (no training-only stretch); everything
-        else kept."""
+        posture, the hand open), the camera as written (no training-only stretch), no
+        training-only turned hover starts, no training-only centring cost (round 3's variant B);
+        everything else kept."""
         return replace(self, curriculum=replace(self.curriculum, enabled=False),
-                       train_stretch_camera=False)
+                       train_stretch_camera=False, train_hover_turn=False,
+                       reward=replace(self.reward, centre=0.0, centre_x=None,
+                                      centre_free_x_mm=None, centre_x_belief=False))
 
     def stretched(self) -> CellUnloadConfig:
         """This config with the module's and the nest's cameras at the stretch level
@@ -434,6 +475,9 @@ class CellUnloadEnv(InsertionEnv):
         if height is None and cur.enabled:
             if cur.mode != "reverse" or self.np_random.uniform() >= cur.carry_share:
                 frac = float(self.np_random.uniform())
+        turn = None                 # (round 2: the hover start's share of the wrist's turn)
+        if self.config.train_hover_turn and (height is not None or frac is not None):
+            turn = float(self.np_random.uniform())
         self.setup(ep)
         self.episode = ep
         self._begin_unload(ep["tester"], self.ctl.beliefs[ep["tester"]],
@@ -445,8 +489,10 @@ class CellUnloadEnv(InsertionEnv):
                 low = min(self.start_low, top)
                 high = min(max(self.start_high, low), top)
                 height = low + frac * (high - low)
+            if turn is not None and height < self.config.train_hover_turn_min:
+                turn = None         # (pilot 2: no turned start low over the module)
             if height < top - 1e-6:
-                self._advance(float(height))
+                self._advance(float(height), turn)
                 self.start_height = float(height)
         info = {"episode": ep, "start": how, "tester": self.tester}
         if cur.enabled or self.start_height is not None:
@@ -569,6 +615,7 @@ class CellUnloadEnv(InsertionEnv):
         self.belief = belief
         ctl.beliefs[tester] = belief
         self.seen = (np.asarray(seen[0], dtype=float).copy(), float(seen[1]))
+        self.grip_belief: np.ndarray | None = None    # (the cell's in-hand belief: _note_grip)
         self.yaw_cmd = self.commanded_grasp(self.seen)
         self.origin = self.seen[0].copy()
         self.G = _rz(self.yaw_cmd)
@@ -608,7 +655,7 @@ class CellUnloadEnv(InsertionEnv):
                       "peak_ext_force": 0.0, "peak_arm_force": 0.0, "stretch": 0.0,
                       "tilt_in_nest": 0.0, "grip_closes": 0, "grasps": 0, "missed": 0,
                       "grip_blocked": 0, "open_blocked": 0, "comply_steps": 0, "held_steps": 0,
-                      "lead_clips": 0, "box_clips": 0, "yaw_clips": 0}
+                      "lead_clips": 0, "box_clips": 0, "yaw_clips": 0, "grip_moving": 0}
         self._weld_rel = (np.asarray(self.model.eq_data[self._weld][3:6]).copy()
                           if self.held else None)
         self._ext = None
@@ -624,23 +671,27 @@ class CellUnloadEnv(InsertionEnv):
         believed module's centre."""
         return float(self.target[2] - self.origin[2])
 
-    def _advance(self, height: float) -> None:
+    def _advance(self, height: float, turn: float | None = None) -> None:
         """A curriculum start (training; InsertionCurriculumConfig, mode reverse) from the carry
         start: `height` >= 0, the open hand `height` over the grip point (the believed module's
-        centre), at the commanded yaw (the arm put there by the cell's IK and settled); < 0, the
-        grip run there (the fingers closed for grip_steps, the grasp assist engaged as the
-        cell's), then the module pulled -`height` up out of its seat through the compliant layer
-        at the fair pull's 1.5 mm per step. The hand is put where its rest target holds it (the
-        TCP at the point, commanded where the servos' give keeps it there, as InsertionEnv._lower
-        puts it)."""
+        centre), at the commanded yaw (the arm put there by the cell's IK and settled), or, with
+        `turn` in [0, 1] (round 2's train_hover_turn), at the carry start's yaw plus that share of
+        the turn to the commanded one; < 0, the grip run there at the commanded yaw (the fingers
+        closed for grip_steps, the grasp assist engaged as the cell's), then the module pulled
+        -`height` up out of its seat through the compliant layer at the fair pull's 1.5 mm per
+        step. The hand is put where its rest target holds it (the TCP at the point, commanded
+        where the servos' give keeps it there, as InsertionEnv._lower puts it)."""
         m, d, ctl = self.model, self.data, self.ctl
         self._detach_hooks()
         goal = self.origin + [0.0, 0.0, max(height, 0.0)]
-        q = ctl._solve(goal, top_down_quat(self.yaw_cmd), ctl.q_cmd)
+        yaw = float(self.yaw_cmd)
+        if turn is not None and height >= 0.0:
+            yaw = float(self.target_yaw + turn * (self.yaw_cmd - self.target_yaw))
+        q = ctl._solve(goal, top_down_quat(yaw), ctl.q_cmd)
         d.qpos[self.arm.arm_qpos] = q
         d.qvel[self.arm.arm_qvel] = 0.0
         mujoco.mj_forward(m, d)
-        self.target_yaw = float(self.yaw_cmd)
+        self.target_yaw = yaw
         self.target, self.target_yaw = self.rest_target(), float(self._rest_yaw)
         ctl.q_cmd = ctl._solve(self.target, top_down_quat(self.target_yaw), q)
         d.ctrl[self.arm.arm_actuators] = ctl.q_cmd
@@ -651,6 +702,7 @@ class CellUnloadEnv(InsertionEnv):
             ctl.grip = GRIPPER_CLOSED
             ctl.step(ctl.config.grip_steps)
             if self.line.attach(self.part):
+                self._note_grip()
                 self._set_held(True)
                 bottom0 = self.part_bottom()
                 rise = CompliantPullConfig.speed * ctl.dt
@@ -702,6 +754,32 @@ class CellUnloadEnv(InsertionEnv):
         R = d.site_xmat[self.arm.tcp_site].reshape(3, 3)
         return R.T @ (d.xpos[self.part.body] - d.site_xpos[self.arm.tcp_site])
 
+    def _note_grip(self) -> None:
+        """At every grip that holds (the module just attached): the cell's in-hand belief that
+        grip leaves, as TestCellController records a learned grip's (sensing.in_hand_from_grasp
+        with the camera estimate the grip was aimed by, `seen`, at the TCP as the fingers have
+        closed). Its x is what the place takes in as the module's place along the pads. A read
+        only: nothing in the simulation changes."""
+        self.grip_belief = in_hand_from_grasp(self.ctl, self.seen[0], self.seen[1]).offset.copy()
+
+    def centre_cost(self) -> float:
+        """Round 3's variant B (UnloadRewardConfig.centre, centre_x): the module's offset along
+        the pads (x) and along the fingers (z) past each axis's free band, per mm, added, capped;
+        0 if not held. z is the true offset at the hand-off (in_hand); x is the true offset too,
+        or with `centre_x_belief` the cell's belief at the grip (grip_belief; the true offset if
+        no grip was noted)."""
+        r = self.config.reward
+        if not self.line.attached(self.part):
+            return 0.0
+        x, _, z = self.in_hand() * 1000.0
+        if r.centre_x_belief and self.grip_belief is not None:
+            x = self.grip_belief[0] * 1000.0
+        wx = r.centre if r.centre_x is None else r.centre_x
+        fx = r.centre_free_mm if r.centre_free_x_mm is None else r.centre_free_x_mm
+        cost = (wx * max(0.0, abs(float(x)) - fx)
+                + r.centre * max(0.0, abs(float(z)) - r.centre_free_mm))
+        return float(min(r.centre_cap, cost))
+
     def rise(self) -> float:
         """The module's bottom over its seat (m)."""
         return self.part_bottom() - self.seat_bottom
@@ -714,6 +792,14 @@ class CellUnloadEnv(InsertionEnv):
         eq = self.model.eq_data[self._weld]
         return {"rel_pos": [float(x) for x in eq[3:6]], "rel_quat": [float(x) for x in eq[6:10]],
                 "fingers": [float(self.data.qpos[a]) for a in self._finger_qpos]}
+
+    def tcp_speed(self) -> float:
+        """The TCP's linear speed (m/s), from the simulator's site velocity (on a Panda, the
+        joint encoders' velocities through the arm's Jacobian)."""
+        v = np.zeros(6)
+        mujoco.mj_objectVelocity(self.model, self.data, mujoco.mjtObj.mjOBJ_SITE,
+                                 self.arm.tcp_site, v, 0)
+        return float(np.linalg.norm(v[3:]))
 
     def hand_yaw(self) -> float:
         meas = closing_yaw(self.data.site_xmat[self.arm.tcp_site].reshape(3, 3))
@@ -829,11 +915,13 @@ class CellUnloadEnv(InsertionEnv):
         if not self.grip_closed:
             if a[4] > c.grip_above:
                 dz = float(self.data.site_xpos[self.arm.tcp_site][2] - self.origin[2])
-                if c.grip_low <= dz <= c.grip_high:
+                if not c.grip_low <= dz <= c.grip_high:
+                    self.stats["grip_blocked"] += 1
+                elif c.grip_speed is not None and self.tcp_speed() > c.grip_speed:
+                    self.stats["grip_moving"] += 1          # (round 2's stillness rule)
+                else:
                     self.grip_closed, self.closed_steps = True, 0
                     self.stats["grip_closes"] += 1
-                else:
-                    self.stats["grip_blocked"] += 1
         elif self.closed_steps >= ctl.config.grip_steps and a[4] < c.open_below:
             if self.rise() < c.regrip_rise:
                 if self.held:
@@ -870,6 +958,7 @@ class CellUnloadEnv(InsertionEnv):
         self.closed_steps += 1
         if self.closed_steps == self.ctl.config.grip_steps and not self.held:
             if self.line.attach(self.part):
+                self._note_grip()
                 self._set_held(True)
                 self.ever_held = True
                 self.stats["grasps"] += 1
@@ -914,6 +1003,8 @@ class CellUnloadEnv(InsertionEnv):
                 terms["success"] = r.success
             else:
                 terms["failure"] = -r.failure
+            if r.centre or r.centre_x:          # (round 3, variant B: training only)
+                terms["centre"] = -self.centre_cost()
         truncated = not terminated and self.steps >= self.config.horizon
         if out is None and (terminated or truncated):
             out = self.outcome()
@@ -1026,6 +1117,10 @@ class CellUnloadEnv(InsertionEnv):
                   for k, v in st.items() if k not in ("stretch", "tilt_in_nest")}}
         if held:
             res["grasp"] = self.grasp()
+        # the cell's in-hand belief left by the last grip that held ([x, y, z] mm, the TCP frame
+        # then; None if none held): round 3's amendment, read by the probes
+        gb = getattr(self, "grip_belief", None)
+        res["grip_belief_mm"] = None if gb is None else [round(float(v) * 1000, 4) for v in gb]
         return res
 
 

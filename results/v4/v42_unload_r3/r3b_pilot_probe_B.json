@@ -1,0 +1,3021 @@
+{
+ "what": "/home/fwdev/projects/polypanda/runs/cell_unload_r3b_pilot_seed0@final and the env's scripted unload on training-stream reset seeds 740000+ (not an evaluation set), the carry start",
+ "git": "f611456",
+ "summary": {
+  "spec": "/home/fwdev/projects/polypanda/runs/cell_unload_r3b_pilot_seed0@final",
+  "n": 30,
+  "tester": "TB",
+  "seed0": 740000,
+  "policy": {
+   "n": 30,
+   "success": "30/30 = 100.0 % (88.6-100.0)",
+   "failures": {},
+   "failed_episodes": [],
+   "by_tester": {
+    "TB": "30/30"
+   },
+   "time_s_p50_p90_max": {
+    "all": [
+     5.85,
+     6.205,
+     6.25
+    ],
+    "successes": [
+     5.85,
+     6.205,
+     6.25
+    ],
+    "TB": [
+     5.85,
+     6.205,
+     6.25
+    ]
+   },
+   "nest_force_n_p50_p90_max": [
+    19.55,
+    23.764,
+    27.48
+   ],
+   "nest_force_held_n_p50_p90_max": [
+    18.378,
+    22.154,
+    23.652
+   ],
+   "nest_force_50ms_n_p50_p90_max": [
+    5.516,
+    8.478,
+    11.577
+   ],
+   "nest_force_over_30_50": [
+    0,
+    0
+   ],
+   "tilt_in_hand_deg_p50_p90_max": [
+    0.404,
+    0.579,
+    0.733
+   ],
+   "tilt_in_nest_deg_p50_p90_max": [
+    1.195,
+    1.533,
+    1.784
+   ],
+   "weld_stretch_mm_p50_p90_max": [
+    0.728,
+    0.882,
+    1.044
+   ],
+   "jammed_cocked_over50": [
+    0,
+    0,
+    0
+   ],
+   "grip_closes_p50_max": [
+    1.0,
+    1
+   ],
+   "peak_arm_force_n_p50_p90_max": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "over_budget_steps": 0,
+   "grip_refused_moving_episodes": 30
+  },
+  "script": {
+   "n": 30,
+   "success": "30/30 = 100.0 % (88.6-100.0)",
+   "failures": {},
+   "failed_episodes": [],
+   "by_tester": {
+    "TB": "30/30"
+   },
+   "time_s_p50_p90_max": {
+    "all": [
+     7.7,
+     7.75,
+     7.75
+    ],
+    "successes": [
+     7.7,
+     7.75,
+     7.75
+    ],
+    "TB": [
+     7.7,
+     7.75,
+     7.75
+    ]
+   },
+   "nest_force_n_p50_p90_max": [
+    6.92,
+    19.204,
+    27.387
+   ],
+   "nest_force_held_n_p50_p90_max": [
+    4.556,
+    7.429,
+    9.211
+   ],
+   "nest_force_50ms_n_p50_p90_max": [
+    2.21,
+    3.66,
+    4.415
+   ],
+   "nest_force_over_30_50": [
+    0,
+    0
+   ],
+   "tilt_in_hand_deg_p50_p90_max": [
+    0.702,
+    0.73,
+    0.765
+   ],
+   "tilt_in_nest_deg_p50_p90_max": [
+    0.116,
+    0.29,
+    0.534
+   ],
+   "weld_stretch_mm_p50_p90_max": [
+    0.168,
+    0.215,
+    1.319
+   ],
+   "jammed_cocked_over50": [
+    0,
+    0,
+    0
+   ],
+   "grip_closes_p50_max": [
+    1.0,
+    1
+   ],
+   "peak_arm_force_n_p50_p90_max": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "over_budget_steps": 0,
+   "grip_refused_moving_episodes": 0
+  },
+  "paired": {
+   "policy_success": "30/30",
+   "script_success": "30/30",
+   "U1": {
+    "failures": 0,
+    "allowed_on_this_set": 0,
+    "only_policy_failed": 0,
+    "only_script_failed": 0,
+    "mcnemar_exact_p": 1.0,
+    "jammed_policy_script": [
+     0,
+     0
+    ],
+    "cocked_policy_script": [
+     0,
+     0
+    ],
+    "over_50N_policy_script": [
+     0,
+     0
+    ],
+    "met": true
+   },
+   "U2_time": {
+    "all": {
+     "n": 30,
+     "median_s": -1.825,
+     "ci95_s": [
+      -2.2,
+      -1.625
+     ]
+    },
+    "TB": {
+     "n": 30,
+     "median_s": -1.825
+    },
+    "win_at": -0.5,
+    "met": true
+   },
+   "U3_nest_force_p90": {
+    "policy": 23.76,
+    "script": 19.2,
+    "policy_over_script": 1.237,
+    "difference_ci95_n": [
+     1.64,
+     14.66
+    ],
+    "win_at": 0.8,
+    "met": false
+   },
+   "dev_read": "win"
+  },
+  "in_hand_at_handoff": {
+   "belief": "the module centred in the hand: its centre at the TCP (x along the pads, y across them, z along the fingers, all 0)",
+   "policy": {
+    "n": 30,
+    "along_pads_x_mm": {
+     "median_signed": -3.458,
+     "abs_p50_p90_max": [
+      3.458,
+      5.311,
+      6.222
+     ],
+     "over_3mm": 17
+    },
+    "across_y_mm": {
+     "median_signed": -0.01,
+     "abs_p50_p90_max": [
+      0.018,
+      0.091,
+      0.155
+     ],
+     "over_3mm": 0
+    },
+    "along_fingers_z_mm": {
+     "median_signed": -1.984,
+     "abs_p50_p90_max": [
+      3.14,
+      4.057,
+      5.303
+     ],
+     "over_3mm": 20
+    },
+    "off_axis_mm": {
+     "p50_p90_max": [
+      3.459,
+      5.311,
+      6.222
+     ],
+     "over_3mm": 17
+    },
+    "pads_or_fingers_over_3mm": 28,
+    "tilt_in_hand_deg": {
+     "p50_p90_max": [
+      0.404,
+      0.579,
+      0.733
+     ],
+     "over_1deg": 0
+    },
+    "episodes_over_3mm": [
+     {
+      "i": 0,
+      "tester": "TB",
+      "in_hand_mm": [
+       -4.7607,
+       -0.1547,
+       -1.4571
+      ],
+      "tilt_deg": 0.329
+     },
+     {
+      "i": 1,
+      "tester": "TB",
+      "in_hand_mm": [
+       -4.2231,
+       -0.0361,
+       -2.7605
+      ],
+      "tilt_deg": 0.445
+     },
+     {
+      "i": 2,
+      "tester": "TB",
+      "in_hand_mm": [
+       -3.9129,
+       0.0044,
+       -3.9964
+      ],
+      "tilt_deg": 0.296
+     },
+     {
+      "i": 3,
+      "tester": "TB",
+      "in_hand_mm": [
+       -5.2057,
+       -0.1238,
+       -1.668
+      ],
+      "tilt_deg": 0.655
+     },
+     {
+      "i": 4,
+      "tester": "TB",
+      "in_hand_mm": [
+       1.7784,
+       0.0192,
+       4.9648
+      ],
+      "tilt_deg": 0.401
+     },
+     {
+      "i": 5,
+      "tester": "TB",
+      "in_hand_mm": [
+       -3.0747,
+       -0.0255,
+       -2.9155
+      ],
+      "tilt_deg": 0.36
+     },
+     {
+      "i": 6,
+      "tester": "TB",
+      "in_hand_mm": [
+       1.6185,
+       0.0204,
+       3.4603
+      ],
+      "tilt_deg": 0.586
+     },
+     {
+      "i": 7,
+      "tester": "TB",
+      "in_hand_mm": [
+       -2.9853,
+       -0.0065,
+       -3.4925
+      ],
+      "tilt_deg": 0.241
+     },
+     {
+      "i": 8,
+      "tester": "TB",
+      "in_hand_mm": [
+       -4.5912,
+       -0.105,
+       -3.0875
+      ],
+      "tilt_deg": 0.406
+     },
+     {
+      "i": 9,
+      "tester": "TB",
+      "in_hand_mm": [
+       -2.301,
+       0.0066,
+       -3.0485
+      ],
+      "tilt_deg": 0.356
+     },
+     {
+      "i": 10,
+      "tester": "TB",
+      "in_hand_mm": [
+       -5.298,
+       -0.0541,
+       -3.1573
+      ],
+      "tilt_deg": 0.512
+     },
+     {
+      "i": 11,
+      "tester": "TB",
+      "in_hand_mm": [
+       -3.8493,
+       -0.0188,
+       -2.3039
+      ],
+      "tilt_deg": 0.733
+     },
+     {
+      "i": 12,
+      "tester": "TB",
+      "in_hand_mm": [
+       -6.2221,
+       -0.0154,
+       -1.7214
+      ],
+      "tilt_deg": 0.225
+     },
+     {
+      "i": 15,
+      "tester": "TB",
+      "in_hand_mm": [
+       -5.4264,
+       -0.0603,
+       -2.2464
+      ],
+      "tilt_deg": 0.495
+     },
+     {
+      "i": 16,
+      "tester": "TB",
+      "in_hand_mm": [
+       2.2952,
+       0.0158,
+       3.7205
+      ],
+      "tilt_deg": 0.413
+     },
+     {
+      "i": 17,
+      "tester": "TB",
+      "in_hand_mm": [
+       -3.6742,
+       -0.0582,
+       -3.1773
+      ],
+      "tilt_deg": 0.252
+     },
+     {
+      "i": 18,
+      "tester": "TB",
+      "in_hand_mm": [
+       1.3294,
+       0.0167,
+       4.0219
+      ],
+      "tilt_deg": 0.499
+     },
+     {
+      "i": 19,
+      "tester": "TB",
+      "in_hand_mm": [
+       -3.3443,
+       -0.0086,
+       -3.9911
+      ],
+      "tilt_deg": 0.276
+     },
+     {
+      "i": 20,
+      "tester": "TB",
+      "in_hand_mm": [
+       -3.6588,
+       -0.0026,
+       -3.8045
+      ],
+      "tilt_deg": 0.383
+     },
+     {
+      "i": 21,
+      "tester": "TB",
+      "in_hand_mm": [
+       2.2185,
+       0.0181,
+       4.375
+      ],
+      "tilt_deg": 0.136
+     },
+     {
+      "i": 22,
+      "tester": "TB",
+      "in_hand_mm": [
+       2.5572,
+       0.012,
+       3.1231
+      ],
+      "tilt_deg": 0.561
+     },
+     {
+      "i": 23,
+      "tester": "TB",
+      "in_hand_mm": [
+       2.1508,
+       0.0171,
+       5.3029
+      ],
+      "tilt_deg": 0.275
+     },
+     {
+      "i": 24,
+      "tester": "TB",
+      "in_hand_mm": [
+       1.4822,
+       0.0148,
+       3.478
+      ],
+      "tilt_deg": 0.513
+     },
+     {
+      "i": 25,
+      "tester": "TB",
+      "in_hand_mm": [
+       -6.0285,
+       -0.0898,
+       -3.0662
+      ],
+      "tilt_deg": 0.491
+     },
+     {
+      "i": 26,
+      "tester": "TB",
+      "in_hand_mm": [
+       -4.2351,
+       -0.0276,
+       -0.6688
+      ],
+      "tilt_deg": 0.364
+     },
+     {
+      "i": 27,
+      "tester": "TB",
+      "in_hand_mm": [
+       -3.5726,
+       -0.0319,
+       -3.8099
+      ],
+      "tilt_deg": 0.382
+     },
+     {
+      "i": 28,
+      "tester": "TB",
+      "in_hand_mm": [
+       -4.2953,
+       -0.0443,
+       -3.2341
+      ],
+      "tilt_deg": 0.277
+     },
+     {
+      "i": 29,
+      "tester": "TB",
+      "in_hand_mm": [
+       0.0069,
+       -0.0121,
+       3.0044
+      ],
+      "tilt_deg": 0.467
+     }
+    ]
+   },
+   "script": {
+    "n": 30,
+    "along_pads_x_mm": {
+     "median_signed": -0.141,
+     "abs_p50_p90_max": [
+      0.62,
+      1.347,
+      2.346
+     ],
+     "over_3mm": 0
+    },
+    "across_y_mm": {
+     "median_signed": 0.001,
+     "abs_p50_p90_max": [
+      0.005,
+      0.01,
+      0.012
+     ],
+     "over_3mm": 0
+    },
+    "along_fingers_z_mm": {
+     "median_signed": -1.165,
+     "abs_p50_p90_max": [
+      1.165,
+      1.289,
+      1.336
+     ],
+     "over_3mm": 0
+    },
+    "off_axis_mm": {
+     "p50_p90_max": [
+      0.62,
+      1.347,
+      2.346
+     ],
+     "over_3mm": 0
+    },
+    "pads_or_fingers_over_3mm": 0,
+    "tilt_in_hand_deg": {
+     "p50_p90_max": [
+      0.702,
+      0.73,
+      0.765
+     ],
+     "over_1deg": 0
+    },
+    "episodes_over_3mm": []
+   }
+  },
+  "cell_belief_at_grip": {
+   "what": "sensing.in_hand_from_grasp at the grip, with the estimate the grip aimed by (the place's input)",
+   "policy": {
+    "n": 30,
+    "x_median_signed": -3.251,
+    "x_abs_p50_p90_max": [
+     3.251,
+     4.213,
+     4.645
+    ],
+    "x_over_0.5mm": 27
+   },
+   "script": {
+    "n": 30,
+    "x_median_signed": -0.034,
+    "x_abs_p50_p90_max": [
+     0.047,
+     0.074,
+     0.078
+    ],
+    "x_over_0.5mm": 0
+   }
+  }
+ },
+ "policy_rows": [
+  {
+   "i": 0,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 117,
+   "time_s": 5.85,
+   "tester": "TB",
+   "tilt_deg": 0.329,
+   "tilt_in_nest_deg": 1.192,
+   "stretch_mm": 0.865,
+   "offset_mm": 4.7632,
+   "height_mm": -1.4571,
+   "peak_force": 23.652,
+   "peak_force_held": 23.652,
+   "peak_force_ctl": 6.257,
+   "peak_ext_force": 20.779,
+   "peak_arm_force": 0.0,
+   "comply_steps": 12,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 25,
+   "box_clips": 17,
+   "yaw_clips": 0,
+   "return": 20.108,
+   "grip_moving": 6,
+   "in_hand_mm": [
+    -4.7607,
+    -0.1547,
+    -1.4571
+   ],
+   "grip_belief_mm": [
+    -4.1091,
+    0.0,
+    -0.2384
+   ]
+  },
+  {
+   "i": 1,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 123,
+   "time_s": 6.15,
+   "tester": "TB",
+   "tilt_deg": 0.445,
+   "tilt_in_nest_deg": 1.309,
+   "stretch_mm": 0.781,
+   "offset_mm": 4.2233,
+   "height_mm": -2.7605,
+   "peak_force": 19.065,
+   "peak_force_held": 19.065,
+   "peak_force_ctl": 5.693,
+   "peak_ext_force": 19.213,
+   "peak_arm_force": 0.0,
+   "comply_steps": 15,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 24,
+   "box_clips": 15,
+   "yaw_clips": 0,
+   "return": 20.964,
+   "grip_moving": 5,
+   "in_hand_mm": [
+    -4.2231,
+    -0.0361,
+    -2.7605
+   ],
+   "grip_belief_mm": [
+    -3.2365,
+    0.0,
+    -1.3136
+   ]
+  },
+  {
+   "i": 2,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 124,
+   "time_s": 6.2,
+   "tester": "TB",
+   "tilt_deg": 0.296,
+   "tilt_in_nest_deg": 1.511,
+   "stretch_mm": 0.905,
+   "offset_mm": 3.9129,
+   "height_mm": -3.9964,
+   "peak_force": 27.48,
+   "peak_force_held": 17.343,
+   "peak_force_ctl": 5.185,
+   "peak_ext_force": 14.827,
+   "peak_arm_force": 0.0,
+   "comply_steps": 15,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 26,
+   "box_clips": 14,
+   "yaw_clips": 0,
+   "return": 20.418,
+   "grip_moving": 6,
+   "in_hand_mm": [
+    -3.9129,
+    0.0044,
+    -3.9964
+   ],
+   "grip_belief_mm": [
+    -3.002,
+    0.0,
+    -3.0433
+   ]
+  },
+  {
+   "i": 3,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 122,
+   "time_s": 6.1,
+   "tester": "TB",
+   "tilt_deg": 0.655,
+   "tilt_in_nest_deg": 1.599,
+   "stretch_mm": 0.875,
+   "offset_mm": 5.2071,
+   "height_mm": -1.668,
+   "peak_force": 20.244,
+   "peak_force_held": 20.244,
+   "peak_force_ctl": 5.023,
+   "peak_ext_force": 20.527,
+   "peak_arm_force": 0.0,
+   "comply_steps": 12,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 25,
+   "box_clips": 11,
+   "yaw_clips": 0,
+   "return": 20.641,
+   "grip_moving": 7,
+   "in_hand_mm": [
+    -5.2057,
+    -0.1238,
+    -1.668
+   ],
+   "grip_belief_mm": [
+    -4.1791,
+    0.0,
+    0.1695
+   ]
+  },
+  {
+   "i": 4,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 107,
+   "time_s": 5.35,
+   "tester": "TB",
+   "tilt_deg": 0.401,
+   "tilt_in_nest_deg": 0.772,
+   "stretch_mm": 0.542,
+   "offset_mm": 1.7785,
+   "height_mm": 4.9648,
+   "peak_force": 14.804,
+   "peak_force_held": 14.804,
+   "peak_force_ctl": 3.905,
+   "peak_ext_force": 12.307,
+   "peak_arm_force": 0.0,
+   "comply_steps": 12,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 22,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.939,
+   "grip_moving": 6,
+   "in_hand_mm": [
+    1.7784,
+    0.0192,
+    4.9648
+   ],
+   "grip_belief_mm": [
+    0.0637,
+    0.0,
+    4.8695
+   ]
+  },
+  {
+   "i": 5,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 122,
+   "time_s": 6.1,
+   "tester": "TB",
+   "tilt_deg": 0.36,
+   "tilt_in_nest_deg": 1.198,
+   "stretch_mm": 0.768,
+   "offset_mm": 3.0748,
+   "height_mm": -2.9155,
+   "peak_force": 22.137,
+   "peak_force_held": 22.137,
+   "peak_force_ctl": 6.433,
+   "peak_ext_force": 18.735,
+   "peak_arm_force": 0.0,
+   "comply_steps": 12,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 25,
+   "box_clips": 16,
+   "yaw_clips": 0,
+   "return": 20.497,
+   "grip_moving": 7,
+   "in_hand_mm": [
+    -3.0747,
+    -0.0255,
+    -2.9155
+   ],
+   "grip_belief_mm": [
+    -3.5647,
+    0.0,
+    -1.601
+   ]
+  },
+  {
+   "i": 6,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 107,
+   "time_s": 5.35,
+   "tester": "TB",
+   "tilt_deg": 0.586,
+   "tilt_in_nest_deg": 0.663,
+   "stretch_mm": 0.522,
+   "offset_mm": 1.6186,
+   "height_mm": 3.4603,
+   "peak_force": 11.668,
+   "peak_force_held": 11.668,
+   "peak_force_ctl": 7.978,
+   "peak_ext_force": 22.566,
+   "peak_arm_force": 0.0,
+   "comply_steps": 13,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 19,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.915,
+   "grip_moving": 6,
+   "in_hand_mm": [
+    1.6185,
+    0.0204,
+    3.4603
+   ],
+   "grip_belief_mm": [
+    1.7837,
+    0.0,
+    3.2895
+   ]
+  },
+  {
+   "i": 7,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 119,
+   "time_s": 5.95,
+   "tester": "TB",
+   "tilt_deg": 0.241,
+   "tilt_in_nest_deg": 0.793,
+   "stretch_mm": 0.688,
+   "offset_mm": 2.9853,
+   "height_mm": -3.4925,
+   "peak_force": 19.501,
+   "peak_force_held": 19.501,
+   "peak_force_ctl": 5.783,
+   "peak_ext_force": 17.231,
+   "peak_arm_force": 0.0,
+   "comply_steps": 12,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 26,
+   "box_clips": 12,
+   "yaw_clips": 0,
+   "return": 20.759,
+   "grip_moving": 7,
+   "in_hand_mm": [
+    -2.9853,
+    -0.0065,
+    -3.4925
+   ],
+   "grip_belief_mm": [
+    -3.353,
+    0.0,
+    -2.6922
+   ]
+  },
+  {
+   "i": 8,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 118,
+   "time_s": 5.9,
+   "tester": "TB",
+   "tilt_deg": 0.406,
+   "tilt_in_nest_deg": 1.737,
+   "stretch_mm": 1.021,
+   "offset_mm": 4.5924,
+   "height_mm": -3.0875,
+   "peak_force": 16.172,
+   "peak_force_held": 16.172,
+   "peak_force_ctl": 9.13,
+   "peak_ext_force": 25.824,
+   "peak_arm_force": 0.0,
+   "comply_steps": 15,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 23,
+   "box_clips": 11,
+   "yaw_clips": 0,
+   "return": 21.381,
+   "grip_moving": 6,
+   "in_hand_mm": [
+    -4.5912,
+    -0.105,
+    -3.0875
+   ],
+   "grip_belief_mm": [
+    -4.6454,
+    0.0,
+    -1.9172
+   ]
+  },
+  {
+   "i": 9,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 125,
+   "time_s": 6.25,
+   "tester": "TB",
+   "tilt_deg": 0.356,
+   "tilt_in_nest_deg": 1.254,
+   "stretch_mm": 0.707,
+   "offset_mm": 2.301,
+   "height_mm": -3.0485,
+   "peak_force": 18.566,
+   "peak_force_held": 18.566,
+   "peak_force_ctl": 5.743,
+   "peak_ext_force": 19.198,
+   "peak_arm_force": 0.0,
+   "comply_steps": 12,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 26,
+   "box_clips": 17,
+   "yaw_clips": 0,
+   "return": 20.58,
+   "grip_moving": 7,
+   "in_hand_mm": [
+    -2.301,
+    0.0066,
+    -3.0485
+   ],
+   "grip_belief_mm": [
+    -3.2659,
+    0.0,
+    -1.9497
+   ]
+  },
+  {
+   "i": 10,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 117,
+   "time_s": 5.85,
+   "tester": "TB",
+   "tilt_deg": 0.512,
+   "tilt_in_nest_deg": 1.447,
+   "stretch_mm": 0.828,
+   "offset_mm": 5.2982,
+   "height_mm": -3.1573,
+   "peak_force": 22.309,
+   "peak_force_held": 22.309,
+   "peak_force_ctl": 5.153,
+   "peak_ext_force": 21.942,
+   "peak_arm_force": 0.0,
+   "comply_steps": 12,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 25,
+   "box_clips": 16,
+   "yaw_clips": 0,
+   "return": 20.423,
+   "grip_moving": 7,
+   "in_hand_mm": [
+    -5.298,
+    -0.0541,
+    -3.1573
+   ],
+   "grip_belief_mm": [
+    -4.5061,
+    0.0,
+    -1.5434
+   ]
+  },
+  {
+   "i": 11,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 125,
+   "time_s": 6.25,
+   "tester": "TB",
+   "tilt_deg": 0.733,
+   "tilt_in_nest_deg": 1.784,
+   "stretch_mm": 0.734,
+   "offset_mm": 3.8494,
+   "height_mm": -2.3039,
+   "peak_force": 25.301,
+   "peak_force_held": 18.191,
+   "peak_force_ctl": 6.499,
+   "peak_ext_force": 20.368,
+   "peak_arm_force": 0.0,
+   "comply_steps": 13,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 25,
+   "box_clips": 15,
+   "yaw_clips": 0,
+   "return": 20.141,
+   "grip_moving": 6,
+   "in_hand_mm": [
+    -3.8493,
+    -0.0188,
+    -2.3039
+   ],
+   "grip_belief_mm": [
+    -3.479,
+    0.0,
+    -0.3135
+   ]
+  },
+  {
+   "i": 12,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 114,
+   "time_s": 5.7,
+   "tester": "TB",
+   "tilt_deg": 0.225,
+   "tilt_in_nest_deg": 1.27,
+   "stretch_mm": 0.69,
+   "offset_mm": 6.2221,
+   "height_mm": -1.7214,
+   "peak_force": 19.468,
+   "peak_force_held": 19.468,
+   "peak_force_ctl": 4.455,
+   "peak_ext_force": 21.179,
+   "peak_arm_force": 0.0,
+   "comply_steps": 12,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 25,
+   "box_clips": 11,
+   "yaw_clips": 0,
+   "return": 20.924,
+   "grip_moving": 7,
+   "in_hand_mm": [
+    -6.2221,
+    -0.0154,
+    -1.7214
+   ],
+   "grip_belief_mm": [
+    -4.1904,
+    0.0,
+    -0.6698
+   ]
+  },
+  {
+   "i": 13,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 106,
+   "time_s": 5.3,
+   "tester": "TB",
+   "tilt_deg": 0.548,
+   "tilt_in_nest_deg": 0.62,
+   "stretch_mm": 0.583,
+   "offset_mm": 1.2915,
+   "height_mm": 2.7305,
+   "peak_force": 18.537,
+   "peak_force_held": 14.664,
+   "peak_force_ctl": 3.64,
+   "peak_ext_force": 10.375,
+   "peak_arm_force": 0.0,
+   "comply_steps": 12,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 21,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.365,
+   "grip_moving": 7,
+   "in_hand_mm": [
+    1.2915,
+    0.0151,
+    2.7305
+   ],
+   "grip_belief_mm": [
+    1.036,
+    0.0,
+    2.5623
+   ]
+  },
+  {
+   "i": 14,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 106,
+   "time_s": 5.3,
+   "tester": "TB",
+   "tilt_deg": 0.578,
+   "tilt_in_nest_deg": 0.701,
+   "stretch_mm": 0.648,
+   "offset_mm": 1.3603,
+   "height_mm": 2.3674,
+   "peak_force": 13.893,
+   "peak_force_held": 13.893,
+   "peak_force_ctl": 3.823,
+   "peak_ext_force": 11.481,
+   "peak_arm_force": 0.0,
+   "comply_steps": 12,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 21,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.728,
+   "grip_moving": 7,
+   "in_hand_mm": [
+    1.3603,
+    0.0083,
+    2.3674
+   ],
+   "grip_belief_mm": [
+    1.052,
+    0.0,
+    2.2009
+   ]
+  },
+  {
+   "i": 15,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 124,
+   "time_s": 6.2,
+   "tester": "TB",
+   "tilt_deg": 0.495,
+   "tilt_in_nest_deg": 1.526,
+   "stretch_mm": 0.818,
+   "offset_mm": 5.4267,
+   "height_mm": -2.2464,
+   "peak_force": 22.641,
+   "peak_force_held": 22.641,
+   "peak_force_ctl": 5.316,
+   "peak_ext_force": 20.275,
+   "peak_arm_force": 0.0,
+   "comply_steps": 13,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 22,
+   "box_clips": 19,
+   "yaw_clips": 0,
+   "return": 20.26,
+   "grip_moving": 6,
+   "in_hand_mm": [
+    -5.4264,
+    -0.0603,
+    -2.2464
+   ],
+   "grip_belief_mm": [
+    -3.5518,
+    0.0,
+    -0.5125
+   ]
+  },
+  {
+   "i": 16,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 109,
+   "time_s": 5.45,
+   "tester": "TB",
+   "tilt_deg": 0.413,
+   "tilt_in_nest_deg": 1.036,
+   "stretch_mm": 0.638,
+   "offset_mm": 2.2952,
+   "height_mm": 3.7205,
+   "peak_force": 15.507,
+   "peak_force_held": 15.507,
+   "peak_force_ctl": 3.771,
+   "peak_ext_force": 11.58,
+   "peak_arm_force": 0.0,
+   "comply_steps": 12,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 22,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.851,
+   "grip_moving": 6,
+   "in_hand_mm": [
+    2.2952,
+    0.0158,
+    3.7205
+   ],
+   "grip_belief_mm": [
+    0.9407,
+    0.0,
+    3.627
+   ]
+  },
+  {
+   "i": 17,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 121,
+   "time_s": 6.05,
+   "tester": "TB",
+   "tilt_deg": 0.252,
+   "tilt_in_nest_deg": 0.88,
+   "stretch_mm": 0.71,
+   "offset_mm": 3.6747,
+   "height_mm": -3.1773,
+   "peak_force": 20.198,
+   "peak_force_held": 20.198,
+   "peak_force_ctl": 5.404,
+   "peak_ext_force": 13.594,
+   "peak_arm_force": 0.0,
+   "comply_steps": 12,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 26,
+   "box_clips": 14,
+   "yaw_clips": 0,
+   "return": 20.87,
+   "grip_moving": 6,
+   "in_hand_mm": [
+    -3.6742,
+    -0.0582,
+    -3.1773
+   ],
+   "grip_belief_mm": [
+    -3.0944,
+    0.0,
+    -2.1082
+   ]
+  },
+  {
+   "i": 18,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 105,
+   "time_s": 5.25,
+   "tester": "TB",
+   "tilt_deg": 0.499,
+   "tilt_in_nest_deg": 0.769,
+   "stretch_mm": 0.547,
+   "offset_mm": 1.3295,
+   "height_mm": 4.0219,
+   "peak_force": 11.849,
+   "peak_force_held": 11.849,
+   "peak_force_ctl": 8.405,
+   "peak_ext_force": 23.772,
+   "peak_arm_force": 0.0,
+   "comply_steps": 13,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 20,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.985,
+   "grip_moving": 6,
+   "in_hand_mm": [
+    1.3294,
+    0.0167,
+    4.0219
+   ],
+   "grip_belief_mm": [
+    1.4401,
+    0.0,
+    3.8739
+   ]
+  },
+  {
+   "i": 19,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 120,
+   "time_s": 6.0,
+   "tester": "TB",
+   "tilt_deg": 0.276,
+   "tilt_in_nest_deg": 0.889,
+   "stretch_mm": 0.805,
+   "offset_mm": 3.3443,
+   "height_mm": -3.9911,
+   "peak_force": 21.523,
+   "peak_force_held": 21.523,
+   "peak_force_ctl": 5.156,
+   "peak_ext_force": 15.055,
+   "peak_arm_force": 0.0,
+   "comply_steps": 12,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 27,
+   "box_clips": 15,
+   "yaw_clips": 0,
+   "return": 20.122,
+   "grip_moving": 7,
+   "in_hand_mm": [
+    -3.3443,
+    -0.0086,
+    -3.9911
+   ],
+   "grip_belief_mm": [
+    -3.3566,
+    0.0,
+    -2.5983
+   ]
+  },
+  {
+   "i": 20,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 117,
+   "time_s": 5.85,
+   "tester": "TB",
+   "tilt_deg": 0.383,
+   "tilt_in_nest_deg": 1.283,
+   "stretch_mm": 0.63,
+   "offset_mm": 3.6588,
+   "height_mm": -3.8045,
+   "peak_force": 19.241,
+   "peak_force_held": 17.175,
+   "peak_force_ctl": 4.93,
+   "peak_ext_force": 21.833,
+   "peak_arm_force": 0.0,
+   "comply_steps": 13,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 25,
+   "box_clips": 17,
+   "yaw_clips": 0,
+   "return": 20.485,
+   "grip_moving": 7,
+   "in_hand_mm": [
+    -3.6588,
+    -0.0026,
+    -3.8045
+   ],
+   "grip_belief_mm": [
+    -4.1476,
+    0.0,
+    -2.808
+   ]
+  },
+  {
+   "i": 21,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 108,
+   "time_s": 5.4,
+   "tester": "TB",
+   "tilt_deg": 0.136,
+   "tilt_in_nest_deg": 1.008,
+   "stretch_mm": 0.732,
+   "offset_mm": 2.2186,
+   "height_mm": 4.375,
+   "peak_force": 20.044,
+   "peak_force_held": 16.196,
+   "peak_force_ctl": 4.8,
+   "peak_ext_force": 12.77,
+   "peak_arm_force": 0.0,
+   "comply_steps": 12,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 20,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.252,
+   "grip_moving": 6,
+   "in_hand_mm": [
+    2.2185,
+    0.0181,
+    4.375
+   ],
+   "grip_belief_mm": [
+    -0.9398,
+    0.0,
+    4.3839
+   ]
+  },
+  {
+   "i": 22,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 109,
+   "time_s": 5.45,
+   "tester": "TB",
+   "tilt_deg": 0.561,
+   "tilt_in_nest_deg": 0.672,
+   "stretch_mm": 0.475,
+   "offset_mm": 2.5572,
+   "height_mm": 3.1231,
+   "peak_force": 11.193,
+   "peak_force_held": 11.193,
+   "peak_force_ctl": 8.184,
+   "peak_ext_force": 23.148,
+   "peak_arm_force": 0.0,
+   "comply_steps": 13,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 19,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 22.015,
+   "grip_moving": 6,
+   "in_hand_mm": [
+    2.5572,
+    0.012,
+    3.1231
+   ],
+   "grip_belief_mm": [
+    1.1282,
+    0.0,
+    2.981
+   ]
+  },
+  {
+   "i": 23,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 108,
+   "time_s": 5.4,
+   "tester": "TB",
+   "tilt_deg": 0.275,
+   "tilt_in_nest_deg": 0.835,
+   "stretch_mm": 0.423,
+   "offset_mm": 2.1508,
+   "height_mm": 5.3029,
+   "peak_force": 19.6,
+   "peak_force_held": 14.034,
+   "peak_force_ctl": 3.924,
+   "peak_ext_force": 11.659,
+   "peak_arm_force": 0.0,
+   "comply_steps": 12,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 22,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.526,
+   "grip_moving": 6,
+   "in_hand_mm": [
+    2.1508,
+    0.0171,
+    5.3029
+   ],
+   "grip_belief_mm": [
+    0.2076,
+    0.0,
+    5.2403
+   ]
+  },
+  {
+   "i": 24,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 108,
+   "time_s": 5.4,
+   "tester": "TB",
+   "tilt_deg": 0.513,
+   "tilt_in_nest_deg": 0.696,
+   "stretch_mm": 0.541,
+   "offset_mm": 1.4822,
+   "height_mm": 3.478,
+   "peak_force": 18.651,
+   "peak_force_held": 14.918,
+   "peak_force_ctl": 10.181,
+   "peak_ext_force": 28.798,
+   "peak_arm_force": 0.0,
+   "comply_steps": 13,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 19,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.467,
+   "grip_moving": 6,
+   "in_hand_mm": [
+    1.4822,
+    0.0148,
+    3.478
+   ],
+   "grip_belief_mm": [
+    1.0452,
+    0.0,
+    3.3372
+   ]
+  },
+  {
+   "i": 25,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 115,
+   "time_s": 5.75,
+   "tester": "TB",
+   "tilt_deg": 0.491,
+   "tilt_in_nest_deg": 1.441,
+   "stretch_mm": 0.879,
+   "offset_mm": 6.0292,
+   "height_mm": -3.0662,
+   "peak_force": 21.403,
+   "peak_force_held": 21.403,
+   "peak_force_ctl": 5.629,
+   "peak_ext_force": 21.637,
+   "peak_arm_force": 0.0,
+   "comply_steps": 12,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 24,
+   "box_clips": 11,
+   "yaw_clips": 0,
+   "return": 20.663,
+   "grip_moving": 7,
+   "in_hand_mm": [
+    -6.0285,
+    -0.0898,
+    -3.0662
+   ],
+   "grip_belief_mm": [
+    -4.4136,
+    0.0,
+    -1.4976
+   ]
+  },
+  {
+   "i": 26,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 114,
+   "time_s": 5.7,
+   "tester": "TB",
+   "tilt_deg": 0.364,
+   "tilt_in_nest_deg": 1.225,
+   "stretch_mm": 0.769,
+   "offset_mm": 4.2352,
+   "height_mm": -0.6688,
+   "peak_force": 21.125,
+   "peak_force_held": 21.125,
+   "peak_force_ctl": 5.839,
+   "peak_ext_force": 20.854,
+   "peak_arm_force": 0.0,
+   "comply_steps": 13,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 23,
+   "box_clips": 11,
+   "yaw_clips": 0,
+   "return": 20.73,
+   "grip_moving": 7,
+   "in_hand_mm": [
+    -4.2351,
+    -0.0276,
+    -0.6688
+   ],
+   "grip_belief_mm": [
+    -4.0401,
+    0.0,
+    0.9143
+   ]
+  },
+  {
+   "i": 27,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 125,
+   "time_s": 6.25,
+   "tester": "TB",
+   "tilt_deg": 0.382,
+   "tilt_in_nest_deg": 1.332,
+   "stretch_mm": 1.044,
+   "offset_mm": 3.5727,
+   "height_mm": -3.8099,
+   "peak_force": 20.922,
+   "peak_force_held": 19.824,
+   "peak_force_ctl": 7.564,
+   "peak_ext_force": 24.342,
+   "peak_arm_force": 0.0,
+   "comply_steps": 16,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 25,
+   "box_clips": 12,
+   "yaw_clips": 0,
+   "return": 20.282,
+   "grip_moving": 5,
+   "in_hand_mm": [
+    -3.5726,
+    -0.0319,
+    -3.8099
+   ],
+   "grip_belief_mm": [
+    -3.2315,
+    0.0,
+    -3.001
+   ]
+  },
+  {
+   "i": 28,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 124,
+   "time_s": 6.2,
+   "tester": "TB",
+   "tilt_deg": 0.277,
+   "tilt_in_nest_deg": 1.202,
+   "stretch_mm": 0.723,
+   "offset_mm": 4.2956,
+   "height_mm": -3.2341,
+   "peak_force": 24.77,
+   "peak_force_held": 19.917,
+   "peak_force_ctl": 5.044,
+   "peak_ext_force": 10.968,
+   "peak_arm_force": 0.0,
+   "comply_steps": 12,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 25,
+   "box_clips": 17,
+   "yaw_clips": 0,
+   "return": 20.263,
+   "grip_moving": 6,
+   "in_hand_mm": [
+    -4.2953,
+    -0.0443,
+    -3.2341
+   ],
+   "grip_belief_mm": [
+    -3.334,
+    0.0,
+    -1.9225
+   ]
+  },
+  {
+   "i": 29,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 108,
+   "time_s": 5.4,
+   "tester": "TB",
+   "tilt_deg": 0.467,
+   "tilt_in_nest_deg": 0.901,
+   "stretch_mm": 0.781,
+   "offset_mm": 0.014,
+   "height_mm": 3.0044,
+   "peak_force": 15.185,
+   "peak_force_held": 15.185,
+   "peak_force_ctl": 11.577,
+   "peak_ext_force": 32.745,
+   "peak_arm_force": 0.0,
+   "comply_steps": 13,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 18,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.861,
+   "grip_moving": 6,
+   "in_hand_mm": [
+    0.0069,
+    -0.0121,
+    3.0044
+   ],
+   "grip_belief_mm": [
+    0.3284,
+    0.0,
+    2.8657
+   ]
+  }
+ ],
+ "script_rows": [
+  {
+   "i": 0,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 153,
+   "time_s": 7.65,
+   "tester": "TB",
+   "tilt_deg": 0.729,
+   "tilt_in_nest_deg": 0.534,
+   "stretch_mm": 1.319,
+   "offset_mm": 0.2194,
+   "height_mm": -0.9292,
+   "peak_force": 19.282,
+   "peak_force_held": 8.444,
+   "peak_force_ctl": 4.415,
+   "peak_ext_force": 13.2,
+   "peak_arm_force": 0.0,
+   "comply_steps": 10,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 13,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 20.646,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    -0.2192,
+    -0.0096,
+    -0.9292
+   ],
+   "grip_belief_mm": [
+    -0.0163,
+    0.0,
+    -0.9753
+   ]
+  },
+  {
+   "i": 1,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 155,
+   "time_s": 7.75,
+   "tester": "TB",
+   "tilt_deg": 0.73,
+   "tilt_in_nest_deg": 0.239,
+   "stretch_mm": 0.229,
+   "offset_mm": 0.6059,
+   "height_mm": -1.1649,
+   "peak_force": 7.546,
+   "peak_force_held": 7.427,
+   "peak_force_ctl": 2.093,
+   "peak_ext_force": 8.359,
+   "peak_arm_force": 0.0,
+   "comply_steps": 2,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 17,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.173,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    -0.6059,
+    0.0064,
+    -1.1649
+   ],
+   "grip_belief_mm": [
+    -0.0606,
+    0.0,
+    -1.2039
+   ]
+  },
+  {
+   "i": 2,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 154,
+   "time_s": 7.7,
+   "tester": "TB",
+   "tilt_deg": 0.716,
+   "tilt_in_nest_deg": 0.099,
+   "stretch_mm": 0.172,
+   "offset_mm": 0.2178,
+   "height_mm": -1.2121,
+   "peak_force": 6.436,
+   "peak_force_held": 6.436,
+   "peak_force_ctl": 0.246,
+   "peak_ext_force": 0.951,
+   "peak_arm_force": 0.0,
+   "comply_steps": 0,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 24,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.159,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    -0.2178,
+    0.0048,
+    -1.2121
+   ],
+   "grip_belief_mm": [
+    -0.0651,
+    0.0,
+    -1.3061
+   ]
+  },
+  {
+   "i": 3,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 154,
+   "time_s": 7.7,
+   "tester": "TB",
+   "tilt_deg": 0.673,
+   "tilt_in_nest_deg": 0.09,
+   "stretch_mm": 0.179,
+   "offset_mm": 0.8221,
+   "height_mm": -1.0302,
+   "peak_force": 3.111,
+   "peak_force_held": 3.111,
+   "peak_force_ctl": 0.246,
+   "peak_ext_force": 0.951,
+   "peak_arm_force": 0.0,
+   "comply_steps": 0,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 14,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.268,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    -0.8221,
+    0.0011,
+    -1.0302
+   ],
+   "grip_belief_mm": [
+    -0.0538,
+    0.0,
+    -1.1075
+   ]
+  },
+  {
+   "i": 4,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 153,
+   "time_s": 7.65,
+   "tester": "TB",
+   "tilt_deg": 0.765,
+   "tilt_in_nest_deg": 0.172,
+   "stretch_mm": 0.194,
+   "offset_mm": 0.7738,
+   "height_mm": -1.1589,
+   "peak_force": 6.604,
+   "peak_force_held": 6.604,
+   "peak_force_ctl": 2.707,
+   "peak_ext_force": 7.655,
+   "peak_arm_force": 0.0,
+   "comply_steps": 1,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 17,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.108,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    0.7738,
+    0.0056,
+    -1.1589
+   ],
+   "grip_belief_mm": [
+    0.008,
+    0.0,
+    -1.221
+   ]
+  },
+  {
+   "i": 5,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 155,
+   "time_s": 7.75,
+   "tester": "TB",
+   "tilt_deg": 0.674,
+   "tilt_in_nest_deg": 0.061,
+   "stretch_mm": 0.157,
+   "offset_mm": 1.0169,
+   "height_mm": -1.1264,
+   "peak_force": 7.452,
+   "peak_force_held": 7.452,
+   "peak_force_ctl": 0.429,
+   "peak_ext_force": 1.44,
+   "peak_arm_force": 0.0,
+   "comply_steps": 0,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 18,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.225,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    1.0169,
+    -0.0083,
+    -1.1264
+   ],
+   "grip_belief_mm": [
+    -0.0698,
+    0.0,
+    -1.2546
+   ]
+  },
+  {
+   "i": 6,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 152,
+   "time_s": 7.6,
+   "tester": "TB",
+   "tilt_deg": 0.678,
+   "tilt_in_nest_deg": 0.157,
+   "stretch_mm": 0.169,
+   "offset_mm": 0.6281,
+   "height_mm": -1.2843,
+   "peak_force": 27.387,
+   "peak_force_held": 4.098,
+   "peak_force_ctl": 2.661,
+   "peak_ext_force": 7.526,
+   "peak_arm_force": 0.0,
+   "comply_steps": 2,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 24,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 20.341,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    -0.6281,
+    -0.0021,
+    -1.2843
+   ],
+   "grip_belief_mm": [
+    0.0302,
+    0.0,
+    -1.2251
+   ]
+  },
+  {
+   "i": 7,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 152,
+   "time_s": 7.6,
+   "tester": "TB",
+   "tilt_deg": 0.707,
+   "tilt_in_nest_deg": 0.187,
+   "stretch_mm": 0.158,
+   "offset_mm": 0.5968,
+   "height_mm": -1.2151,
+   "peak_force": 5.263,
+   "peak_force_held": 5.263,
+   "peak_force_ctl": 2.795,
+   "peak_ext_force": 7.906,
+   "peak_arm_force": 0.0,
+   "comply_steps": 2,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 24,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.136,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    0.5968,
+    -0.0008,
+    -1.2151
+   ],
+   "grip_belief_mm": [
+    -0.034,
+    0.0,
+    -1.3085
+   ]
+  },
+  {
+   "i": 8,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 154,
+   "time_s": 7.7,
+   "tester": "TB",
+   "tilt_deg": 0.671,
+   "tilt_in_nest_deg": 0.295,
+   "stretch_mm": 0.197,
+   "offset_mm": 0.3412,
+   "height_mm": -0.9479,
+   "peak_force": 19.204,
+   "peak_force_held": 5.187,
+   "peak_force_ctl": 2.59,
+   "peak_ext_force": 7.326,
+   "peak_arm_force": 0.0,
+   "comply_steps": 3,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 14,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 20.735,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    0.3411,
+    -0.0082,
+    -0.9479
+   ],
+   "grip_belief_mm": [
+    -0.0282,
+    0.0,
+    -1.0022
+   ]
+  },
+  {
+   "i": 9,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 155,
+   "time_s": 7.75,
+   "tester": "TB",
+   "tilt_deg": 0.703,
+   "tilt_in_nest_deg": 0.095,
+   "stretch_mm": 0.186,
+   "offset_mm": 1.2998,
+   "height_mm": -1.1714,
+   "peak_force": 4.481,
+   "peak_force_held": 4.481,
+   "peak_force_ctl": 2.642,
+   "peak_ext_force": 7.472,
+   "peak_arm_force": 0.0,
+   "comply_steps": 1,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 24,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.205,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    1.2998,
+    -0.0082,
+    -1.1714
+   ],
+   "grip_belief_mm": [
+    -0.0645,
+    0.0,
+    -1.2923
+   ]
+  },
+  {
+   "i": 10,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 154,
+   "time_s": 7.7,
+   "tester": "TB",
+   "tilt_deg": 0.705,
+   "tilt_in_nest_deg": 0.071,
+   "stretch_mm": 0.161,
+   "offset_mm": 0.6284,
+   "height_mm": -1.0957,
+   "peak_force": 6.649,
+   "peak_force_held": 3.057,
+   "peak_force_ctl": 2.673,
+   "peak_ext_force": 7.561,
+   "peak_arm_force": 0.0,
+   "comply_steps": 1,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 14,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.242,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    -0.6284,
+    -0.001,
+    -1.0957
+   ],
+   "grip_belief_mm": [
+    -0.037,
+    0.0,
+    -1.088
+   ]
+  },
+  {
+   "i": 11,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 155,
+   "time_s": 7.75,
+   "tester": "TB",
+   "tilt_deg": 0.706,
+   "tilt_in_nest_deg": 0.105,
+   "stretch_mm": 0.147,
+   "offset_mm": 0.1727,
+   "height_mm": -1.1213,
+   "peak_force": 4.023,
+   "peak_force_held": 3.009,
+   "peak_force_ctl": 2.037,
+   "peak_ext_force": 4.307,
+   "peak_arm_force": 0.0,
+   "comply_steps": 0,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 17,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.214,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    0.1727,
+    -0.0023,
+    -1.1213
+   ],
+   "grip_belief_mm": [
+    -0.0663,
+    0.0,
+    -1.2484
+   ]
+  },
+  {
+   "i": 12,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 151,
+   "time_s": 7.55,
+   "tester": "TB",
+   "tilt_deg": 0.669,
+   "tilt_in_nest_deg": 0.159,
+   "stretch_mm": 0.152,
+   "offset_mm": 1.7653,
+   "height_mm": -1.0428,
+   "peak_force": 2.893,
+   "peak_force_held": 2.893,
+   "peak_force_ctl": 2.797,
+   "peak_ext_force": 7.912,
+   "peak_arm_force": 0.0,
+   "comply_steps": 2,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 15,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.257,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    -1.7653,
+    0.0055,
+    -1.0428
+   ],
+   "grip_belief_mm": [
+    -0.0373,
+    0.0,
+    -1.1114
+   ]
+  },
+  {
+   "i": 13,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 151,
+   "time_s": 7.55,
+   "tester": "TB",
+   "tilt_deg": 0.709,
+   "tilt_in_nest_deg": 0.08,
+   "stretch_mm": 0.152,
+   "offset_mm": 0.4454,
+   "height_mm": -1.3,
+   "peak_force": 5.419,
+   "peak_force_held": 5.419,
+   "peak_force_ctl": 2.327,
+   "peak_ext_force": 2.866,
+   "peak_arm_force": 0.0,
+   "comply_steps": 0,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 24,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.145,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    -0.4454,
+    0.0015,
+    -1.3
+   ],
+   "grip_belief_mm": [
+    0.0186,
+    0.0,
+    -1.3085
+   ]
+  },
+  {
+   "i": 14,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 150,
+   "time_s": 7.5,
+   "tester": "TB",
+   "tilt_deg": 0.651,
+   "tilt_in_nest_deg": 0.29,
+   "stretch_mm": 0.191,
+   "offset_mm": 0.1322,
+   "height_mm": -1.3209,
+   "peak_force": 7.903,
+   "peak_force_held": 5.243,
+   "peak_force_ctl": 3.899,
+   "peak_ext_force": 8.014,
+   "peak_arm_force": 0.0,
+   "comply_steps": 2,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 24,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.226,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    -0.1322,
+    0.0016,
+    -1.3209
+   ],
+   "grip_belief_mm": [
+    0.019,
+    0.0,
+    -1.1386
+   ]
+  },
+  {
+   "i": 15,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 155,
+   "time_s": 7.75,
+   "tester": "TB",
+   "tilt_deg": 0.748,
+   "tilt_in_nest_deg": 0.218,
+   "stretch_mm": 0.167,
+   "offset_mm": 1.5372,
+   "height_mm": -1.0884,
+   "peak_force": 6.822,
+   "peak_force_held": 2.93,
+   "peak_force_ctl": 1.823,
+   "peak_ext_force": 3.989,
+   "peak_arm_force": 0.0,
+   "comply_steps": 1,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 15,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.202,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    -1.5371,
+    0.0093,
+    -1.0884
+   ],
+   "grip_belief_mm": [
+    -0.0343,
+    0.0,
+    -1.0387
+   ]
+  },
+  {
+   "i": 16,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 154,
+   "time_s": 7.7,
+   "tester": "TB",
+   "tilt_deg": 0.718,
+   "tilt_in_nest_deg": 0.086,
+   "stretch_mm": 0.15,
+   "offset_mm": 0.8476,
+   "height_mm": -1.2677,
+   "peak_force": 14.38,
+   "peak_force_held": 2.782,
+   "peak_force_ctl": 0.322,
+   "peak_ext_force": 1.233,
+   "peak_arm_force": 0.0,
+   "comply_steps": 0,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 24,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.001,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    0.8476,
+    0.0054,
+    -1.2677
+   ],
+   "grip_belief_mm": [
+    0.0558,
+    0.0,
+    -1.2769
+   ]
+  },
+  {
+   "i": 17,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 153,
+   "time_s": 7.65,
+   "tester": "TB",
+   "tilt_deg": 0.694,
+   "tilt_in_nest_deg": 0.098,
+   "stretch_mm": 0.171,
+   "offset_mm": 0.1495,
+   "height_mm": -1.1661,
+   "peak_force": 4.564,
+   "peak_force_held": 4.564,
+   "peak_force_ctl": 0.246,
+   "peak_ext_force": 0.951,
+   "peak_arm_force": 0.0,
+   "comply_steps": 0,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 23,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.172,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    -0.1495,
+    0.0025,
+    -1.1661
+   ],
+   "grip_belief_mm": [
+    -0.0764,
+    0.0,
+    -1.2896
+   ]
+  },
+  {
+   "i": 18,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 153,
+   "time_s": 7.65,
+   "tester": "TB",
+   "tilt_deg": 0.634,
+   "tilt_in_nest_deg": 0.068,
+   "stretch_mm": 0.369,
+   "offset_mm": 0.5097,
+   "height_mm": -1.3361,
+   "peak_force": 8.592,
+   "peak_force_held": 5.201,
+   "peak_force_ctl": 1.94,
+   "peak_ext_force": 8.097,
+   "peak_arm_force": 0.0,
+   "comply_steps": 2,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 24,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.228,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    -0.5097,
+    -0.0006,
+    -1.3361
+   ],
+   "grip_belief_mm": [
+    0.0757,
+    0.0,
+    -1.262
+   ]
+  },
+  {
+   "i": 19,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 152,
+   "time_s": 7.6,
+   "tester": "TB",
+   "tilt_deg": 0.711,
+   "tilt_in_nest_deg": 0.143,
+   "stretch_mm": 0.18,
+   "offset_mm": 0.41,
+   "height_mm": -1.1883,
+   "peak_force": 9.211,
+   "peak_force_held": 9.211,
+   "peak_force_ctl": 0.246,
+   "peak_ext_force": 0.951,
+   "peak_arm_force": 0.0,
+   "comply_steps": 0,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 24,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.15,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    0.41,
+    0.001,
+    -1.1883
+   ],
+   "grip_belief_mm": [
+    -0.0736,
+    0.0,
+    -1.3043
+   ]
+  },
+  {
+   "i": 20,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 154,
+   "time_s": 7.7,
+   "tester": "TB",
+   "tilt_deg": 0.734,
+   "tilt_in_nest_deg": 0.255,
+   "stretch_mm": 0.184,
+   "offset_mm": 0.7006,
+   "height_mm": -1.0589,
+   "peak_force": 7.017,
+   "peak_force_held": 3.056,
+   "peak_force_ctl": 2.654,
+   "peak_ext_force": 7.506,
+   "peak_arm_force": 0.0,
+   "comply_steps": 3,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 16,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.149,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    0.7006,
+    -0.0082,
+    -1.0589
+   ],
+   "grip_belief_mm": [
+    -0.0422,
+    0.0,
+    -1.0691
+   ]
+  },
+  {
+   "i": 21,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 153,
+   "time_s": 7.65,
+   "tester": "TB",
+   "tilt_deg": 0.661,
+   "tilt_in_nest_deg": 0.103,
+   "stretch_mm": 0.142,
+   "offset_mm": 2.3463,
+   "height_mm": -1.1897,
+   "peak_force": 5.275,
+   "peak_force_held": 5.275,
+   "peak_force_ctl": 1.207,
+   "peak_ext_force": 3.415,
+   "peak_arm_force": 0.0,
+   "comply_steps": 1,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 17,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.267,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    2.3463,
+    0.012,
+    -1.1897
+   ],
+   "grip_belief_mm": [
+    0.065,
+    0.0,
+    -1.2546
+   ]
+  },
+  {
+   "i": 22,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 154,
+   "time_s": 7.7,
+   "tester": "TB",
+   "tilt_deg": 0.694,
+   "tilt_in_nest_deg": 0.054,
+   "stretch_mm": 0.159,
+   "offset_mm": 0.9317,
+   "height_mm": -1.2875,
+   "peak_force": 4.733,
+   "peak_force_held": 4.733,
+   "peak_force_ctl": 2.636,
+   "peak_ext_force": 7.456,
+   "peak_arm_force": 0.0,
+   "comply_steps": 1,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 24,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.23,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    0.9316,
+    0.0121,
+    -1.2875
+   ],
+   "grip_belief_mm": [
+    0.0135,
+    0.0,
+    -1.2971
+   ]
+  },
+  {
+   "i": 23,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 155,
+   "time_s": 7.75,
+   "tester": "TB",
+   "tilt_deg": 0.693,
+   "tilt_in_nest_deg": 0.086,
+   "stretch_mm": 0.213,
+   "offset_mm": 1.3017,
+   "height_mm": -1.2088,
+   "peak_force": 6.437,
+   "peak_force_held": 6.437,
+   "peak_force_ctl": 3.649,
+   "peak_ext_force": 7.554,
+   "peak_arm_force": 0.0,
+   "comply_steps": 2,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 20,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.212,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    1.3016,
+    0.0098,
+    -1.2088
+   ],
+   "grip_belief_mm": [
+    0.0688,
+    0.0,
+    -1.2686
+   ]
+  },
+  {
+   "i": 24,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 154,
+   "time_s": 7.7,
+   "tester": "TB",
+   "tilt_deg": 0.702,
+   "tilt_in_nest_deg": 0.095,
+   "stretch_mm": 0.15,
+   "offset_mm": 0.4045,
+   "height_mm": -1.2794,
+   "peak_force": 14.119,
+   "peak_force_held": 2.537,
+   "peak_force_ctl": 0.246,
+   "peak_ext_force": 0.951,
+   "peak_arm_force": 0.0,
+   "comply_steps": 0,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 24,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 20.982,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    -0.4045,
+    0.002,
+    -1.2794
+   ],
+   "grip_belief_mm": [
+    0.0614,
+    0.0,
+    -1.3039
+   ]
+  },
+  {
+   "i": 25,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 152,
+   "time_s": 7.6,
+   "tester": "TB",
+   "tilt_deg": 0.728,
+   "tilt_in_nest_deg": 0.235,
+   "stretch_mm": 0.166,
+   "offset_mm": 1.3258,
+   "height_mm": -1.0887,
+   "peak_force": 7.829,
+   "peak_force_held": 3.031,
+   "peak_force_ctl": 2.636,
+   "peak_ext_force": 7.456,
+   "peak_arm_force": 0.0,
+   "comply_steps": 2,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 14,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.153,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    -1.3258,
+    0.0011,
+    -1.0887
+   ],
+   "grip_belief_mm": [
+    -0.0405,
+    0.0,
+    -1.06
+   ]
+  },
+  {
+   "i": 26,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 150,
+   "time_s": 7.5,
+   "tester": "TB",
+   "tilt_deg": 0.69,
+   "tilt_in_nest_deg": 0.127,
+   "stretch_mm": 0.152,
+   "offset_mm": 0.2133,
+   "height_mm": -1.124,
+   "peak_force": 8.78,
+   "peak_force_held": 0.0,
+   "peak_force_ctl": 0.246,
+   "peak_ext_force": 0.951,
+   "peak_arm_force": 0.0,
+   "comply_steps": 0,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 14,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.191,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    0.2132,
+    -0.0062,
+    -1.124
+   ],
+   "grip_belief_mm": [
+    -0.051,
+    0.0,
+    -1.104
+   ]
+  },
+  {
+   "i": 27,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 155,
+   "time_s": 7.75,
+   "tester": "TB",
+   "tilt_deg": 0.698,
+   "tilt_in_nest_deg": 0.41,
+   "stretch_mm": 0.201,
+   "offset_mm": 0.0261,
+   "height_mm": -1.1733,
+   "peak_force": 19.208,
+   "peak_force_held": 4.547,
+   "peak_force_ctl": 3.758,
+   "peak_ext_force": 7.497,
+   "peak_arm_force": 0.0,
+   "comply_steps": 3,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 24,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 20.695,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    0.0261,
+    -0.0014,
+    -1.1733
+   ],
+   "grip_belief_mm": [
+    -0.0162,
+    0.0,
+    -1.1705
+   ]
+  },
+  {
+   "i": 28,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 155,
+   "time_s": 7.75,
+   "tester": "TB",
+   "tilt_deg": 0.686,
+   "tilt_in_nest_deg": 0.063,
+   "stretch_mm": 0.146,
+   "offset_mm": 0.6122,
+   "height_mm": -1.1448,
+   "peak_force": 1.307,
+   "peak_force_held": 1.307,
+   "peak_force_ctl": 0.246,
+   "peak_ext_force": 0.951,
+   "peak_arm_force": 0.0,
+   "comply_steps": 0,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 18,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 21.25,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    -0.6121,
+    0.0035,
+    -1.1448
+   ],
+   "grip_belief_mm": [
+    -0.0781,
+    0.0,
+    -1.272
+   ]
+  },
+  {
+   "i": 29,
+   "success": true,
+   "failure": null,
+   "held": true,
+   "out": true,
+   "finished": true,
+   "steps": 152,
+   "time_s": 7.6,
+   "tester": "TB",
+   "tilt_deg": 0.721,
+   "tilt_in_nest_deg": 0.217,
+   "stretch_mm": 0.164,
+   "offset_mm": 1.0154,
+   "height_mm": -1.0937,
+   "peak_force": 18.979,
+   "peak_force_held": 4.4,
+   "peak_force_ctl": 1.169,
+   "peak_ext_force": 3.248,
+   "peak_arm_force": 0.0,
+   "comply_steps": 1,
+   "grip_closes": 1,
+   "grasps": 1,
+   "missed": 0,
+   "lead_clips": 15,
+   "box_clips": 0,
+   "yaw_clips": 0,
+   "return": 20.683,
+   "grip_moving": 0,
+   "in_hand_mm": [
+    -1.0153,
+    -0.0072,
+    -1.0937
+   ],
+   "grip_belief_mm": [
+    0.0333,
+    0.0,
+    -1.0688
+   ]
+  }
+ ]
+}
