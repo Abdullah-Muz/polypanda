@@ -122,7 +122,7 @@ The belt is fixed on every seed. Seed 0 still fails on standing cubes near the b
 
 ![v3.2: the same belt cube, picked by v3.1's grasp and by v3.2's](docs/figures/pick_compare_v32.gif)
 
-*v3.2 (`scripts/record_pick_compare.py`): the same staged belt cube, picked by the cell's own pick with v3.1's grasp (left) and v3.2's (right), seed 0. Cases 58 and 190 of the one-shot belt set `grasp_belt_final_v1`, chosen to show the difference: they are 2 of the 5 cubes (of 200) v3.1's seed 0 knocked over there; v3.2 knocked over none. Both grasps are PPO policies. [Full video](https://github.com/Abdullah-Muz/polypanda/releases).*
+*v3.2 (`scripts/record_pick_compare.py`): the same staged belt cube, picked by the cell's own pick with v3.1's grasp (left) and v3.2's (right), seed 0. Cases 58 and 190 of the one-shot belt set `grasp_belt_final_v1`, chosen to show the difference: they are 2 of the 5 cubes (of 200) v3.1's seed 0 knocked over there; v3.2 knocked over none. Both grasps are PPO policies. [Full video](https://github.com/Abdullah-Muz/polypanda/releases/tag/v3.2).*
 
 **v3.1** (Milestone 11; fresh one-shot sets and a new held-out suite of 200 orders, 3 seeds). Both recovery skills were retrained with a randomized cube size, and a hand-written rule that clears clutter was tested against the best rule:
 
@@ -362,13 +362,13 @@ cd polypanda
 scripts/fetch_assets.sh                  # pinned MuJoCo Menagerie Panda model
 uv sync                                  # Python 3.12 from uv.lock (CPU PyTorch)
 uv run python scripts/verify_install.py  # versions, model contract, headless stepping
-uv run pytest                            # test suite
+uv run pytest                            # test suite (about 9 min on CI)
 scripts/fetch_models.sh                  # trained policies from the GitHub Release (checksummed)
 ```
 
-`scripts/fetch_models.sh` on `main` downloads the v4.0 release's policies (every run from v1.0 to v4.0). v4.1's locked policies (`runs/insertion_ppo_r2_seed{0,1,2}`, `runs/door_v3_ppo_r3_seed{0,1,2}`) are not in it: they come with the v4.1 release, and the script's switch to it is prepared on branch `v41-release-prep`, not yet merged. The v4.1 commands below that name a `run:` need them.
+`scripts/fetch_models.sh` downloads the v4.2 release's model archive, `polypanda-models-v4.2.tar.gz` (TODO(release): its size), checks its sha256 and unpacks its runs into `runs/`. As v4.1's did, it holds every run behind a reported result; runs stopped before a final model are there as config and validation history only. TODO(release): confirm it also holds every earlier run, as v4.1's archive held every run from v1.0 to v4.1 (the commands below that name a `run:` need them).
 
-Watch it (opens the MuJoCo viewer):
+Watch it (opens the MuJoCo viewer, so it needs a display; under WSL2 that is WSLg):
 
 ```bash
 uv run python scripts/view_test_cell.py                  # v4.1: the test cell runs a shift, scripted
@@ -395,7 +395,7 @@ uv run python scripts/view_workcell.py --mixed                              # th
 uv run python scripts/demo_pickplace.py --grasp run:runs/grasp_v2yaw_seed1   # pick-and-place
 ```
 
-Reproduce a headline number:
+Reproduce a headline number. By default the evaluators write into `results/`, over the committed result files, and every result recorded after that says the tree was dirty. Pass a path git does not track instead: `--out /tmp/polypanda/<name>.json` for `evaluate_insertion.py`, `evaluate_door.py`, `evaluate_recovery_planner.py` and `run_test_cell.py`, `--out-dir /tmp/polypanda` for `evaluate_cell.py` and `evaluate_pickplace.py`. `time_to_release.py` has no such option (it writes `results/v4/insertion/time_to_release/`); `git restore results/` puts the committed files back. Each command's time, measured once on a 16-thread CPU that was busy with other jobs: the insertion evaluation about 3.5 min, the door about 35 s, the recovery planner about 80 s, the test cell about 13 min.
 
 ```bash
 uv run python scripts/evaluate_insertion.py --policy run:runs/insertion_ppo_r2_seed0 \
@@ -442,7 +442,7 @@ bash -l scripts/final_cell_v41.sh --all-policy-seeds --with-straight-down
     # author's machine (its repository path and memory checks); --dry-run checks its guards and
     # prints the plan, running nothing
 uv run python scripts/v41_cell_report.py   # scores the final shifts (C1, C2, C3) as fixed before
-    # their results existed; on the pushed branch v41-cell-report, to be merged into main
+    # their results existed
 PYTHONPATH=scripts uv run --group media python scripts/record_v41_short.py \
     --out media/v41_short --gif              # the v4.1 short video: one insertion three ways
     # (the learned one in its own environment, as evaluated) and the learned door on a drawer
