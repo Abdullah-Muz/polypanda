@@ -172,3 +172,5 @@ Units: an unload seed about 5.5 h; a place round (pilot and three seeds) 18-20 r
    - Its gate is written after its reading, so it decides only GO to the seeds, and no claim is made from it.
    - Its checkpoint is not reused: the seeds train from scratch.
 5. **If place v2 fails its three rounds:** stop, with (d) and (e1) as the named fallbacks? *Recommended: yes.*
+
+**Answered by the user, 2026-12-12: yes to all five, as recommended.** v4.4, developed beside v4.3 (v4.3 on outcome S); design (a) after the two no-training readings, with the narrower window as the unload's round 2; place v2 gets the unclamped belief with the wider pool ranges, as one coupled change; pilot 2 counts as unload v2's pilot, disclosed as post-hoc (it decides only GO to the seeds, no claim is made from it, its checkpoint is not reused); if place v2 fails its three rounds, stop, with (d) and (e1) as the named fallbacks. This approves the plan's direction only: the targets, sets and seeds of section 4 are committed as a separate pre-registration before anything runs, after the two readings are in.
