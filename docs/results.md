@@ -522,7 +522,7 @@ The learned cell (learned door on testers A and B, learned insertion on A, B and
 
 ## v4.2: the test cell's remaining motion jobs
 
-*Written 2026-12-11 from committed results. The place and the pick are locked and their one-shot sets were run once; the learned presentation was stopped. Two parts are not in yet: the unload's round 3 (TODO(unload r3)) and the cell's final shifts (TODO(v4.2 cell)).*
+*Written 2026-12-11 from committed results; the unload's round 3 added 2026-12-12. The place and the pick are locked and their one-shot sets were run once; the learned presentation was stopped, and the learned unload was not locked (its round 3 failed), so both stay scripted. One part is not in yet: the cell's final shifts (TODO(v4.2 cell)).*
 
 v4.2 sets out to learn the four motion jobs of the v4.1 test cell that were still scripted ([v4_2_plan.md](v4_2_plan.md), [v4_2_targets.md](v4_2_targets.md)): **placing** a tested module into a tray pocket or the FAIL bin, **picking** a module from the belt for insertion, **unloading** it from the nest, and **presenting** it to the vision camera. The rules were committed before any v4.2 training (approved 2026-11-30):
 
@@ -537,7 +537,7 @@ v4.2 sets out to learn the four motion jobs of the v4.1 test cell that were stil
 |---|---|---|
 | Place into a tray pocket or the FAIL bin | locked 2026-12-04 (`dbf9f6d`); one-shot run once | **win / win / win** |
 | Pick from the belt for insertion | lock approved 2026-12-08, committed 2026-12-09 (`c780907`); one-shot run once | **miss / win / win** |
-| Unload from the nest | round 2 locked nothing; round 3 is the last | TODO(unload r3) |
+| Unload from the nest | three rounds, none locked: round 3's last pilot NO-GO (2026-12-12); scripted | not evaluated |
 | Present to the vision camera | stopped after three pilots (2026-12-09); scripted | not evaluated |
 | The cell (C1-C5) | not run | TODO(v4.2 cell) |
 
@@ -642,12 +642,13 @@ Under the stretch the script fails too (13 of 312: forces up to 227 N, knocked n
 - **The quarter-turned modules are where the policies fail.** Training kept the cell's feeder, which never presents one. Seed 1 holds none of them, and none of the unreadable modules; seed 2 about a third; seed 0 holds them all but grips 39 the wrong way round. On the cell's own module poses (turns 0 and 2) every seed holds 129–143 of 143.
 - The script holds every module, but its own grasps lose insertions too under the wider camera error (230 of 300, against 298 on the final set).
 
-### Unload from the nest (round 3 pending)
+### Unload from the nest (not locked; scripted)
 
 The learned unload is paired with the env's speed-matched compliant pull, which unloads 200 of 200 on `unload_dev_v1` in a median 5.95 s with a nest-force p90 of 17.6 N (targets 4.3).
 - **Round 1** (one seed, 1M steps): 125 of 200 on `unload_dev_v1` (the drawer 0 of 67, 7 over 50 N). It was read on the development set, so it counts as round 1 of 3.
 - **Round 2** (three seeds, 2M steps; `docs/v4_2_unload_r2.md` section 6 on `v42-unload-r2`, `f611456`): 198 / 192 / 198 of 200, 1.55 / 1.50 / 1.35 s faster (paired median), nest-force p90 28.7 / 28.9 / 25.7 N (1.64 / 1.65 / 1.47 times the script's). Seed 1 missed U1 (8 failures against at most 2; McNemar 8 / 0, p = 0.0078), so by the lock rule committed before the read, round 2 locked nothing. Every seed gripped the module high along the fingers: medians +4.27 / +7.78 / +4.45 mm against the script's −1.37 mm.
-- **Round 3, the last:** TODO(unload r3): its outcome, from its committed record on `v42-unload-r2`: the lock and the one-shot on `unload_final_v1` (U1-U3 per seed, failures by kind, the stretch set if run), or the record that the unload stays scripted, with its numbers.
+- **Round 3, the last** (`docs/v4_2_unload_r3.md` sections 14 and 15 on `v42-unload-r2`, `049f66c`): the learning rate decayed linearly to 0 over 4M steps, and a training-only centring cost at the hand-off, with a one-seed pilot first, read on training-stream probes. Pilot 1 was NO-GO: its cost was mis-specified (one cap, shared by both axes, sat on the drawer's median offset, so the drawer had no gradient to centre on). The corrected second and final pilot (`cell_unload_r3b2_pilot_seed0`, rerun from scratch at `976a72e`) met items 1-4 of its gate: probe A 100 of 100 (McNemar p 1.0), 1.5 s faster (paired median, CI −1.575 to −1.45 s); probe B, the drawer, 30 of 30; no 2 ms spike over 50 N. It missed items 5 and 6, the hand-off's centring: median |z| along the fingers 3.020 mm (A) and 1.691 mm (B) against at most 3.0 mm, and median |x_b|, the cell's belief along the pads at the grip, 1.687 mm (A) and 2.865 mm (B) against at most 0.5 mm, one-signed in both probes. **So round 3 failed, and by the rule written before it the unload stays scripted for v4.2:** no round-3 seed was trained, every cell runs the compliant pull, `configs/cell_locks.yaml` has no `unload` entry, and `unload_final_v1` and `unload_stretch_v1` were never run.
+- **Next** (the user, 2026-12-12): a learned unload is to be pursued in the next release, not in v4.2, with a place that tolerates its hand-offs and a fresh round pre-registered before it runs. This is a plan, not a result: nothing has been run for it.
 
 ### Presentation to the vision camera (stopped; scripted)
 
@@ -677,7 +678,7 @@ The locked place was trained only on the scripted unload's hand-offs, where the 
 - **The clamp missed its pre-registered bar** (a net loss of at most 3) for every seed, though it cut the loss most. **The user adopted it for every cell with the learned place on 2026-12-10,** after seeing seeds 0 and 1. That is a design change made after seeing the data. The clamp is reported as a scripted helper beside the learned chain; inside the training range it changes nothing.
 - **Even clamped,** the place put only 39 of 56, 74 of 159 and 85 of 141 of the modules more than 3 mm off along the pads (unload seeds 0, 1, 2), where the script place put 55, 159 and 141.
 - **Found by the same work** (section 10.1 there): a learned grip recorded no in-hand belief, so after a learned unload the locked place would have been handed the module's true place in the hand, while the scripted cell's place works from its grasp's belief. Learned grips now record the belief as scripted grasps do (approved 2026-12-10, before the cell's development stage).
-- The unload's round 3 is judged by the same replay under C, with each place handed the cell's belief at the grip (`grip_belief_mm`; targets 4.3 on `v42-unload-r2`, 2026-12-11). TODO(unload r3): round 3's replay, net loss per seed.
+- The unload's round 3 was to be judged by the same replay under C, with each place handed the cell's belief at the grip (`grip_belief_mm`; targets 4.3 on `v42-unload-r2`, 2026-12-11). Round 3 trained no seeds (its last pilot was NO-GO), so this replay was never run.
 
 ### The cell (Part III)
 

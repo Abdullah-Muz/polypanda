@@ -29,7 +29,7 @@ Trained policies are published as GitHub Release assets: `scripts/fetch_models.s
 | Open or close a tester's lid or drawer from any hand-over (v4.1) | `door_v3_ppo_r3_seed{0,1,2}`, **final checkpoint** | the v4.1 test cell's testers A (lid) and B (drawer) (DoorV2Env) |
 | Place a held module into a tray pocket or the FAIL bin (v4.2) | `cell_place_r2_seed{0,1,2}`, **final checkpoint**, in its own run's environment (`env_config.yaml`) | the v4.2 test cell's place slot (CellPlaceEnv); in the cell its in-hand input along the pads is clamped to its training range |
 | Pick a module from the belt for insertion (v4.2) | `cell_pick_r3_seed{0,1,2}`, **final checkpoint**; seed 0 misses K2 (see its card) | the v4.2 test cell's pick slot (CellPickEnv) |
-| Unload a module from the nest (v4.2) | TODO(unload r3) | |
+| Unload a module from the nest (v4.2) | none: three development rounds locked no learned unload (round 3's last pilot missed its hand-off centring bars); the speed-matched compliant pull unloads | |
 | Present a module to the vision camera (v4.2) | none: the learned presentation was stopped after three pilots; the speed-matched script presents | |
 
 ## Reach: PPO v2 (`reach_ppo_v2_seed{0,1,2}`), recommended
@@ -284,9 +284,9 @@ Both warm-started from `grasp_anypose6`, 1M steps, on the development sets only 
 | Limitations | **simulation only.** **Seed 0's drawer grasps:** it grips the drawer tester's modules low and tilted in the hand (TB median −2.02 mm against the script's −1.21 mm; the 6 drawer grasps it lost were tilted 1.0–1.3°), and the learned insertion fails from 10 of its 300 final-set grasps against 2 of the script's, 6 of them on the drawer. The cell runs it all the same, as the lock says. **Only the cell's module poses:** training kept the cell's feeder, which never turns a module a quarter turn on the belt. On the stretch set seed 1 holds none of the quarter-turned modules (0 of 82 and 0 of 75), seed 2 52 of 157, and seed 0 holds them but grips 39 the wrong way round. **About 1.9 times the script's median peak force** (at the env's 20 N soft limit) and **not better centred** than the script. Seed 1's lid grasps sit at +3.0 mm in the hand on development, near the height band's top (+3.5 mm). The fingers have no give (the rigid grasp assist, at torque scale 5). Contact forces are a simulator's estimate. In the cell: TODO(v4.2 cell) |
 | Load | on the development set, in its own run's environment, with the downstream insertion: `uv run python scripts/evaluate_pick_policy_dev.py runs/cell_pick_r3_seed1 --out <json>`, from the main checkout (the downstream insertion loads `runs/insertion_ppo_r2_seed0` by its relative path). The one-shot sets run only through `scripts/evaluate_pick_v42.py --one-shot`, which refuses a policy that is not its lock's |
 
-## Unload from the nest: v4.2
+## Unload from the nest: v4.2, not learned
 
-TODO(unload r3): the learned unload's card if round 3 locks (task, observation and action, training, checkpoint, sha256 prefixes from its lock entry, the one-shot on `unload_final_v1`, limitations), or one line saying it stays scripted, with round 3's numbers.
+No learned unload was locked, so there is no card; the v4.2 cell unloads with the speed-matched compliant pull (200 of 200 on `unload_dev_v1`, 5.95 s). Round 2 locked nothing (seed 1 missed U1 on development, 192 of 200). Round 3, the last, trained no seeds: its second and final one-seed pilot was NO-GO on its gate's hand-off centring items (median |z| along the fingers 3.020 / 1.691 mm against 3.0 mm; median |x_b|, the cell's belief along the pads, 1.687 / 2.865 mm against 0.5 mm; probes A / B), though it unloaded 100 of 100 and 30 of 30 on those training-stream probes, 1.5 s faster than the script. Its runs are not for use ([v4_2_unload_r3.md](v4_2_unload_r3.md) sections 14 and 15).
 
 ## Present a module to the vision camera: v4.2, not learned
 
@@ -298,7 +298,7 @@ The learned presentation was stopped on 2026-12-09 after three one-seed pilots, 
 - **Pick round 1** (`cell_pick_r1_seed{0,1,2}`, 1.5M steps at `999b675`): the warm start of rounds 2 and 3. On `cell_pick_dev_v1` 200 / 200 / 200 held, the learned insertion from the grasps 183 / 196 / 195 against 199.
 - **Pick round 2** (`cell_pick_r2_seed{0,1,2}`, 1M steps at `18906e4`): not used. Its fallback applied: seed 1's final missed K3 (+0.85 s against the script) and its grasps inserted 171 of 200 against round 1's 196. Its pilots: `cell_pick_r2_pilot_seed0`, `cell_pick_r2_pilot2_seed0`.
 - **Pick round 3 pilots** (`cell_pick_r3_pilot_seed1`, a no-go at its final checkpoint only; `cell_pick_r3_pilot2_seed1`, a go after the learning rate was decayed).
-- **The unload:** TODO(unload r3): rounds 1-3's runs, as round 3 ends.
+- **The unload** (none locked): round 1, `cell_unload_r1_pilot_seed0` (one seed, 1M steps; 125 of 200 on `unload_dev_v1`); round 2, `cell_unload_r2_seed{0,1,2}` (2M steps; 198 / 192 / 198 of 200 on development, seed 1 missed U1), after its pilots `cell_unload_r2_pilot_seed0` and `cell_unload_r2p2_pilot_seed0`; round 3, the pilots `cell_unload_r3b_pilot_seed0` and `cell_unload_r3b2_pilot_seed0` (4M steps each, both NO-GO), no seeds trained.
 
 ## Pilots and failed attempts
 
