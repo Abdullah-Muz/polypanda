@@ -42,17 +42,19 @@ Both are reported whatever they show.
 **Configs:**
 - `configs/cell_place_v2.yaml` = `configs/cell_place_r2.yaml` with one coupled change: the training pool **and** the C2 input range read from it.
 - `configs/cell_place_v2_ppo.yaml` = `configs/cell_place_ppo_r2.yaml` with only the env path changed; the pilot's config likewise. Tests: every other field equal to round 2's.
+- **Prepared, not armed:** the templates (`configs/cell_place_v2{,_ppo,_ppo_pilot,_r1}_TEMPLATE.yaml`) and the launcher `scripts/launch_place_v2.sh` are on `v44-place-v2-code` (`8932249`). The launcher refuses to run until this pre-registration is final: an approved `docs/v4_4_preregistration.md` with no DRAFT banner or marker, the user's GO marker, and no placeholder left in a config.
 
 **The pool** `data/handoff/cell_place_v2_handoffs_train_v1.json`. Renamed: the proposal's `cell_place_handoffs_train_v2.json` already exists as v4.2's 600 scripted hand-offs (digest `2199608dfae5`); a test refuses v4.2's file as place v2's pool.
 - About 50/50 off-centre and scripted hand-offs. `[[AFTER READINGS: R2 may change the share.]]`
 - Realized ranges −7 to +22 mm along the fingers, ±5 mm along the pads. `[[AFTER READINGS: R2 decides the low-z end.]]`
 - Off-centre hand-offs: round 2's three unload seeds and pilots 1 and 2, rolled out on fresh training streams (790000+), each run named with its sha256.
 - Top-ups below −2 mm along the fingers are drawn jointly with x, through the corrected `moved_handoff`. Digest committed before the pilot.
+- `[[TO DECIDE: the pool's size, its builder seed and the top-up count are not specified. Recommended: 1,200 hand-offs, the scripted half being v4.2's 600 training hand-offs (`cell_place_handoffs_train_v2.json`, a training stream, which may be what the proposal's parenthetical names) and the off-centre half 600 new; the builder seeded at 790000, each source on its own named spawn key; top-ups about a quarter of the off-centre half (150), the count fixed with R2's low-z end. The pool test refuses v4.2's file as the whole pool, not as its scripted half.]]`
 
-**Pilot** (seed 0, `cell_place_v2_r1_pilot_seed0`, 1M steps, training stream only). GO if:
+**Pilot** (seed 0, `cell_place_v2_r1_pilot_seed0`, 1M steps, training stream only). `[[TO DECIDE: the length conflicts: 1M here, but round 2's pilot config, which v2's pilot copies, is 700k. Recommended: 1M, the seeds' length, so the pilot's final checkpoint shows what a seed's will be, at about 1.5 h more; validations every 50k as round 2's.]]` GO if:
 1. round 2's pilot gate (`v4_2_place_r2.md` §3): the trays by about 300k; the bin at least 14 of 15 (of 19) at each validation from 600k; flipped bin at least 23/24 on the final checkpoint;
 2. at least **95/100 placed at z −4 mm** realized (downward), corrected x at 0, on reset seeds 782000-782099, deterministic. `[[AFTER READINGS: R2 may move the level.]]`
-3. reported beside it: the corner x −4 / z −3 mm, 50 episodes (782100-782149). `[[TO DECIDE: whether the corner gates.]]`
+3. reported beside it: the corner x −4 / z −3 mm, 50 episodes (782100-782149). `[[TO DECIDE: whether the corner gates. Recommended: reported, not gating, in round 1: the approved gate names only the −4 mm item, and a bar here would be a new one; if the corner fails, it is the evidence for round 2's change.]]`
 
 **Pilots and rounds** `[[TO DECIDE: recommended]]`: a NO-GO pilot is not a round, but there is at most one pilot per round; a second NO-GO idea needs a new round's change. **Step count:** the seeds train the pilot's length (1M); a longer run is a later round's one change, never a silent extension.
 
@@ -151,7 +153,7 @@ R1 and R2; the bias check; every pilot's reading (pilot 2 marked post hoc) and e
 | **Best case** (one round each, then the one-shots and the chain) | **about 60** |
 | **Worst case** (three rounds each) | **about 205** |
 
-At most two processes at once: that is the whole machine's memory cap, shared with v4.3. So the worst case is about 4.5 days of compute alone, and about 3-4 weeks with the review gates between rounds. (The proposal's "18-20 run-hours" per place round was wall time with two at once.)
+At most two processes at once: that is the whole machine's memory cap, shared with v4.3. v4.2's place runs measured 2.8-3.5 GB each, so a run is budgeted at **3.5 GB**, with **3 GB** left free besides; v4.3's jobs count against the same cap. `[[TO DECIDE: recommended: the place v2 launcher's memory check (2 GB a run + 3 GB free on v44-place-v2-code 8932249) raised to 3.5 GB a run before it is armed.]]` So the worst case is about 4.5 days of compute alone, and about 3-4 weeks with the review gates between rounds. (The proposal's "18-20 run-hours" per place round was wall time with two at once.)
 
 ## 10. What changes from v4.2
 
