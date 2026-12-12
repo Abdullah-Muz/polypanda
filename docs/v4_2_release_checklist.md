@@ -249,3 +249,8 @@ The v4.1 precedent: package the models, put the archive's sha256 in `scripts/fet
 Left out of the shortlist, still in the README's ten: a pilot read on the development set counts as a round (the unload's round 1); give the learned and the scripted actor the same in-hand information (the grip-belief fix); a curriculum's rule for moving on can stall it (the unload's round-2 pilot 1). Still to come: the cell's lesson (C4) and the unload's, if any.
 
 **Note (2026-12-11), packaging after the merges:** package the model archive only after `v42-unload-r2` is merged into `v42-integration` (both outcomes merge it). In the packaging rehearsal (`v42-pkg-rehearsal` 67bbe9f, docs/v4_2_packaging_rehearsal.md), 6 of the 7 shipped unload runs (round 2's and round 3's first pilot) could not build their env on v42-integration 93b8104 (`unknown CellUnloadConfig keys: train_hover_turn(_min)`): those fields exist only on `v42-unload-r2`. With that branch's code all 7 load.
+
+**Decided by the user (2026-12-11):**
+- **"What I learned":** the README uses four of section 8's candidates, in this order: (2) measure a skill by the next skill; (1) time was bought with force; (3) a policy finds the gaps in its judge; (5) a held-out set covers only what the training feeder covers. Candidates 4, 6 and 7 are left out.
+- **Model archive, runs without a final model** (e.g. `cell_place_r1_seed2`): shipped as config and validation history only, as v4.1 shipped its stopped runs.
+- **CI:** no draft pull request before merge day; one is opened from the merge-day tree, if at all.
