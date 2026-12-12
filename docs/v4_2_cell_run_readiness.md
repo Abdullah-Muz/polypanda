@@ -274,3 +274,5 @@ From the recorded shifts: the fair cell's 30-module shifts took 12.1-17.9 min (`
 - **Outcome A (2.2), stand-in lock:** `5f9f594`'s two files on top of `976a72e`, written as a dangling commit. Step 1 conflicts in **`configs/cell_locks.yaml` only**, and `docs/v4_2_targets.md` auto-merges. Step 2 (`v42-cell` `50d5bc4`) is clean.
 - So the conflicts are the ones sections 2.2 and 3.2 resolve, and the resolution files to copy are the patched ones.
 - The rehearsal branches `v42-rehearsal` (`fa977d8`) and `v42-rehearsal-b` (`f1624b2`) do not contain `1df3e49`. So section 8's "identical to the refreshed rehearsal" no longer holds at the new tip: the resolved trees now also have the two CI commits.
+
+*Noted 2026-12-11, about 23:50: `v42-integration` moved again, from `1df3e49` to `2666fdd`, by one docs-only commit (`docs/v4_2_targets.md`: two dated correction notes from the write-up audit; no code, test, config or result changed). Where this section names `1df3e49`, read `2666fdd`. The outcome-B targets note patch (`~/scratch/claude/docfix/02_...`) was re-checked against `2666fdd` and still applies (2-line offset); the refreshed morning runbook expects `2666fdd`.*
