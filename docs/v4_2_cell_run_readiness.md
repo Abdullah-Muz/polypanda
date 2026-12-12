@@ -4,6 +4,8 @@
 
 *Nothing ran: no development shift, no final shift and no one-shot, and no GO marker was made. The real `v42-integration` (`93b8104`, `~/projects/polypanda_integ`) was not touched. Nothing was pushed, tagged or merged into main. No target changed.*
 
+*2026-12-11, about 20:30 (REHEARSAL): re-checked at the evening tips (`v42-unload-r2` `976a72e`). Sections 2.2 and 3.2 hold unchanged; see section 8.*
+
 ## 1. The dry-run merge (checklist steps 3 and 4)
 
 **Base: `v42-integration` `93b8104`, not main.**
@@ -227,3 +229,25 @@ From the recorded shifts: the fair cell's 30-module shifts took 12.1-17.9 min (`
    - keep WSL up (optionally `vmIdleTimeout=-1`);
    - run no other heavy jobs.
 5. **(A only)** The unload lock's text in targets 4.3: the prepared test expects `#### The unload lock` and the prefixes. Adjust the test to the lock's text.
+
+## 8. Re-check at the evening tips (2026-12-11, about 20:30)
+
+*Dated note, REHEARSAL. Sections 2.2 and 3.2 still hold as written. Nothing real was merged, pushed or tagged, and no marker was made. Unload round 3's pilot 2 was rerun from scratch at 20:23 and was still training during this check.*
+
+**The tips.** These are unchanged since the rehearsals: `v42-integration` `93b8104`, `v42-cell` `50d5bc4` and `v42-cell-unload-scripted` `87f65ef`. **`v42-unload-r2` moved** from `c4bc3c1` (the rehearsals' tip) to `976a72e`, by `3f4541f` and `976a72e`. Those two commits change docs and results only: `docs/v4_2_unload_r3.md` sections 12-13 (pilot 2 stopped at noon, then rerun) and 3 new files in `results/v4/v42_unload_r3/r3b2_pilot_stopped/`. No test reads either of them.
+
+**Outcome B (3.2), by `git merge-tree --write-tree` from `93b8104`:**
+- step 2 (`v42-unload-r2` `976a72e`) is clean, and `docs/v4_2_targets.md` auto-merges;
+- step 3 (`87f65ef`) conflicts in **`tests/test_v42_cell.py` only**, as predicted;
+- with `resolutions/B/tests/test_v42_cell.py` and the lint fix, the tree is identical to the refreshed `v42-rehearsal-b` (`f1624b2`, `fb83a45` plus a merge of `976a72e`). The only difference is this doc.
+
+**Outcome A (2.2), stand-in lock.** The stand-in is `5f9f594`'s two files (round 2's checkpoints) on top of `976a72e`, written as a dangling commit with no ref:
+- step 1 conflicts in **`configs/cell_locks.yaml` only**, and `docs/v4_2_targets.md` auto-merges to the rehearsal's text;
+- step 2 (`v42-cell` `50d5bc4`) is clean (`cell_actors.py` auto-merges);
+- with the lint fix and `resolutions/A/tests/`, the tree is identical to the refreshed `v42-rehearsal` (`fa977d8`, `85a5da0` plus a merge of `976a72e`), again apart from this doc.
+- The A test files were not rerun: no file that differs from the rehearsal tree is read by a test.
+
+**The full suite on the refreshed B rehearsal (`f1624b2`), serial.** It ran under `nice -n 19` with one thread and EGL. Log: `~/scratch/logs/v42_intdry2/rehearsal_B_full_f1624b2/`.
+- **1033 passed, 0 failed, 0 skipped** (7 warnings) in 30 min 09 s, 20:30-21:01, beside pilot 2's training. `ruff check .` is clean. The B branch alone had 1 skip, the presentation's equivalence case; its environment is present on the integration tree, so here it ran and passed.
+
+**A tip for the mode check.** `git diff --cached --summary | grep mode` also matches the `create mode 100644` lines of new files, so it raises a false alarm on any merge that adds files (both refresh merges did). Check for real mode changes with `git diff --cached --summary | grep -v '^ create mode 100644' | grep mode`, which must print nothing.
