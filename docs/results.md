@@ -519,3 +519,166 @@ The learned cell (learned door on testers A and B, learned insertion on A, B and
 - **Seed 0 had one bad shift.** On shift 1004 its door failed 10 moves (8 lid opens, 2 drawer opens); tester A was taken out of the shift after two failures in a row, and that shift judged 39.9 modules per hour. Seed 0 still beat the scripted cell overall (55.4 against 47.7).
 
 *Found after the release (2026-11-28, the v4.2 feasibility probes, [v4_2_probes.md](v4_2_probes.md)): the cell's scripted unload, used by every cell here, scripted and learned alike, pulls the module out of the nest jammed: in a probe of 150 unloads from the insertion environment's nests it cocked every module about 8°, pushed the nest past 30 N in 40 % of pulls and past the 50 N damage limit in 3–4 %, with the exact pose as with the camera estimate. The cell did not see it: it samples force every 50 ms and watches none during the unload. No result or verdict here changes (the unload is the same code in every cell, and every module still came out), but the cell's nest forces above cover the insertion only. A scripted compliant pull removes the jam (0 of 150, at most 9 N); it is v4.2's baseline for a learned extraction.*
+
+## v4.2: the test cell's remaining motion jobs
+
+*Written 2026-12-11 from committed results. The place and the pick are locked and their one-shot sets were run once; the learned presentation was stopped. Two parts are not in yet: the unload's round 3 (TODO(unload r3)) and the cell's final shifts (TODO(v4.2 cell)).*
+
+v4.2 sets out to learn the four motion jobs of the v4.1 test cell that were still scripted ([v4_2_plan.md](v4_2_plan.md), [v4_2_targets.md](v4_2_targets.md)): **placing** a tested module into a tray pocket or the FAIL bin, **picking** a module from the belt for insertion, **unloading** it from the nest, and **presenting** it to the vision camera. The rules were committed before any v4.2 training (approved 2026-11-30):
+
+- **Pure PPO** for every skill: no demonstrations, no cloning. Curricula and the compliant action layer are allowed, as for v4.1's insertion, and each is stated beside its result.
+- At most **3 development rounds** per skill, read on its development set. One-seed pilots on training-stream episodes may come first; they are not rounds.
+- **3 training seeds, each judged separately.** A seed's policy is the final checkpoint of its last round, run deterministic.
+- A lock commit names each seed's policy. The final set then runs **once**, then the stretch set (reported, no bar).
+- **One comparison per skill: its speed-matched fair script,** paired episode by episode under the same conditions: realistic sensing, the same speed limits, the same 50 N damage limit and the same time budget. Every script was tuned to move as fast as the shared limits allow, so a time win cannot come from a slow script ([v4_2_fair_baselines.md](v4_2_fair_baselines.md)).
+- **The verdict per seed:** a **win** if the seed is as reliable as the script (at least the skill's floor, about 99 %, and not significantly more failures by an exact McNemar test) and at least 0.5 s faster (paired median, its 95 % bootstrap interval below 0) or at least 20 % gentler (the skill's force statistic); a **tie** if it is only as reliable; a **miss** otherwise.
+
+| Skill | Status on 2026-12-11 | Verdicts, seeds 0 / 1 / 2 |
+|---|---|---|
+| Place into a tray pocket or the FAIL bin | locked 2026-12-04 (`dbf9f6d`); one-shot run once | **win / win / win** |
+| Pick from the belt for insertion | locked 2026-12-08 (`c780907`); one-shot run once | **miss / win / win** |
+| Unload from the nest | round 2 locked nothing; round 3 is the last | TODO(unload r3) |
+| Present to the vision camera | stopped after three pilots (2026-12-09); scripted | not evaluated |
+| The cell (C1-C5) | not run | TODO(v4.2 cell) |
+
+### What changed in the cell from v4.1
+
+v4.1's cell numbers are not comparable with v4.2's, because the cell changed (targets section 7). Every v4.2 actor, learned or scripted, runs under:
+- **realistic sensing:** camera estimates with their errors, and the cell's belief of the module's place in the hand;
+- **the shared speed limits** (0.65 m/s, 0.20 m/s below 0.27 m, 3 m/s², the `SpeedGovernor`), with every script speed-matched to them (decision 9);
+- **a stiffer grasp:** the grasp assist stiffened in rotation (torque scale 5; decision 5);
+- **real tray pockets,** 1 mm per side with a 1.5 mm lead-in, and a tray camera that reads the module's height, so a module resting on a wall's top is not "seated" (decisions 4 and 10);
+- **an indexed belt** that stops each module at the pick point (decision 3);
+- **the compliant scripted unload,** in place of v4.1's pull that jammed ([v4_2_probes.md](v4_2_probes.md); the note under v4.1's cell above);
+- **2 ms force watches** on the nest and the trays, and the **shortest-visit-first (svf) scheduler** in both cells, checked on physics shifts first (+4.8 % median; decision 8).
+
+### Place into a tray pocket (pure PPO)
+
+**The environment** (`cell_place`, [v4_2_place_env.md](v4_2_place_env.md)): the module in the hand as the scripted unload and presentation leave it, carried from the aim to a free PASS or REWORK pocket or to the FAIL bin, with partly filled trays and the tray's pose and the camera's error drawn per episode. The policy sees the arm, its hand target, where the cell believes the module is, the wrist force and the robot's external force, all in the believed pocket's frame. It moves the hand and decides when to let go, through the insertion's compliant action layer and a release interlock (the module believed within 5 mm of the pocket's floor). **Success:** seated by the physical rule **and** the tray camera's call, released, hand up, no neighbour knocked, tray force at most 50 N, within 15 s. The script is the fair place, whose guarded descent stops on contact.
+
+**Development** ([v4_2_place_r1.md](v4_2_place_r1.md), [v4_2_place_r2.md](v4_2_place_r2.md)):
+- **Round 1:** from scratch with v4.1's insertion recipe (reverse start curriculum, release interlock, compliant layer, keypoint progress reward), 1M steps per seed. Four one-seed pilots came first; they fixed the FAIL bin's release (its training share 0.1 → 0.25, then a noise ceiling on the release that falls late in training). Seeds 0 and 1 passed every training-stream check. Seed 2 stopped at 937k steps when the WSL VM went down, and by the user's decision its 900k checkpoint was its policy: 95 of 100, every failure a bin episode with the module held half a turn round in the hand.
+- **Round 2,** with one change: half the bin's training episodes draw that flipped hand-off (training only). A seed-2 pilot passed its gate (24 of 24 flipped bin episodes), then three seeds trained 1M steps each at `67074fb`.
+
+| Round 2 on `place_dev_v1` (312), deterministic | Seed 0 | Seed 1 | Seed 2 | Script |
+|---|---|---|---|---|
+| Placed | 305 | 311 | 312 | 312 |
+| Failures; only this failed / only the script (exact McNemar p) | not seated 4, not released 3; 7 / 0 (0.016) | not released 1; 1 / 0 (1.0) | none | none |
+| Paired median time, policy − script | −1.45 s | −1.50 s | −1.55 s | 6.10 s median |
+| p90 tray force (ratio to the script's) | 30.1 N (1.91×) | 27.2 N (1.72×) | 31.2 N (1.98×) | 15.8 N |
+
+Seed 0 missed P1 on development. It let go of modules held up on a pocket's wall: pressed down, the module rides up in the fingers, so the interlock's believed height reads under its window while the module is still 7 mm up. Its bin release also sat near the action's threshold. Over 1560 episodes with other noise draws it failed 1.54 %, about 9.6 expected in 624 against a bar of 5. The user locked round 2 as it was (2026-12-04) rather than retrain all three seeds to repair one. Round 3 was not used; section 9 of `v4_2_place_r2.md` lists what it could have tried.
+
+| One-shot `place_final_v1` (624), run once at `dbf9f6d` | **Learned, seed 0** | **Seed 1** | **Seed 2** | Script | Target |
+|---|---|---|---|---|---|
+| Placed (Wilson 95 %) | **620** (98.4–99.8 %) | **619** (98.1–99.7 %) | **623** (99.1–100 %) | 624 | P1: at most 5 failures |
+| Failures | not seated 2, not released 1, damage 1 (55.8 N) | not released 3, not seated 1, damage 1 (50.1 N) | damage 1 (54.2 N) | none | |
+| Only this failed / only the script (exact McNemar p) | 4 / 0 (0.125) | 5 / 0 (0.0625) | 1 / 0 (1.0) | | P1: not significantly more: **met** by every seed (seed 1 at the limit) |
+| Paired median time, policy − script (95 % bootstrap) | **−1.45 s** (−1.50, −1.45) | **−1.50 s** (−1.55, −1.50) | **−1.55 s** (−1.55, −1.55) | | P2: at least 0.5 s faster: **met** by every seed |
+| Time median / p90 / max | 4.55 / 4.85 / 15.0 s | 4.55 / 4.75 / 15.0 s | 4.50 / 4.70 / 5.40 s | 6.10 / 6.35 / 10.85 s | |
+| p90 tray force, policy / script | 31.2 / 16.4 N (1.91×) | 27.7 / 16.4 N (1.69×) | 30.2 / 16.4 N (1.85×) | | P3: 20 % gentler: **missed** by every seed |
+| Tray places over 30 N / over 50 N | 76 / 1 | 27 / 1 | 63 / 1 | 1 / 0 | |
+| **Verdict** | **win** | **win** | **win** | | |
+
+- **Every seed wins:** as reliable as the speed-matched script and about 1.5 s faster. **None is gentler:** the p90 tray force is 1.7–1.9 times the script's, and each seed put one module over the 50 N limit (counted as a failure).
+- **The failures are development's kinds:** tilted on a pocket's edge (about 9° each), carried away unreleased, and the force tail.
+- **Against the development read:** seed 0 did better than its estimate (4 failures against about 9.6 expected), seed 1 worse (5, at the limit, against about 0.8). Both are within the spread one 624-episode draw allows.
+
+**The stretch set** (`place_stretch_v1`, 312, run once after the final set, no bar): the camera on the pocket at σ 1.5 mm, the tray's pose doubled, every other pocket of the target tray filled.
+
+| `place_stretch_v1` | Seed 0 | Seed 1 | Seed 2 | Script |
+|---|---|---|---|---|
+| Placed | 297 (95.2 %) | 293 (93.9 %) | **308 (98.7 %)** | 299 (95.8 %) |
+| Failures | not released 7, not seated 7, damage 1 | not released 16, damage 2, not seated 1 | not released 2, damage 2 | damage 6, not seated 4, knocked 3 |
+| Only this failed / only the script (exact McNemar p) | 13 / 11 (0.84) | 18 / 12 (0.36) | 3 / 12 (**0.035**, fewer) | |
+| Paired median time, policy − script | −1.55 s | −1.65 s | −1.60 s | |
+| p90 tray force, policy / script | 31.2 / 29.1 N | 30.8 / 29.1 N | 34.6 / 29.1 N | |
+
+Under the stretch the script fails too (13 of 312: forces up to 227 N, knocked neighbours, tilted seats). Seed 2 fails significantly less often than the script; seeds 0 and 1 are not significantly different from it. All three stay about 1.6 s faster.
+
+### Pick from the belt for insertion (pure PPO)
+
+**The environment** (`cell_pick`, [v4_2_pick_env.md](v4_2_pick_env.md)): the module stopped at the pick point by the indexed belt, seen by the camera, and the tester it is for known. The policy must grasp it the right way round for its keyed nest (it is told the commanded key direction; it cannot see the rib), lift it and hand it over in the carry posture, centred in the fingers. It moves the hand and gives a grip command under the cell's interlocks. **Success:** held the right way round, upright within 5°, in the carry posture, within 20 s, nothing knocked. **Downstream (K2):** v4.1's locked learned insertion (seed 0) runs from each grasp, as does the frozen search (reported). The script is the env's speed-matched scripted pick, the cell's own camera-aimed pick.
+
+**Development** ([v4_2_pick_r1.md](v4_2_pick_r1.md), [v4_2_pick_r2.md](v4_2_pick_r2.md), [v4_2_pick_r3.md](v4_2_pick_r3.md)):
+- **Round 1** (`999b675`): from scratch with a hover-start curriculum (30 % of training episodes start with the open hand over the module) and the camera error widened to the stretch level for training, 1.5M steps. On `cell_pick_dev_v1` every seed held 200 of 200, 2.10–2.40 s faster than the script. Seed 0's grasps cost the learned insertion 17 of 200 (17 / 1, p = 0.0001), all on the drawer tester TB, where every seed left the module about 1.3 mm off-centre along the pads.
+- **Round 2,** warm-started from each round-1 final: the centring weight 1.5 → 4.0 per mm, then a cost on the height in the hand toward −1.0 mm. **Not used:** its fallback, fixed before it trained, applied. Seed 1's round-2 final missed K3 (+0.85 s against the script) and its grasps inserted 171 of 200 against round 1's 196. The height cost had pulled seed 1's lid and pneumatic grasps from +2.1 mm, where they inserted, to −3.6 mm, where the insertion fails.
+- **Round 3, the last,** warm-started again from each round-1 final, 1M steps at `18a858b`: the height costs only outside [−2.5, 3.5] mm, the time cost rises from 0.01 to 0.03 per step, and the learning rate falls linearly from 1e-4 to 0. The decay came after pilot 1 failed its gate at its final checkpoint only: the checkpoint one update earlier inserted 116 of 120 against the final's 109. Pilot 2 passed, and the fallback was clear for every seed.
+
+| `cell_pick_dev_v1` (200), round 1 → round 3 | Seed 0 | Seed 1 | Seed 2 |
+|---|---|---|---|
+| K1 held the right way round | 200 → 200 | 200 → 200 | 200 → 200 |
+| K2 the learned insertion from the grasps (the script's grasps: 199) | 183 → **197** | 196 → 197 | 195 → 198 |
+| K3 paired median time, policy − script | −2.40 → −2.30 s | −2.15 → −2.10 s | −2.10 → −2.00 s |
+| K4 median peak force, policy / script | 1.95 → 1.91 | 1.92 → 1.93 | 1.90 → 1.94 |
+| K5 median offset in the hand | 0.73 → 0.66 mm | 0.87 → 0.57 mm | 1.19 → 1.12 mm |
+
+| One-shot `cell_pick_final_v1` (300), run once at `c780907` | **Learned, seed 0** | **Seed 1** | **Seed 2** | Script | Target |
+|---|---|---|---|---|---|
+| Held the right way round | **300** | **300** | **300** | 300 | K1: at least 297, not significantly worse, no more knocks or wrong-way grasps: **met** by every seed |
+| The learned insertion from the grasps | **290** | 298 | 297 | 298 | |
+| Only from the policy's grasps failed / only from the script's (exact McNemar p) | **9 / 1 (0.022)** | 2 / 2 (1.0) | 2 / 1 (1.0) | | K2: not significantly lower: **missed by seed 0** |
+| The search from the grasps (reported) | 253 (14 / 12, p 0.85) | 252 (13 / 10, p 0.68) | 254 (12 / 11, p 1.0) | 255 | |
+| Paired median time, policy − script (95 % bootstrap) | **−2.35 s** (−2.35, −2.30) | **−2.15 s** (−2.15, −2.13) | **−2.00 s** (−2.00, −1.95) | | K3: at least 0.5 s faster: **met** by every seed |
+| Time median / p90 / max | 4.65 / 4.80 / 4.85 s | 4.85 / 4.95 / 5.10 s | 5.05 / 5.10 / 5.15 s | 6.95 / 7.05 / 7.15 s | |
+| Median peak force, policy / script | 19.98 / 10.49 N (1.90×) | 20.33 / 10.49 N (1.94×) | 20.23 / 10.49 N (1.93×) | | K4: 20 % gentler: **missed** by every seed |
+| Median offset in the hand (95 % bootstrap) | 0.72 mm (0.62–0.80) | 0.61 mm (0.53–0.69) | 0.90 mm (0.79–1.03) | 0.52 mm | K5: at most 0.3 mm: **missed** by every seed |
+| **Verdict** | **miss** (K2) | **win** (K3) | **win** (K3) | | |
+
+- **Seeds 1 and 2 win, on K3 alone:** as reliable as the speed-matched pick, their grasps inserting as well as the script's, and 2.0–2.15 s faster. Neither is gentler (median peak force about 1.9 times the script's, at the env's 20 N soft force limit) nor better centred.
+- **Seed 0 misses, on K2.** It held every module the right way round and was 2.35 s faster, but the learned insertion failed from 10 of its grasps against 2 of the script's. The losses are mostly on the drawer, TB: 85 of 91 against 90 from the script's grasps, from grasps held 1.9–2.5 mm low in the hand (TB median −2.02 mm, the script's −1.21 mm) and tilted 1.0–1.3°. Every lost insertion ended "not released". The search from the same grasps is not different (253 against 255).
+- **Against the development read:** seed 0's K2 held on development (197 against 199) and misses here. Round 1's drawer weakness, much reduced by round 3, is not gone. The cell runs seed 0's locked pick all the same, as the lock says.
+
+**The stretch set** (`cell_pick_stretch_v1`, 300, run once at `5c5a7de` with the user's go, no bar): the camera on the module at σ 1.5 mm, the belt ±5 mm and ±10°, any quarter turn of the module (71 / 82 / 72 / 75 at turns 0 / 1 / 2 / 3), and 32 of 300 unreadable.
+
+| `cell_pick_stretch_v1` | Seed 0 | Seed 1 | Seed 2 | Script |
+|---|---|---|---|---|
+| Held the right way round (Wilson 95 %) | 261 (82.7–90.3 %) | 129 (37.5–48.7 %) | 187 (56.7–67.6 %) | 300 |
+| Failures | wrong way 39 | not held 171 | not held 104, knocked 9 | none |
+| By quarter turn 0 / 1 / 2 / 3; unreadable | 71/71, 64/82, 72/72, 54/75; 32/32 | 62/71, 0/82, 67/72, 0/75; 0/32 | 65/71, 39/82, 70/72, 13/75; 14/32 | all; 32/32 |
+| The learned insertion from the grasps | 198 | 107 | 107 | 230 |
+| Paired median time, both held | −1.10 s (n 261) | −2.10 s (n 129) | −1.90 s (n 187) | 6.85 s median |
+
+- **The quarter-turned modules are where the policies fail.** Training kept the cell's feeder, which never presents one. Seed 1 holds none of them, and none of the unreadable modules; seed 2 about a third; seed 0 holds them all but grips 39 the wrong way round. On the cell's own module poses (turns 0 and 2) every seed holds 129–143 of 143.
+- The script holds every module, but its own grasps lose insertions too under the wider camera error (230 of 300, against 298 on the final set).
+
+### Unload from the nest (round 3 pending)
+
+The learned unload is paired with the env's speed-matched compliant pull, which unloads 200 of 200 on `unload_dev_v1` in a median 5.95 s with a nest-force p90 of 17.6 N (targets 4.3).
+- **Round 1** (one seed, 1M steps): 125 of 200 on `unload_dev_v1` (the drawer 0 of 67, 7 over 50 N). It was read on the development set, so it counts as round 1 of 3.
+- **Round 2** (three seeds, 2M steps; `docs/v4_2_unload_r2.md` section 6 on `v42-unload-r2`, `f611456`): 198 / 192 / 198 of 200, 1.55 / 1.50 / 1.35 s faster (paired median), nest-force p90 28.7 / 28.9 / 25.7 N (1.64 / 1.65 / 1.47 times the script's). Seed 1 missed U1 (8 failures against at most 2; McNemar 8 / 0, p = 0.0078), so by the lock rule committed before the read, round 2 locked nothing. Every seed gripped the module high along the fingers: medians +4.27 / +7.78 / +4.45 mm against the script's −1.37 mm.
+- **Round 3, the last:** TODO(unload r3): its outcome, from its committed record on `v42-unload-r2`: the lock and the one-shot on `unload_final_v1` (U1-U3 per seed, failures by kind, the stretch set if run), or the record that the unload stays scripted, with its numbers.
+
+### Presentation to the vision camera (stopped; scripted)
+
+The learned presentation was stopped after three one-seed pilots, none a go ([v4_2_present_r1.md](v4_2_present_r1.md); targets 4.4, 2026-12-09). All three were judged on training-stream episodes only, so no round was spent, and its development, final and stretch sets were never read. **In every v4.2 cell the presentation is the speed-matched script:** 100 of 100 on `present_dev_v1`, 3.85 s from the vision stop. V1 and V2 are not evaluated.
+
+| Pilot (seed 0, 500k steps each) | Best training-stream validation (of 60) | Probe at 450k and final (of 200; the script 200) | Main failure |
+|---|---|---|---|
+| 1: the env as built | 0 | 0, 0 | swung the base the short way, into its joint limit: the reward's wrapped swing term paid for it |
+| 2: shaping along the joints' legal path | 4 (250k, 300k) | 0, 0 | captured blurred images with the command far ahead of a still-moving arm, and gained by failing early |
+| 3: commands may lead the joints by at most 0.25 rad; a failure pays the unused budget's time | 0 | 0, 0 | ran the wrist and base past the pose to their limits, then captured with the module's front not facing the camera |
+
+- **The best verdict open to it was a tie.** Measured before the sets: under the shared limits every presentation is the same 240° base swing. The time-optimal move along it and an image with no capture wait together gain at best about 0.40 s over the script, under V2's 0.5 s bar. The user chose to train it anyway, so that every motion would be learned.
+- **What remains, if it is reopened:** stopping the joints at the presentation pose. The capture is no longer the problem after the two amendments, which leave the script's rows unchanged.
+
+### The learned place and learned hand-offs (the place-gap replay)
+
+The locked place was trained only on the scripted unload's hand-offs, where the cell believes the module within −0.11 to +0.14 mm of centre along the finger pads. Before any cell shift, a replay measured what the learned unload's round-2 hand-offs (the medians above) do to it: each unload seed's offsets replayed onto the place's development set, under a rule fixed before any of them existed (`docs/v4_2_cell.md` sections 10-15 on `v42-cell`, `50d5bc4`; the figures: [v4_2_place_gap.png](figures/v4_2_place_gap.png), [v4_2_place_gap_clamp_pads.png](figures/v4_2_place_gap_clamp_pads.png)). Three belief models: **E**, the cell's belief centred and the module off by the offset; **I**, the offset in the place's in-hand input; **C**, I with that input's offset along the pads clamped to the place's training range.
+
+| Places of 312 (`place_dev_v1`) | Unload seed 0: policy / script | Seed 1 | Seed 2 |
+|---|---|---|---|
+| The set's own hand-offs (the reference) | 305 / 312 | 311 / 312 | 312 / 312 |
+| E | 225 / 307 (net loss 80) | 109 / 271 (202) | 176 / 280 (136) |
+| I | 204 / 311 (101) | 120 / 312 (191) | 184 / 312 (128) |
+| C, the clamp | 276 / 311 (**29**) | 214 / 312 (**97**) | 249 / 312 (**63**) |
+
+- **The rule fired for every seed** under E and I: the locked place lost 80 to 202 of its 312 places. The speed-matched script place, whose descent stops on contact, lost at most 41.
+- **The clamp missed its pre-registered bar** (a net loss of at most 3) for every seed, though it cut the loss most. **The user adopted it for every cell with the learned place on 2026-12-10,** after seeing seeds 0 and 1. That is a design change made after seeing the data. The clamp is reported as a scripted helper beside the learned chain; inside the training range it changes nothing.
+- **Even clamped,** the place put only 39 of 56, 74 of 159 and 85 of 141 of the modules more than 3 mm off along the pads (unload seeds 0, 1, 2), where the script place put 55, 159 and 141.
+- **Found by the same work** (section 10.1 there): a learned grip recorded no in-hand belief, so after a learned unload the locked place would have been handed the module's true place in the hand, while the scripted cell's place works from its grasp's belief. Learned grips now record the belief as scripted grasps do (approved 2026-12-10, before the cell's development stage).
+- The unload's round 3 is judged by the same replay under C. TODO(unload r3): round 3's replay, net loss per seed.
+
+### The cell (Part III)
+
+TODO(v4.2 cell): the cells as run (`docs/v4_2_cell.md` section 9, and the unload's outcome), the development stage and the cell lock, then the final shifts (seeds 2001-2006, 30 modules each, svf, run once at the cell lock's commit) scored by `scripts/v42_cell_report.py`: C1 and C2 per training seed against the fully scripted fair cell, C3 (quality and the force watches), C4 (the v4.1-style cell) and C5 (leave-one-out).

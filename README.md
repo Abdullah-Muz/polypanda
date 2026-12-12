@@ -83,7 +83,7 @@ VARIANT S: The learned unload is not in v4.2. On development its round-2 seeds w
 
 The unload's round 2 on development, each seed against U1–U3 and paired with the speed-matched script: [v4_2_unload_r2_dev.png](docs/figures/v4_2_unload_r2_dev.png); its evaluations during training: [v4_2_unload_r2_learning.png](docs/figures/v4_2_unload_r2_learning.png). <!-- TODO(unload r3): round 3's two figures, v4_2_unload_r3_dev.png and v4_2_unload_r3_learning.png, written by scripts/plot_v42_writeup.py (UNLOAD_R3, the same functions as round 2's) once round 3's dev JSONs, validation files and training logs are committed or copied into results/ and listed with their sha256 in results/v4/v42_figures/inputs.json. Link them here beside round 2's. -->
 
-TODO(unload r3): the unload's sentence, one of the two drafts above. TODO(v4.2 cell): C3–C5, i.e. what the v4.2 skills add over the v4.1-style cell (only the door and the insertion learned) and which skill moves the cell (leave-one-out). [v4_2_targets.md](docs/v4_2_targets.md), TODO(v4.2 cell): the results.md anchor.
+TODO(unload r3): the unload's sentence, one of the two drafts above. TODO(v4.2 cell): C3–C5, i.e. what the v4.2 skills add over the v4.1-style cell (only the door and the insertion learned) and which skill moves the cell (leave-one-out). [v4_2_targets.md](docs/v4_2_targets.md), [results.md](docs/results.md#v42-the-test-cells-remaining-motion-jobs).
 
 **v4.1** (an electronics test cell: the Panda on its rail tends three testers, a lid, a drawer and a pneumatic one; keyed 40 × 40 × 60 mm sensor modules go into tight test nests). Two learned skills, three seeds each, at most three development rounds, each one-shot set run once after a lock commit:
 
