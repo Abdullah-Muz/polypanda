@@ -37,6 +37,14 @@ other figures asked for).
   U2 the paired median time, U3 the nest-force p90, and the hand-off offsets the centring cost
   targets (the cell's belief along the pads at the grip, |x_b|; the true offset along the
   fingers at the hand-off, |z|), policy against script. Only if pilot 2 was GO.
+- v4_2_unload_r3_handoffs: what the two pilots' gates failed on (items 5 and 6): per probe (A
+  across the testers, B at the drawer; training-stream draws, not the development set), each
+  successful hand-off's z along the fingers and x_b, the cell's belief along the pads, for the
+  script and pilots 1 and 2 (r3b_pilot_probe_{A,B}.json, r3b2_pilot_probe_{A,B}.json), with the
+  medians of |z| and |x_b| checked against each probe's summary and pilot 2's gate file, the
+  gate's bars, and, hatched, the place's weak band along the fingers from a later, separate
+  reading (results/future/place_tolerance/summary.json). Staged in two steps: --from
+  v42-unload-r2, then --from 5de1669.
 - v4_2_cell_c1: the cell's final shifts (scripts/v42_cell_report.py --json, the final shifts
   2001-2006): judged modules per hour per training seed, the v4.2 cell, its v4.1-style cell and
   each leave-one-out cell against the fully scripted fair cell, with C1 and C2. Either outcome
@@ -60,6 +68,7 @@ import hashlib
 import json
 import math
 import re
+import statistics
 import subprocess
 from pathlib import Path
 
@@ -117,6 +126,21 @@ CARRY_M = 0.3  # the curriculum's last start height, the carry start (the evalua
 CENTRE_FREE_XB_MM, CENTRE_FREE_Z_MM = 0.5, 1.0
 PILOT_GATE_XB_MM, PILOT_GATE_Z_MM = 0.5, 3.0
 PILOT_GATE_VALIDATION = 58  # both pilots' gate item 1 (sections 4, 11.2): >= 58/60 at 3.9M, 4M
+# The pilots' probes (sections 9 and 14): the final checkpoint on training-stream draws, not the
+# development set. A: 100 episodes across the testers; B: 30 at the drawer. Each file has the
+# policy's and the script's rows on the same draws; pilot 2's gate reader wrote r3b2_pilot_gate.json
+# (pilot 1's gate was read by the same reader, its output not committed: section 9's table).
+R3_PROBES = {
+    "pilot1": {p: f"results/v4/v42_unload_r3/r3b_pilot_probe_{p}.json" for p in "AB"},
+    "pilot": {p: f"results/v4/v42_unload_r3/r3b2_pilot_probe_{p}.json" for p in "AB"},
+}
+R3_PILOT_GATE = "results/v4/v42_unload_r3/r3b2_pilot_gate.json"
+# A later, separate reading (future-place-tolerance 5de1669, docs/future_place_tolerance.md 4.4,
+# an unapproved proposal's): the locked place against a controlled offset along the fingers. Its
+# weak band, z below about -2 mm, is the edge section 14 counts against; summary.json gives the
+# cells quoted beside it.
+PLACE_TOLERANCE = "results/future/place_tolerance/summary.json"
+PLACE_WEAK_Z_MM = -2.0
 
 PLACE_GAP = {
     "judge": ["results/v4/v42_cell/place_gap/judge_seeds01.json",
@@ -681,6 +705,170 @@ def unload_r3_dev(listed: dict, args) -> None:
                       "seeds": seeds, "script": script}, listed, inputs)
 
 
+def r3_handoff_inputs() -> list[str]:
+    return [R3_PROBES[k][p] for k in ("pilot1", "pilot") for p in "AB"] \
+        + [R3_PILOT_GATE, PLACE_TOLERANCE]
+
+
+def abs_median(values: list[float]) -> float:
+    return round(statistics.median([abs(v) for v in values]), 3)
+
+
+def probe_offsets(d: dict, who: str) -> dict:
+    """One probe's hand-offs, successful unloads (as the probe's summary): z, the true offset
+    along the fingers at the hand-off (in_hand_mm[2]), and x_b, the cell's belief along the pads
+    at the grip (grip_belief_mm[0]), signed, per episode."""
+    rows = d[f"{who}_rows"]
+    ok = [r for r in rows if r["success"]]
+    z, xb = [r["in_hand_mm"][2] for r in ok], [r["grip_belief_mm"][0] for r in ok]
+    return {"n": len(ok), "of": len(rows), "episodes": [r["i"] for r in ok],
+            "z_abs_median_mm": abs_median(z), "xb_abs_median_mm": abs_median(xb),
+            "z_median_signed_mm": round(statistics.median(z), 3),
+            "xb_median_signed_mm": round(statistics.median(xb), 3), "z_mm": z, "xb_mm": xb}
+
+
+def unload_r3_handoffs(listed: dict, args) -> None:
+    name, inputs = "v4_2_unload_r3_handoffs", r3_handoff_inputs()
+    require(listed, name, inputs,
+            "The probes and the gate are on v42-unload-r2 (--stage ... --from v42-unload-r2), "
+            "the place-tolerance reading on future-place-tolerance (--from 5de1669).")
+    probes, script, meta, problems = {}, {}, {}, []
+    for key in ("pilot1", "pilot"):
+        probes[key] = {}
+        for p in "AB":
+            path = R3_PROBES[key][p]
+            d = json.loads((ROOT / path).read_text())
+            summ = d["summary"]
+            for who in ("policy", "script"):
+                o = probe_offsets(d, who)
+                hand = summ["in_hand_at_handoff"][who]["along_fingers_z_mm"]["abs_p50_p90_max"]
+                grip = summ["cell_belief_at_grip"][who]["x_abs_p50_p90_max"]
+                if (o["z_abs_median_mm"], o["xb_abs_median_mm"]) != (hand[0], grip[0]):
+                    problems.append(f"{path} {who}: the rows' medians |z| {o['z_abs_median_mm']}"
+                                    f", |x_b| {o['xb_abs_median_mm']} differ from its summary's "
+                                    f"{hand[0]}, {grip[0]}")
+                if who == "policy":
+                    o |= {"z_met": o["z_abs_median_mm"] <= PILOT_GATE_Z_MM,
+                          "xb_met": o["xb_abs_median_mm"] <= PILOT_GATE_XB_MM}
+                    probes[key][p] = o | {"run": summ["spec"].split("/")[-1], "git": d["git"]}
+                elif script.setdefault(p, o) != o:
+                    problems.append(f"probe {p}: the two pilots' files differ in the script's rows")
+            meta[p] = {"n": summ["n"], "tester": summ["tester"], "seed0": summ["seed0"]}
+    gate = json.loads((ROOT / R3_PILOT_GATE).read_text())
+    for item, key in (("5_z_fingers", "z"), ("6_belief_x_pads", "xb")):
+        g, mine = gate["items"][item], {p: probes["pilot"][p][f"{key}_abs_median_mm"] for p in "AB"}
+        if g["value"] != mine or g["met"] != all(probes["pilot"][p][f"{key}_met"] for p in "AB"):
+            problems.append(f"{R3_PILOT_GATE} item {item}: {g['value']} (met {g['met']}) differs "
+                            f"from the probe rows' {mine}")
+    if gate["verdict"] != "NO-GO":
+        problems.append(f"{R3_PILOT_GATE}: verdict {gate['verdict']}, this figure says NO-GO")
+    if problems:
+        raise SystemExit(f"{name}: refused:\n  " + "\n  ".join(problems))
+
+    tol = json.loads((ROOT / PLACE_TOLERANCE).read_text())["results"]
+
+    def cell(who: str, c: str) -> dict:
+        v = tol[who][c]
+        return {"places": v["all"]["k"], "n": v["all"]["n"], "z_true_median_mm":
+                v["truth_mm_median"][2]}
+    weak = {f"seed{s}": {"at_belief": cell(f"policy_seed{s}", "C_x+0.0"),
+                         "2mm_below": cell(f"policy_seed{s}", "C_z-2.0")} for s in SEEDS}
+    weak["script"] = {"at_belief": cell("script", "I_x+0.0"),
+                      "2mm_below": cell("script", "I_z-2.0")}
+
+    groups = (("script", "script", SCRIPT, "o"), ("pilot1", "pilot 1\n(variant B)", PILOT1, "^"),
+              ("pilot", "pilot 2\n(B2, corrected)", PILOT, "s"))
+    fig, axes = plt.subplots(2, 2, figsize=(11, 9), sharey="row")
+    for row, (key, gate_mm, what) in enumerate((
+            ("z", PILOT_GATE_Z_MM, "z: the true offset along the fingers\nat the hand-off "
+             "(mm, signed)"),
+            ("xb", PILOT_GATE_XB_MM, "x_b: the cell's belief along the pads\nat the grip, the "
+             "place's input (mm, signed)"))):
+        for col, p in enumerate("AB"):
+            ax = axes[row, col]
+            for x, (who, _, colour, marker) in enumerate(groups):
+                d = script[p] if who == "script" else probes[who][p]
+                vals = d[f"{key}_mm"]
+                jitter = [x + 0.5 * ((i * 0.6180339887) % 1 - 0.5) for i in range(len(vals))]
+                ax.scatter(jitter, vals, s=11, marker=marker, color=colour, alpha=0.7, lw=0,
+                           zorder=3)
+                m = d[f"{key}_abs_median_mm"]
+                ax.add_patch(plt.Rectangle((x - 0.32, -m), 0.64, 2 * m, fill=False, ec="k",
+                                           lw=1.3, zorder=4))
+                verdict = "" if who == "script" else \
+                    ("\nmet" if d[f"{key}_met"] else "\nmissed")
+                ax.text(x, 0.985, f"{m:.3f}{verdict}", transform=ax.get_xaxis_transform(),
+                        ha="center", va="top", fontsize=8,
+                        fontweight="normal" if who == "script" or d[f"{key}_met"] else "bold")
+            for y in (-gate_mm, gate_mm):
+                ax.axhline(y, color=BAR, ls="--", lw=1.2, zorder=2)
+            ax.axhline(0, color="0.5", lw=0.6, zorder=1)
+            ax.set_xticks(range(len(groups)), [g[1] for g in groups], fontsize=8)
+            ax.set_xlim(-0.6, len(groups) - 0.4)
+            ax.grid(axis="y", alpha=0.3)
+            if col == 0:
+                ax.set_ylabel(what, fontsize=9)
+            if row == 0:
+                mt = meta[p]
+                where = "across the testers" if mt["tester"] is None else \
+                    f"at the drawer (tester {mt['tester']}, the carry start)"
+                ax.set_title(f"probe {p}: {mt['n']} training-stream episodes {where}",
+                             fontsize=9)
+    for ax in axes[0]:
+        lo = min(min(script[p]["z_mm"] + probes[k][p]["z_mm"]) for p in "AB"
+                 for k in ("pilot1", "pilot"))
+        ax.axhspan(lo - 10, PLACE_WEAK_Z_MM, facecolor="none", hatch="///", edgecolor="0.75",
+                   lw=0, zorder=0)
+    for row, key in enumerate(("z", "xb")):
+        drawn = [d for p in "AB" for d in (script[p], probes["pilot1"][p], probes["pilot"][p])]
+        vals = [v for d in drawn for v in d[f"{key}_mm"]] \
+            + [d[f"{key}_abs_median_mm"] for d in drawn]
+        lo, hi = min(vals), max(vals)
+        axes[row, 0].set_ylim(lo - 0.05 * (hi - lo), hi + 0.22 * (hi - lo))  # the labels' room
+    handles = [
+        plt.Rectangle((0, 0), 1, 1, fill=False, ec="k", lw=1.3,
+                      label="± the median |z| or |x_b| (the number above it): half the "
+                      "hand-offs lie inside the box"),
+        Line2D([], [], color=BAR, ls="--", lw=1.2,
+               label=f"the pilots' gate, items 5 and 6: median |z| ≤ {PILOT_GATE_Z_MM:.1f} mm "
+               f"and median |x_b| ≤ {PILOT_GATE_XB_MM:.1f} mm, in each probe"),
+        plt.Rectangle((0, 0), 1, 1, facecolor="none", hatch="///", edgecolor="0.75", lw=0,
+                      label=f"z below about {PLACE_WEAK_Z_MM:g} mm: the locked place's weak band "
+                      "(a later, separate reading; below)"),
+    ]
+    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.935), ncol=1,
+               fontsize=8, frameon=False)
+    w = {k: weak[k]["2mm_below"] for k in weak}
+    b = {k: weak[k]["at_belief"] for k in weak}
+    fig.text(0.5, 0.008,
+             "Hatched, not part of round 3's gate: a later, separate reading of the locked place "
+             "against a controlled offset along the fingers\n(future-place-tolerance 5de1669, "
+             "place_dev_v1, 78 episodes a cell). With the module 2 mm below its belief (median z "
+             f"{w['seed0']['z_true_median_mm']:+.2f} mm),\nplace seeds 0 / 1 / 2 placed "
+             f"{' / '.join(str(w[f'seed{s}']['places']) for s in SEEDS)} of "
+             f"{w['seed0']['n']} (the script place {w['script']['places']}), against "
+             f"{' / '.join(str(b[f'seed{s}']['places']) for s in SEEDS)} at its belief "
+             f"(z {b['seed0']['z_true_median_mm']:+.2f} mm).",
+             ha="center", va="bottom", fontsize=7.5, color="0.3")
+    fig.suptitle("Learned unload, round 3: the hand-off's centring at the two pilots' final "
+                 "checkpoints, gate items 5 and 6 (both pilots NO-GO)\ntraining-stream probes, "
+                 "not the development set; each policy paired with the speed-matched script on "
+                 "the same draws; one point per successful unload", fontsize=10)
+    fig.tight_layout(rect=(0, 0.055, 1, 0.92))
+    write(fig, name, {"what": "round 3's pilots' hand-off offsets on their training-stream "
+                      "probes (A across the testers, B at the drawer), policy against the "
+                      "speed-matched script on the same draws, against gate items 5 and 6",
+                      "pilot_gate_median_mm": {"z": PILOT_GATE_Z_MM, "xb": PILOT_GATE_XB_MM},
+                      "gate_values_r3b2": {"z": gate["items"]["5_z_fingers"]["value"],
+                                           "xb": gate["items"]["6_belief_x_pads"]["value"]},
+                      "probes": meta, "pilot1": probes["pilot1"], "pilot2": probes["pilot"],
+                      "script": script,
+                      "place_weak_band": {"z_below_mm": PLACE_WEAK_Z_MM, "cells": weak,
+                                          "note": "a later, separate reading "
+                                          "(future-place-tolerance 5de1669), not part of "
+                                          "round 3's gate"}}, listed, inputs)
+
+
 # ---------------------------------------------------------------------------------------------
 # the place-gap replay
 
@@ -935,6 +1123,7 @@ FIGURES_ALL = {
     "v4_2_place_gap_clamp_pads": lambda m, a: place_gap_clamp_pads(m),
     "v4_2_unload_r3_learning": unload_r3_learning,
     "v4_2_unload_r3_dev": unload_r3_dev,
+    "v4_2_unload_r3_handoffs": unload_r3_handoffs,
     "v4_2_cell_c1": cell_c1,
 }
 
@@ -948,6 +1137,8 @@ def stage_inputs(name: str, pilot_only: bool) -> list[str]:
         return r3_learning_inputs(pilot_only)
     if name == "v4_2_unload_r3_dev":
         return [UNLOAD_R3["dev"].format(s=s) for s in SEEDS]
+    if name == "v4_2_unload_r3_handoffs":
+        return r3_handoff_inputs()
     return [CELL_REPORT]
 
 
@@ -1026,7 +1217,7 @@ def main(argv: list[str] | None = None) -> None:
                         help="round 3's learning curves for its two pilots alone (pilot 2 was "
                         "NO-GO, so no seeds were trained)")
     parser.add_argument("--stage", choices=["v4_2_unload_r3_learning", "v4_2_unload_r3_dev",
-                                            "v4_2_cell_c1"],
+                                            "v4_2_unload_r3_handoffs", "v4_2_cell_c1"],
                         help="copy this figure's missing inputs into results/ and list them")
     parser.add_argument("--from", dest="ref", help="--stage: copy from this git ref")
     parser.add_argument("--runs", type=Path, help="--stage: the run directories (default ./runs)")

@@ -319,3 +319,58 @@ def test_a_listed_input_that_changed_is_refused(pw):
     with pytest.raises(SystemExit) as exc:
         pw.main(["--only", "v4_2_cell_c1"])
     assert f"sha256 differs: {pw.CELL_REPORT}" in exc.value.code
+
+
+def probe(z: list[float], xb: list[float], script_z: list[float], tester=None) -> dict:
+    def rows(zs, xs):
+        return [{"i": i, "success": True, "in_hand_mm": [0.1, 0.0, a],
+                 "grip_belief_mm": [b, 0.0, a]}
+                for i, (a, b) in enumerate(zip(zs, xs, strict=True))]
+
+    def med(v):
+        return round(sorted(abs(x) for x in v)[len(v) // 2], 3)  # odd n: the median
+    sx = [0.01] * len(script_z)
+    summ = {"spec": "/runs/cell_unload_r3b2_pilot_seed0@final", "n": len(z), "tester": tester,
+            "seed0": 730000,
+            "in_hand_at_handoff": {w: {"along_fingers_z_mm": {"abs_p50_p90_max": [med(v), 0, 0]}}
+                                   for w, v in (("policy", z), ("script", script_z))},
+            "cell_belief_at_grip": {w: {"x_abs_p50_p90_max": [med(v), 0, 0]}
+                                    for w, v in (("policy", xb), ("script", sx))}}
+    return {"git": "0000000", "summary": summ, "policy_rows": rows(z, xb),
+            "script_rows": rows(script_z, sx)}
+
+
+def put_handoffs(pw, gate_z_a: float = 3.5) -> None:
+    sz = [-1.0, -1.2, -1.4]
+    for key, (za, xa) in (("pilot1", ([3.0, -4.0, 4.0], [0.1, -0.7, 2.0])),
+                          ("pilot", ([2.0, 3.5, -5.0], [-1.0, -2.0, 0.2]))):
+        put(pw, pw.R3_PROBES[key]["A"], probe(za, xa, sz))
+        put(pw, pw.R3_PROBES[key]["B"], probe([1.0, -2.0, 0.5], [-3.0, -2.5, -2.9], sz, "TB"))
+    put(pw, pw.R3_PILOT_GATE, {"verdict": "NO-GO", "items": {
+        "5_z_fingers": {"met": False, "value": {"A": gate_z_a, "B": 1.0}},
+        "6_belief_x_pads": {"met": False, "value": {"A": 1.0, "B": 2.9}}}})
+    cell = {"all": {"k": 70, "n": 78}, "truth_mm_median": [0.0, 0.0, -1.17]}
+    put(pw, pw.PLACE_TOLERANCE, {"results": {
+        **{f"policy_seed{s}": {"C_x+0.0": cell, "C_z-2.0": cell} for s in pw.SEEDS},
+        "script": {"I_x+0.0": cell, "I_z-2.0": cell}}})
+
+
+def test_round3_handoffs_draws_the_gate_medians_from_the_probe_rows(pw):
+    with pytest.raises(SystemExit) as exc:
+        pw.main(["--only", "v4_2_unload_r3_handoffs"])
+    assert f"missing: {pw.R3_PROBES['pilot1']['A']}" in exc.value.code
+    put_handoffs(pw)
+    pw.main(["--only", "v4_2_unload_r3_handoffs"])
+    d = numbers(pw, "v4_2_unload_r3_handoffs")
+    assert d["pilot2"]["A"]["z_abs_median_mm"] == 3.5 and d["pilot2"]["A"]["z_met"] is False
+    assert d["pilot2"]["B"]["z_met"] is True and d["pilot1"]["A"]["xb_abs_median_mm"] == 0.7
+    assert d["script"]["A"]["z_mm"] == [-1.0, -1.2, -1.4] and d["probes"]["B"]["tester"] == "TB"
+    assert len(d["inputs"]) == 6
+
+
+def test_round3_handoffs_refuses_a_gate_that_differs_from_the_rows(pw):
+    put_handoffs(pw, gate_z_a=3.0)
+    with pytest.raises(SystemExit) as exc:
+        pw.main(["--only", "v4_2_unload_r3_handoffs"])
+    assert "item 5_z_fingers" in exc.value.code
+    assert not (pw.ROOT / pw.FIGURES / "v4_2_unload_r3_handoffs.png").exists()
