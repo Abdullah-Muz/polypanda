@@ -46,6 +46,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from contextlib import nullcontext
+from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
@@ -673,14 +674,42 @@ class PolicyPresent(LiveActor):
                 **rec}
 
 
+@dataclass(frozen=True)
+class PlaceClamp:
+    """Which axes of the in-hand belief the learned place's hand-over clips to its pool's range
+    (v4.4 plumbing, docs/v4_4_code_notes.md; NOT pre-registered). `x` (along the pads) and `z`
+    (along the fingers): clipped to the min/max of that axis over `pool` (None: the place's own
+    training pool, `PolicyPlace.training_pool`), or off (passed unclamped). The default is
+    v4.2's clamp exactly (docs/v4_2_cell.md section 14): x clipped, z off, the training pool."""
+    x: bool = True
+    z: bool = False
+    pool: str | None = None
+
+    @classmethod
+    def parse(cls, axes: str, pool: str | None = None) -> PlaceClamp:
+        """From a config or CLI value: "x" (v4.2's), "z", "xz" or "none" (unclamped)."""
+        if axes == "none":
+            return cls(x=False, z=False, pool=pool)
+        if not axes or set(axes) - {"x", "z"} or len(set(axes)) != len(axes):
+            raise ValueError(f"place clamp axes {axes!r}: x, z, xz or none")
+        return cls(x="x" in axes, z="z" in axes, pool=pool)
+
+
 class PolicyPlace(LiveActor):
     """**A learned place** in the place slot, its env live on the cell (the insertion's env
     pointed at a pocket: docs/v4_2_plan.md 4.1). Hand-over: begin_live(part, target, q_cmd,
     grip, seed): the target (PlaceActor's: where, the pocket, its centre and floor; the
     pocket's estimate is the env's sensing). v4.2 (environments/cell_place.py) also hands over
     `belief`: the cell's belief of the module's place in the hand (its grasp's, with realistic
-    sensing; None: the env takes the truth, as the cell's own place then does)."""
+    sensing; None: the env takes the truth, as the cell's own place then does).
+
+    `clamp` (v4.4 plumbing): the belief's clamp per axis (`PlaceClamp`; default v4.2's)."""
     skill, task = "place", SKILL_TASKS["place"]
+
+    def __init__(self, run: str, act: Callable | None = None, config=None,
+                 env_factory: Callable | None = None, clamp: PlaceClamp | None = None) -> None:
+        super().__init__(run, act=act, config=config, env_factory=env_factory)
+        self.clamp = PlaceClamp() if clamp is None else clamp
 
     def begin(self, env, ctl, seed: int, **job) -> np.ndarray:
         """The hand-over (hook: `PolicyPlace.begin`): LiveActor's, plus the cell's in-hand
@@ -698,16 +727,28 @@ class PolicyPlace(LiveActor):
         min and max over its training pool, `place_clamp_range`); its y, z and rib as they are.
         Inside the range it is the belief itself, unchanged; None (no belief: sensing "truth")
         stays None. Only the learned place's hand-over: the cell's belief, the scripted place,
-        the slot's set-down and the hand-off error reading are not touched."""
+        the slot's set-down and the hand-off error reading are not touched.
+
+        v4.4 plumbing: `self.clamp` names the axes (x and/or z, each to its own min/max over the
+        pool, or neither: the belief unclamped) and the pool; the default is the above."""
         if belief is None:
             return None
-        lo, hi = place_clamp_range(self.training_pool())
-        x = float(belief.offset[0])
-        if lo <= x <= hi:
+        axes = [k for k, on in ((0, self.clamp.x), (2, self.clamp.z)) if on]
+        if not axes:
+            return belief
+        pool = self.clamp.pool or self.training_pool()
+        offset = None
+        for k in axes:
+            lo, hi = place_clamp_range(pool) if k == 0 else place_clamp_range(pool, k)
+            v = float(belief.offset[k])
+            if lo <= v <= hi:
+                continue
+            if offset is None:
+                offset = np.array(belief.offset, dtype=float)
+            offset[k] = lo if v < lo else hi
+        if offset is None:
             return belief
         from polypanda.control.sensing import InHand
-        offset = np.array(belief.offset, dtype=float)
-        offset[0] = lo if x < lo else hi
         return InHand(offset, belief.rib)
 
     def training_pool(self) -> str:
@@ -732,11 +773,14 @@ PLACE_CLAMP_POOL = "data/handoff/cell_place_handoffs_train_v2.json"
 
 
 @cache
-def place_clamp_range(pool: str = PLACE_CLAMP_POOL) -> tuple[float, float]:
+def place_clamp_range(pool: str = PLACE_CLAMP_POOL, axis: int = 0) -> tuple[float, float]:
     """The min and max (m) of the in-hand belief's x (along the pads) over a place training pool
-    (environments/cell_place.load_handoffs: `belief_offset`), read from the file itself."""
+    (environments/cell_place.load_handoffs: `belief_offset`), read from the file itself.
+    `axis` (v4.4 plumbing): 2 for z (along the fingers); the default 0 is x, as v4.2's."""
     from polypanda.environments.cell_place import load_handoffs
-    x = [float(h["belief_offset"][0]) for h in load_handoffs(pool)]
+    if axis not in (0, 2):
+        raise ValueError(f"axis {axis}: 0 (x, along the pads) or 2 (z, along the fingers)")
+    x = [float(h["belief_offset"][axis]) for h in load_handoffs(pool)]
     return min(x), max(x)
 
 
