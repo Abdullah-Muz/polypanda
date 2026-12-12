@@ -14,7 +14,15 @@ For round R (r1, r2 or r3: at most three rounds), every reason at once:
 - the baselines (the bar, decision 4) are committed, a complete binding dev run on the seven
   evaluation cells' Timing files as the cell lock has them now (sha256).
 
+With --raw, the raw-observation ablation of round R (decision 5: one seed, no bar;
+scripts/train_scheduler_raw_v43.sh): every check of round R above, and its own config
+`configs/cell_scheduler_raw_ppo_<R>.yaml` committed, task cell_scheduler_raw, every other setting
+round R's config's (but its env config, and a warm start only from an earlier ablation); its env
+config committed, `visit_features: false`, every other setting round R's env config's, and
+building on the cell lock.
+
   uv run python scripts/scheduler_round_check.py --round r1 --steps 5000000
+  uv run python scripts/scheduler_round_check.py --raw --round r1 --steps 5000000
 Exit 0: every check passed; 1: refused (the reasons printed).
 """
 
@@ -81,7 +89,7 @@ def round_problems(rnd: str, steps: int, root: Path = ROOT, build: bool = True) 
         out.append(f"{cfg_path}: algorithm {cfg.get('algorithm')!r}, pure PPO only")
     if cfg.get("task") != "cell_scheduler":
         out.append(f"{cfg_path}: task {cfg.get('task')!r}, the judged scheduler is "
-                   "cell_scheduler (the raw ablation has its own launch)")
+                   "cell_scheduler (the raw ablation has its own launcher, --raw)")
     if cfg.get("total_timesteps") != steps:
         out.append(f"{cfg_path}: {cfg.get('total_timesteps')} steps, the launcher's {steps}")
     init = cfg.get("init_from")
@@ -139,16 +147,82 @@ def round_problems(rnd: str, steps: int, root: Path = ROOT, build: bool = True) 
     return out
 
 
+RAW_TASK = "cell_scheduler_raw"
+RAW_OWN = ("task", "env_config", "init_from")    # the ablation's own settings; the rest round R's
+
+
+def _differ(a: dict, b: dict, own) -> list[str]:
+    return sorted(k for k in set(a) | set(b) if k not in own and a.get(k) != b.get(k))
+
+
+def raw_problems(rnd: str, steps: int, root: Path = ROOT, build: bool = True) -> list[str]:
+    """The raw-observation ablation of round R (decision 5: one seed, no bar), every reason at
+    once: round R's own checks (`round_problems`), then the ablation's config and env config
+    (the module doc)."""
+    out = round_problems(rnd, steps, root, build)
+    if rnd not in ROUNDS:
+        return out
+    main_path = f"configs/cell_scheduler_ppo_{rnd}.yaml"
+    raw_path = f"configs/cell_scheduler_raw_ppo_{rnd}.yaml"
+    bad = committed_problems(raw_path, root)
+    out += bad
+    if bad:
+        return out
+    raw = yaml.safe_load((root / raw_path).read_text()) or {}
+    main = (yaml.safe_load((root / main_path).read_text()) or {}) if (root / main_path).exists() \
+        else {}
+    before = len(out)
+    if raw.get("task") != RAW_TASK:
+        out.append(f"{raw_path}: task {raw.get('task')!r}, the ablation's is {RAW_TASK}")
+    init = raw.get("init_from")
+    if init is not None and "cell_scheduler_raw_r" not in str(init):
+        out.append(f"{raw_path}: init_from {init!r}: only an earlier round of the raw ablation")
+    if main:
+        diff = _differ(main, raw, RAW_OWN)
+        if diff:
+            out.append(f"{raw_path} differs from {main_path} in {diff}: the ablation is round "
+                       f"{rnd}'s PPO run with the raw observation, nothing else")
+    env_path = raw.get("env_config", "")
+    env_bad = committed_problems(env_path, root)
+    out += env_bad
+    if env_bad:
+        return out
+    env = yaml.safe_load((root / env_path).read_text()) or {}
+    if env.get("visit_features") is not False:
+        out.append(f"{env_path}: visit_features {env.get('visit_features')!r}, the ablation's is "
+                   "false (decision 5)")
+    main_env = main.get("env_config", "")
+    if main_env and (root / main_env).exists():
+        diff = _differ(yaml.safe_load((root / main_env).read_text()) or {}, env,
+                       ("visit_features",))
+        if diff:
+            out.append(f"{env_path} differs from {main_env} in {diff}: the ablation's env is "
+                       "round R's without the expected visit times, nothing else")
+    if build and len(out) == before:
+        try:
+            from polypanda.environments.cell_scheduler import (
+                CellSchedulerConfig,
+                CellSchedulerRawEnv,
+            )
+            CellSchedulerRawEnv(CellSchedulerConfig.from_yaml(root / env_path))
+        except (RuntimeError, ValueError, OSError) as exc:
+            out.append(f"{env_path} does not build: {exc}")
+    return out
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--round", required=True)
     ap.add_argument("--steps", type=int, required=True)
+    ap.add_argument("--raw", action="store_true",
+                    help="the raw-observation ablation of the round (decision 5)")
     a = ap.parse_args(argv)
-    bad = round_problems(a.round, a.steps)
+    what = f"the raw ablation of round {a.round}" if a.raw else f"round {a.round}"
+    bad = (raw_problems if a.raw else round_problems)(a.round, a.steps)
     if bad:
-        print("REFUSED, round " + a.round + ":\n  - " + "\n  - ".join(bad))
+        print(f"REFUSED, {what}:\n  - " + "\n  - ".join(bad))
         return 1
-    print(f"round {a.round}: every check passed")
+    print(f"{what}: every check passed")
     return 0
 
 

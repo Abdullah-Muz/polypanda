@@ -1,8 +1,9 @@
 """v4.3 phases 1, 3 and 4: the tools (docs/v4_3_tooling.md): the baseline runner
 (scripts/v43_baselines.py), the dev evaluator (scripts/evaluate_scheduler_dev.py), the one-shot
 evaluator and its report (scripts/evaluate_scheduler_v43.py, scripts/scheduler_v43_report.py),
-the round checks (scripts/scheduler_round_check.py) and the training launcher
-(scripts/train_scheduler_v43.sh).
+the round checks (scripts/scheduler_round_check.py), the training launcher
+(scripts/train_scheduler_v43.sh) and the raw ablation's launcher
+(scripts/train_scheduler_raw_v43.sh, dry runs only).
 
 SMOKE ONLY, on PLACEHOLDER timing fixtures: the launcher's smoke trains 2,048 PPO steps (a
 module fixture, once), the baselines play 2 dev shifts per length, the dev evaluator pairs the
@@ -14,6 +15,7 @@ import argparse
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -21,6 +23,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from polypanda.evaluation import v42_cell as vc
 from polypanda.scheduling import v43_eval as ev
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -126,6 +129,85 @@ def test_the_round_checks(tmp_path):
                 "still holds TBD", "does not say it was approved by the user",
                 "dev.json does not exist"):
         assert msg in got, msg
+
+
+# --- the raw ablation's launcher (decision 5: one seed, no bar) ----------------------------------
+RAW_SH = "scripts/train_scheduler_raw_v43.sh"
+
+
+def test_the_raw_ablation_is_not_armed_and_runs_once(tmp_path):
+    """Dry runs only: its own GO marker (the round's does not arm it), run once (its marker,
+    its run dir), at most three rounds, and every check of round R and of the ablation (today:
+    no round config, so refused); nothing launched."""
+    env = {"V43_TRAIN_LOGDIR": str(tmp_path), "V43_RUNS_DIR": str(tmp_path / "runs")}
+    out = bash([RAW_SH, "--round", "r1", "--dry-run"], env)
+    assert out.returncode == 1 and "REFUSED" in out.stdout
+    assert "GO_raw_r1 marker (not armed" in out.stdout
+    (tmp_path / "GO_r1").touch()                        # the round's marker: still not armed
+    out = bash([RAW_SH, "--round", "r1", "--dry-run"], env)
+    assert out.returncode == 1 and "GO_raw_r1 marker (not armed" in out.stdout
+    (tmp_path / "GO_raw_r1").touch()
+    out = bash([RAW_SH, "--round", "r1", "--dry-run"], env)
+    assert out.returncode == 1 and "not armed" not in out.stdout
+    assert "REFUSED, the raw ablation of round r1" in out.stdout
+    assert "configs/cell_scheduler_ppo_r1.yaml does not exist" in out.stdout
+    assert "configs/cell_scheduler_raw_ppo_r1.yaml does not exist" in out.stdout
+    (tmp_path / "runs" / "cell_scheduler_raw_r1_seed0").mkdir(parents=True)
+    (tmp_path / "raw_r1.started").touch()
+    out = bash([RAW_SH, "--round", "r1", "--dry-run"], env)
+    assert "already launched once" in out.stdout
+    assert "run dir cell_scheduler_raw_r1_seed0 exists" in out.stdout
+    out = bash([RAW_SH, "--round", "r4", "--dry-run"], env)
+    assert out.returncode == 1 and "at most three rounds" in out.stdout
+    assert bash([RAW_SH, "--dry-run"], env).returncode == 2           # no round
+    assert "refused raw_r1" in (tmp_path / "chain.log").read_text()
+    assert not list(tmp_path.glob("*.out"))                            # nothing launched
+
+
+def test_the_raw_ablation_checks(tmp_path):
+    """The ablation is round R's PPO run on round R's env with the raw observation, nothing
+    else (every reason at once, in a test repository); round R's own checks come with it; and
+    without the v4.2 cell lock its env does not build."""
+    rc = script("scheduler_round_check")
+    assert rc.raw_problems("r4", 5_000_000, tmp_path) == [
+        "round 'r4': at most three rounds, ('r1', 'r2', 'r3') (section 4.5)"]
+    _git(tmp_path, "init", "-q")
+    cfgs = tmp_path / "configs"
+    cfgs.mkdir()
+    for f in ("cell_scheduler_v1.yaml", "cell_scheduler_raw_v1.yaml"):
+        shutil.copy(ROOT / "configs" / f, cfgs / f)
+    main = yaml.safe_load((ROOT / "configs" / "cell_scheduler_ppo.yaml").read_text())
+    raw = yaml.safe_load((ROOT / "configs" / "cell_scheduler_raw_ppo.yaml").read_text())
+    (cfgs / "cell_scheduler_ppo_r1.yaml").write_text(yaml.safe_dump(main))
+    (cfgs / "cell_scheduler_raw_ppo_r1.yaml").write_text(yaml.safe_dump(
+        {**raw, "task": "cell_scheduler", "init_from": "runs/cell_scheduler_r1_seed{seed}",
+         "ppo": {**raw["ppo"], "ent_coef": 0.02}}))
+    renv = yaml.safe_load((cfgs / "cell_scheduler_raw_v1.yaml").read_text())
+    (cfgs / "cell_scheduler_raw_v1.yaml").write_text(yaml.safe_dump(
+        {**renv, "visit_features": True, "block_share": 0.1}))
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-qm", "x")
+    got = "\n".join(rc.raw_problems("r1", 5_000_000, tmp_path, build=False))
+    for msg in ("task 'cell_scheduler', the ablation's is cell_scheduler_raw",
+                "init_from 'runs/cell_scheduler_r1_seed{seed}': only an earlier round of the raw",
+                "cell_scheduler_raw_ppo_r1.yaml differs from configs/cell_scheduler_ppo_r1.yaml "
+                "in ['ppo']",
+                "visit_features True, the ablation's is false",
+                "cell_scheduler_raw_v1.yaml differs from configs/cell_scheduler_v1.yaml in "
+                "['block_share']",
+                "docs/v4_3_targets.md does not exist", "dev.json does not exist"):
+        assert msg in got, msg
+    # the committed configs as they are: the ablation's own checks pass; its env needs the lock
+    shutil.copy(ROOT / "configs" / "cell_scheduler_raw_v1.yaml", cfgs)
+    (cfgs / "cell_scheduler_raw_ppo_r1.yaml").write_text(yaml.safe_dump(raw))
+    _git(tmp_path, "commit", "-qam", "y")
+    got = rc.raw_problems("r1", 5_000_000, tmp_path, build=True)
+    assert not any("raw_ppo_r1" in x or "visit_features" in x for x in got), got
+    built = [x for x in got if "cell_scheduler_raw_v1.yaml does not build" in x]
+    if not (vc.DEFINITIONS.get("cell_lock") or {}).get("visit_times"):   # no cell lock (today)
+        assert built and "cell lock" in built[0], got
+    else:
+        assert not built, built
 
 
 # --- the baseline runner -------------------------------------------------------------------------
