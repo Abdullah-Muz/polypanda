@@ -32,13 +32,60 @@ At 702 steps/s and the planned **5,000,000 steps per seed** (`STEPS` in the laun
 
 If the machine is busier and PPO drops to about 500 steps/s, a round is about 3.1 h wall. Memory: about 420 MB a seed (prototype). Before training, the baselines (phase 1) at the plan's subsets cost about 1.4 CPU-h of rules (`COST_S`) plus, at the probe's rates, look8 0.7, look32 3.4 and offline 0.65 CPU-h (7 cells × 2 judged scenarios × 200 shifts); `v43_baselines.py --jobs 4` splits them.
 
-## 3. Two settings left to the user (PENDING USER DECISION)
+## 3. Four settings left to the user (PENDING USER DECISION)
 
-Both are plain config values, at the plan's current values, marked `# PENDING USER DECISION` on their lines; the preflight lists them as warnings until the markers are replaced by the user's decision.
+*Rewritten 2026-12-11 as four self-contained decision items. Nothing here is decided. Each item gives the default as committed and, apart from it, the coordinator's recommendation, which is not a decision. No config value was changed. (a) and (b) are config values marked `# PENDING USER DECISION` on their lines (the preflight lists them as warnings until the markers are replaced by the user's decision); (c) is three command-line defaults of a phase-4 script; (d) is TBD in [v4_3_targets.md](v4_3_targets.md) section 5.3 and in the scheduler lock's `judged_unit`. The mix shares are from `environments/cell_scheduler.cell_shares` (7 evaluation cells; 9 loo cells, or 6 with `loo_unload` removed); the CPU costs are the throughput probe's (section 1, `results/v4/v43_readiness/throughput_probe.json`: PLACEHOLDER timing, 8 shifts per search, so rough).*
 
-**(a) The training mix:** `loo_weight` in `configs/cell_scheduler_v1.yaml` and `configs/cell_scheduler_raw_v1.yaml` (`CellSchedulerConfig.loo_weight`): each leave-one-out cell's draw weight relative to an evaluation cell's. **Default 1.0, the plan as written** ("a cell, one of the Timings, uniformly"): with 7 evaluation and 9 loo cells, 43.75 % of training shifts are an evaluation cell's and 56.25 % a loo cell's; with `loo_unload` removed (7 + 6), 53.8 % / 46.2 %. For example 0.5 gives 60.9 % / 39.1 % (7 + 9); 0 never draws a loo cell. At 1.0 the draw is the plan's bit for bit (tested); any other value is one uniform draw over the weights. Validation during training uses the same mix.
+### (a) The training mix: `loo_weight`
 
-**(b) The costly baselines' subsets:** `configs/v43_baselines.yaml` `search_subset`, per search, shifts **per length** (the first N of the 30- and of the 40-module shifts). **Default 100 each, the plan's 200-shift subset**; `look32` and `offline` are the pending ones (`look8` is set at the plan's 100 too). Read by `scripts/v43_baselines.py` (dev; `--search-subset N` still overrides all three, and the output records what ran) and by `scripts/evaluate_scheduler_v43.py --rules` (the final set's S4 readings), so dev and final use the same values unless the user says otherwise. Cost is linear in N: on dev, look32 is about 1.7 CPU-h per 50 per length.
+- **What it is:** each leave-one-out cell's draw weight relative to an evaluation cell's, in `configs/cell_scheduler_v1.yaml` and `configs/cell_scheduler_raw_v1.yaml` (`CellSchedulerConfig.loo_weight`). Validation during training uses the same mix. Evaluation is on the seven evaluation cells only, whatever the value.
+- **Options and their cost.** No CPU cost either way (the steps per seed are the same); the cost is where the training shifts go. Share of training shifts from the evaluation cells / the loo cells:
+
+| `loo_weight` | 7 + 9 loo cells | 7 + 6 (`loo_unload` removed) | Note |
+|---|---|---|---|
+| 1.0 | 43.75 % / 56.25 % | 53.8 % / 46.2 % | the plan as written ("a cell, one of the Timings, uniformly"); the draw is the plan's bit for bit (tested) |
+| 0.75 | 50.9 % / 49.1 % | 60.9 % / 39.1 % | one weighted draw over the cells (a different random stream from 1.0's) |
+| 0.5 | 60.9 % / 39.1 % | 70.0 % / 30.0 % | the same |
+| 0 | 100 % / 0 % | 100 % / 0 % | the loo cells never drawn: in effect the build choice as first proposed, before the user's change of 2026-12-10 |
+
+  The higher the weight, the more training goes to cells that are never judged (the variety the loo cells were added for); the lower, the more to the judged cells. No measurement says which gives the better scheduler: the probe ran on two fixture cells.
+- **Default as committed:** 1.0.
+- **Coordinator's recommendation (not a decision): 0.75.** The loo cells stay in training (the user added them on 2026-12-10), and the judged cells get about half the shifts with all nine loo cells (50.9 %) and about three fifths if `loo_unload` goes (60.9 %), instead of fewer than half at 1.0 (43.75 %).
+
+### (b) The costly baselines' subsets: `search_subset`
+
+- **What it is:** `configs/v43_baselines.yaml` `search_subset`, per search, shifts **per length** (the first N of the 30- and of the 40-module shifts). Read by `scripts/v43_baselines.py` (dev; `--search-subset N` overrides all three and the output records what ran) and by `scripts/evaluate_scheduler_v43.py --rules` (the final set's S4 readings), so dev and final run the same N. The searches are reported only (S4 and the targets' baselines table), never a bar: the bar's candidates are rules, run on the whole dev set. `look32` and `offline` are pending; `look8` is at the plan's 100.
+- **Options and their cost.** CPU-h per set (7 cells × 2 judged scenarios × 2 lengths × N shifts, at the probe's 0.95 / 4.39 / 0.83 s a shift; the final set's S4 readings cost the same again):
+
+| N per length | look8 | look32 | offline |
+|---|---|---|---|
+| 25 | 0.18 | 0.85 | 0.16 |
+| 50 | 0.37 | 1.71 | 0.32 |
+| 100 (the plan's 200-shift subset) | 0.74 | 3.41 | 0.65 |
+
+  What trades is a reported number's precision against CPU. A search's paired difference against svf, per cell and scenario, has an interval that narrows as 1/√(2N). As a rough guide only, assuming the per-shift spread behind the plan's margin argument (about ±0.05 % at 2,000 paired shifts, [v4_3_plan.md](v4_3_plan.md) section 7.2), that is about ±0.16 % at 100 per length and ±0.32 % at 25; the searches' own spread has not been measured.
+- **Default as committed:** 100 per length for each search (the plan's): 4.80 CPU-h per set for the three searches.
+- **Coordinator's recommendation (not a decision): look32 at 25 per length, offline at 100.** look32 is the one costly search (4.39 s a shift, about five times look8's and offline's; 3.41 of the 4.80 CPU-h per set at the defaults) and it is reported only; at 25 the three searches cost 2.24 CPU-h per set. The offline best is cheap and is the upper bound, so it keeps the plan's 100. If chosen, the "200-shift subset" in [v4_3_targets.md](v4_3_targets.md) section 5.1 (S4) is reworded for look32 (50 shifts) when the targets are filled.
+
+### (c) The decision log's training range (`scripts/v43_decision_log.py`)
+
+- **What it is:** the gap check's input part ([v4_3_plan.md](v4_3_plan.md) section 5.2; targets C6; the write-up's table 9.4) flags every physics decision with an observation feature outside the model's training range (per feature minimum and maximum, `range_check`). The range is made by playing training-env shifts, set by three command-line options: `--range-player policy|svf` (who plays them), `--range-shifts` (how many) and `--env-config` (which env). They are script defaults, not config values (no marker); the output records what was used (`training_range`: the env config and its sha256, the player, the run, the shifts, the decisions).
+- **Options and what each changes:**
+  - `--range-player policy` (default): the seed's own scheduler run plays the shifts, so the range is the states this scheduler reaches in its training env; one run per invocation (one invocation per seed, or `--range-json` to reuse a range). `svf`: one range for every seed, from the states svf reaches. A policy that serves differently puts the cell in states svf does not (the prototype's policy loaded the drawer 0.46 times a shift against svf's 1.0, plan section 10.3), so physics decisions can be flagged for what the policy does rather than for a physics gap, and the other way round.
+  - `--range-shifts 300` (default): about 13,000 decisions at the probe's 44.2 decisions per training shift (random play; a policy's count differs). More shifts widen the minimum and maximum (rarer draws), so fewer flags; fewer shifts, more flags. Cheap either way: at the probe's 0.029 s per dev shift of a policy's play, 300 shifts take about 10 s (an estimate; training shifts are 20-60 modules).
+  - `--env-config configs/cell_scheduler_v1.yaml` (default, the committed training config): every training draw (16 cells, ±10 % timing, a block in 0.2 of the shifts, 20-60 modules, both scenarios, false fails 2-10 %), so the range is what the network saw in training. An evaluation-like config (real timing, no block, the seven evaluation cells) gives a narrower range and more flags; it asks "is physics like the shifts it was judged on?" instead of the plan's question, "is the physics cell the cell the scheduler was trained for?" (section 5.2).
+- **Default as committed:** `policy`, 300, `configs/cell_scheduler_v1.yaml`.
+- **Coordinator's recommendation (not a decision): keep the committed defaults**, the scheduler's own training-env shifts. That range answers the plan's question, and per seed it is the states that seed's final scheduler reaches under training conditions.
+
+### (d) The binding judged unit: pooled or every cell
+
+- **What it is:** the model one-shot's verdict per seed and judged scenario (S1-S3, [v4_3_targets.md](v4_3_targets.md) section 5.1) is computed both ways (`v43_eval.UNITS`); one is binding, recorded in the targets (section 5.3, TBD) and in the scheduler lock's `judged_unit`. The write-up's Table 7.1 shows the binding unit and Table 7.2 the other (`docs/v4_3_writeup_outline.md`, on branch v42-figures). It must be fixed before the targets are approved.
+- **Options and their cost:**
+  - **pooled:** each judged scenario over the seven evaluation cells and both lengths together, each (cell, shift) paired with its own cell's bar: 28,000 paired shifts per scenario, one sign test. Cost: a cell where the policy is worse than its bar can be hidden by cells where it gains (in the fair cell's model the prototype's PPO found +0.8-1.0 % over svf, mostly one habit, plan section 10.3).
+  - **every_cell:** the checks in each cell separately (4,000 paired shifts each, twice decision 9's 2,000), the seed's verdict the weakest cell's. Cost: stricter. S2 (the win) must hold in all seven cells, where the headroom check found about 0 % online room in the v4.2 cell (plan section 2.1), so a win becomes unlikely; and seven sign tests per scenario raise the chance that a policy truly level with its bars misses in one cell (up to 1 − 0.975⁷ ≈ 16 % if the cells were independent, against about 2.5 % for one test).
+  - **Not implemented: S1 and S3 in every cell, S2 pooled** (no cell worse by the margin; the win judged on the pool). A few lines in `v43_eval.judge_seed`, a third `judged_unit` in `v43_lock` and `scheduler_v43_report.py`, and its tests; not written.
+- **Default as committed:** none (TBD); both units are computed and reported.
+- **Coordinator's recommendation (not a decision): every_cell.** Decision 8 is one scheduler per seed for every cell, and every_cell is the reading that supports that claim: no cell may be worse than its bar by the margin. Power is not the issue (4,000 paired shifts per cell). Its cost falls mostly on the win, which the plan already expects to be unlikely (section 8: a tie in S-45, at best a small win in S-v43). If the user wants the win to stay reachable, the third option keeps the every-cell guard and judges the win pooled.
 
 ## 4. The preflight: `scripts/v43_train_preflight.py`
 
@@ -62,7 +109,7 @@ Today (no cell lock) it says NOT READY: no visit times for any of the 16 cells, 
 
 1. **The v4.2 cell lock lands** (`configs/v42_cells.yaml` `cell_lock.visit_times` and its Timing files; `configs/cell_locks.yaml`): merged into the v4.3 branch (the user's call).
 2. `uv run python scripts/v43_train_preflight.py` until READY. If the unload stayed scripted: commit the removal of `loo_unload_seed0-2` from both training configs (then `tests/test_v43_training_cells.py` passes again).
-3. **The user's two decisions** (section 3): commit the values, replacing the PENDING markers.
+3. **The user's four decisions** (section 3): commit (a) and (b), replacing the PENDING markers; record (c) where the decision log is run (the script's defaults, or the options chosen); (d) goes into `docs/v4_3_targets.md` section 5.3 at step 5 and the scheduler lock's `judged_unit`.
 4. **Baselines:** `uv run python scripts/v43_baselines.py --dry-run`, then `--jobs 4` from a clean tree; commit `results/v4/v43_baselines/dev.json`.
 5. **Targets:** fill `docs/v4_3_targets.md` from the baselines (and the judged-unit question there); the user approves (`*Approved by the user on <date>`); commit.
 6. **Round 1's config:** `configs/cell_scheduler_ppo.yaml` reviewed and copied to `configs/cell_scheduler_ppo_r1.yaml`; commit.

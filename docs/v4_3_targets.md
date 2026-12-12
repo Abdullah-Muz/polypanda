@@ -128,6 +128,8 @@ The plan judges "per seed and judged scenario", with the bar per cell, but does 
 
 Binding: TBD (the user's choice; recorded in the scheduler lock's `judged_unit`).
 
+The options, their costs and the coordinator's recommendation (not a decision): [v4_3_training_readiness.md](v4_3_training_readiness.md) section 3 (d), 2026-12-11.
+
 ### 5.4 In physics (the all-RL cell), per training seed, pooled over the final shifts
 
 | # | Check | Bar |
