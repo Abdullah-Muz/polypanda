@@ -417,6 +417,109 @@ Told the offset outside its training range, the place collapses already at 2 mm 
 - `results/future/place_tolerance/raw/{policy_seed0,policy_seed1,policy_seed2,script}.json` (every row), `results/future/place_tolerance/summary.json` (rates, Wilson intervals, by target and tester, failure kinds, realized offsets).
 - Reproduce: `uv run python probes/place_tolerance_curve.py run --actor policy --seed 0 --per-group 6 --out <raw>.json`, then `summarize --raw <dir> --out <summary>.json`.
 
+## 5. Readings for the take-two proposal, 2026-12-12 (READINGS only)
+
+**Status: READINGS, not decisions.** On 2026-12-12 the user approved the direction: v4.2 ships with the scripted unload, and the unload is to be learned in the next release with a more tolerant place (`docs/v4_x_learned_unload_proposal.md` §0, on `v44-candidates` 867c0a5). The proposal's designs, gates and sets are **not** approved. Section 2 of that proposal names two readings to run before any training, and this section reports them. They decide nothing and change no lock, rule, target or set. Nothing was trained. The only data are `place_dev_v1` (through `load_dev`, which refuses the final and stretch sets) and committed probe rows. No `*_final_*` or `*_stretch_*` set was touched. `src` is unchanged: the z clamp is in the probe only.
+
+### 5.1 (e1) A conditional scripted re-grip, priced offline
+
+**Method.**
+- **Probe:** `probes/regrip_trigger_e1.py`, writing `results/future/place_tolerance/e1_regrip.json`. No simulation. The rows are read with `git show` and never copied or changed:
+  - pilot 2's probes: `results/v4/v42_unload_r3/r3b2_pilot_probe_{A,B}.json` on `v42-unload-r2` 049f66c; A is 100 training-stream episodes over all testers, B is 30 at the drawer;
+  - pilot 1's place-gap replay under Cb: `results/v4/v42_r3_post/diag_pilot1/policy_seed0_Cb.json` on `v42-r3-post` 4da40bf.
+- **The trigger:** re-grip when |x_b| > X or z_b < Z. Here x_b and z_b are the cell's grip belief (`grip_belief_mm`, TCP frame), which is what the place is told.
+- **The band is read on pilot 1, and pilot 2 is priced with it**, as the proposal asks.
+- **The re-grip's time is not measured.** No committed result times a scripted re-grip; `ScriptedTending.regrasp` exists, but its time is recorded nowhere. It is estimated from the speed-matched scripts' medians (`v4_2_fair_baselines.md` §5): a pick takes 6.80 s, a place 6.85 s.
+  - Central, **about 10 s**: a bench set-down (about half a place, about 3.2 s) plus a pick.
+  - High, 13.65 s: a full place plus a full pick.
+  - Low, 3 s: an in-place datum re-grip, which the cell does not have.
+- **Net per module:** the paired unload time (learned minus script, the median) plus the share re-gripped × T. The re-grip breaks even at T* = gain / share.
+
+**Pilot 1 under Cb (the band's evidence; seed 0's clamped place, 312 episodes):**
+
+| Rule | Placed when it triggers | Placed when it does not |
+|---|---|---|
+| \|x_b\| > 2 or z_b < −2.2 (the candidate) | 19/85 | 214/227 |
+| z_b < −2.2 alone | **0/35** | 233/277 |
+| \|x_b\| > 3 | 19/73 | 214/239 |
+
+- Pilot 1 has no hand-off with z_b below −2.2 whose |x_b| is 2 mm or less, so on pilot 1 the candidate rule triggers exactly the hand-offs that |x_b| > 2 does.
+- **Even untriggered, the clamped place loses 13 of 227.** Its reference on the set as it is loses 7 of 312. So the re-grip alone does not bring the chain back to the place's reference.
+
+**Pilot 2 priced (the candidate, then nearby thresholds):**
+
+| Probe | Triggered by \|x_b\| > 2 or z_b < −2.2 | Unload time (learned − script, paired median) | Break-even re-grip T* | Net per module at T = 3 / 10 / 13.65 s |
+|---|---|---|---|---|
+| **A** (testers) | **48/100** (TA 11/26, TB 30/33, TC 7/41) | −1.50 s | **3.1 s** | −0.06 / **+3.3** / +5.1 s |
+| **B** (drawer) | **23/30** | −2.15 s | **2.8 s** | +0.15 / **+5.5** / +8.3 s |
+
+| Rule | A triggered | B triggered | T* A / B |
+|---|---|---|---|
+| \|x_b\| > 1.5 or z_b < −2.2 | 60/100 | 27/30 | 2.5 / 2.4 s |
+| \|x_b\| > 2.5 or z_b < −2.2 | 35/100 | 20/30 | 4.3 / 3.2 s |
+| \|x_b\| > 3 or z_b < −2.2 | 24/100 | 17/30 | 6.3 / 3.8 s |
+| z_b < −2.2 alone | 16/100 | 7/30 | 9.4 / 9.2 s |
+
+- **Pooled, the candidate triggers 71/130.** The proposal's "61/130 past 2 mm along the pads" counts the true |x|; by the grip belief it is 63/130. Its "25/130 below −2 mm along the fingers" holds for the belief (17 + 8).
+- **At an estimated 10 s, the conditional re-grip turns the learned unload's 1.5 s gain into a loss of about 3-5.5 s per module.** It breaks even only if a re-grip takes about 3 s, roughly an in-place datum re-grip and not the bench re-grasp the cell has.
+- At the drawer, three in four hand-offs trigger.
+
+### 5.2 A z-clamp reading of the locked place (evaluation only)
+
+**Method.**
+- **Probe:** `probes/place_zclamp_reading.py`, with tests in `tests/test_place_zclamp_reading.py` (4 passed, no simulation).
+- **Episodes:** section 4's 78 paired `place_dev_v1` episodes (6 per target), with the replay's `moved_handoff` and `one` unchanged. All 3 locked seeds were run. The x clamp of the cell (model C) is on in every cell.
+- **The offset:** the module is put u_z low along the fingers (u_z = −1, −2, −3, −4, −6 mm; 0 as the reference).
+- **The +0.8 mm replay bias is corrected** as the proposal specifies. The module is put at x − 0.8 mm and the place is told the set's belief x. The realized true x has a median of −0.03 to −0.04 mm in every cell (`truth_mm_median`). Section 4's cells are the uncorrected replay.
+- **The z clamp:** the range is the locked place pool's belief z, read from the file: **−2.199 to −0.283 mm**. Three variants:
+  - **N**, no z clamp: model C.
+  - **Zc**, the cell's way, as `PolicyPlace.begin` clamps x: the belief handed to the place env is clipped. The place's observation **and its release interlock** (which reads the believed bottom) both see it.
+  - **Zo**, the observation only: the env keeps the true belief for the interlock, and the policy's observation sees z clipped.
+- **Compute:** two processes at nice 19, one thread each, 08:05-09:40. About 3.1 CPU-h, with other jobs on the host (load about 12).
+- **Skipped for time:** Zo at −1 and −3, and the script. Section 4 already has the script at 78/78 for z −2 and −4.
+
+**Places of 78** (Wilson 95 % intervals are in `zclamp/summary.json`; at 78 episodes, 78/78 is 95.3-100 % and 68/78 is 78-93 %):
+
+| u_z (mm) | Seed 0: N / Zc / Zo | Seed 1: N / Zc / Zo | Seed 2: N / Zc / Zo |
+|---|---|---|---|
+| 0 | 77 | 78 | 78 |
+| −1 | 69 / 73 / — | 70 / 71 / — | 78 / 78 / — |
+| −2 | **14** / 70 / 70 | **22** / 73 / 68 | 76 / 78 / 78 |
+| −3 | **0** / 68 / — | **3** / 76 / — | 47 / 70 / — |
+| −4 | **0** / 68 / 68 | **1** / 76 / 68 | 47 / **45** / **78** |
+| −6 | **0** / 53 / 52 | **1** / 71 / 63 | 31 / **44** / **75** |
+
+- **Failure kinds.**
+  - N: almost all "not released". For seed 0 at −2 that is 62 of 64. The interlock reads the true bottom under N, so the place itself does not finish when told a z outside its range.
+  - Zo: still mostly "not released", for seeds 0 and 1.
+  - Zc, seed 2: **"not seated"** (33 of 33 at −4). Under Zc the interlock believes the module about |u_z| − 1 mm lower than it is, so it allows a release that high, and the module drops without seating.
+- **With the bias uncorrected** (section 4.4), seeds 0, 1 and 2 placed 10, 20 and 72 of 78 at −2. Corrected, they place 14, 22 and 76. Correcting the bias moves the cliff by only a few episodes.
+
+**What it implies** (a reading; nothing is decided):
+1. **The low-z cliff is mostly the place's input, not physics and not the interlock.**
+   - Hiding z (Zo) rescues seeds 0 and 1 from 0-22/78 to 68-70/78 at −2 to −4 mm.
+   - It keeps seed 2 at 78/78 down to −4 mm.
+2. **A clamp does not reach the reference.**
+   - Seeds 0 and 1 lose about 8-10 of 78 at every clamped low z, against 0-1 at u = 0. At −6 mm they fall to 52-71.
+   - On 312 episodes that is far beyond the place-gap rule's trigger of a net loss of 4. So a no-training z clamp is a partial mitigation, as the x clamp was (section 1.5), not a fix.
+3. **Zc and Zo differ by seed, and the difference is the interlock.**
+   - Zc's lower believed bottom helps seed 1 (76 against 68 at −4) and costs seed 2 (45 against 78 at −4, modules dropped).
+   - A cell-side z clamp done the way the x clamp is done (Zc) changes the release rule as well as the input. An input-only clamp (Zo) would need the place env's observation to be separated from the interlock's belief, which is a `src` change not made here.
+4. **For the proposal's choice:**
+   - The reading makes **(b), a tighter unload against the locked place, somewhat cheaper only if paired with a z input clamp**: low z then costs about 10 % for seeds 0-1 instead of about 80-100 %. That is still not enough to pass the rule on its own.
+   - It supports the proposal's (a): the place must be trained on low-z hand-offs, below −2.2 mm, with the offset in its input. The input range, not physical feasibility, is what fails, and the script places 78/78 there.
+   - (e1) is the expensive fallback: about 3-5.5 s per module at the estimated re-grip time.
+   - Seeds differ widely: seed 2 tolerates much more than seeds 0-1. Any v4.4 gate should be read on all three seeds.
+
+### 5.3 Files
+
+- `probes/regrip_trigger_e1.py`, writing `results/future/place_tolerance/e1_regrip.json`.
+- `probes/place_zclamp_reading.py`, `tests/test_place_zclamp_reading.py`.
+- `results/future/place_tolerance/zclamp/raw/policy_seed{0,1,2}_{N,Zc,Zo}.json` (every row), `zclamp/summary.json` (rates, Wilson intervals, failure kinds, realized offsets), and `zclamp/worker_{A,B}.log`.
+- Reproduce:
+  - `uv run python probes/regrip_trigger_e1.py --out <json>`;
+  - `uv run python probes/place_zclamp_reading.py run --actor policy --seed S --variants N --z 0 -1 -2 -3 -4 -6 --out <raw>.json` (and `--variants Zc` / `Zo`), then `summarize --raw <dir> --out <json>`.
+
 ## Appendix: how section 1.4's own counts were made
 
 Read only: no simulation. A Python script read these committed run files and counted `success` by row field:
