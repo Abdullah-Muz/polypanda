@@ -4,7 +4,9 @@
 For round R (r1, r2 or r3: at most three rounds), every reason at once:
 - the round's PPO config `configs/cell_scheduler_ppo_<R>.yaml` exists and is committed; pure PPO
   (algorithm ppo, task cell_scheduler; no warm start except from an earlier round of the
-  scheduler itself, never a rule or demonstrations); its total steps the launcher's;
+  scheduler itself, never a rule or demonstrations); its total steps the launcher's; its
+  validation paired with svf (`eval_paired_svf` >= 1: Figure 6.1's input, decided by the user
+  2026-12-11; training/scheduler_eval.py);
 - its env config is committed, takes the cells by name from the v4.2 cell lock (no files by
   path, no PLACEHOLDER), names decision 8's cells and every leave-one-out cell the v4.2 cell
   defines (training only, 2026-12-10), and builds (the cell lock lists each cell's visit times,
@@ -17,7 +19,8 @@ For round R (r1, r2 or r3: at most three rounds), every reason at once:
 With --raw, the raw-observation ablation of round R (decision 5: one seed, no bar;
 scripts/train_scheduler_raw_v43.sh): every check of round R above, and its own config
 `configs/cell_scheduler_raw_ppo_<R>.yaml` committed, task cell_scheduler_raw, every other setting
-round R's config's (but its env config, and a warm start only from an earlier ablation); its env
+round R's config's (but its env config, and a warm start only from an earlier ablation), its
+`eval_paired_svf` >= 1 too; its env
 config committed, `visit_features: false`, every other setting round R's env config's, and
 building on the cell lock.
 
@@ -56,6 +59,17 @@ BASELINES = "results/v4/v43_baselines/dev.json"
 APPROVED = re.compile(r"^\*Approved by the user on \d{4}-\d{2}-\d{2}", re.MULTILINE)
 
 
+def paired_problems(cfg: dict, cfg_path: str) -> list[str]:
+    """Figure 6.1's input: the run's validation paired with svf (`eval_paired_svf`, shifts per
+    judged length, >= 1; decided by the user 2026-12-11: 10)."""
+    n = cfg.get("eval_paired_svf")
+    if isinstance(n, int) and not isinstance(n, bool) and n >= 1:
+        return []
+    return [f"{cfg_path}: eval_paired_svf {n!r}: the validation is not paired with svf, so the "
+            "run would log no input for Figure 6.1 (>= 1 shifts per length; decided by the "
+            "user 2026-12-11: 10, as configs/cell_scheduler_ppo.yaml)"]
+
+
 def tracked(path: str, root: Path = ROOT) -> bool:
     return subprocess.run(["git", "-C", str(root), "ls-files", "--error-unmatch", path],
                           capture_output=True).returncode == 0
@@ -92,6 +106,7 @@ def round_problems(rnd: str, steps: int, root: Path = ROOT, build: bool = True) 
                    "cell_scheduler (the raw ablation has its own launcher, --raw)")
     if cfg.get("total_timesteps") != steps:
         out.append(f"{cfg_path}: {cfg.get('total_timesteps')} steps, the launcher's {steps}")
+    out += paired_problems(cfg, cfg_path)
     init = cfg.get("init_from")
     if init is not None and "cell_scheduler_r" not in str(init):
         out.append(f"{cfg_path}: init_from {init!r}: only an earlier round of the scheduler "
@@ -174,6 +189,7 @@ def raw_problems(rnd: str, steps: int, root: Path = ROOT, build: bool = True) ->
     before = len(out)
     if raw.get("task") != RAW_TASK:
         out.append(f"{raw_path}: task {raw.get('task')!r}, the ablation's is {RAW_TASK}")
+    out += paired_problems(raw, raw_path)
     init = raw.get("init_from")
     if init is not None and "cell_scheduler_raw_r" not in str(init):
         out.append(f"{raw_path}: init_from {init!r}: only an earlier round of the raw ablation")

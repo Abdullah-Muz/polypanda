@@ -20,7 +20,12 @@ normalize_reward: false
 eval_freq: 100000
 eval_episodes: 100
 eval_seed: 100000
-eval_paired_svf: 10            # Figure 6.1: the policy against svf at each validation, paired (logging only; training/scheduler_eval.py)
+# Figure 6.1: at each validation the policy against svf on 10 fixed validation shifts per
+# judged length, every evaluation cell, both judged scenarios, paired (logging only;
+# training/scheduler_eval.py). Decided by the user 2026-12-11
+# (docs/v4_3_training_readiness.md section 3 (e)); a round's config needs it >= 1
+# (scripts/scheduler_round_check.py).
+eval_paired_svf: 10           # decided by the user 2026-12-11
 checkpoint_freq: 500000
 torch_threads: 1
 

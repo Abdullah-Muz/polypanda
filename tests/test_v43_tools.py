@@ -127,8 +127,40 @@ def test_the_round_checks(tmp_path):
     for msg in ("100 steps, the launcher's 5000000", "only an earlier round of the scheduler",
                 "Timing files by path", "allow_placeholder", "cells ['fair']",
                 "still holds TBD", "does not say it was approved by the user",
-                "dev.json does not exist"):
+                "dev.json does not exist", "eval_paired_svf None"):
         assert msg in got, msg
+
+
+def test_a_round_and_the_ablation_need_the_paired_validation(tmp_path):
+    """A round's config, or the raw ablation's, copied without `eval_paired_svf` (or with 0)
+    is refused before training: Figure 6.1 would have no input (decided by the user
+    2026-12-11); the templates' 10 passes."""
+    rc = script("scheduler_round_check")
+    _git(tmp_path, "init", "-q")
+    cfgs = tmp_path / "configs"
+    cfgs.mkdir()
+    main = yaml.safe_load((ROOT / "configs" / "cell_scheduler_ppo.yaml").read_text())
+    raw = yaml.safe_load((ROOT / "configs" / "cell_scheduler_raw_ppo.yaml").read_text())
+    assert main["eval_paired_svf"] == raw["eval_paired_svf"] == 10
+    for case, n in (("missing", None), ("zero", 0), ("decided", 10)):
+        for name, cfg in (("cell_scheduler_ppo_r1.yaml", main),
+                          ("cell_scheduler_raw_ppo_r1.yaml", raw)):
+            c = {k: v for k, v in cfg.items() if k != "eval_paired_svf"}
+            if n is not None:
+                c["eval_paired_svf"] = n
+            (cfgs / name).write_text(yaml.safe_dump(c))
+        _git(tmp_path, "add", "-A")
+        _git(tmp_path, "commit", "-qm", case)
+        got = rc.raw_problems("r1", 5_000_000, tmp_path, build=False)
+        paired = [x for x in got if "eval_paired_svf" in x]
+        if n == 10:
+            assert not paired, paired
+        else:
+            assert any(x.startswith("configs/cell_scheduler_ppo_r1.yaml: eval_paired_svf "
+                                    f"{n!r}") for x in paired), got
+            assert any(x.startswith("configs/cell_scheduler_raw_ppo_r1.yaml: eval_paired_svf "
+                                    f"{n!r}") for x in paired), got
+            assert all("Figure 6.1" in x for x in paired)
 
 
 # --- the raw ablation's launcher (decision 5: one seed, no bar) ----------------------------------

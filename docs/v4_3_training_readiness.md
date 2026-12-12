@@ -91,6 +91,11 @@ If the machine is busier and PPO drops to about 500 steps/s, a round is about 3.
 - **Coordinator's recommendation: every_cell.** Decision 8 is one scheduler per seed for every cell, and every_cell is the reading that supports that claim: no cell may be worse than its bar by the margin. Power is not the issue (4,000 paired shifts per cell). Its cost falls mostly on the win, which the plan already expects to be unlikely (section 8: a tie in S-45, at best a small win in S-v43). If the user wants the win to stay reachable, the third option keeps the every-cell guard and judges the win pooled.
 - **Decided by the user, 2026-12-11:** **every_cell** is binding; pooled is computed and reported (the write-up's Table 7.2). The hybrid is not chosen and not implemented. Recorded in [v4_3_targets.md](v4_3_targets.md) section 5.3, as `v43_eval.JUDGED_UNIT`, and in the scheduler lock's form (`configs/scheduler_locks.yaml`): `v43_lock.entry_problems` refuses a lock whose `judged_unit` is not `every_cell`.
 
+### (e) Figure 6.1's input: the validation paired with svf (`eval_paired_svf`)
+
+*Added 2026-12-11, after the four above ([v4_3_progress.md](v4_3_progress.md) section 6).* SB3's validation logs only returns on random validation shifts, never paired with a rule, so the write-up's Figure 6.1 had no input. `TrainConfig.eval_paired_svf` (shifts per judged length) turns on `training/scheduler_eval.PairedSvfCallback`. At each validation it plays the policy and svf on fixed validation-stream shifts, every evaluation cell, both judged scenarios, into `eval/paired_svf.json(l)`. It is logging only: a 512-step run is bit for bit the same with and without it (`tests/test_v43_paired_svf.py`). 10 per length is 280 policy shifts per validation, about 6-7 min over a 5 M-step run at the fixture's rate.
+- **Decided by the user, 2026-12-11:** `eval_paired_svf` **10** in `configs/cell_scheduler_ppo.yaml` and `configs/cell_scheduler_raw_ppo.yaml`, the templates round 1 and the ablation are copied from. `scripts/scheduler_round_check.py` refuses a round's config, or the raw ablation's, without it (missing, 0 or not a whole number >= 1), so a round copied without it is refused before training (`tests/test_v43_tools.py`).
+
 ## 4. The preflight: `scripts/v43_train_preflight.py`
 
 ```
@@ -113,7 +118,7 @@ Today (no cell lock) it says NOT READY: no visit times for any of the 16 cells, 
 
 1. **The v4.2 cell lock lands** (`configs/v42_cells.yaml` `cell_lock.visit_times` and its Timing files; `configs/cell_locks.yaml`): merged into the v4.3 branch (the user's call).
 2. `uv run python scripts/v43_train_preflight.py` until READY. If the unload stayed scripted: commit the removal of `loo_unload_seed0-2` from both training configs. Then `tests/test_v43_training_cells.py` and `tests/test_v43_training_ready.py::test_the_tree_is_one_outcome_in_every_file[B]` pass again; no test needs rewriting for either outcome (2026-12-11, [v4_3_progress.md](v4_3_progress.md) section 5.4).
-3. **The user's four decisions** (section 3): **done, 2026-12-11.** (a) and (b) are committed in the configs; (c) is the decision log's committed defaults; (d) is in `docs/v4_3_targets.md` section 5.3 and the scheduler lock's form (`judged_unit: every_cell`).
+3. **The user's four decisions** (section 3): **done, 2026-12-11.** (a) and (b) are committed in the configs; (c) is the decision log's committed defaults; (d) is in `docs/v4_3_targets.md` section 5.3 and the scheduler lock's form (`judged_unit: every_cell`). (e), `eval_paired_svf` 10, is in the PPO templates and checked by the round check: keep it when copying a template to a round's config.
 4. **Baselines:** `uv run python scripts/v43_baselines.py --dry-run`, then `--jobs 4` from a clean tree; commit `results/v4/v43_baselines/dev.json`.
 5. **Targets:** fill `docs/v4_3_targets.md` from the baselines (and the judged-unit question there); the user approves (`*Approved by the user on <date>`); commit.
 6. **Round 1's config:** `configs/cell_scheduler_ppo.yaml` reviewed and copied to `configs/cell_scheduler_ppo_r1.yaml`; commit.
