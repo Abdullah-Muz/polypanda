@@ -156,3 +156,95 @@ I applied the three diffs as uncommitted edits in throwaway worktrees and checke
 - With `CI=true` and no `runs/`: 39 passed, 5 skipped (f1624b2), and 23 passed, 2 skipped
   (f949295).
 - With the `runs` link, both guarded tests pass.
+
+## 5. Fixes 1 and 2 on `v42-integration`: approved, not committed
+
+The user approved (2026-12-11, through the coordinator) applying fixes 1 and 2 to
+`v42-integration` as local commits. **Those commits were not made.** Claude Code's permission
+system refused the commit on the existing branch, and the first brief also said "don't commit
+to any existing branch". `~/projects/polypanda_integ` was put back exactly as it was: tip
+93b8104, a clean tree, with only the `runs` and `external` links untracked. The change can be
+applied in one step:
+
+```
+cd ~/projects/polypanda_integ && git show v42-ci-check:docs/v4_2_ci_fixes.patch | git apply   # 2 files, +21 lines
+```
+
+The patch is the diff below, and it is committed on this branch as `docs/v4_2_ci_fixes.patch`. Make two commits, one for each file, then run the mode check
+(`git diff --cached --summary | grep -v '^ create mode 100644' | grep mode`).
+
+`tests/test_v42_sets.py`: the `EXACT` marker as the other exact-float tests have it, plus this
+comment:
+
+```diff
+ import json
++import os
+ import subprocess
+@@
+ ROOT = Path(__file__).resolve().parents[1]
++# (2026-12-11: on the GitHub runner the hand-off and the unload stretch set redraw
++# differently in the last digits, digest 453f4d2510a8 against 95834bbdad81: bit for bit
++# on this machine only. Evaluation reads the committed set files, never a redraw.)
++EXACT = pytest.mark.skipif(os.environ.get("CI") == "true",
++                           reason="exact floating point of the project's WSL machine")
+@@
++@EXACT
+ def test_a_hand_off_is_regenerated_bit_for_bit(tmp_path):
+@@
++@EXACT
+ @pytest.mark.parametrize("name", sorted(UNLOAD_SETS))
+ def test_an_unload_set_redraws_to_its_digest(name):
+```
+
+`tests/test_v42_cell.py`: the test now skips unless every lock's checkpoints are present. This
+is narrower than item 2's `runs/` check. It is the same idea as the other checkpoint tests'
+`final_model.zip` checks, but read from `configs/cell_locks.yaml`, so outcome A's unload lock
+is covered too.
+
+```diff
++def _lock_checkpoints_here() -> bool:
++    """Every lock's checkpoints, which the guard hashes (runs/ is in neither git nor CI)."""
++    for lock in tc.LOCK_TABLE.values():
++        path, _, which = lock["run"].partition("@")
++        for seed in lock["seeds"]:
++            run = ROOT / path.format(seed=seed)
++            names = (f"{which}_model.zip", f"{which}_vecnormalize.pkl")
++            if not all((run / n).exists() for n in names):
++                return False
++    return True
++
++
++@pytest.mark.skipif(not _lock_checkpoints_here(), reason="the locked runs are not here")
+ def test_the_final_shifts_are_refused_today():
+```
+
+**On the stretch digest.** `unload_stretch_v1` redraws to `453f4d2510a8` on the GitHub runner
+but to the committed `95834bbdad81` here. "A set redraws bit for bit" therefore holds on this
+machine only. The committed set files (`eval_sets/`) are what evaluation reads, never a redraw,
+so no result depends on it. The dev and final unload sets redraw to their digests on the runner
+as well.
+
+**Verification** (`nice -n 19`, `OMP_NUM_THREADS=1`, `MUJOCO_GL=egl`):
+
+| where | env | result |
+|---|---|---|
+| `polypanda_integ`, `runs` present, patch applied (then reverted) | no `CI` | `test_v42_sets.py` + `test_v42_cell.py`: 44 passed. The 3 changed tests (5 items) all passed. |
+| throwaway worktree at 93b8104 + patch, no `runs` | `CI=true` | 39 passed, 5 skipped: 4 `EXACT`, plus 1 "the locked runs are not here" |
+| same | no `CI` | 43 passed, 1 skipped (the `EXACT` tests still run locally) |
+| same | `ruff check .` | All checks passed |
+
+**Merge check** (three-way, per file; ours = 93b8104 + patch, base = the merge base, theirs =
+the branch tip):
+
+- `v42-cell` (50d5bc4): clean. Neither file has changed there since the merge base 658feea.
+- `v42-unload-r2` (976a72e): clean. `test_v42_sets.py` is unchanged since 6f61c9e, and
+  `test_v42_cell.py` is not on the branch.
+- `v42-pick-r2`, `v42-r3-post`, `v42-figures` and `v42-release-prep`: clean.
+- `v42-cell-unload-scripted` (D6, outcome B): `test_v42_cell.py` has **4 conflicts with or
+  without the patch**. They come from D6's own edits, the same ones rehearsal B resolved in
+  fb83a45. The patch's lines merge cleanly just above the conflicted body of
+  `test_the_final_shifts_are_refused_today`, so the resolved test keeps its skip.
+- The patch on top of rehearsal B's files (f1624b2, base 93b8104): 0 conflicts in both files.
+
+**So neither `v42-cell` nor `v42-unload-r2` needs the same changes to avoid a conflict.** The
+fix lives on `v42-integration` alone, and the merges carry it.

@@ -1,0 +1,64 @@
+diff --git a/tests/test_v42_cell.py b/tests/test_v42_cell.py
+index e41228b..d46e531 100644
+--- a/tests/test_v42_cell.py
++++ b/tests/test_v42_cell.py
+@@ -180,6 +180,19 @@ def _skills(cell):
+     return {s: tc.skill_record(a, s) for s, a in cell.actors.items()}
+ 
+ 
++def _lock_checkpoints_here() -> bool:
++    """Every lock's checkpoints, which the guard hashes (runs/ is in neither git nor CI)."""
++    for lock in tc.LOCK_TABLE.values():
++        path, _, which = lock["run"].partition("@")
++        for seed in lock["seeds"]:
++            run = ROOT / path.format(seed=seed)
++            names = (f"{which}_model.zip", f"{which}_vecnormalize.pkl")
++            if not all((run / n).exists() for n in names):
++                return False
++    return True
++
++
++@pytest.mark.skipif(not _lock_checkpoints_here(), reason="the locked runs are not here")
+ def test_the_final_shifts_are_refused_today():
+     """Today the unload has no lock and no cell has its visit times in the cell lock: every
+     cell's final shifts are refused, the fair cell's too. (v42-integration: the pick's lock
+diff --git a/tests/test_v42_sets.py b/tests/test_v42_sets.py
+index 4b757c3..218d04c 100644
+--- a/tests/test_v42_sets.py
++++ b/tests/test_v42_sets.py
+@@ -7,6 +7,7 @@ before a lock)."""
+ 
+ import importlib.util
+ import json
++import os
+ import subprocess
+ import sys
+ from pathlib import Path
+@@ -15,6 +16,11 @@ import numpy as np
+ import pytest
+ 
+ ROOT = Path(__file__).resolve().parents[1]
++# (2026-12-11: on the GitHub runner the hand-off and the unload stretch set redraw
++# differently in the last digits, digest 453f4d2510a8 against 95834bbdad81: bit for bit
++# on this machine only. Evaluation reads the committed set files, never a redraw.)
++EXACT = pytest.mark.skipif(os.environ.get("CI") == "true",
++                           reason="exact floating point of the project's WSL machine")
+ 
+ 
+ def _script(name: str):
+@@ -174,6 +180,7 @@ def test_the_dev_evaluation_refuses_the_one_shot_sets():
+             ev.load_dev(name)
+ 
+ 
++@EXACT
+ def test_a_hand_off_is_regenerated_bit_for_bit(tmp_path):
+     """The dev pool's first hand-off from its own stream (the speed-matched unload and
+     presentation), as committed."""
+@@ -228,6 +235,7 @@ def test_the_unload_sets_are_the_targets_sets(name):
+     assert max(abs(np.degrees(e["seen_err"]["yaw"])) for e in eps) <= yaw_clip + 1e-9
+ 
+ 
++@EXACT
+ @pytest.mark.parametrize("name", sorted(UNLOAD_SETS))
+ def test_an_unload_set_redraws_to_its_digest(name):
+     """make_set in memory (the script refuses to overwrite a set) gives the committed file."""
