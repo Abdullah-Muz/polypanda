@@ -60,7 +60,11 @@ def put_round2(pw) -> None:
         put(pw, pw.UNLOAD_R2["curriculum"].format(s=s), curriculum(2_000_000, 800_000))
 
 
-def put_round3(pw, seeds: bool = True, pilot_last: int | None = None) -> None:
+def put_round3(pw, seeds: bool = True, pilot_last: int | None = None,
+               pilot1_last: int | None = None) -> None:
+    put(pw, pw.UNLOAD_R3["pilot1"]["validation"],
+        validation(4_000_000, final=57, last=pilot1_last))
+    put(pw, pw.UNLOAD_R3["pilot1"]["curriculum"], curriculum(4_000_000, 650_000))
     put(pw, pw.UNLOAD_R3["pilot"]["validation"], validation(4_000_000, last=pilot_last))
     put(pw, pw.UNLOAD_R3["pilot"]["curriculum"], curriculum(4_000_000, 700_000))
     if seeds:
@@ -154,8 +158,12 @@ def test_round3_learning_plots_the_pilot_and_seeds_with_round2_beside(pw):
     put_round3(pw)
     pw.main(["--only", "v4_2_unload_r3_learning"])
     d = numbers(pw, "v4_2_unload_r3_learning")
-    assert list(d["round3"]) == ["pilot", "seed0", "seed1", "seed2"]
+    assert list(d["round3"]) == ["pilot1", "pilot", "seed0", "seed1", "seed2"]
     assert list(d["round2"]) == ["seed0", "seed1", "seed2"]
+    assert "pilots 1 and 2 and seeds 0-2" in d["what"]
+    assert d["round3"]["pilot1"]["run"] == "cell_unload_r3b_pilot_seed0"
+    assert d["round3"]["pilot1"]["success"][-1] == 57
+    assert d["round3"]["pilot1"]["carry_start_at"] == 650_000
     assert d["round3"]["pilot"]["run"] == "cell_unload_r3b2_pilot_seed0"
     assert d["round3"]["seed1"]["run"] == "cell_unload_r3b2_seed1"
     assert d["round3"]["pilot"]["timesteps"][-1] == 4_000_000
@@ -163,16 +171,19 @@ def test_round3_learning_plots_the_pilot_and_seeds_with_round2_beside(pw):
     assert d["round3"]["pilot"]["carry_start_at"] == 700_000
     assert d["round3"]["seed1"]["carry_start_at"] == 850_000
     assert d["round2"]["seed0"]["carry_start_at"] == 800_000
-    assert len(d["inputs"]) == 14 and all(v["sha256"] for v in d["inputs"].values())
+    assert len(d["inputs"]) == 16 and all(v["sha256"] for v in d["inputs"].values())
 
 
-def test_round3_learning_refuses_an_unfinished_run(pw):
+@pytest.mark.parametrize("key, last", [("pilot", "pilot_last"), ("pilot1", "pilot1_last")])
+def test_round3_learning_refuses_an_unfinished_run(pw, key, last):
     put_round2(pw)
-    put_round3(pw, pilot_last=1_500_000)
+    put_round3(pw, **{last: 1_500_000})
     with pytest.raises(SystemExit) as exc:
         pw.main(["--only", "v4_2_unload_r3_learning"])
-    assert "round 3 pilot" in exc.value.code and "15 validations, the last at 1500000" in \
-        exc.value.code
+    msg = exc.value.code
+    assert f"round 3 {key} ({pw.UNLOAD_R3[key]['validation']}): 15 validations, the last at " \
+        "1500000" in msg
+    assert msg.count("validations, the last at") == 1  # only the unfinished run is named
     assert not (pw.ROOT / pw.FIGURES / "v4_2_unload_r3_learning.png").exists()
 
 
@@ -185,7 +196,8 @@ def test_round3_learning_needs_the_seeds_unless_pilot_only(pw):
     assert "--r3-pilot-only" in exc.value.code
     pw.main(["--only", "v4_2_unload_r3_learning", "--r3-pilot-only"])
     d = numbers(pw, "v4_2_unload_r3_learning")
-    assert list(d["round3"]) == ["pilot"] and "pilot 2 only" in d["what"]
+    assert list(d["round3"]) == ["pilot1", "pilot"] and "pilots 1 and 2 only" in d["what"]
+    assert len(d["inputs"]) == 10
 
 
 def test_round3_dev_reads_u1_with_wilson_the_time_and_the_handoff_offsets(pw):
@@ -265,14 +277,20 @@ def write_run(runs: Path, run: str, last: int) -> None:
 def test_stage_lists_a_finished_runs_files_and_refuses_an_unfinished_one(pw, tmp_path):
     put_round2(pw)
     runs = tmp_path / "runs"
-    write_run(runs, "cell_unload_r3b2_pilot_seed0", last=1_500_000)
+    write_run(runs, "cell_unload_r3b_pilot_seed0", last=4_000_000)  # pilot 1 finished
+    write_run(runs, "cell_unload_r3b2_pilot_seed0", last=1_500_000)  # pilot 2 did not
     with pytest.raises(SystemExit) as exc:
         pw.main(["--stage", "v4_2_unload_r3_learning", "--runs", str(runs), "--r3-pilot-only"])
-    assert "not a finished run (15 validations" in exc.value.code
-    assert "not a finished run (the curriculum's last record at 1500000)" in exc.value.code
+    assert "2 input(s) not staged" in exc.value.code
+    assert f"{pw.UNLOAD_R3['pilot']['validation']}: not a finished run (15 validations" in \
+        exc.value.code
+    assert f"{pw.UNLOAD_R3['pilot']['curriculum']}: not a finished run (the curriculum's last " \
+        "record at 1500000)" in exc.value.code
     listed = json.loads((pw.ROOT / pw.MANIFEST).read_text())["inputs"]
     assert pw.UNLOAD_R3["pilot"]["validation"] not in listed
     assert pw.UNLOAD_R3["pilot"]["curriculum"] not in listed
+    assert pw.UNLOAD_R3["pilot1"]["validation"] in listed  # the finished pilot is staged
+    assert pw.UNLOAD_R3["pilot1"]["curriculum"] in listed
 
     runs2 = tmp_path / "runs2"
     write_run(runs2, "cell_unload_r3b2_pilot_seed0", last=4_000_000)
@@ -284,7 +302,8 @@ def test_stage_lists_a_finished_runs_files_and_refuses_an_unfinished_one(pw, tmp
     assert entry["source"].startswith(f"scratch only: {raw}")
     assert (pw.ROOT / pw.UNLOAD_R3["pilot"]["validation"]).read_bytes() == raw.read_bytes()
     pw.main(["--only", "v4_2_unload_r3_learning", "--r3-pilot-only"])
-    assert numbers(pw, "v4_2_unload_r3_learning")["round3"]["pilot"]["success"][-1] == 60
+    d = numbers(pw, "v4_2_unload_r3_learning")
+    assert list(d["round3"]) == ["pilot1", "pilot"] and d["round3"]["pilot"]["success"][-1] == 60
 
 
 def test_stage_names_what_it_cannot_find(pw, tmp_path):

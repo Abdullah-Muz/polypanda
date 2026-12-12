@@ -24,13 +24,14 @@ other figures asked for).
   speed-matched script place on the same offsets (judge_*.json, as the rule's judge wrote them).
 - v4_2_place_gap_clamp_pads: under model C, the clamp the cell adopted, success by the
   module's |offset| along the finger pads, policy against script (describe_EIC_*.json).
-- v4_2_unload_r3_learning: the unload's round 3 (variant B2, docs/v4_2_unload_r3.md section 11:
-  the rate decayed to 0 over 4M steps, the corrected centring cost): per run, the validation's
-  successes of 60 every 100k steps (each run's eval/cells.jsonl) and the curriculum's start
-  height (its curriculum.jsonl), for pilot 2 (cell_unload_r3b2_pilot_seed0) and the seeds
+- v4_2_unload_r3_learning: the unload's round 3 (docs/v4_2_unload_r3.md: the rate decayed to 0
+  over 4M steps, a training-only centring cost): per run, the validation's successes of 60
+  every 100k steps (each run's eval/cells.jsonl) and the curriculum's start height (its
+  curriculum.jsonl), for pilot 1 (variant B, cell_unload_r3b_pilot_seed0, section 9), pilot 2
+  (variant B2, the corrected cost, cell_unload_r3b2_pilot_seed0, section 11) and the seeds
   (cell_unload_r3b2_seed{0,1,2}), with round 2's seeds dotted beside them. Each run must have
   finished: a validation every 100k steps to 4M. With --r3-pilot-only (pilot 2 NO-GO, so no
-  seeds were trained) the pilot alone.
+  seeds were trained) the two pilots alone.
 - v4_2_unload_r3_dev: round 3's final checkpoints on unload_dev_v1, each paired with the
   speed-matched script (dev_r3b2_seed{s}.json): U1 successes of 200 with 95 % Wilson intervals,
   U2 the paired median time, U3 the nest-force p90, and the hand-off offsets the centring cost
@@ -76,6 +77,7 @@ SEEDS = (0, 1, 2)
 
 LEARNED = [plt.cm.Blues(s) for s in (0.85, 0.65, 0.45)]  # one shade per training seed
 PILOT = plt.cm.Purples(0.8)  # round 3's pilot 2 (seed 0 of the same config as the seeds)
+PILOT1 = plt.cm.Oranges(0.6)  # round 3's pilot 1 (variant B, the cost pilot 2 corrected)
 SCRIPT = "0.6"  # the speed-matched script, the one baseline (as scripts/plot_cell_heights.py)
 BAR = "tab:red"  # a pre-registered bar
 
@@ -87,12 +89,16 @@ UNLOAD_R2 = {
     "dev": "results/v4/v42_unload_r2/dev_seed{s}.json",
     "steps": 2_000_000,
 }
-# Round 3 (docs/v4_2_unload_r3.md sections 11-13 on v42-unload-r2): variant B2's pilot 2, then,
+# Round 3 (docs/v4_2_unload_r3.md sections 9 and 11-15 on v42-unload-r2): variant B's pilot 1,
+# committed at 79ad07b (NO-GO, section 9), and variant B2's pilot 2, then,
 # only if it is GO, its three seeds and their dev reads. The names follow pilot 1's committed
 # copies (results/v4/v42_unload_r3/r3b_pilot_*) and the launchers' dev_r3b2_seed{s}.json; if
 # round 3's results are committed under other names, change them here.
 UNLOAD_R3 = {
     "round": "round 3",
+    "pilot1": {"validation": "results/v4/v42_unload_r3/r3b_pilot_validation_cells.jsonl",
+               "curriculum": "results/v4/v42_unload_r3/r3b_pilot_curriculum.jsonl",
+               "run": "cell_unload_r3b_pilot_seed0"},
     "pilot": {"validation": "results/v4/v42_unload_r3/r3b2_pilot_validation_cells.jsonl",
               "curriculum": "results/v4/v42_unload_r3/r3b2_pilot_curriculum.jsonl",
               "run": "cell_unload_r3b2_pilot_seed0"},
@@ -110,7 +116,7 @@ CARRY_M = 0.3  # the curriculum's last start height, the carry start (the evalua
 # (sections 4, 7.3): median |z| <= 3.0 mm and median |x_b| <= 0.5 mm (a pilot gate, not a dev bar)
 CENTRE_FREE_XB_MM, CENTRE_FREE_Z_MM = 0.5, 1.0
 PILOT_GATE_XB_MM, PILOT_GATE_Z_MM = 0.5, 3.0
-PILOT_GATE_VALIDATION = 58  # pilot gate item 1: at least 58/60 at 3.9M and at 4M
+PILOT_GATE_VALIDATION = 58  # both pilots' gate item 1 (sections 4, 11.2): >= 58/60 at 3.9M, 4M
 
 PLACE_GAP = {
     "judge": ["results/v4/v42_cell/place_gap/judge_seeds01.json",
@@ -296,7 +302,7 @@ def carry_at(cur: list[dict]) -> int | None:
 
 
 def r3_runs(pilot_only: bool) -> dict[str, dict]:
-    runs = {"pilot": UNLOAD_R3["pilot"]}
+    runs = {"pilot1": UNLOAD_R3["pilot1"], "pilot": UNLOAD_R3["pilot"]}
     if not pilot_only:
         runs |= {f"seed{s}": {k: UNLOAD_R3[k].format(s=s) for k in ("validation", "curriculum",
                                                                     "run")} for s in SEEDS}
@@ -347,11 +353,18 @@ def unload_r3_learning(listed: dict, args) -> None:
     out2 = {k: numbers(r) for k, r in r2.items()}
 
     def style(key: str) -> dict:
+        if key == "pilot1":
+            return {"color": PILOT1, "marker": "^"}
         return {"color": PILOT, "marker": "s"} if key == "pilot" else \
             {"color": LEARNED[int(key[-1])], "marker": "o"}
 
     def label(key: str) -> str:
-        return "pilot 2 (seed 0, the gate's run)" if key == "pilot" else f"seed {key[-1]}"
+        if key == "pilot1":
+            return "pilot 1, variant B, NO-GO"
+        if key == "pilot":
+            return "pilot 2, B2 (the corrected cost), NO-GO" if pilot_only else \
+                "pilot 2, B2 (the gate's run)"
+        return f"seed {key[-1]}"
 
     def mega(t: int | None) -> str:
         return "never" if t is None else f"{t / 1e6:.2f}M"
@@ -370,14 +383,16 @@ def unload_r3_learning(listed: dict, args) -> None:
         steps = [t / 1e6 for t in d["timesteps"]]
         top.plot(steps, d["success"], ms=3, lw=1.6, **st,
                  label=f"round 3 {label(key)} (final {d['success'][-1]}/{n})")
-        top.plot(steps[-1], d["success"][-1], marker="o", ms=10, mfc="none", color=st["color"])
+        top.plot(steps[-1], d["success"][-1], marker="o", ms=14 if key == "pilot1" else 10,
+                 mfc="none", color=st["color"])  # pilot 1's ring outside pilot 2's
         bottom.step([t / 1e6 for t in d["curriculum_timesteps"]],
                     [h * 1000 for h in d["curriculum_high_m"]], where="post", lw=1.6,
                     color=st["color"], label=f"round 3 {label(key)} (carry start at "
                     f"{mega(d['carry_start_at'])})")
     end = UNLOAD_R3["steps"] / 1e6
     top.hlines(PILOT_GATE_VALIDATION, end - 0.15, end + 0.05, color=BAR, ls="--", lw=1.4,
-               label=f"pilot 2's gate: at least {PILOT_GATE_VALIDATION}/{n} at 3.9M and 4M")
+               label=f"the pilots' gate, item 1: at least {PILOT_GATE_VALIDATION}/{n} at 3.9M "
+               "and 4M")
     top.set_ylabel(f"validation successes of {n}")
     top.set_ylim(-2, n + 2)
     top.grid(alpha=0.3)
@@ -390,17 +405,19 @@ def unload_r3_learning(listed: dict, args) -> None:
     bottom.set_ylim(4, 420)
     bottom.set_ylabel("curriculum start height (mm, log)")
     bottom.set_xlabel("environment steps (millions); circled: the final checkpoint, the one "
-                      "read on development")
+                      + ("the pilots' probes read (development set not read)" if pilot_only
+                         else "read on development"))
     bottom.grid(alpha=0.3)
     bottom.legend(fontsize=7, loc="lower right", ncol=2)
-    who = "pilot 2 only (no seeds trained)" if pilot_only else "pilot 2 and seeds 0-2"
-    top.set_title("Learned unload, round 3 (PPO, variant B2: the rate decayed to 0 over 4M "
-                  f"steps, the corrected centring cost)\n{who}: evaluation every 100k steps "
-                  f"({n} fixed training-stream episodes, not the development set)\nand the "
-                  "reverse curriculum's start height; dotted: round 2 (2M steps at a constant "
-                  "rate)", fontsize=9)
+    who = "pilots 1 and 2 only (both NO-GO, so no seeds trained)" if pilot_only else \
+        "pilots 1 and 2 and seeds 0-2"
+    top.set_title("Learned unload, round 3 (PPO, the rate decayed to 0 over 4M steps, a "
+                  "training-only centring cost; B2 corrected B's)\n"
+                  f"{who}\nevaluation every 100k steps ({n} fixed training-stream episodes, "
+                  "not the development set)\nand the reverse curriculum's start height; "
+                  "dotted: round 2 (2M steps at a constant rate)", fontsize=9)
     fig.tight_layout()
-    write(fig, name, {"what": f"the unload's round 3 ({who}): validation successes and the "
+    write(fig, name, {"what": f"the unload's round 3, {who}: validation successes and the "
                       "curriculum's start height per run, with round 2's seeds for comparison",
                       "steps": UNLOAD_R3["steps"], "carry_start_m": CARRY_M,
                       "pilot_gate_validation": f"at least {PILOT_GATE_VALIDATION}/{n} at 3.9M "
@@ -1006,8 +1023,8 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--only", nargs="+", choices=list(FIGURES_ALL))
     parser.add_argument("--r3-pilot-only", action="store_true",
-                        help="round 3's learning curves for pilot 2 alone (it was NO-GO, so no "
-                        "seeds were trained)")
+                        help="round 3's learning curves for its two pilots alone (pilot 2 was "
+                        "NO-GO, so no seeds were trained)")
     parser.add_argument("--stage", choices=["v4_2_unload_r3_learning", "v4_2_unload_r3_dev",
                                             "v4_2_cell_c1"],
                         help="copy this figure's missing inputs into results/ and list them")
