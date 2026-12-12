@@ -26,7 +26,8 @@
 The judged unit (`UNITS`): "pooled" judges each judged variant over every cell and both
 lengths together (each (cell, shift) a paired unit, each against its own cell's bar);
 "every_cell" requires the verdict's checks in each cell separately. Both are always computed;
-which one is binding is fixed in v4_3_targets.md and the scheduler lock (`judged_unit`).
+which one is binding is fixed in v4_3_targets.md and the scheduler lock (`judged_unit`):
+`JUDGED_UNIT`, "every_cell" (decided by the user on 2026-12-11).
 """
 
 from __future__ import annotations
@@ -78,7 +79,7 @@ SEARCHES = ("look8", "look32", "offline")    # model only, on a subset (section 
 SVF, LW = "svf-imm", "lw-imm"
 SEARCH_SUBSET = 100                          # per length: the 200-shift subset of section 6
 # each search's shifts per length, as configured (configs/v43_baselines.yaml `search_subset`:
-# the plan's SEARCH_SUBSET for each by default; look32's and offline's PENDING USER DECISION)
+# decided by the user on 2026-12-11: look8 and offline the plan's 100, look32 25)
 SEARCH_CONFIG = ROOT / "configs" / "v43_baselines.yaml"
 PER_SHIFT = ("jph", "skipped", "makespan", "not_tested")
 
@@ -88,6 +89,9 @@ S2_MARGIN = 0.5           # % : the mean at least this, the interval wholly abov
 S3_SKIP = 0.05            # skipped retests per shift above the bar's
 ALPHA = 0.05
 UNITS = ("pooled", "every_cell")
+# the binding unit, decided by the user on 2026-12-11 (docs/v4_3_targets.md section 5.3;
+# docs/v4_3_training_readiness.md section 3 (d)): every cell; pooled is computed and reported
+JUDGED_UNIT = "every_cell"
 
 
 def scenario_of(variant: str, n: int, stretch: bool = False) -> Scenario:

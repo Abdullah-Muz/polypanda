@@ -325,3 +325,12 @@ The five choices of [v4_3_progress.md](v4_3_progress.md) section 3, approved by 
 3. **The leave-one-out cells join the training cells, for training only:** their visit-time fits from the v4.2 cell lock (`loo_<skill>_seed<S>`) are added to the cells the scheduler trains on (decision 8). Evaluation stays on the planned cells: the fair cell, the v4.2 cell per seed and the v4.1-style cell per seed. A leave-one-out cell the v4.2 cell does not have (the unload's, if the unload stays scripted: amendment 2) is removed from the training config by an explicit, committed edit, never dropped silently.
 4. **The timing perturbation's groups:** one factor per tester, one for the drives, one for the fetches, one for the sorts.
 5. **Round 1 keeps the feasibility prototype's PPO settings.**
+
+### 2026-12-11: four training settings (approved by the user)
+
+The four settings of [v4_3_training_readiness.md](v4_3_training_readiness.md) section 3, approved by the user as recommended (in chat with the coordinator); where they settle something sections 0-12 left open, they hold.
+
+1. **The training mix:** each leave-one-out cell is drawn with weight **0.75** against an evaluation cell's (`loo_weight` in `configs/cell_scheduler_v1.yaml` and `configs/cell_scheduler_raw_v1.yaml`): 50.9 % of training shifts from the evaluation cells with nine loo cells, 60.9 % with six.
+2. **The costly baselines' subsets:** the 32-future look-ahead on **25 shifts per length** (50), the offline best on **100** (200), the 8-future look-ahead on 100 (`configs/v43_baselines.yaml`), on the development set and in the final set's S4 readings alike.
+3. **The decision log's training range:** the committed defaults, each training seed's own scheduler playing **300** shifts of the training env (`configs/cell_scheduler_v1.yaml`).
+4. **The binding judged unit: every cell** (each seed's verdict per judged scenario is its weakest cell's); pooled is computed and reported. The alternative of S1 and S3 per cell with S2 pooled was not chosen.

@@ -1,5 +1,6 @@
-"""v4.3 training readiness (docs/v4_3_training_readiness.md): the two settings left to the user
-(the training mix `loo_weight`; the costly baselines' subsets), the training preflight
+"""v4.3 training readiness (docs/v4_3_training_readiness.md): the two config settings the user
+decided on 2026-12-11 (the training mix `loo_weight` 0.75; the costly baselines' subsets, look32
+25 per length), the training preflight
 (scripts/v43_train_preflight.py) against fixture cell locks, and the throughput probe's
 refusals (probes/v43_throughput.py).
 
@@ -35,6 +36,7 @@ PH = ["tests/data/placeholder_timing_a.json", "tests/data/placeholder_timing_b.j
 EVAL = list(ev.EVAL_CELLS)
 LOO = [f"loo_{k}_seed{s}" for k in ("pick", "unload", "place") for s in (0, 1, 2)]
 PENDING = "PENDING USER DECISION"
+DECIDED = "decided by the user 2026-12-11"
 
 
 def load_script(path: Path):
@@ -47,12 +49,14 @@ def load_script(path: Path):
 
 # --- (a) the training mix: loo_weight -------------------------------------------------------------
 @pytest.mark.parametrize("name", ["cell_scheduler_v1.yaml", "cell_scheduler_raw_v1.yaml"])
-def test_the_training_mix_is_a_plain_setting_left_at_the_plans_value(name):
+def test_the_training_mix_is_the_users_decision(name):
+    """loo_weight 0.75, decided by the user on 2026-12-11 (readiness section 3 (a)), on its own
+    line and said so; no pending marker left. The dataclass default stays the plan's 1.0."""
     text = (ROOT / "configs" / name).read_text()
-    assert yaml.safe_load(text)["loo_weight"] == 1.0
-    assert CellSchedulerConfig.from_yaml(ROOT / "configs" / name).loo_weight == 1.0
+    assert yaml.safe_load(text)["loo_weight"] == 0.75
+    assert CellSchedulerConfig.from_yaml(ROOT / "configs" / name).loo_weight == 0.75
     line = next(x for x in text.splitlines() if x.startswith("loo_weight:"))
-    assert PENDING in line
+    assert DECIDED in line and PENDING not in text
     assert CellSchedulerConfig().loo_weight == 1.0
 
 
@@ -62,9 +66,12 @@ def test_the_mix_shares():
     assert cell_shares(names, 1.0) == {"evaluation": 0.4375, "loo": 0.5625}
     assert cell_shares(names, 0.5) == {"evaluation": round(7 / 11.5, 4),
                                        "loo": round(4.5 / 11.5, 4)}
+    assert cell_shares(names, 0.75) == {"evaluation": round(7 / 13.75, 4),     # the decision
+                                        "loo": round(6.75 / 13.75, 4)}
     assert cell_shares(names, 0.0) == {"evaluation": 1.0, "loo": 0.0}
     without_unload = [n for n in names if not n.startswith("loo_unload")]
     assert cell_shares(without_unload, 1.0)["evaluation"] == round(7 / 13, 4)
+    assert cell_shares(without_unload, 0.75)["evaluation"] == round(7 / 11.5, 4)
     assert cell_probabilities(EVAL, 0.3) is None                # no loo cell: uniform
     for bad in (-0.1, float("nan"), float("inf")):
         with pytest.raises(ValueError, match="loo_weight"):
@@ -89,7 +96,7 @@ def test_the_default_draw_is_the_plans_draw_bit_for_bit():
 
 def test_a_weighted_draw_follows_its_shares():
     names = EVAL + LOO
-    for w in (0.5, 0.0, 2.0):
+    for w in (0.75, 0.5, 0.0, 2.0):
         env = _env(names, w)
         cells = [names[env.draw_episode(s)["cell"]] for s in range(1_000_000, 1_004_000)]
         ev_share = np.mean([not c.startswith("loo_") for c in cells])
@@ -102,12 +109,16 @@ def test_a_weighted_draw_follows_its_shares():
 
 
 # --- (b) the costly baselines' subsets -----------------------------------------------------------
-def test_the_search_subsets_are_a_plain_setting_left_at_the_plans_value():
-    assert ev.search_subsets() == dict.fromkeys(ev.SEARCHES, ev.SEARCH_SUBSET)   # 100 each
-    lines = ev.SEARCH_CONFIG.read_text().splitlines()
+def test_the_search_subsets_are_the_users_decision():
+    """look32 25 per length, offline and look8 the plan's 100: decided by the user on 2026-12-11
+    (readiness section 3 (b)), each line said so; no pending marker left."""
+    assert ev.search_subsets() == {"look8": ev.SEARCH_SUBSET, "look32": 25,
+                                   "offline": ev.SEARCH_SUBSET}
+    text = ev.SEARCH_CONFIG.read_text()
     for p in ("look32", "offline"):
-        line = next(x for x in lines if x.strip().startswith(f"{p}:"))
-        assert PENDING in line
+        line = next(x for x in text.splitlines() if x.strip().startswith(f"{p}:"))
+        assert DECIDED in line
+    assert PENDING not in text
 
 
 def test_the_search_subsets_are_checked(tmp_path):
@@ -234,11 +245,11 @@ def test_the_preflight_passes_a_complete_cell_lock(tmp_path, capsys):
     notes = "\n".join(rep.notes)
     assert "visit times: 16 of 16 cells good" in notes
     assert "the env builds on 16 cells" in notes
-    assert "evaluation cells 43.8 %, loo cells 56.2 %" in notes
+    assert "evaluation cells 50.9 %, loo cells 49.1 %" in notes    # loo_weight 0.75
     assert "the dev set: digest 2d2b43967615" in notes
     warn = "\n".join(rep.warnings)
     assert "locked run directories not found" in warn     # physics only: a warning
-    assert sum(PENDING in w for w in rep.warnings) == 4    # loo_weight x 2, look32, offline
+    assert not any(PENDING in w for w in rep.warnings)     # all decided (2026-12-11)
     # through main: exit 0, and the JSON report
     out = tmp_path / "report.json"
     assert PF.main(["--cells-file", str(tmp_path / "configs" / "v42_cells.yaml"),
@@ -292,7 +303,7 @@ def test_the_preflight_with_the_unload_scripted_never_drops_it_silently(tmp_path
     notes = "\n".join(rep.notes)
     assert "removed explicitly: consistent" in notes
     assert "the env builds on 13 cells" in notes
-    assert "evaluation cells 53.8 %, loo cells 46.2 %" in notes
+    assert "evaluation cells 60.9 %, loo cells 39.1 %" in notes    # 7 + 6 at loo_weight 0.75
 
 
 def test_the_preflight_warns_when_a_loo_cell_is_the_v42_cell_again(tmp_path):
@@ -379,7 +390,7 @@ def test_the_default_training_configs_come_from_this_repository_for_a_v42_tree(t
     rep = json.loads(out.read_text())
     assert "read from this script's repository" in rep["notes"][0]
     assert any("cell_scheduler_v1.yaml: training mix loo_weight" in n for n in rep["notes"])
-    assert sum(PENDING in w for w in rep["warnings"]) == 4  # this repository's pending decisions
+    assert not any(PENDING in w for w in rep["warnings"])   # this repository's: all decided
     # explicit --env-configs, absolute, elsewhere: read as given (here a bad mix)
     other = tmp_path / "elsewhere"
     other.mkdir()

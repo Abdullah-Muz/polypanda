@@ -264,7 +264,7 @@ def good_entry() -> dict:
             "timings": {c: h for c in ev.EVAL_CELLS}, "training_timings": {"loo_pick_seed0": h},
             "baselines": {"file": "results/v4/v43_baselines/dev.json", "sha256": h},
             "sets": {"final": ev.DIGESTS["final"], "stretch": ev.DIGESTS["stretch"]},
-            "judged_unit": "pooled"}
+            "judged_unit": "every_cell"}
 
 
 def test_the_lock_file_has_no_entry_yet_and_its_form_is_checked():
@@ -279,7 +279,9 @@ def test_the_lock_file_has_no_entry_yet_and_its_form_is_checked():
                         ({"training_timings": {"fair": "0123456789abcdef"}}, "leave-one-out"),
                         ({"sets": {"final": "000000000000", "stretch": ev.DIGESTS["stretch"]}},
                          "not the committed"),
-                        ({"judged_unit": "best_cell"}, "judged_unit")):
+                        ({"judged_unit": "best_cell"}, "judged_unit"),
+                        # the binding unit, decided by the user on 2026-12-11
+                        ({"judged_unit": "pooled"}, "the binding unit is 'every_cell'")):
         e = {**good_entry(), **change}
         assert any(msg in p for p in lk.entry_problems(e)), (change, lk.entry_problems(e))
     e = good_entry()

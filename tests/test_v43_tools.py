@@ -222,7 +222,7 @@ def _entry_for(run: Path) -> dict:
             "seeds": {0: sha, 1: [h, h], 2: [h, h]}, "timings": {c: h for c in ev.EVAL_CELLS},
             "training_timings": {}, "baselines": {"file": "results/none.json", "sha256": h},
             "sets": {"final": ev.DIGESTS["final"], "stretch": ev.DIGESTS["stretch"]},
-            "judged_unit": "pooled"}
+            "judged_unit": "every_cell"}
 
 
 def test_the_one_shot_checks_against_a_lock(smoke, tmp_path):

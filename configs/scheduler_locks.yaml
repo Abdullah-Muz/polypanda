@@ -36,7 +36,8 @@
 #   baselines: {file: "results/v4/v43_baselines/dev.json", sha256: "<sha256[:16]>"}
 #   # the held-out sets' digests (scheduling/sets.py; checked against the committed files)
 #   sets: {final: "f994d06b39d1", stretch: "ca9e64dde066"}
-#   # which judgement is binding (v4_3_targets.md): "pooled" (each judged scenario over every
-#   # cell and both lengths) or "every_cell" (each cell separately); both are always reported
-#   judged_unit: "<pooled | every_cell>"
+#   # which judgement is binding (v4_3_targets.md section 5.3): "every_cell" (each cell
+#   # separately), decided by the user on 2026-12-11; "pooled" (each judged scenario over every
+#   # cell and both lengths) is always reported too. scheduling/v43_lock refuses another value.
+#   judged_unit: every_cell
 {}

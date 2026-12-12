@@ -1,6 +1,6 @@
 # v4.3 targets, set before any v4.3 training
 
-*SKELETON, drafted 2026-12-10 on branch `v43-eval`, NOT YET FOR APPROVAL. Its structure is [v4_3_plan.md](v4_3_plan.md) section 7 with the user's decisions (sections 12-13). Every number that depends on the cells' Timing files is left as **TBD (after baselines on dev)**: the baselines run only once the v4.2 cell lock exists (`scripts/v43_baselines.py`, [v4_3_tooling.md](v4_3_tooling.md)). When they are in, the TBDs are filled, the judged unit (section 5.3) is settled, and this file goes to the user; the approval is recorded as a first line in v4.2's form ("Approved by the user on <date>"), and only then can a training round launch (`scripts/scheduler_round_check.py` refuses a TBD or a missing approval line).*
+*SKELETON, drafted 2026-12-10 on branch `v43-eval`, NOT YET FOR APPROVAL. Its structure is [v4_3_plan.md](v4_3_plan.md) section 7 with the user's decisions (sections 12-13). Every number that depends on the cells' Timing files is left as **TBD (after baselines on dev)**: the baselines run only once the v4.2 cell lock exists (`scripts/v43_baselines.py`, [v4_3_tooling.md](v4_3_tooling.md)). When they are in, the TBDs are filled (the judged unit is already settled: every cell, section 5.3, decided by the user on 2026-12-11), and this file goes to the user; the approval is recorded as a first line in v4.2's form ("Approved by the user on <date>"), and only then can a training round launch (`scripts/scheduler_round_check.py` refuses a TBD or a missing approval line).*
 
 v4.3 makes the last rule in the test cell learned: **which tester the robot serves next, and what it loads there** ([v4_3_plan.md](v4_3_plan.md) section 4). With the v4.2 skills, every decision and every motion of the robot in the cell is then learned **except the presentation** (scripted: amendment 1), and the unload too if it is not locked (amendment 2).
 
@@ -20,7 +20,7 @@ The project's usual rules hold:
 - **Where it is checked:** the physics cell (the v4.2 cell, 45 s tests) on fresh shifts 3001-3006, as the gap check (C6, 3 %) beside the all-RL cell's comparison with the scripted cell (C1, C2), which the learned skills carry.
 - **Honest expectation (plan section 8):** a tie in S-45, a tie or a small win (or a real risk of a miss) in S-v43, no measurable difference from svf in physics.
 
-## 1. Decisions already made (user, 2026-12-10)
+## 1. Decisions already made (user, 2026-12-10 and 2026-12-11)
 
 | # | Decision | Where |
 |---|---|---|
@@ -49,6 +49,10 @@ The project's usual rules hold:
 | B3 | **The leave-one-out cells' fits join the training cells, for training only;** evaluation stays on the planned cells (fair, v42 per seed, v41style per seed); a loo cell the v4.2 cell does not define is removed from the training config explicitly | plan §13, five build choices, 3 |
 | B4 | The timing perturbation's groups: one per tester, the drives, the fetches, the sorts | plan §13, five build choices, 4 |
 | B5 | Round 1 keeps the feasibility prototype's PPO settings | plan §13, five build choices, 5 |
+| U1 | The training mix: each leave-one-out cell drawn with weight 0.75 against an evaluation cell's (`loo_weight`) | plan §13, 2026-12-11, 1 |
+| U2 | The costly baselines' subsets: the 32-future look-ahead on 25 shifts per length (50), the offline best and the 8-future look-ahead on 100 (200) | plan §13, 2026-12-11, 2 |
+| U3 | The decision log's training range: the committed defaults (each seed's own scheduler, 300 training shifts, the training env config) | plan §13, 2026-12-11, 3 |
+| U4 | **The binding judged unit: every cell;** pooled reported | plan §13, 2026-12-11, 4; section 5.3 |
 
 ## 2. The sets (drawn and committed before any training)
 
@@ -82,7 +86,7 @@ Measured by `scripts/v43_baselines.py` on the development set, every cell, every
 | lw-imm (v4.1's rule) vs svf | reported: the naive rule | TBD (after baselines on dev) | TBD (after baselines on dev) | TBD (after baselines on dev) |
 | srt, ect, cyc, rnd (imm, bat) vs svf | reported: the rule family; rnd the floor | TBD (after baselines on dev) | TBD (after baselines on dev) | TBD (after baselines on dev) |
 | svf without A, B or C (imm, bat) vs svf | decision 4's candidates (imm) | TBD (after baselines on dev) | TBD (after baselines on dev) | TBD (after baselines on dev) |
-| online look-ahead, 8 and 32 futures, vs svf (200-shift subset) | reported: the strongest online baseline | TBD (after baselines on dev) | TBD (after baselines on dev) | TBD (after baselines on dev) |
+| online look-ahead, 8 futures (200-shift subset) and 32 futures (50-shift subset, U2), vs svf | reported: the strongest online baseline | TBD (after baselines on dev) | TBD (after baselines on dev) | TBD (after baselines on dev) |
 | offline best vs svf (200-shift subset) | the upper bound, not a baseline to beat | TBD (after baselines on dev) | TBD (after baselines on dev) | TBD (after baselines on dev) |
 
 S-v43 at 2 % and 10 %: TBD (after baselines on dev), reported the same way.
@@ -112,7 +116,7 @@ Per seed and judged scenario (S-45; S-v43 at 5 %). The per-shift difference is 1
 | S1 | **Throughput, non-inferiority** | the mean paired difference's 95 % t-interval's lower end above **−0.5 %** (decision 9), **and** not significantly more shifts worse than better (exact two-sided sign test on the shifts that differ: more worse and p < 0.05 misses); the share of differing shifts won reported with its Wilson interval |
 | S2 | **Throughput, win** (the bonus) | the mean at least **+0.5 %**, its 95 % interval wholly above 0 (decision 9) |
 | S3 | **Quality** | skipped retests per shift no more than the bar's **+ 0.05**; the share of shifts with a skip (Wilson); escapes and false rejects reported |
-| S4 | reported, no bar | against svf exactly as v4.2 runs it, lw, the best rule picked on the final set, the 8- and 32-future look-aheads and the offline best (200-shift subset); per cell and per length; tester utilisation, robot waiting, decisions per shift, the share of choices svf would make (Wilson), invalid choices; S-v43 at 2 % and 10 %; the stretch set |
+| S4 | reported, no bar | against svf exactly as v4.2 runs it, lw, the best rule picked on the final set, the 8-future look-ahead and the offline best (200-shift subset) and the 32-future look-ahead (50-shift subset, U2); per cell and per length; tester utilisation, robot waiting, decisions per shift, the share of choices svf would make (Wilson), invalid choices; S-v43 at 2 % and 10 %; the stretch set |
 
 **Verdict per seed and judged scenario:** **win** (S1, S2 and S3), **tie** (S1 and S3, no S2), **miss** (S1 or S3 fails).
 
@@ -120,15 +124,13 @@ Per seed and judged scenario (S-45; S-v43 at 5 %). The per-shift difference is 1
 
 The same checks on the development set (`scripts/evaluate_scheduler_dev.py`) after each round: development readings that steer the rounds, never a result.
 
-### 5.3 The judged unit: TBD (a user decision, before approval)
+### 5.3 The judged unit: every cell (decided by the user, 2026-12-11)
 
 The plan judges "per seed and judged scenario", with the bar per cell, but does not say whether the cells (and the two lengths) are pooled. Both readings are always computed and reported:
 - **pooled:** each judged scenario over every evaluation cell and both lengths together, each (cell, shift) a paired unit against its own cell's bar (7 × 4,000 = 28,000 paired shifts per scenario);
 - **every_cell:** the verdict's checks in each cell separately (4,000 paired shifts each); the seed's verdict the weakest cell's.
 
-Binding: TBD (the user's choice; recorded in the scheduler lock's `judged_unit`).
-
-The options, their costs and the coordinator's recommendation (not a decision): [v4_3_training_readiness.md](v4_3_training_readiness.md) section 3 (d), 2026-12-11.
+**Binding: every_cell** (decided by the user on 2026-12-11, U4): each seed's verdict per judged scenario is its weakest cell's; pooled is computed and reported beside it (the write-up's Table 7.2). Recorded in the scheduler lock's `judged_unit` (`every_cell`; `scheduling/v43_lock` refuses another value). The options weighed and their costs: [v4_3_training_readiness.md](v4_3_training_readiness.md) section 3 (d).
 
 ### 5.4 In physics (the all-RL cell), per training seed, pooled over the final shifts
 
