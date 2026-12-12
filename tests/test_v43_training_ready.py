@@ -6,7 +6,15 @@ refusals (probes/v43_throughput.py).
 
 Every Timing here is a copy of the PLACEHOLDER fixtures (tests/data/), relabelled as a test's own
 cell-lock fit in a temporary directory; no real cell lock exists yet. No held-out set is opened:
-the preflight checks them through git only."""
+the preflight checks them through git only.
+
+The same under either outcome of the v4.2 unload's round 3 (2026-12-11): A, the unload learned
+(16 training cells, loo_unload_seed0-2 among them); B, the unload scripted (loo_unload removed
+from configs/v42_cells.yaml and, in an explicit commit, from both training configs: 13 cells).
+The fixture cell locks build each case from the tree's own definitions, whichever outcome the
+tree is in, so the preflight's tests check the same numbers on both trees; the tests of the
+repository's own state read the outcome from the tree (`tree_outcome`) and check that outcome's
+cells and shares."""
 
 import copy
 import hashlib
@@ -37,6 +45,24 @@ EVAL = list(ev.EVAL_CELLS)
 LOO = [f"loo_{k}_seed{s}" for k in ("pick", "unload", "place") for s in (0, 1, 2)]
 PENDING = "PENDING USER DECISION"
 DECIDED = "decided by the user 2026-12-11"
+LOO_UNLOAD = [f"loo_unload_seed{s}" for s in (0, 1, 2)]
+REPO_DEFS = yaml.safe_load((ROOT / "configs" / "v42_cells.yaml").read_text())
+REPO_LOCKS = yaml.safe_load((ROOT / "configs" / "cell_locks.yaml").read_text()) or {}
+
+
+def tree_outcome() -> str:
+    """The unload's outcome as this tree has it: "A" if the v4.2 cell learns the unload
+    (configs/v42_cells.yaml), else "B". `test_the_tree_is_one_outcome_in_every_file` checks that
+    the lock table and both training configs agree."""
+    return "A" if "unload" in REPO_DEFS["cells"]["v42"]["learned"] else "B"
+
+
+OUTCOME = tree_outcome()
+TREE_CASE = {"A": "learned", "B": "scripted"}[OUTCOME]     # make_lock's case for this tree
+# each outcome's training cells and training mix at loo_weight 0.75 (readiness section 3 (a))
+OUTCOME_CELLS = {"A": EVAL + LOO, "B": [c for c in EVAL + LOO if c not in LOO_UNLOAD]}
+OUTCOME_SHARES = {"A": {"evaluation": round(7 / 13.75, 4), "loo": round(6.75 / 13.75, 4)},
+                  "B": {"evaluation": round(7 / 11.5, 4), "loo": round(4.5 / 11.5, 4)}}
 
 
 def load_script(path: Path):
@@ -190,30 +216,80 @@ def _fit(root: Path, cell: str, placeholder: bool = False, binding: bool = True)
             "sha256": hashlib.sha256(f.read_bytes()).hexdigest()[:16]}
 
 
-def make_lock(root: Path, unload: str = "learned") -> dict:
-    """A test's own v4.2 cell lock under `root`: the definitions (as committed, or with the
-    unload scripted), every cell's fit, the lock table (the unload's entry if it is learned),
-    and copies of the training configs. unload: "learned"; "scripted" (loo_unload dropped by
-    the v4.2 cell lock); "scripted_kept" (scripted, loo_unload still defined)."""
-    defs = yaml.safe_load((ROOT / "configs" / "v42_cells.yaml").read_text())
-    locks = yaml.safe_load((ROOT / "configs" / "cell_locks.yaml").read_text())
+def case_definitions(unload: str, base: dict | None = None) -> dict:
+    """The tree's v4.2 cell definitions (or `base`) turned into one case of the unload, from
+    either outcome's tree: "learned" (outcome A: the v4.2 cell, loo_pick and loo_place learn the
+    unload; loo_unload is the v4.2 cell with it scripted); "scripted" (outcome B: no cell learns
+    the unload, no loo_unload); "scripted_kept" (scripted, loo_unload still defined: the v4.2
+    cell again). loo_unload sits between loo_pick and loo_place, the training configs' order."""
+    defs = copy.deepcopy(REPO_DEFS if base is None else base)
+    cells = defs["cells"]
+    for k, c in cells.items():
+        if unload == "learned" and k in ("v42", "loo_pick", "loo_place"):
+            c["learned"] = [s for s in ("pick", "insertion", "door", "unload", "place")
+                            if s in c["learned"] or s == "unload"]
+        elif unload != "learned":
+            c["learned"] = [s for s in c["learned"] if s != "unload"]
+    rest = [k for k in cells if k != "loo_unload"]
+    at = rest.index("loo_pick") + 1
+    defs["cells"] = {k: cells[k] for k in rest[:at]}
+    if unload in ("learned", "scripted_kept"):
+        defs["cells"]["loo_unload"] = {
+            "learned": [s for s in cells["v42"]["learned"] if s != "unload"],
+            "about": "leave one out: the v4.2 cell with the unload scripted (C5)"}
+    defs["cells"].update({k: cells[k] for k in rest[at:]})
+    return defs
+
+
+def make_lock(root: Path, unload: str = "learned", configs_name_loo_unload=None) -> dict:
+    """A test's own v4.2 cell lock under `root`, the same from either outcome's tree: the
+    definitions of the case (`case_definitions`), every cell's fit, the lock table (the
+    unload's entry only if it is learned), and copies of the training configs naming
+    loo_unload_seed0-2 if `configs_name_loo_unload` (default: if the case defines loo_unload;
+    True with "scripted" is the state before the explicit edit)."""
+    preflight_mod()
+    defs = case_definitions(unload)
+    locks = copy.deepcopy(REPO_LOCKS)
+    locks.pop("unload", None)
     if unload == "learned":
         locks["unload"] = {"run": "runs/cell_unload_test_seed{seed}@final", "doc": "test",
                            "seeds": {s: ["0123456789abcdef", "fedcba9876543210"]
                                      for s in (0, 1, 2)}}
-    else:
-        defs["cells"]["v42"]["learned"] = ["pick", "insertion", "door", "place"]
-        defs["cells"]["loo_pick"]["learned"] = ["insertion", "door", "place"]
-        defs["cells"]["loo_place"]["learned"] = ["pick", "insertion", "door"]
-        if unload == "scripted":
-            del defs["cells"]["loo_unload"]
     cells = PF.expected_training_cells(defs)
     defs["cell_lock"] = {"visit_times": {c: _fit(root, c) for c in cells}}
     (root / "configs").mkdir(exist_ok=True)
     for f in (*PF.ENV_CONFIGS, "configs/v43_baselines.yaml"):
         shutil.copy(ROOT / f, root / f)
+    if configs_name_loo_unload is None:
+        configs_name_loo_unload = "loo_unload" in defs["cells"]
+    set_loo_unload(root, configs_name_loo_unload)
     write_lock(root, defs, locks)
     return {"defs": defs, "locks": locks}
+
+
+def set_loo_unload(root: Path, named: bool) -> None:
+    """Both training configs under `root` with or without loo_unload_seed0-2, edited as text
+    (comments and markers kept) the way the explicit edit is made: its one line, after the
+    loo_pick line. Checked: the cell list is the config's own with exactly that change."""
+    for f in preflight_mod().ENV_CONFIGS:
+        p = root / f
+        text = p.read_text()
+        before = yaml.safe_load(text)["timing_cells"]
+        others = [c for c in before if c not in LOO_UNLOAD]
+        if named:
+            at = others.index("loo_pick_seed2") + 1
+            want = [*others[:at], *LOO_UNLOAD, *others[at:]]
+        else:
+            want = others
+        if before == want:
+            continue
+        lines = [x for x in text.splitlines(keepends=True)
+                 if x.lstrip().startswith("#") or "loo_unload_seed" not in x]
+        if named:
+            at = next(i for i, x in enumerate(lines) if "loo_pick_seed2," in x) + 1
+            lines.insert(at, " " * 15 + ", ".join(LOO_UNLOAD) + ",\n")
+        p.write_text("".join(lines))
+        assert yaml.safe_load(p.read_text())["timing_cells"] == want, f
 
 
 def write_lock(root: Path, defs: dict, locks: dict) -> None:
@@ -230,11 +306,32 @@ def run_pf(root: Path, capsys=None, **kw):
 
 def drop_loo_unload(root: Path) -> None:
     """The explicit edit amendment 2 asks for: loo_unload's names out of both configs."""
-    for f in preflight_mod().ENV_CONFIGS:
-        p = root / f
-        d = yaml.safe_load(p.read_text())
-        d["timing_cells"] = [c for c in d["timing_cells"] if not c.startswith("loo_unload")]
-        p.write_text(yaml.safe_dump(d, sort_keys=False))
+    set_loo_unload(root, False)
+
+
+@pytest.mark.parametrize("unload", ["learned", "scripted", "scripted_kept"])
+def test_the_fixture_cases_are_the_same_from_either_tree(unload):
+    """A case's definitions do not depend on the tree's outcome: each skill set as written
+    here, and the case built again from the other outcome's definitions (this tree's turned
+    into the other case) is identical."""
+    want = {"learned": {"v42": ["pick", "insertion", "door", "unload", "place"],
+                        "loo_pick": ["insertion", "door", "unload", "place"],
+                        "loo_unload": ["pick", "insertion", "door", "place"],
+                        "loo_place": ["pick", "insertion", "door", "unload"]},
+            "scripted": {"v42": ["pick", "insertion", "door", "place"],
+                         "loo_pick": ["insertion", "door", "place"],
+                         "loo_place": ["pick", "insertion", "door"]}}
+    s = want["scripted"]
+    want["scripted_kept"] = {"v42": s["v42"], "loo_pick": s["loo_pick"],
+                             "loo_unload": s["v42"], "loo_place": s["loo_place"]}
+    defs = case_definitions(unload)
+    got = {k: c["learned"] for k, c in defs["cells"].items()
+           if k == "v42" or k.startswith("loo_")}
+    assert got == want[unload] and list(got) == list(want[unload])
+    assert defs["cells"]["fair"]["learned"] == [] and defs["cells"]["v41style"] == \
+        REPO_DEFS["cells"]["v41style"]
+    other = case_definitions("scripted" if OUTCOME == "A" else "learned")
+    assert case_definitions(unload, base=other) == defs
 
 
 def test_the_preflight_passes_a_complete_cell_lock(tmp_path, capsys):
@@ -289,7 +386,7 @@ def test_the_preflight_with_the_unload_scripted_never_drops_it_silently(tmp_path
     loo_unload_seed0-2, the preflight refuses and says which explicit edit is due; after that
     edit it passes, at a different (printed) training mix."""
     preflight_mod()
-    make_lock(tmp_path, unload="scripted")
+    make_lock(tmp_path, unload="scripted", configs_name_loo_unload=True)   # before the edit
     rep = run_pf(tmp_path)
     p = "\n".join(rep.problems)
     assert "defines no loo_unload" in p and "explicit, committed edit" in p
@@ -348,7 +445,7 @@ def test_a_training_config_that_cannot_be_read_is_a_problem_never_consistent(tmp
     """With the unload scripted and loo_unload dropped: a training config that cannot be read
     must not let the preflight call loo_unload consistent, nor print a mix for that config."""
     preflight_mod()
-    make_lock(tmp_path, unload="scripted")
+    make_lock(tmp_path, unload="scripted", configs_name_loo_unload=True)
     drop_loo_unload(tmp_path)
     raw = tmp_path / "configs" / "cell_scheduler_raw_v1.yaml"
     raw.unlink()
@@ -377,9 +474,10 @@ def test_the_default_training_configs_come_from_this_repository_for_a_v42_tree(t
                                                                                  capsys):
     """--root a v4.2 tree (the cell lock and the lock table, no v4.3 configs): the default
     training configs and pending decisions are this repository's, and a note says so; explicit
-    --env-configs are read as given."""
+    --env-configs are read as given. The fixture lock is the tree's own outcome's case, since
+    the training configs read are this repository's."""
     preflight_mod()
-    make_lock(tmp_path)                                     # the unload learned: ready
+    make_lock(tmp_path, unload=TREE_CASE)                   # the tree's outcome: ready
     for f in (*PF.ENV_CONFIGS, "configs/v43_baselines.yaml"):
         (tmp_path / f).unlink()
     out = tmp_path / "report.json"
@@ -411,15 +509,55 @@ def test_the_default_training_configs_come_from_this_repository_for_a_v42_tree(t
     assert f"{PF.ENV_CONFIGS[1]}: the training config could not be read" in o
 
 
-def test_the_preflight_on_the_repository_today_says_what_is_missing(capsys):
-    """No cell lock yet: NOT READY, every training cell named, exit 1."""
+@pytest.mark.parametrize("outcome", ["A", "B"])
+def test_the_tree_is_one_outcome_in_every_file(outcome):
+    """The repository is in one outcome in every file it reads: A, the unload learned in the
+    v4.2 cell, loo_unload defined and both training configs naming the 16 cells; B, no cell
+    learning the unload, no unload in the lock table, no loo_unload defined, both configs naming
+    the 13 cells (the explicit edit made). Each config's mix is that outcome's (loo_weight 0.75).
+    The case of the other outcome is skipped, by name; a tree half way fails here."""
+    if outcome != OUTCOME:
+        pytest.skip(f"the tree is outcome {OUTCOME} (configs/v42_cells.yaml)")
     pf = preflight_mod()
-    assert pf.main([]) == 1
+    cells = REPO_DEFS["cells"]
+    learns_unload = [k for k, c in cells.items() if "unload" in c["learned"]]
+    if outcome == "A":
+        assert learns_unload == ["v42", "loo_pick", "loo_place"]
+        assert cells["loo_unload"]["learned"] == [s for s in cells["v42"]["learned"]
+                                                  if s != "unload"]
+    else:
+        assert learns_unload == [] and "loo_unload" not in cells and "unload" not in REPO_LOCKS
+    assert pf.expected_training_cells(REPO_DEFS) == OUTCOME_CELLS[outcome]
+    for f in pf.ENV_CONFIGS:
+        cfg = yaml.safe_load((ROOT / f).read_text())
+        assert cfg["timing_cells"] == OUTCOME_CELLS[outcome], f
+        assert cell_shares(cfg["timing_cells"], cfg["loo_weight"]) == OUTCOME_SHARES[outcome], f
+
+
+def test_the_preflight_on_the_repository_today_says_what_is_missing(capsys):
+    """The repository's own cell lock and configs, in the tree's outcome: every cell the
+    training configs name (the definitions' cells) is named if the cell lock lacks it, and the
+    unload's case is the tree's. Today (no cell lock, either outcome): NOT READY, exit 1."""
+    pf = preflight_mod()
+    rc = pf.main([])
     out = capsys.readouterr().out
-    assert "the v4.2 cell lock lists no visit times yet" in out
-    for c in EVAL + LOO:
-        assert f"{c}: no visit times" in out
-    assert "NOT READY" in out
+    entries = (REPO_DEFS.get("cell_lock") or {}).get("visit_times") or {}
+    named = []
+    for f in pf.ENV_CONFIGS:
+        named += [c for c in yaml.safe_load((ROOT / f).read_text())["timing_cells"]
+                  if c not in named]
+    assert named == pf.expected_training_cells(REPO_DEFS) == OUTCOME_CELLS[OUTCOME]
+    for c in named:
+        assert (f"{c}: no visit times" in out) == (c not in entries), c
+    assert ("the v4.2 cell lock lists no visit times yet" in out) == (not entries)
+    if not entries:
+        assert rc == 1 and "NOT READY" in out
+    assert {"A": "the unload is learned in the v4.2 cell",
+            "B": "the unload is SCRIPTED in the v4.2 cell"}[OUTCOME] in out
+    assert ("the unload is not locked" in out) == (OUTCOME == "A" and "unload" not in REPO_LOCKS)
+    pct = OUTCOME_SHARES[OUTCOME]
+    assert (f"evaluation cells {100 * pct['evaluation']:.1f} %, loo cells "
+            f"{100 * pct['loo']:.1f} % of the shifts ({len(named)} cells)") in out
 
 
 def test_the_preflight_checks_the_sets_without_opening_the_held_out_ones(tmp_path, monkeypatch):

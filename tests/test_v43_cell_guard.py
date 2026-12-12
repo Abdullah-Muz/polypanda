@@ -105,11 +105,16 @@ def test_the_final_guard_is_v42s_plus_v43s(tmp_path, monkeypatch):
     sk["door"] = dict(sk["door"], locked_seed=1)
     assert any("runs seed 1's lock" in p for p in v43.final_problems(
         "allrl_seed0", cell, sk, v43.FINAL_SEEDS, 30, "policy", [], defs, locks, tmp_path))
-    # and an unlocked skill refuses every cell
-    del locks["unload"]
-    assert any("unload is not locked" in p for p in v43.final_problems(
-        "fair", vc.resolve("fair", defs=defs, locks=locks), {}, v43.FINAL_SEEDS, 30, "svf", [],
-        defs, locks, tmp_path))
+    # and an unlocked skill refuses every cell: each skill some cell learns, as the tree's
+    # definitions have it (the unload among them under outcome A, not under outcome B)
+    learned = vc.learned_skills(defs)
+    assert {"pick", "insertion", "door", "place"} <= set(learned)
+    assert ("unload" in learned) == ("unload" in defs["cells"]["v42"]["learned"])
+    for skill in learned:
+        fewer = {k: v for k, v in locks.items() if k != skill}
+        assert any(f"the {skill} is not locked" in p for p in v43.final_problems(
+            "fair", vc.resolve("fair", defs=defs, locks=fewer), {}, v43.FINAL_SEEDS, 30, "svf",
+            [], defs, fewer, tmp_path)), skill
 
 
 def _entry(run: Path, defs: dict) -> dict:
@@ -147,7 +152,8 @@ def test_the_scheduler_check(run, tmp_path):
 
 # --- the runner's dry runs (no shift runs) -------------------------------------------------------
 def test_the_final_shifts_are_refused_today():
-    """No v4.2 cell lock, the unload not locked, no scheduler lock: every cell refused."""
+    """No v4.2 cell lock (and, under outcome A, the unload not locked), no scheduler lock:
+    every cell refused."""
     for cell in ("allrl_seed0", "fair"):
         out = runner("--cell", cell, "--seeds", *FINAL, "--final-shift", "--dry-run")
         assert out.returncode == 2 and "REFUSED, the final shifts" in out.stderr, out.stderr
