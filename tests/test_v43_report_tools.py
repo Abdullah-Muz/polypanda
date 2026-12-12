@@ -1,13 +1,16 @@
 """v4.3 report tooling (docs/v4_3_tooling.md section 11): the physics scorer
-(scripts/v43_physics_report.py), figures 7.1 and 7.2 (scripts/plot_v43_model.py) and the
-decision-log summary (scripts/v43_decision_log.py).
+(scripts/v43_physics_report.py), figures 5.1 and 7.1-7.3 (scripts/plot_v43_model.py; 6.1 in
+tests/test_v43_paired_svf.py) and the decision-log summary (scripts/v43_decision_log.py).
 
 FIXTURES ONLY, nothing here is a result:
 - the physics outputs (tests/data/v43_physics/) are scripts/run_v43_cell.py's own, made by
   probes/v43_physics_fixture.sh on DEVELOPMENT seeds 100-101, 2 modules a shift, NON-BINDING
   (--candidates, the PLACEHOLDER visit times, a PLACEHOLDER-trained scheduler);
 - the one-shot outputs are DEVELOPMENT shifts dressed as one-shot outputs (labelled so, as
-  tests/test_v43_tools.py does), the "policy" a fixed svf-like rule standing in for a run.
+  tests/test_v43_tools.py does), the "policy" a fixed svf-like rule standing in for a run;
+- the baselines for figure 5.1 are scripts/v43_baselines.py's --smoke on the PLACEHOLDER
+  fixtures (rules only, 2 shifts per length), labelled NOT a baseline.
+Every figure is drawn with --smoke into a temporary directory, never under docs/.
 No held-out set is opened; no final shift seed is run; nothing trains."""
 
 import copy
@@ -212,7 +215,7 @@ def test_the_model_prediction_is_the_one_shots_30_module_shifts():
     assert any("one-shot" in b for b in bad)
 
 
-# --- figures 7.1 and 7.2 --------------------------------------------------------------------------
+# --- figures 7.1-7.3 --------------------------------------------------------------------------
 @pytest.fixture(scope="module")
 def one_shot(tmp_path_factory):
     """DEVELOPMENT shifts dressed as one-shot outputs: the rules on 2 shifts per length of the
@@ -240,7 +243,7 @@ def one_shot(tmp_path_factory):
         cs.load_policy = real
     pol = {v: {c: pol[v][c][player] for c in pol[v]} for v in pol}
     common = {"set": "final", "set_digest": ev.DIGESTS["final"],
-              "cells": {c.name: c.as_dict() for c in cells}, "lock": {"judged_unit": "pooled"},
+              "cells": {c.name: c.as_dict() for c in cells}, "lock": {"judged_unit": "every_cell"},
               "variants": variants, "one_shot": True, "git": {}, "stretch": False}
     R = {**common, "kind": "rules", "results": rules, "bar": ev.choose_bar(rules)}
     P = {**common, "kind": "policy", "policy_seed": 0, "results": pol, "policy": {}}
@@ -250,26 +253,51 @@ def one_shot(tmp_path_factory):
     return {"dir": d, "R": R, "P": P}
 
 
-def test_figures_7_1_and_7_2(one_shot, tmp_path):
+def test_figures_7_1_to_7_3(one_shot, tmp_path):
     f = script("plot_v43_model")
     d = one_shot["dir"]
     assert f.main(["--rules", str(d / "rules.json"), "--policy", f"seed0={d / 'seed0.json'}",
-                   "--out-dir", str(tmp_path)]) == 0
-    for n in ("v43_fig7_1", "v43_fig7_2"):
+                   "--smoke", "--out-dir", str(tmp_path)]) == 0
+    for n in ("v43_fig7_1", "v43_fig7_2", "v43_fig7_3"):
         assert (tmp_path / f"{n}.png").stat().st_size > 10_000
-    d71 = json.loads((tmp_path / "v43_fig7_1.json").read_text())
-    d72 = json.loads((tmp_path / "v43_fig7_2.json").read_text())
+    d71, d72, d73 = (json.loads((tmp_path / f"v43_fig7_{k}.json").read_text()) for k in "123")
     j = ev.judge_seed(one_shot["P"]["results"], one_shot["R"]["results"], one_shot["R"]["bar"],
                       ["s45", "v43"])
-    for v in ("s45", "v43"):                 # the figure is the report's pooled pairing
+    assert d71["unit"] == "every_cell" and d73["unit"] == "pooled" and not d73["binding"]
+    for v in ("s45", "v43"):
+        # 7.1, the binding unit: each cell the report's per-cell judgement against its own bar
         s = d71["scenarios"][v]["seed0"]
-        assert s["mean_%"] == pytest.approx(j[v]["pooled"]["S1"]["mean_%"], abs=1e-3)
-        assert s["n"] == 8                    # 2 cells x 4 shifts
+        assert set(s["cells"]) == set(j[v]["per_cell"]) and len(s["cells"]) == 2
+        for c, x in s["cells"].items():
+            pc = j[v]["per_cell"][c]
+            assert x["bar"] == pc["bar"] == one_shot["R"]["bar"][v][c]
+            assert x["mean_%"] == pc["S1"]["mean_%"] and x["ci95_%"] == pc["S1"]["ci95_%"]
+            assert x["verdict"] == pc["verdict"] and x["n"] == 4      # 2 shifts x 2 lengths
+            assert (x["S1"], x["S2"], x["S3"]) == (pc["S1"]["met"], pc["S2"]["met"],
+                                                   pc["S3"]["met"])
+        # the seed's verdict is its weakest cell's, and the figure names that cell
+        assert s["verdict"] == j[v]["every_cell"]["verdict"]
+        assert s["cells"][s["weakest_cell"]]["verdict"] == s["verdict"]
+        assert all(f.RANK[x["verdict"]] >= f.RANK[s["verdict"]] for x in s["cells"].values())
+        # 7.3, the pooled reading (Table 7.2): the report's pooled pairing
+        p = d73["scenarios"][v]["seed0"]
+        assert p["mean_%"] == pytest.approx(j[v]["pooled"]["S1"]["mean_%"], abs=1e-3)
+        assert p["n"] == 8                    # 2 cells x 4 shifts
         ch = d72["share_as_svf"][v]["seed0"]
         cells = one_shot["P"]["results"][v]
         assert ch["decisions"] == sum(c["choices"]["decisions"] for c in cells.values())
         assert set(d72["loads_per_shift"][v]) == {"svf-imm", "seed0"}
-    assert d71["margins_%"] == {"S1": -0.5, "S2": 0.5}
+    assert d71["margins_%"] == d73["margins_%"] == {"S1": -0.5, "S2": 0.5}
+
+
+def test_figure_7_1_marks_the_weakest_cell():
+    f = script("plot_v43_model")
+    cells = {"fair": {"verdict": "win", "ci95_%": [0.6, 0.9]},
+             "v42_seed0": {"verdict": "tie", "ci95_%": [-0.1, 0.4]},
+             "v42_seed1": {"verdict": "tie", "ci95_%": [-0.3, 0.6]}}
+    assert f.weakest(cells) == "v42_seed1"
+    cells["fair"]["verdict"] = "miss"            # a miss decides, whatever its interval
+    assert f.weakest(cells) == "fair"
 
 
 def test_the_figures_refuse(one_shot, tmp_path, capsys):
@@ -279,17 +307,78 @@ def test_the_figures_refuse(one_shot, tmp_path, capsys):
              "is not the committed one": ({**R, "set_digest": "x"}, {**P, "set_digest": "x"}),
              "set_digest: the rules'": (R, {**P, "set_digest": "y"}),
              "holds the run of seed 1": (R, {**P, "policy_seed": 1}),
-             "no per-tester loads": (R, copy.deepcopy(P))}
+             "no per-tester loads": (R, copy.deepcopy(P)),
+             "not 'every_cell'": ({**R, "lock": {"judged_unit": "pooled"}},
+                                  {**P, "lock": {"judged_unit": "pooled"}})}
     for c in cases["no per-tester loads"][1]["results"]["s45"].values():
         c["mean"].pop("loads_A")
     for msg, (r_, p_) in cases.items():
         (tmp_path / "r.json").write_text(json.dumps(r_))
         (tmp_path / "p.json").write_text(json.dumps(p_))
         out = refused(f.main, ["--rules", str(tmp_path / "r.json"), "--policy",
-                               f"seed0={tmp_path / 'p.json'}", "--out-dir", str(tmp_path)],
-                      capsys)
+                               f"seed0={tmp_path / 'p.json'}", "--smoke", "--out-dir",
+                               str(tmp_path)], capsys)
         assert msg in out, (msg, out)
+    # stand-in data: PLACEHOLDER cells only with --smoke, and --smoke never under docs/
+    d = one_shot["dir"]
+    base = ["--rules", str(d / "rules.json"), "--policy", f"seed0={d / 'seed0.json'}"]
+    assert "PLACEHOLDER" in refused(f.main, [*base, "--out-dir", str(tmp_path)], capsys)
+    assert "never committed" in refused(f.main, [*base, "--smoke", "--out-dir",
+                                                 str(ROOT / "docs" / "figures")], capsys)
     assert not (tmp_path / "v43_fig7_1.png").exists()
+
+
+# --- figure 5.1 -----------------------------------------------------------------------------------
+@pytest.fixture(scope="module")
+def smoke_baselines(tmp_path_factory):
+    """scripts/v43_baselines.py --smoke on the PLACEHOLDER fixtures: every rule (the searches
+    left out: costly), 2 shifts per length, every variant. NOT a baseline."""
+    out = tmp_path_factory.mktemp("baselines") / "smoke.json"
+    script("v43_baselines").main(["--smoke", "--timing-files", *PH, "--limit", "2",
+                                  "--players", *ev.RULE_NAMES, "--out", str(out)])
+    return out
+
+
+def test_figure_5_1(smoke_baselines, tmp_path):
+    f = script("plot_v43_model")
+    assert f.main(["--baselines", str(smoke_baselines), "--smoke", "--out-dir",
+                   str(tmp_path)]) == 0
+    assert (tmp_path / "v43_fig5_1.png").stat().st_size > 10_000
+    d = json.loads((tmp_path / "v43_fig5_1.json").read_text())
+    b = json.loads(smoke_baselines.read_text())
+    assert d["source"]["smoke"] and d["against"] == "svf-imm"
+    assert d["players"][:6] == list(ev.BAR_CANDIDATES[1:]) and "svf-imm" not in d["players"]
+    for v in ev.JUDGED:
+        for c, x in d["scenarios"][v].items():
+            assert x["bar"] == b["bar"][v][c]
+            assert set(x["players"]) == set(ev.RULE_NAMES) - {"svf-imm"}
+            for p, s in x["players"].items():   # the baselines' own summary, every rule
+                assert [s["mean_%"], *s["ci95_%"]] == b["summary"][v][c]["players"][p]["vs_svf_%"]
+                assert s["n"] == 4
+
+
+def test_figure_5_1_refuses(smoke_baselines, tmp_path, capsys):
+    f = script("plot_v43_model")
+    out = ["--out-dir", str(tmp_path / "figs")]
+    assert f.main(["--baselines", str(tmp_path / "dev.json"), *out]) == 1
+    assert "not yet" in capsys.readouterr().out
+    b = json.loads(smoke_baselines.read_text())
+    cases = {"--smoke": (b, []),                             # a smoke baseline without --smoke
+             "not the development set's": ({**b, "set_digest": "x"}, ["--smoke"]),
+             "no bar": ({**b, "complete": False, "bar": {}}, ["--smoke"]),
+             "nothing to pair against": (copy.deepcopy(b), ["--smoke"])}
+    del cases["nothing to pair against"][0]["results"]["s45"][next(iter(b["cells"]))]["svf-imm"]
+    for msg, (data, flags) in cases.items():
+        (tmp_path / "b.json").write_text(json.dumps(data))
+        assert f.main(["--baselines", str(tmp_path / "b.json"), *flags, *out]) == 1
+        got = capsys.readouterr().out
+        assert msg in got, (msg, got)
+    assert f.main(["--baselines", str(smoke_baselines), "--smoke", "--out-dir",
+                   str(ROOT / "docs" / "figures")]) == 1
+    assert "never committed" in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        f.main(["--baselines", str(smoke_baselines), "--runs", "x", *out])
+    assert not (tmp_path / "figs").exists()
 
 
 # --- the decision log -----------------------------------------------------------------------------

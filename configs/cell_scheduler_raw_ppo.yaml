@@ -20,6 +20,7 @@ normalize_reward: false
 eval_freq: 100000
 eval_episodes: 100
 eval_seed: 100000
+eval_paired_svf: 10            # Figure 6.1: the policy against svf at each validation, paired (logging only; training/scheduler_eval.py)
 checkpoint_freq: 500000
 torch_threads: 1
 
