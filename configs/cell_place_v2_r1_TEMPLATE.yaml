@@ -63,7 +63,7 @@ c2:                                         # section 2: the belief on both axes
   clamp_axes: "[[AFTER READINGS: R2 decides whether z is clipped (xz) or passed unclipped (x)]]"
   range_from: pool
 
-resources:                                  # as v4.2's launchers
-  per_run_gb: 2
+resources:                                  # v4.2's measured place runs: 2.8-3.5 GB
+  per_run_gb: 3.5                           # (docs/v4_2_place_r1.md); 3 GB kept free as v4.2's
   reserve_gb: 3
   max_trainings: 2                          # the whole machine, shared with v4.3 and unload v2

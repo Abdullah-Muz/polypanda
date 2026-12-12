@@ -7,14 +7,14 @@
 #
 #   scripts/launch_place_v2.sh pilot [--dry-run] [--nice N]
 #   scripts/launch_place_v2.sh seeds [--dry-run] [--nice N] [--at-once 1|2]
-#   (--dry-run only: --repo DIR --branch NAME --logs DIR --runs DIR --python PY --mem-gb N
+#   (--dry-run only: --repo DIR --branch NAME --logs DIR --runs DIR --python PY --mem-gb G
 #    --trainings N, to rehearse the checks on another tree or machine state)
 #
 # pilot: configs/cell_place_v2_ppo_pilot.yaml, seed 0, run cell_place_v2_r1_pilot_seed0.
 # seeds: configs/cell_place_v2_ppo.yaml, seeds 0, 1, 2, runs cell_place_v2_r1_seed{0,1,2}; with
 #        --at-once 2 (default) seeds 0 and 1 together, then 2, as v4.2's rounds; --at-once 1 one by
 #        one. Before each run the detached launcher waits for a slot (fewer than 2 trainings on the
-#        machine, 2 GB a run plus 3 GB free).
+#        machine, 3.5 GB a run plus 3 GB free).
 # Logs and markers: ~/scratch/logs/v44_place_v2_r1/ (not a v4.2 directory); runs in
 # ~/projects/polypanda/runs/ under names no v4.2 run has.
 #
@@ -30,7 +30,7 @@
 # round sheet configs/cell_place_v2_r1.yaml and the configs it names committed and loading (no
 # placeholder left; polypanda.training.place_v2_round); the pool committed with the sheet's digest;
 # no run dir or log of this round's runs; at most 2 trainings on the machine with this launch's;
-# 2 GB a run plus 3 GB available. --dry-run prints every check and the exact training commands,
+# 3.5 GB a run plus 3 GB available. --dry-run prints every check and the exact training commands,
 # and writes nothing.
 set -u
 SELF=$(readlink -f "$0")
@@ -40,7 +40,13 @@ HERE=$HOME/scratch/logs/v44_place_v2_r1
 RUNS=$HOME/projects/polypanda/runs
 PY_OVERRIDE=""; MEM_OVERRIDE=""; TRAIN_OVERRIDE=""
 MODE=""; DRY=0; NICE=10; ATONCE=2; OVERRIDE=0
-PER_RUN_GB=2; RESERVE_GB=3; MAX_TRAININGS=2
+# Memory, in MiB (MemAvailable): 3.5 GB a run, the top of v4.2's measured place runs (2.8-3.5 GB
+# for the learner, its validation env and 4 env processes of about 0.55 GB: docs/v4_2_place_r1.md
+# sections on pilot 1 and the round (v42-integration), the note in configs/cell_place_ppo_r2.yaml,
+# and pilot 1's sampled RSS, about 2.8 GB, in ~/scratch/logs/v42_place_pilot/mem.log), plus 3 GB
+# kept free, two trainings at once at most, as v4.2's launchers.
+PER_RUN_MB=3584; RESERVE_MB=3072; MAX_TRAININGS=2
+gb() { awk -v m="$1" 'BEGIN {printf "%.1f", m / 1024}'; }
 PILOT_RUN=cell_place_v2_r1_pilot_seed0; PILOT_SEED=0; PILOT_CFG=configs/cell_place_v2_ppo_pilot.yaml
 SEED_CFG=configs/cell_place_v2_ppo.yaml; SEEDS="0 1 2"
 SHEET=configs/cell_place_v2_r1.yaml
@@ -71,13 +77,13 @@ else RUNNAMES=""; for s in $SEEDS; do RUNNAMES="$RUNNAMES cell_place_v2_r1_seed$
 # --- the detached part (after every check and the run-once marker) --------------------------------
 export PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 log() { echo "$(date '+%F %T') $*" >> "$CHAIN"; }
-wait_slot() {   # fewer than MAX_TRAININGS trainings, and PER_RUN_GB + RESERVE_GB available
+wait_slot() {   # fewer than MAX_TRAININGS trainings, and PER_RUN_MB + RESERVE_MB available
   local n avail
   while :; do
     n=$(pgrep -fc "scripts/train.py" || true)
-    avail=$(awk '/^MemAvailable:/ {printf "%d", $2 / 1048576}' /proc/meminfo)
-    [ "$n" -lt $MAX_TRAININGS ] && [ "$avail" -ge $((PER_RUN_GB + RESERVE_GB)) ] && return 0
-    log "waiting for a slot: $n trainings, ${avail} GB available"; sleep 120
+    avail=$(awk '/^MemAvailable:/ {printf "%d", $2 / 1024}' /proc/meminfo)
+    [ "$n" -lt $MAX_TRAININGS ] && [ "$avail" -ge $((PER_RUN_MB + RESERVE_MB)) ] && return 0
+    log "waiting for a slot: $n trainings, $(gb $avail) GB available"; sleep 120
   done
 }
 train() {       # $1 config, $2 seed, $3 run name
@@ -207,18 +213,20 @@ if [ "$MODE" = pilot ]; then
   for s in $SEEDS; do [ -e "$RUNS/cell_place_v2_r1_seed$s" ] && bad "a seed's run dir exists before the pilot: cell_place_v2_r1_seed$s"; done
 fi
 
-# resources: at most 2 trainings on the machine with this launch's, 2 GB a run plus 3 GB free
+# resources: at most 2 trainings on the machine with this launch's, 3.5 GB a run plus 3 GB free
 if [ -n "$TRAIN_OVERRIDE" ]; then n=$TRAIN_OVERRIDE; else n=$(pgrep -fc "scripts/train.py" || true); fi
-if [ -n "$MEM_OVERRIDE" ]; then avail=$MEM_OVERRIDE; else avail=$(awk '/^MemAvailable:/ {printf "%d", $2 / 1048576}' /proc/meminfo); fi
-need=$((PER_RUN_GB * ATONCE + RESERVE_GB))
+if [ -n "$MEM_OVERRIDE" ]; then avail=$(awk -v g="$MEM_OVERRIDE" 'BEGIN {printf "%d", g * 1024}')
+else avail=$(awk '/^MemAvailable:/ {printf "%d", $2 / 1024}' /proc/meminfo); fi
+need=$((PER_RUN_MB * ATONCE + RESERVE_MB))
+what="$(gb $PER_RUN_MB) a run x $ATONCE + $(gb $RESERVE_MB) free"
 [ $((n + ATONCE)) -le $MAX_TRAININGS ] && ok "$n trainings running, $ATONCE more at once: at most $MAX_TRAININGS" \
   || bad "$n trainings running and $ATONCE more would be over $MAX_TRAININGS at once$([ "$MODE" = seeds ] && echo ' (--at-once 1?)')"
-[ "$avail" -ge "$need" ] && ok "${avail} GB available, $need needed ($PER_RUN_GB a run x $ATONCE + $RESERVE_GB free)" \
-  || bad "${avail} GB available, $need needed ($PER_RUN_GB a run x $ATONCE + $RESERVE_GB free)"
+[ "$avail" -ge "$need" ] && ok "$(gb $avail) GB available, $(gb $need) needed ($what)" \
+  || bad "$(gb $avail) GB available, $(gb $need) needed ($what)"
 pgrep -af "run_v42_cell.py|dev_cell_v42.sh|final_cell_v42.sh" | head -2 | cut -c1-160 | sed 's/^/  note: running: /' | tee -a "$CHECKLOG"
 
 # the exact commands
-say "the training commands (from $REPO, nice $NICE; each after a slot: < $MAX_TRAININGS trainings, $((PER_RUN_GB + RESERVE_GB)) GB available):"
+say "the training commands (from $REPO, nice $NICE; each after a slot: < $MAX_TRAININGS trainings, $(gb $((PER_RUN_MB + RESERVE_MB))) GB available):"
 cmd() { echo "    nice -n $NICE /usr/bin/time -v .venv/bin/python scripts/train.py --config $1 --seed $2 --name $3 --runs-dir $RUNS > $HERE/$3.log 2>&1 < /dev/null"; }
 if [ "$MODE" = pilot ]; then cmd $PILOT_CFG $PILOT_SEED $PILOT_RUN
 elif [ "$ATONCE" = 2 ]; then

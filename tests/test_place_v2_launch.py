@@ -156,7 +156,8 @@ def test_a_filled_sheet_loads_and_a_wrong_one_does_not(tmp_path):
                         (("pool", "path", "data/handoff/cell_place_handoffs_train_v2.json"),
                          "pool"),
                         (("c2", "clamp_axes", "z"), "C2 clamp"),
-                        (("resources", "max_trainings", 3), "at most 2")):
+                        (("resources", "max_trainings", 3), "at most 2"),
+                        (("resources", "per_run_gb", 2), "3.5 GB a run")):
         bad = _filled_sheet("0123456789ab")
         bad[change[0]][change[1]] = change[2]
         p.write_text(yaml.safe_dump(bad))
@@ -182,6 +183,7 @@ def test_the_rehearsal_passes_and_prints_the_commands(rig):
     rc, out = dry(rig)
     assert rc == 0, out
     assert "DRY RUN: every check passed; nothing launched" in out
+    assert "100.0 GB available, 6.5 needed (3.5 a run x 1 + 3.0 free)" in out
     assert (f"/usr/bin/time -v .venv/bin/python scripts/train.py --config "
             f"configs/cell_place_v2_ppo_pilot.yaml --seed 0 --name cell_place_v2_r1_pilot_seed0 "
             f"--runs-dir {rig['runs']}") in out
@@ -261,8 +263,8 @@ def test_refuses_a_second_launch(rig):
 
 def test_refuses_over_two_trainings_or_short_memory(rig):
     refused(rig, "would be over 2 at once", trainings="2")
-    refused(rig, "1 GB available, 5 needed", mem="1")
-    out = refused(rig, "6 GB available, 7 needed", mode="seeds", mem="6")
+    refused(rig, "6.0 GB available, 6.5 needed", mem="6")       # 3.5 a run + 3 free
+    out = refused(rig, "9.5 GB available, 10.0 needed", mode="seeds", mem="9.5")
     assert "the pilot was never launched" in out
 
 

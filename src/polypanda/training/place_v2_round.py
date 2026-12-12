@@ -192,9 +192,9 @@ def round_problems(r: PlaceV2Round) -> list[str]:
     if r.c2.clamp_axes not in ("x", "xz") or r.c2.range_from != "pool":
         bad.append(f"C2 clamp {r.c2.clamp_axes!r} from {r.c2.range_from!r}: 'x' or 'xz', "
                    "from the pool")
-    if r.resources.max_trainings > 2 or r.resources.per_run_gb < 2 or r.resources.reserve_gb < 3:
+    if r.resources.max_trainings > 2 or r.resources.per_run_gb < 3.5 or r.resources.reserve_gb < 3:
         bad.append(f"resources {dataclasses.astuple(r.resources)}: at most 2 trainings, "
-                   "at least 2 GB a run and 3 GB kept free")
+                   "at least 3.5 GB a run and 3 GB kept free")
     return bad
 
 
