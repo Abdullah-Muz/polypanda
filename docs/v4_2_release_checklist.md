@@ -185,6 +185,7 @@ The README on this branch has the v4.2 parts drafted (`README.md`). Final number
   - every C1-C5 number, and the results.md anchor (the cell report);
   - every round-3 number and verdict (the unload's round 3 or its stop);
   - the choice of 3-5 lessons.
+- **Noted 2026-12-11, the v4.3 row:** the user's wording for it is "plan approved, data sets drawn, no training yet". The approval is on `v43-plan` `a1e7a59` and the sets on `v43-dev` (`9460e17`), neither in this tree. Before release, merge `v43-plan` `a1e7a59` into `v42-integration`, or reword the row so it claims only what the released tree holds.
 - **For the user** (README comment under the roadmap): the v4.3 row's wording. The v4.3 plan was approved on `v43-plan` `a1e7a59`, after this tree's merge 4. The row is unchanged.
 - **New:** `docs/v4_3_writeup_outline.md`, the v4.3 write-up's sections, tables and figures and the tool or result that fills each. A plan, not a result (D1).
 - **Links:** `docs/v4_2_unload_r2.md` and `docs/v4_2_unload_r3.md`, named in the drafts, exist only after step 3's merge. The README's visible text links only files in this tree. Its new place-gap paragraph links `docs/v4_2_cell.md`, whose sections 10-15 arrive with step 4's merge.
@@ -218,6 +219,7 @@ The v4.1 precedent: package the models, put the archive's sha256 in `scripts/fet
    - Run `uv run python scripts/package_models.py --tag v4.2`.
    - Put its sha256 and `TAG="v4.2"` in `scripts/fetch_models.sh`.
    - Commit both. Never commit the archive itself.
+   - *Decided by the user on 2026-12-11:* v4.2's archive ships **every run behind a reported result**, as v4.1's did (its door rounds, the insertion's pilot and stopped round 1), not only the locked runs. The candidate list (earlier rounds, `cell_unload_r2_seed*`, the pilots and the stopped presentation pilots) and the size estimate are in `docs/v4_2_packaging_rehearsal.md` section 4 on branch `v42-pkg-rehearsal` (`aa1c4b8`). That rehearsal packaged only the locked runs, so its `RUNS` patch must be widened.
 2. **The final docs.** README, `docs/results.md` and the model cards (sections 4 and 5), committed on `v42-integration`. Check that `grep TODO(` comes back empty.
 3. **Modes:** `git diff main --summary | grep mode` is empty, with no exec bit on docs, figures or configs. Fix with `chmod` and commit.
 4. **The final tests** (section 3) at the exact commit to be merged, and section 1's check that only docs, results and the release scripts changed since the cell lock commit (D3).
