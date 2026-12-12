@@ -294,7 +294,7 @@ The learned presentation was stopped on 2026-12-09 after three one-seed pilots, 
 
 ## v4.2 development runs, not adopted
 
-- **Place round 1** (`cell_place_r1_seed{0,1,2}`, 1M steps at `de50ac7`): 100 / 100 / 95 of 100 fresh training-stream episodes. Seed 2 stopped at about 937k steps when the WSL VM went down; its round-1 policy is its 900k checkpoint (the user's decision), and it lost every flipped bin hand-off. Before it, four one-seed pilots (`cell_place_r1_pilot{1,2,3,4}_seed0`), and before round 2 its pilot (`cell_place_r2_pilot_seed2`).
+- **Place round 1** (`cell_place_r1_seed{0,1,2}`, 1M steps at `de50ac7`): 100 / 100 / 95 of 100 fresh training-stream episodes. Seed 2 stopped at about 937k steps, most likely when the WSL VM went down; its round-1 policy is its 900k checkpoint (the user's decision), and it lost every flipped bin hand-off. Before it, four one-seed pilots (`cell_place_r1_pilot{1,2,3,4}_seed0`), and before round 2 its pilot (`cell_place_r2_pilot_seed2`).
 - **Pick round 1** (`cell_pick_r1_seed{0,1,2}`, 1.5M steps at `999b675`): the warm start of rounds 2 and 3. On `cell_pick_dev_v1` 200 / 200 / 200 held, the learned insertion from the grasps 183 / 196 / 195 against 199.
 - **Pick round 2** (`cell_pick_r2_seed{0,1,2}`, 1M steps at `18906e4`): not used. Its fallback applied: seed 1's final missed K3 (+0.85 s against the script) and its grasps inserted 171 of 200 against round 1's 196. Its pilots: `cell_pick_r2_pilot_seed0`, `cell_pick_r2_pilot2_seed0`.
 - **Pick round 3 pilots** (`cell_pick_r3_pilot_seed1`, a no-go at its final checkpoint only; `cell_pick_r3_pilot2_seed1`, a go after the learning rate was decayed).
