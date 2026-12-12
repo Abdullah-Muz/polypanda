@@ -185,6 +185,8 @@ The README on this branch has the v4.2 parts drafted (`README.md`). Final number
 - **New:** `docs/v4_3_writeup_outline.md`, the v4.3 write-up's sections, tables and figures and the tool or result that fills each. A plan, not a result (D1).
 - **Links:** `docs/v4_2_unload_r2.md` and `docs/v4_2_unload_r3.md`, named in the drafts, exist only after step 3's merge. The README's visible text links only files in this tree. Its new place-gap paragraph links `docs/v4_2_cell.md`, whose sections 10-15 arrive with step 4's merge.
 
+*Noted 2026-12-11 (branch `v42-figures`; no target, result or other branch changed; the tables above are left as written):* `docs/results.md` now has a v4.2 section and `docs/model_cards.md` the place's and the pick's cards, filled from the committed lock and one-shot sections (targets 4.1, 4.2 and 4.4), the round docs and `configs/cell_locks.yaml`. The README's results.md anchor is filled. Every marker left in the three files is `TODO(unload r3)`, `TODO(v4.2 cell)` or `TODO(release)` (the v4.2 model archive, section 7). `docs/v4_2_cell_run_readiness.md` was copied here unchanged from `v42-integration-dryrun2` `be04b9a`, so it outlives the throwaway branches. Section 8 below is a "What I learned" shortlist for the user. As in the README, the new text names `docs/v4_2_unload_r2.md` and `docs/v4_2_cell.md` sections 10-15, which arrive with steps 3 and 4.
+
 ## 6. Decisions (the user, 2026-12-10) and the remaining notes
 
 **Decided by the user on 2026-12-10**, all six as recommended (relayed by the coordinator). No target changed.
@@ -225,3 +227,17 @@ The v4.1 precedent: package the models, put the archive's sha256 in `scripts/fet
    - `scripts/fetch_models.sh` downloads and verifies the archive from the release;
    - the README's release links (`releases/tag/v4.2`) resolve.
 9. **Commit trailers:** no `Co-Authored-By` trailer on any commit (the user's standing rule).
+
+## 8. "What I learned" (v4.2): a shortlist for the user to choose from
+
+*Drafted 2026-12-11 on `v42-figures`, from committed docs only. Not README text: the README's section keeps its ten candidates and its `TODO(v4.2 cell)` comment until the user chooses 3-5 of these (or of the README's ten), and the cell's and the unload's lessons are added. Each line names its source.*
+
+1. **The learned skills bought their time with force.** The place and the pick are 1.45–2.35 s faster than speed-matched scripts and neither is gentler (place p90 tray force 1.7–1.9 times, pick median peak force 1.9 times): the rewards priced time and the 50 N limit, not the force in between. (Targets 4.1 and 4.2, the one-shots.)
+2. **Measure a skill by the skill that comes next.** Pick seed 0 held 300 of 300 but cost the insertion 10 against 2 (K2), and round 2's height cost moved seed 1's grasps to where the insertion fails; the unload's round-2 hand-offs, reliable by its own bar for two seeds, cost the locked place 80 to 202 of 312 places. (`v4_2_pick_r2.md` section 8, targets 4.2, `v4_2_cell.md` sections 12 and 15 on `v42-cell`.)
+3. **A policy finds the gaps in its judge.** The cell's inspection rule read any white as a label (192 of 300 perturbed presentations without the label wholly in view), and a presentation pilot captured blurred images with its command ahead of a moving arm and gained by failing early. (Targets 4.4; `v4_2_present_env.md` section 3; `v4_2_present_r1.md` sections 7-8.)
+4. **Measure the ceiling before training.** Under the shared limits the presentation could gain at best about 0.40 s against a 0.5 s bar, so a tie was the best verdict open to it; it was trained anyway and stopped after three pilots. (`v4_2_present_env.md` section 9.8; targets 4.4.)
+5. **A held-out set covers what the training feeder covers.** The pick never saw a module a quarter turn round, because the cell's feeder never presents one; on the stretch set seed 1 held none of those 157. (Targets 4.2, the stretch set.)
+6. **A fix that misses its bar is still a miss.** The cell-side clamp cut the place-gap loss from 101 / 191 / 128 to 29 / 97 / 63 of 312 but missed the bar fixed before it ran; it was adopted after the data were seen and is reported as both. (`v4_2_cell.md` sections 13-15 on `v42-cell`.)
+7. **At a constant learning rate, the final checkpoint lands wherever the last update left it.** The pick's round-3 pilot 1 failed its gate at its final checkpoint, while the checkpoint one update earlier inserted 116 of 120 against 109; decayed to zero, the late checkpoints stopped swinging. The unload's round-2 seed 1 ended at 49 of 60 after 55 at 1.9M. (`v4_2_pick_r3.md` sections 5-7; `v4_2_unload_r2.md` section 6.4 on `v42-unload-r2`.)
+
+Left out of the shortlist, still in the README's ten: a pilot read on the development set counts as a round (the unload's round 1); give the learned and the scripted actor the same in-hand information (the grip-belief fix); a curriculum's rule for moving on can stall it (the unload's round-2 pilot 1). Still to come: the cell's lesson (C4) and the unload's, if any.
