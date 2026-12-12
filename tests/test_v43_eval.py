@@ -15,6 +15,7 @@ from polypanda.scheduling import v43_eval as ev
 from polypanda.scheduling import v43_lock as lk
 from polypanda.scheduling.cell import Shift, play
 from polypanda.scheduling.cell_timings import read_timing
+from polypanda.scheduling.disturb import Block, DisturbedCell
 from polypanda.scheduling.rules import Rule, SvfWithout
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,15 +48,60 @@ def test_svf_without_a_tester_never_serves_it(dev, variant, skip):
         SvfWithout(3)
 
 
-def test_svf_without_a_tester_is_svf_where_the_tester_is_not_chosen(dev):
-    """Where svf itself never picks the tester, the rule plays svf's shift exactly."""
+@pytest.mark.parametrize("name", [f"svf-{ld}-no{t}" for ld in ("imm", "bat") for t in "ABC"])
+def test_every_svf_without_name_builds_its_rule(name):
+    """The six names the baselines and the one-shot run (RULE_NAMES) build the rule they name."""
+    p = ev.make_player(name, 2_100_000)
+    assert isinstance(p, SvfWithout) and p.name == name and name in ev.RULE_NAMES
+    assert (p.skip, p.load) == ("ABC".index(name[-1]), name.split("-")[1])
+
+
+@pytest.mark.parametrize("load", ["imm", "bat"])
+def test_svf_without_a_tester_is_svf_where_svf_picks_another(dev, load):
+    """At every decision where svf (same load, same state) picks another tester, the rule makes
+    svf's visit exactly; and it never serves its tester on an unblocked shift. (Checked per
+    decision: on the PLACEHOLDER fixtures svf serves all three testers in every shift tried, so
+    comparing whole shifts "where svf never picks the tester" would compare nothing.) S-v43, so
+    retests make the two loads differ."""
     tm = read_timing(ROOT / PH[0], allow_placeholder=True)
-    s = dev["shifts"][1]
-    sh = Shift(ev.scenario_of("s45", s["n_modules"]), tm, s["shift_seed"])
-    svf = play(sh, Rule("svf", "imm"), trace=True)
-    used = {e[1] for e in svf.trace if e[0] == "serve"}
-    for skip in {0, 1, 2} - used:
-        assert play(sh, SvfWithout(skip)).kpis() == svf.kpis()
+    svf, same = Rule("svf", load), 0
+    for s in dev["shifts"][:2]:
+        sh = Shift(ev.scenario_of("v43", s["n_modules"]), tm, s["shift_seed"])
+        for skip in range(3):
+            rule = SvfWithout(skip, load)
+
+            def checked(c, rule=rule, skip=skip):
+                nonlocal same
+                a, ref = rule(c), svf(c)
+                if ref[0] != skip:
+                    assert a == ref
+                    same += 1
+                return a
+
+            c = play(sh, checked, trace=True)
+            assert skip not in {e[1] for e in c.trace if e[0] == "serve"}
+            assert c.judged + c.not_tested == s["n_modules"]
+    assert same > 0
+
+
+@pytest.mark.parametrize("skip", [0, 1, 2])
+def test_svf_without_a_tester_serves_it_only_when_nothing_else_can_be_done(skip):
+    """With another tester blocked (the stretch set's case; the one-shot runs the rules there), a
+    parked module may have nowhere left but the skipped tester: only then is it served, and the
+    shift still finishes with every module accounted for."""
+    tm = read_timing(ROOT / PH[1], allow_placeholder=True)
+    rule, fallbacks = SvfWithout(skip), 0
+    for seed in range(2_100_000, 2_100_010):                        # (development seeds)
+        c = DisturbedCell(Shift(ev.scenario_of("v43", 30), tm, seed), Block((skip + 1) % 3, 6))
+        while not c.finished:
+            k, src = rule(c)
+            if k == skip:
+                assert not any(c.has_work(j) for j in range(3) if j != skip)
+                fallbacks += 1
+            c.act((k, src))
+        kp = c.kpis()
+        assert kp["judged"] + kp["not_tested"] + kp["lost"] == 30
+    assert fallbacks > 0
 
 
 # --- the players and the runs --------------------------------------------------------------------

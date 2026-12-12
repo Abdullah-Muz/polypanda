@@ -146,6 +146,24 @@ def test_the_baselines_refuse_the_held_out_sets_and_placeholders(capsys, monkeyp
     assert b.default_cells() == list(ev.EVAL_CELLS)              # (the loo cells: training only)
 
 
+def test_the_baselines_run_svf_without_each_tester_and_the_bar_needs_them(capsys, tmp_path):
+    """Decision 4's candidates are default players and bar candidates; a smoke dry run (PLACEHOLDER
+    fixtures, nothing played) accepts all six svf-without names."""
+    b = script("v43_baselines")
+    names = [f"svf-{ld}-no{t}" for ld in ("imm", "bat") for t in "ABC"]
+    assert set(names) <= set(ev.RULE_NAMES)
+    assert {"svf-imm-noA", "svf-imm-noB", "svf-imm-noC"} <= set(ev.BAR_CANDIDATES)
+    base = ["--smoke", "--timing-files", *PH, "--limit", "2", "--out", str(tmp_path / "x.json"),
+            "--dry-run"]
+    b.main(base)                                          # the default players: every one
+    out = capsys.readouterr().out
+    assert f"{len(ev.RULE_NAMES) + len(ev.SEARCHES)} players" in out
+    b.main([*base, "--players", *names])
+    out = capsys.readouterr().out
+    assert "6 players" in out and "dry run: every check passed; nothing run" in out
+    assert not (tmp_path / "x.json").exists()
+
+
 def test_the_baselines_refuse_a_dirty_tree_when_binding(capsys, monkeypatch, tmp_path):
     b = script("v43_baselines")
     monkeypatch.setattr(ev, "tree_problems", lambda root=ev.ROOT: [" M src/x.py"])
