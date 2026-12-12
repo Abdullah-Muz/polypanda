@@ -8,6 +8,8 @@
 
 *2026-12-11, about 23:05: `v42-integration` is now `1df3e49` (two CI test fixes), and the prepared resolutions carry its skip guard. Sections 2.2 and 3.2 still hold; see section 9.*
 
+*2026-12-12 (outcome B, the release checklist's outcome S): round 3 failed, so section 2 (outcome A) does not apply. Section 3.2's steps 1-4 are committed on `v42-integration`: `4e186f4` merges `v42-unload-r2` `049f66c`, `c7ab833` merges `v42-cell` `87f65ef`, and then come the lint commit `22d1e02` and the dated targets note `d8505b0`. What is left starts at step 5. The release's remaining order is in [the release checklist](v4_2_release_checklist.md), section 0.*
+
 ## 1. The dry-run merge (checklist steps 3 and 4)
 
 **Base: `v42-integration` `93b8104`, not main.**

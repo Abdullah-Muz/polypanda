@@ -4,6 +4,33 @@
 
 The release is ready when every box in sections 4 and 5 is ticked and `grep -n "TODO(" README.md` prints nothing.
 
+## 0. Outcome S (2026-12-12): what is done and what is left, in order
+
+*Updated 2026-12-12 on `v42-figures`. Unload round 3 failed (its second and final pilot was NO-GO), so the unload stays scripted in v4.2 and the cell has 13 cells (D6). The user decided that a learned unload goes to a later release. Every outcome-L branch below is marked "not taken (outcome S)". No target, result or other branch changed.*
+
+**Done:**
+- [x] **Round 3's record:** `v42-unload-r2` `049f66c` (`docs/v4_2_unload_r3.md` sections 14-15: pilot 2 NO-GO, round 3 fails, no lock and no one-shot), merged into `v42-integration` as `4e186f4`.
+- [x] **D6's cell change:** `v42-cell` `87f65ef` (the unload scripted in every cell, 13 cells), merged into `v42-integration` as `c7ab833`. The lint-only commit `22d1e02` and the dated note in targets section 6 (`d8505b0`) followed.
+- [x] **The write-up resolved to S:** README, `docs/results.md` and `docs/model_cards.md`. No `TODO(unload r3)` and no VARIANT draft is left.
+- [x] **Round 3's figures:** `docs/figures/v4_2_unload_r3_learning.png` (both pilots, staged from `v42-unload-r2` `049f66c` with `--r3-pilot-only`) and `docs/figures/v4_2_unload_r3_handoffs.png` (the pilots' hand-off centring), each with its JSON and inputs under `results/v4/`. Both are linked in the README and in `docs/results.md`.
+- [x] **The clip:** `scripts/record_v42_clip.py` (`1c15865`), shown first in the README (`fc97d13`). Attaching the 1080p mp4 to the GitHub release is left (the README's `TODO(release)` comment, step 11 below).
+- [x] **The lessons:** the README uses the four the user chose on 2026-12-11 (section 8's note), and round 3 is added to lesson 1. The cell's own lesson is still to come (step 6).
+- [x] **The filler:** `scripts/fill_v42_writeup.py` reads the outcome from README.md (resolved to S), so `--outcome` is not needed and `--unload-report` is refused. It accepts only a cell report with S's 13 cells.
+- [x] **Packaging dry run:** `~/scratch/pkg_v42/package_models_v42.patch` (for `v42-integration`, not `v42-figures`; not committed) wrote `polypanda-models-v4.2.tar.gz`, 365.7 MB, sha256 `9a42c6152af7330605b2386d5ca1344575f6a981b11f4a2fea932484945f74ef`. Its logs are in `~/scratch/pkg_v42/`.
+
+**Left, in this order:**
+1. [ ] **Cell development stage** on `v42-integration` (section 4; the readiness doc, `docs/v4_2_cell_run_readiness.md` section 3.2, step 6, with `GO_CELL_B`).
+2. [ ] **Cell lock:** needs the user's approval (section 4).
+3. [ ] **Cell final shifts** (C1-C5, seeds 2001-2006) at the cell lock's commit (section 4).
+4. [ ] **Cell report** committed, then the `v4_2_cell_c1` figure from it (section 4).
+5. [ ] **The filler:** `--apply` with `--cell-report` and `--archive` (section 5's note of 2026-12-11).
+6. [ ] **Hand-written prose:** every placeholder the filler lists as prose. These are the C3-C5 paragraph, the cell's lesson and the candidates comment, the "complete" status line, the cell's limitations, the cell parts of `docs/results.md` and the model cards' limitation lines. Then the release-draft banner.
+7. [ ] **Merge-day sequence,** as written in sections 1 (step 6 and the check before step 7), 2.6 and 3, with D4's dated note (section 6). It is not repeated here.
+8. [ ] **Packaging patch** committed on `v42-integration` (section 7, step 1).
+9. [ ] **`scripts/fetch_models.sh`:** set `TAG="v4.2"` and the released archive's sha256 (section 7, step 1).
+10. [ ] **Release notes:** the drafts in `v4_2_release_drafts.md`, in the user's OneDrive folder, not in the repo. Fill their `[[...]]` cell placeholders from the committed report.
+11. [ ] **The user's tag and release:** section 7, steps 3-9. That covers modes, the final tests, the merge to main, push, tag, then `gh release create` with the archive and the mp4.
+
 ## 1. Merge order
 
 `docs/v4_2_integration.md` merged in this order: `v42-cell`, then `v42-pick-r2`, then `v42-present-env`, then `v43-plan`. It re-merged each branch at its new tip, and it predicts the unload's merge last, "when its rounds are done" (section 5 there). main `6f61c9e` is an ancestor of `v42-integration`, so main itself brings nothing new to the merge.
@@ -14,8 +41,8 @@ The release is ready when every box in sections 4 and 5 is ticked and `grep -n "
 |---|---|---|---|
 | 1 | `v42-pick-r2` | `838da4a` (locked; one-shot and stretch done) | already merged at `838da4a` (merge 5, `b28ba5b`): a no-op unless it moves |
 | 2 | `v42-present-env` | `69f9a90` (stopped; stays scripted) | already merged (merge 3, `29e24cb`): a no-op unless it moves |
-| 3 | `v42-unload-r2` | **its final tip**: round 3's lock and one-shot, or the commit recording that the unload stays scripted | clean at `e32cb69`. The tip moved to `a2f4a2e` during this prep ("the user chose 4M steps for round 3": `docs/v4_2_targets.md` +2, `docs/v4_2_unload_r3.md`), and it was re-checked there: still clean. Re-check at the final tip |
-| 4 | `v42-cell` | **its tip with every cell-code change**: the sensing fix and, only if round 3 fails, the pre-approved `unload: script` change (section 2.5) | clean at `80b2d00`. Its worktree has uncommitted cell-code changes. Re-check |
+| 3 | `v42-unload-r2` | **its final tip**: round 3's lock and one-shot, or the commit recording that the unload stays scripted | clean at `e32cb69`. The tip moved to `a2f4a2e` during this prep ("the user chose 4M steps for round 3": `docs/v4_2_targets.md` +2, `docs/v4_2_unload_r3.md`), and it was re-checked there: still clean. Re-check at the final tip. **Done (outcome S):** final tip `049f66c` (round 3 failed, the unload stays scripted), merged as `4e186f4` |
+| 4 | `v42-cell` | **its tip with every cell-code change**: the sensing fix and, only if round 3 fails, the pre-approved `unload: script` change (section 2.5) | clean at `80b2d00`. Its worktree has uncommitted cell-code changes. Re-check. **Done (outcome S):** tip `87f65ef` (the sensing fix `48106ed` and D6's change, 13 cells), merged as `c7ab833` |
 | 5 | **The cell runs on `v42-integration`** (decided 2026-12-10, section 6, D3) | the development stage, the fits, **the cell lock commit** on `v42-integration`, the final shifts at that commit, then their results and the report committed | see section 4 |
 | 6 | (on `v42-integration`) | README, `docs/results.md`, model cards, `package_models.py`, `fetch_models.sh`, the one dated stale-wording note (D4) (section 5) | **docs, results and the release scripts only** (check below) |
 | 7 | `v42-integration` into **main** (`--no-ff`) | the exact `v42-integration` commit from step 6 | fast-forward would also be possible. Use `--no-ff`, as decided, so main's tree is the evaluated tree plus the documentation of it |
@@ -41,6 +68,8 @@ The chain was `v42-integration` `93b8104`, then `v42-pick-r2` `838da4a`, then `v
 The conflicts below are **predicted** from what is still to be committed on those branches. Each was checked against the committed history.
 
 ### 2.2 `configs/cell_locks.yaml`: the unload's entry (if it locks)
+
+**Not taken (outcome S, 2026-12-12).** The unload has no entry, so only this section's last bullet applies.
 
 - **The cause.** `v42-unload-r2` branched from main `6f61c9e`, whose table ends at `insertion`. Its lock commit appends `unload:` after `insertion`. `v42-integration` already appended `place:` and `pick:` at that position. Both sides add at the end of the same file: an add/add conflict, like the place and pick locks in integration merge 2.
 - **The resolution:**
@@ -72,14 +101,15 @@ The conflicts below are **predicted** from what is still to be committed on thos
   - Keep `v42-integration`'s `PolicyPresent.begin` and its `judged` keys. Layer the sensing fix's belief changes on top. If the fix renames or changes `belief_in_hand`, update `PolicyPresent.begin` to the new hook, not the reverse.
   - The presentation is scripted in every cell, so `PolicyPresent` never runs in a shift. The equivalence test still runs it.
   - Then run `tests/test_cell_actors.py` (incl. `test_a_skills_actor_through_its_live_env_is_its_envs_episode`), `tests/test_grip_beliefs.py`, `tests/test_cell_present.py` and `tests/test_v42_cell.py`.
-- **A semantic note.** `merge-tree` cannot see this: if the unload locks, `PolicyUnload` will run round 3's env (`environments/cell_unload.py` changed on `v42-unload-r2`, +99/-26) through `LiveActor` with the run's `env_config.yaml`. The equivalence test must pass for the unload at the merged tree.
+- **Done:** the sensing fix was committed as `48106ed` on `v42-cell` and merged with `c7ab833`.
+- **A semantic note** (not taken, outcome S: no learned unload runs in the cell). `merge-tree` cannot see this: if the unload locks, `PolicyUnload` will run round 3's env (`environments/cell_unload.py` changed on `v42-unload-r2`, +99/-26) through `LiveActor` with the run's `env_config.yaml`. The equivalence test must pass for the unload at the merged tree.
 - **Also on the cell code:** any change to `control/`, `simulation/`, `scheduling/`, `environments/` or `evaluation/` invalidates the cell's visit-time fits (`docs/v4_2_cell.md` section 6, step 3). The sensing fix and the unload's merge must both land **before** the cell's development stage.
 
 ### 2.5 `tests/test_v42_cell.py`, `tests/test_cell_actors.py`, and the cell definitions (whichever way the unload goes)
 
 The three guard tests and the "no lock" cases name the unload as the one unlocked skill (`docs/v4_2_integration.md` sections 2 and 5).
 
-- **If the unload locks:**
+- **If the unload locks** (not taken, outcome S):
   - `missing_locks()` becomes `[]`.
   - The guard tests change again: the refusal list is empty, and a fake entry needs another skill or a removed one.
   - The learned-cell test gains the unload, and `test_any_learned_slot_is_checked_against_its_locks_hashes` needs another unlocked skill, the presentation.
@@ -93,6 +123,7 @@ The three guard tests and the "no lock" cases name the unload as the one unlocke
     - the guard tests;
     - a dated `docs/v4_2_cell.md` section.
   - The targets' round-3 rule already says "every v4.2 cell takes the speed-matched scripted unload". **Pre-approved by the user on 2026-12-10 (D6), as a contingency only.** The cell agent makes the change on `v42-cell`, and only if round 3 fails. It is not made here or in advance.
+  - **Done (2026-12-12):** round 3 failed. The change is `v42-cell` `87f65ef`, merged into `v42-integration` as `c7ab833`.
 
 ### 2.6 Not conflicts, but check at the merge
 
@@ -123,24 +154,24 @@ Run in `v42-integration`'s worktree (or a fresh one with `uv sync`, and `externa
 
 ## 4. What must exist before release
 
-- [ ] **The unload outcome**, committed on `v42-unload-r2` and merged. Either:
-  - round 3's lock (all three seeds or none) and `unload_final_v1` run once at the lock commit, with the report (`scripts/unload_v42_report.py`), its results directory and its "as it came" entry in targets 4.3, then the stretch set if the user says; or
-  - the record that the unload stays scripted for v4.2. That is round 3 failing (a), or its replay firing under model E, with no round 4 and no one-shot.
-- [ ] **If the unload stays scripted:** `v42-cell`'s change from section 2.5 (pre-approved, D6), made by the cell agent and merged.
-- [ ] **The sensing fix** on `v42-cell`, committed, merged, its tests passing. It must come before any development shift that feeds a fit.
-- [ ] **The place-gap replay's decision** (`docs/v4_2_cell.md` section 10) on the locked unload's dev rows, and check 7's (b), before the cell lock. This applies only if the unload locks.
+- [x] **The unload outcome**, committed on `v42-unload-r2` and merged. Either:
+  - *(not taken, outcome S)* round 3's lock (all three seeds or none) and `unload_final_v1` run once at the lock commit, with the report (`scripts/unload_v42_report.py`), its results directory and its "as it came" entry in targets 4.3, then the stretch set if the user says; or
+  - the record that the unload stays scripted for v4.2. That is round 3 failing (a), or its replay firing under model E, with no round 4 and no one-shot. **Done:** `049f66c` (round 3 failed), merged as `4e186f4`.
+- [x] **If the unload stays scripted:** `v42-cell`'s change from section 2.5 (pre-approved, D6), made by the cell agent and merged. **Done:** `87f65ef`, merged as `c7ab833`, with the dated targets note `d8505b0`.
+- [x] **The sensing fix** on `v42-cell`, committed, merged, its tests passing. It must come before any development shift that feeds a fit. **Done:** `48106ed`, merged with `c7ab833`. Its tests passed on `v42-cell`'s tip `87f65ef` (the readiness doc, section 3.1: 900 passed, 1 skipped). Rerun them at the merged tree with section 3.
+- [x] **The place-gap replay's decision** (`docs/v4_2_cell.md` section 10) on the locked unload's dev rows, and check 7's (b), before the cell lock. This applies only if the unload locks. **Not needed (outcome S):** no unload locked.
 - [ ] **The development stage, on `v42-integration`** (D3): every cell's 3 lw fitting shifts (seeds 4-6), its fit and its svf check shift (seed 7), all at the final cell code, which means after steps 3 and 4 of section 1.
 - [ ] **The cell lock, on `v42-integration`** (the user's approval). One commit with every cell's Timing file, the development results, their sha256 in `cell_lock.visit_times` (`configs/v42_cells.yaml`) and the lock's note in targets section 6.
 - [ ] **The C1-C5 final shifts.** Seeds 2001-2006, 30 modules, svf, once, at the cell lock's commit on `v42-integration`, via `scripts/final_cell_v42.sh` (after its `--dry-run`). Integrity checks pass in the report.
 - [ ] **The cell report:** `scripts/v42_cell_report.py --md ... --json ...`, committed on `v42-integration` with an "as it came" entry in targets section 6 and `docs/v4_2_cell.md`.
 - [ ] **The one dated stale-wording note** (D4), committed at merge time (section 6, D4).
-- [ ] **The model cards** (`docs/model_cards.md`) for each locked v4.2 policy: the place (`cell_place_r2_seed{0,1,2}`), the pick (`cell_pick_r3_seed{0,1,2}`) and the unload if it locks. Each with scope and limitations, as v4.1's (`5607a3d`).
-- [ ] **`docs/results.md`:** a "v4.2" section after "v4.1" (sections 362-488 are its model), covering the place, the pick, the unload, the presentation (stopped) and the cell.
-- [ ] **A figure or video** (optional, as v4.0 and v4.1 had one). The episodes are chosen by a rule written into the recording script, not by eye. The file mode is 644.
+- [ ] **The model cards** (`docs/model_cards.md`) for each locked v4.2 policy: the place (`cell_place_r2_seed{0,1,2}`), the pick (`cell_pick_r3_seed{0,1,2}`) and the unload if it locks (not taken, outcome S). Each with scope and limitations, as v4.1's (`5607a3d`). *2026-12-12:* the place's and the pick's cards are drafted, and the unload has a short "v4.2, not learned" card. Still left: their `TODO(release)` run directories (the archive) and `TODO(v4.2 cell)` limitation lines.
+- [ ] **`docs/results.md`:** a "v4.2" section after "v4.1" (sections 362-488 are its model), covering the place, the pick, the unload, the presentation (stopped) and the cell. *2026-12-12:* drafted, with the unload's round 3 in. Still left: the cell's `TODO(v4.2 cell)` parts.
+- [x] **A figure or video** (optional, as v4.0 and v4.1 had one). The episodes are chosen by a rule written into the recording script, not by eye. The file mode is 644. **Done:** the clip, `scripts/record_v42_clip.py` (`1c15865`), first in the README (`fc97d13`). Still left: attach the 1080p mp4 to the release (section 0, step 11).
 - [ ] **The write-up's three pending figures** (`scripts/plot_v42_writeup.py`; item added 2026-12-11 on `v42-figures`). Each takes two commands: `--stage NAME` copies the figure's inputs into `results/` and lists each with its sha256 and source in `results/v4/v42_figures/inputs.json`; then `--only NAME` writes `docs/figures/NAME.png` and its numbers, `results/v4/v42_figures/NAME.json`. Until every input is listed, `--only NAME` refuses: exit 1, nothing written, each missing input named. Commit the PNG, the JSON, the copies and `inputs.json` together, modes 644.
-  - **`v4_2_unload_r3_learning`** (either outcome), once round 3's runs have finished: `uv run python scripts/plot_v42_writeup.py --stage v4_2_unload_r3_learning --runs ~/projects/polypanda/runs`, or `--from v42-unload-r2` if the files are committed there under the names in the script's `UNLOAD_R3` (change those if they differ). Then `uv run python scripts/plot_v42_writeup.py --only v4_2_unload_r3_learning`. If pilot 2 was NO-GO and no seed trained, add `--r3-pilot-only` to both commands. Both refuse a run without a validation every 100k steps to 4M. Round 2's inputs, beside it, are listed already.
-  - **`v4_2_unload_r3_dev`** (only if pilot 2 was GO): `--stage v4_2_unload_r3_dev` copies `~/scratch/logs/v42_unload_r3/dev_r3b2_seed{0,1,2}.json` (or `--from v42-unload-r2`). Then `--only v4_2_unload_r3_dev`. It refuses dev JSONs without the belief (`cell_belief_at_grip`) for the policy and the script. After a NO-GO there is no such figure.
-  - **`v4_2_cell_c1`** (16 cells or 13, read from the report): on `v42-integration`, once the cell report is committed, `--stage v4_2_cell_c1 --from HEAD`, then `--only v4_2_cell_c1`. It refuses a report with integrity problems, a pending cell or result, or shifts other than 2001-2006.
+  - [x] **`v4_2_unload_r3_learning`** (either outcome). **Done (2026-12-12):** staged `--from v42-unload-r2` (`049f66c`) with `--r3-pilot-only`, both pilots plotted, linked in the README and `docs/results.md`. A companion, **`v4_2_unload_r3_handoffs`** (the pilots' hand-off centring), is also done and linked. The original instructions follow: once round 3's runs have finished: `uv run python scripts/plot_v42_writeup.py --stage v4_2_unload_r3_learning --runs ~/projects/polypanda/runs`, or `--from v42-unload-r2` if the files are committed there under the names in the script's `UNLOAD_R3` (change those if they differ). Then `uv run python scripts/plot_v42_writeup.py --only v4_2_unload_r3_learning`. If pilot 2 was NO-GO and no seed trained, add `--r3-pilot-only` to both commands. Both refuse a run without a validation every 100k steps to 4M. Round 2's inputs, beside it, are listed already.
+  - [x] **`v4_2_unload_r3_dev`** (only if pilot 2 was GO). **Not made (outcome S):** pilot 2 was NO-GO. `--stage v4_2_unload_r3_dev` copies `~/scratch/logs/v42_unload_r3/dev_r3b2_seed{0,1,2}.json` (or `--from v42-unload-r2`). Then `--only v4_2_unload_r3_dev`. It refuses dev JSONs without the belief (`cell_belief_at_grip`) for the policy and the script. After a NO-GO there is no such figure.
+  - [ ] **`v4_2_cell_c1`** (13 cells under outcome S, read from the report): on `v42-integration`, once the cell report is committed, `--stage v4_2_cell_c1 --from HEAD`, then `--only v4_2_cell_c1`. It refuses a report with integrity problems, a pending cell or result, or shifts other than 2001-2006.
 
 ## 5. README and results items to fill in
 
@@ -148,20 +179,20 @@ The README on this branch has the v4.2 parts drafted (`README.md`). Final number
 
 | Where in `README.md` | Filled now (source) | Still TODO |
 |---|---|---|
-| Status block | — | `TODO(v4.2 cell)`, `TODO(unload r3)`: the headline sentence, once C1/C2 and the unload are known |
+| Status block | the unload's clause (outcome S, 2026-12-12) | `TODO(v4.2 cell)`: the headline's C1/C2 and C4 |
 | Results, v4.2 table, place row | `results/v4/v42_place_oneshot/report_place_final_v1.json` (run at `dbf9f6d`) | — |
 | Results, v4.2 table, pick row | `results/v4/v42_pick_oneshot/report_cell_pick_final_v1.json` (run at `c780907`) | — |
-| Results, v4.2 table, unload row | — | `TODO(unload r3)`: from its one-shot report, or "stays scripted" with round 3's dev read |
+| Results, v4.2 table, unload row | "not learned" (outcome S), from round 3's record (`v42-unload-r2` `049f66c`, `docs/v4_2_unload_r3.md` sections 14-15) | — |
 | Results, v4.2 table, presentation row | `docs/v4_2_targets.md` 4.4 (stopped, 2026-12-09); script dev `results/v4/v42_sets/present_dev.json` | — |
 | Results, v4.2 table, cell row and C4/C5 lines | — | `TODO(v4.2 cell)`: from the cell report |
-| Results, stretch sentences | place stretch and pick stretch, from targets 4.1 and 4.2 ("as it came") | unload stretch if run |
-| What I learned (v4.2) | candidates, each with its source | `TODO(v4.2 cell)`: choose 3-5 and add the cell's lesson |
-| Limitations (v4.2) | the known misses (force, the pick's seed 0, the quarter turns, the presentation) | `TODO(v4.2 cell)`, `TODO(unload r3)` |
-| Roadmap row | place and pick, the presentation stopped | `TODO(unload r3)`, `TODO(v4.2 cell)` |
+| Results, stretch sentences | place stretch and pick stretch, from targets 4.1 and 4.2 ("as it came") | — (no unload stretch: outcome S, no one-shot) |
+| What I learned (v4.2) | the four the user chose (2026-12-11), round 3 added to lesson 1 | `TODO(v4.2 cell)`: the cell's lesson; delete the candidates comment |
+| Limitations (v4.2) | the known misses (force, the pick's seed 0, the quarter turns, the presentation), the unload's bullet (outcome S) | `TODO(v4.2 cell)` |
+| Roadmap row | place and pick, the presentation stopped, the unload's clause (outcome S) | `TODO(v4.2 cell)` |
 | Roadmap, v4.3 row (D1) | "a plan, not a result", linking `docs/v4_3_plan.md` | update only if the user approves the plan before release |
 | Results, the comparison (D5) | one column, the speed-matched fair script | — |
-| Limitations, "The cells are mostly scripted" (whole project) | — | rewrite for the v4.2 cell: which motions are learned (TODO) |
-| Hero figure at the top | — | optional v4.2 figure (section 4) |
+| Limitations, "The cells are mostly scripted" (whole project) | resolved to outcome S with the drafts (2026-12-12) | — |
+| Hero figure at the top | the v4.2 clip (`scripts/record_v42_clip.py`, `fc97d13`) | the mp4 on the release (`TODO(release)` comment) |
 
 **Before tagging:** `grep -n "TODO(" README.md docs/results.md docs/model_cards.md` is empty, and every README number matches its source file. An independent fact-check, as v4.1 had (`4f75cd4`), is recommended.
 
@@ -180,11 +211,11 @@ The README on this branch has the v4.2 parts drafted (`README.md`). Final number
   - the unload's limitation bullet;
   - the roadmap's unload clause.
 
-  Each keeps its `TODO(unload r3)` / `TODO(v4.2 cell)` markers for the numbers still to come, so this section's grep still catches them.
+  *(2026-12-12: all six resolved to VARIANT S. No VARIANT text is left.)* Each keeps its `TODO(unload r3)` / `TODO(v4.2 cell)` markers for the numbers still to come, so this section's grep still catches them.
 - **Still TODO:**
   - every C1-C5 number, and the results.md anchor (the cell report);
-  - every round-3 number and verdict (the unload's round 3 or its stop);
-  - the choice of 3-5 lessons.
+  - every round-3 number and verdict (the unload's round 3 or its stop) *(done 2026-12-12: its stop, outcome S)*;
+  - the choice of 3-5 lessons *(done 2026-12-11: four chosen)*.
 - **Noted 2026-12-11, the v4.3 row:** the user's wording for it is "plan approved, data sets drawn, no training yet". The approval is on `v43-plan` `a1e7a59` and the sets on `v43-dev` (`9460e17`), neither in this tree. Before release, merge `v43-plan` `a1e7a59` into `v42-integration`, or reword the row so it claims only what the released tree holds.
 - **For the user** (README comment under the roadmap): the v4.3 row's wording. The v4.3 plan was approved on `v43-plan` `a1e7a59`, after this tree's merge 4. The row is unchanged.
 - **New:** `docs/v4_3_writeup_outline.md`, the v4.3 write-up's sections, tables and figures and the tool or result that fills each. A plan, not a result (D1).
@@ -192,7 +223,7 @@ The README on this branch has the v4.2 parts drafted (`README.md`). Final number
 
 *Noted 2026-12-11 (branch `v42-figures`; no target, result or other branch changed; the tables above are left as written):* `docs/results.md` now has a v4.2 section and `docs/model_cards.md` the place's and the pick's cards, filled from the committed lock and one-shot sections (targets 4.1, 4.2 and 4.4), the round docs and `configs/cell_locks.yaml`. The README's results.md anchor is filled. Every marker left in the three files is `TODO(unload r3)`, `TODO(v4.2 cell)` or `TODO(release)` (the v4.2 model archive, section 7). `docs/v4_2_cell_run_readiness.md` was copied here unchanged from `v42-integration-dryrun2` `be04b9a`, so it outlives the throwaway branches. Section 8 below is a "What I learned" shortlist for the user. As in the README, the new text names `docs/v4_2_unload_r2.md` and `docs/v4_2_cell.md` sections 10-15, which arrive with steps 3 and 4.
 
-*Noted 2026-12-11 (branch `v42-figures`; no target or result changed):* on release day, after the cell report (and, if the unload locks, its one-shot report) is committed, run `uv run python scripts/fill_v42_writeup.py` to list every remaining marker with file:line, then `--apply` with `--cell-report`, `--unload-report` and `--archive` (and `--outcome L|S`) to fill the structured cells with the exact committed numbers. It refuses reports with integrity problems or pending cells, never fills prose, and a rerun changes nothing. What stays manual is listed in its output. Check the unload row's format (intervals vs the place row's point percentages) before committing.
+*Noted 2026-12-11, updated 2026-12-12 for outcome S (branch `v42-figures`; no target or result changed):* on release day, after the cell report is committed, run `uv run python scripts/fill_v42_writeup.py` to list every remaining marker with file:line. Then run it with `--apply`, `--cell-report` and `--archive` (or `--archive-sha256`, `--archive-bytes` and `--archive-list`) to fill the structured cells with the exact committed numbers. The outcome is read from README.md, which is resolved to S. `--outcome` is not needed, and a different one is refused. An `--unload-report` is refused (no one-shot ran), and the cell report must hold S's 13 cells. The filler refuses reports with integrity problems or pending cells and never fills prose. A rerun changes nothing. What stays manual is listed in its output (section 0, step 6).
 
 ## 6. Decisions (the user, 2026-12-10) and the remaining notes
 
@@ -201,11 +232,11 @@ The README on this branch has the v4.2 parts drafted (`README.md`). Final number
 | # | Decision | What it means here |
 |---|---|---|
 | D1 | **Keep `v43-plan` in `v42-integration`** (merge 4, `0d4e1bc`) | It goes to main with v4.2. The README's roadmap has a v4.3 row: "a plan, not a result" (done on this branch) |
-| D2 | **A dated (2026-12-10) note in `docs/v4_2_targets.md` section 6:** the presentation was stopped after three pilots (the user's decision; `docs/v4_2_cell.md` section 9) and stays scripted, so the v4.2 cell is the learned chain with a scripted presentation. A note only: nothing reworded, no target changed | Done on this branch, after section 6's "Why C4" paragraph. The README claims no all-learned cell. If the unload stays scripted, a like note for it goes in at that time (the cell agent's, with D6) |
+| D2 | **A dated (2026-12-10) note in `docs/v4_2_targets.md` section 6:** the presentation was stopped after three pilots (the user's decision; `docs/v4_2_cell.md` section 9) and stays scripted, so the v4.2 cell is the learned chain with a scripted presentation. A note only: nothing reworded, no target changed | Done on this branch, after section 6's "Why C4" paragraph. The README claims no all-learned cell. If the unload stays scripted, a like note for it goes in at that time (the cell agent's, with D6). **Done:** `d8505b0` on `v42-integration` |
 | D3 | **The cell runs on `v42-integration`,** after the unload and cell merges. Then that exact commit is merged into main with `--no-ff`, so main's tree equals the evaluated tree | Section 1, steps 3-7, and its check that nothing but docs, results and the release scripts changes after the cell lock commit. Section 4 |
 | D4 | **Stale wording gets one dated note at merge time;** no rewording of old text | One note, dated the merge day, in `docs/v4_2_integration.md` (or the release commit), listing: the `cell_locks.yaml` header (the presentation "not locked yet"; the final shifts refusing "until each has its entry"), targets 4.2's "the pick joins the cell when that branch is merged", `docs/v4_2_cell.md` section 2 (the pick "not yet") and section 6, step 1 ("on main"; D3 holds), and `docs/v4_2_cell.md` sections 0-8's cell counts (section 9 holds). Not made on this branch |
 | D5 | **One comparison column only:** the speed-matched fair script | The README draft's v4.2 table has the one column, and its text says the script is each skill's one comparison |
-| D6 | **Pre-approved contingency:** if unload round 3 fails, `v42-cell` switches every cell to `unload: script` and drops `loo_unload` (13 cells), with matching tests and report, like `658feea` | Recorded only (section 2.5). The cell agent makes it, and only if round 3 fails. Not made here |
+| D6 | **Pre-approved contingency:** if unload round 3 fails, `v42-cell` switches every cell to `unload: script` and drops `loo_unload` (13 cells), with matching tests and report, like `658feea` | Recorded only (section 2.5). The cell agent makes it, and only if round 3 fails. Not made here. **Done 2026-12-12:** round 3 failed. `87f65ef` was merged into `v42-integration` as `c7ab833`, and the like note to D2's is `d8505b0` |
 
 **Notes that need no decision:**
 - **Cell counts.** `docs/v4_2_cell.md` sections 0-8 say 19 cells and 190 shifts. Section 9 says 16 and 160, and the doc says section 9 holds. Under D6 the count becomes 13. Quote only the final count in the README. D4's note covers it.
@@ -217,10 +248,11 @@ The README on this branch has the v4.2 parts drafted (`README.md`). Final number
 The v4.1 precedent: package the models, put the archive's sha256 in `scripts/fetch_models.sh`, write the README and results, tag `v4.1` "PolyPanda v4.1", then the GitHub release with the archive and the video.
 
 1. **The model archive.**
-   - Add v4.2's runs to `scripts/package_models.py`: the place's round 2 and the pick's round 3 per seed (and their round-1 warm starts if packaged as v4.1 did its rounds), plus the unload's locked round if it locks.
+   - Add v4.2's runs to `scripts/package_models.py`: the place's round 2 and the pick's round 3 per seed (and their round-1 warm starts if packaged as v4.1 did its rounds). The unload's "locked round if it locks" is not taken (outcome S).
    - Run `uv run python scripts/package_models.py --tag v4.2`.
    - Put its sha256 and `TAG="v4.2"` in `scripts/fetch_models.sh`.
    - Commit both. Never commit the archive itself.
+   - **Dry run done (2026-12-12):** `~/scratch/pkg_v42/package_models_v42.patch` widens `RUNS`. It applies to `v42-integration`, not to `v42-figures`, and is not committed. It wrote `~/scratch/pkg_v42/polypanda-models-v4.2.tar.gz`, 365.7 MB, sha256 `9a42c6152af7330605b2386d5ca1344575f6a981b11f4a2fea932484945f74ef`. Its logs are beside it. Still left: commit the patch on `v42-integration`, then set `fetch_models.sh`'s sha256 and `TAG` for the archive that is released (section 0, steps 8-9).
    - *Decided by the user on 2026-12-11:* v4.2's archive ships **every run behind a reported result**, as v4.1's did (its door rounds, the insertion's pilot and stopped round 1), not only the locked runs. The candidate list (earlier rounds, `cell_unload_r2_seed*`, the pilots and the stopped presentation pilots) and the size estimate are in `docs/v4_2_packaging_rehearsal.md` section 4 on branch `v42-pkg-rehearsal` (`aa1c4b8`). That rehearsal packaged only the locked runs, so its `RUNS` patch must be widened.
 2. **The final docs.** README, `docs/results.md` and the model cards (sections 4 and 5), committed on `v42-integration`. Check that `grep TODO(` comes back empty.
 3. **Modes:** `git diff main --summary | grep mode` is empty, with no exec bit on docs, figures or configs. Fix with `chmod` and commit.
@@ -248,9 +280,9 @@ The v4.1 precedent: package the models, put the archive's sha256 in `scripts/fet
 6. **A fix that misses its bar is still a miss.** The cell-side clamp cut the place-gap loss from 101 / 191 / 128 to 29 / 97 / 63 of 312 but missed the bar fixed before it ran; it was adopted after the data were seen and is reported as both. (`v4_2_cell.md` sections 13-15 on `v42-cell`.)
 7. **At a constant learning rate, the final checkpoint lands wherever the last update left it.** The pick's round-3 pilot 1 failed its gate at its final checkpoint, while the checkpoint one update earlier inserted 116 of 120 against 109; decayed to zero, the late checkpoints stopped swinging. The unload's round-2 seed 1 ended at 49 of 60 after 55 at 1.9M. (`v4_2_pick_r3.md` sections 5-7; `v4_2_unload_r2.md` section 6.4 on `v42-unload-r2`.)
 
-Left out of the shortlist, still in the README's ten: a pilot read on the development set counts as a round (the unload's round 1); give the learned and the scripted actor the same in-hand information (the grip-belief fix); a curriculum's rule for moving on can stall it (the unload's round-2 pilot 1). Still to come: the cell's lesson (C4) and the unload's, if any.
+Left out of the shortlist, still in the README's ten: a pilot read on the development set counts as a round (the unload's round 1); give the learned and the scripted actor the same in-hand information (the grip-belief fix); a curriculum's rule for moving on can stall it (the unload's round-2 pilot 1). Still to come: the cell's lesson (C4) and the unload's, if any. *(2026-12-12: the unload's round 3 is now a sentence in lesson 1. The README's unload-lesson TODO was removed, so only the cell's lesson is left.)*
 
-**Note (2026-12-11), packaging after the merges:** package the model archive only after `v42-unload-r2` is merged into `v42-integration` (both outcomes merge it). In the packaging rehearsal (`v42-pkg-rehearsal` 67bbe9f, docs/v4_2_packaging_rehearsal.md), 6 of the 7 shipped unload runs (round 2's and round 3's first pilot) could not build their env on v42-integration 93b8104 (`unknown CellUnloadConfig keys: train_hover_turn(_min)`): those fields exist only on `v42-unload-r2`. With that branch's code all 7 load.
+**Note (2026-12-11), packaging after the merges:** package the model archive only after `v42-unload-r2` is merged into `v42-integration` (both outcomes merge it; done 2026-12-12 as `4e186f4`, and the dry run in section 7 followed it). In the packaging rehearsal (`v42-pkg-rehearsal` 67bbe9f, docs/v4_2_packaging_rehearsal.md), 6 of the 7 shipped unload runs (round 2's and round 3's first pilot) could not build their env on v42-integration 93b8104 (`unknown CellUnloadConfig keys: train_hover_turn(_min)`): those fields exist only on `v42-unload-r2`. With that branch's code all 7 load.
 
 **Decided by the user (2026-12-11):**
 - **"What I learned":** the README uses four of section 8's candidates, in this order: (2) measure a skill by the next skill; (1) time was bought with force; (3) a policy finds the gaps in its judge; (5) a held-out set covers only what the training feeder covers. Candidates 4, 6 and 7 are left out.
