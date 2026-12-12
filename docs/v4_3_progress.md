@@ -16,6 +16,8 @@
 | **The training config through `scripts/train.py`**: the env config (every cell of decision 8 by its cell-lock name; it refuses to build until the cell lock lists them) and the PPO config (the prototype's settings, 5 M steps; **not a round's config yet**: round 1's is this one reviewed and copied, committed before it trains); the same for the raw ablation | `configs/cell_scheduler_v1.yaml`, `configs/cell_scheduler_ppo.yaml`, `configs/cell_scheduler_raw_v1.yaml`, `configs/cell_scheduler_raw_ppo.yaml` | 4.5 |
 | A model policy as a dispatch rule (`ModelPolicyScheduler`), for paired comparisons with the rules on the same shifts | `environments/cell_scheduler.py` | 6 |
 
+*Noted 2026-12-11: "uniformly" above predates the user's decision of 2026-12-11 (plan §13 item 1): each leave-one-out cell is now drawn with `loo_weight` 0.75, giving the seven evaluation cells 50.9 % of training shifts. The line is left as written.*
+
 The feasibility prototype (`environments/cell_schedule.py`, `scripts/v43_feasibility.py`, `tests/test_cell_schedule.py`) is kept unchanged, as the record of section 10.
 
 ### Phase 1: the sets (drawn, digests committed)
