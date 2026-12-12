@@ -1,0 +1,345 @@
+"""v4.4 plumbing (docs/v4_4_code_notes.md; NOT pre-registered): place v2's round sheet and the
+content checks scripts/launch_place_v2.sh runs before it launches anything.
+
+The round sheet (`configs/cell_place_v2_r1.yaml`, filled in from
+`configs/cell_place_v2_r1_TEMPLATE.yaml`) holds round 1's values from the draft pre-registration's
+section 3 (`docs/v4_4_preregistration_DRAFT.md` on `v44-candidates`, 7c9c485): the run names and
+seeds, the steps, the pool, the C2 clamp, the pilot's gate. A value the readings R1/R2 decide, or
+that the draft leaves open, is a placeholder (`"[[AFTER READINGS: ...]]"`, `"[[TO DECIDE: ...]]"`,
+`"[[AFTER POOL: ...]]"`): `polypanda.config.refuse_placeholders` refuses the file until every one
+is filled, as `load_yaml` refuses any config that still has one.
+
+The checks return the reasons they refuse (empty: none). They read files only: nothing is
+trained, evaluated, drawn or built here.
+
+  python -m polypanda.training.place_v2_round prereg - < docs/v4_4_preregistration.md
+  python -m polypanda.training.place_v2_round check --repo . [--mode pilot|seeds]
+"""
+
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import hashlib
+import json
+import re
+import sys
+from dataclasses import dataclass, replace
+from pathlib import Path
+
+import yaml
+
+from polypanda.config import from_dict, refuse_placeholders
+
+PREREG = "docs/v4_4_preregistration.md"
+PREREG_DRAFT = "docs/v4_4_preregistration_DRAFT.md"
+ROUND = 1
+ROUND_SHEET = f"configs/cell_place_v2_r{ROUND}.yaml"
+ENV = "configs/cell_place_v2.yaml"                    # draft section 3's names
+PPO = "configs/cell_place_v2_ppo.yaml"
+PILOT = "configs/cell_place_v2_ppo_pilot.yaml"
+ROUND2_ENV = "configs/cell_place_r2.yaml"             # what each is "round 2's with one change" of
+ROUND2_PPO = "configs/cell_place_ppo_r2.yaml"
+ROUND2_PILOT = "configs/cell_place_ppo_r2_pilot.yaml"
+POOL = "data/handoff/cell_place_v2_handoffs_train_v1.json"
+SEEDS = (0, 1, 2)
+PILOT_SEED = 0
+PILOT_RESETS = (782000, 782149)                       # draft section 6: the place v2 pilot's
+POOL_STREAMS = (790000, 799999)
+# v4.2's pools stay v4.2's (draft section 3): never place v2's pool
+V42_POOL_NAMES = frozenset({f"cell_place_handoffs_{s}.json" for s in
+                            ("train_v1", "train_v2", "dev_v1", "final_v1", "stretch_v1")})
+V42_POOL_DIGEST = "2199608dfae5"                      # cell_place_handoffs_train_v2.json's
+
+
+def pilot_run(seed: int = PILOT_SEED, rnd: int = ROUND) -> str:
+    return f"cell_place_v2_r{rnd}_pilot_seed{seed}"
+
+
+def seed_run(seed: int, rnd: int = ROUND) -> str:
+    return f"cell_place_v2_r{rnd}_seed{seed}"
+
+
+# --- the round sheet -----------------------------------------------------------------------------
+@dataclass(frozen=True)
+class RoundConfigs:
+    env: str
+    ppo: str
+    pilot: str
+
+
+@dataclass(frozen=True)
+class LowZGate:              # pilot gate item 2
+    z_mm: float
+    x_mm: float
+    min_placed: int
+    episodes: int
+    reset_seeds: tuple[int, int]
+    deterministic: bool
+
+
+@dataclass(frozen=True)
+class CornerProbe:           # pilot gate item 3
+    x_mm: float
+    z_mm: float
+    episodes: int
+    reset_seeds: tuple[int, int]
+    gates: bool
+
+
+@dataclass(frozen=True)
+class PilotSpec:
+    run: str
+    seed: int
+    steps: int
+    round2_gate: str         # item 1: docs/v4_2_place_r2.md section 3, as it is
+    low_z: LowZGate
+    corner: CornerProbe
+
+
+@dataclass(frozen=True)
+class SeedsSpec:
+    seeds: tuple[int, ...]
+    runs: tuple[str, ...]
+    steps: int
+
+
+@dataclass(frozen=True)
+class PoolSpec:
+    path: str
+    digest: str              # the hand-offs' digest (make_place_v2_pool.digest_of), 12 hex
+    n: int
+    seed: int
+    offcentre_share: float
+    z_range_mm: tuple[float, float]
+    x_range_mm: tuple[float, float]
+    topup_below_z_mm: float
+    topups: int
+    pad_correction_mm: float
+    offcentre_streams_from: int
+
+
+@dataclass(frozen=True)
+class C2Spec:
+    clamp_axes: str          # "x" or "xz": x always, z as R2 decides
+    range_from: str
+
+
+@dataclass(frozen=True)
+class Resources:
+    per_run_gb: float
+    reserve_gb: float
+    max_trainings: int
+
+
+@dataclass(frozen=True)
+class PlaceV2Round:
+    skill: str
+    round: int
+    preregistration: str
+    configs: RoundConfigs
+    pilot: PilotSpec
+    seeds: SeedsSpec
+    pool: PoolSpec
+    c2: C2Spec
+    resources: Resources
+
+
+def round_problems(r: PlaceV2Round) -> list[str]:
+    """What in a loaded round sheet disagrees with the draft's section 3 (empty: nothing)."""
+    bad = []
+    if r.skill != "cell_place_v2" or r.round != ROUND:
+        bad.append(f"skill/round {r.skill}/{r.round}, not cell_place_v2/{ROUND}")
+    if r.preregistration != PREREG:
+        bad.append(f"preregistration {r.preregistration}, not {PREREG}")
+    if (r.configs.env, r.configs.ppo, r.configs.pilot) != (ENV, PPO, PILOT):
+        bad.append(f"configs {dataclasses.astuple(r.configs)}, not {(ENV, PPO, PILOT)}")
+    p = r.pilot
+    if p.seed != PILOT_SEED or p.run != pilot_run(p.seed):
+        bad.append(f"pilot {p.run} seed {p.seed}, not {pilot_run()} seed {PILOT_SEED}")
+    if tuple(r.seeds.seeds) != SEEDS or tuple(r.seeds.runs) != tuple(seed_run(s) for s in SEEDS):
+        bad.append(f"seeds {r.seeds.seeds} {r.seeds.runs}, not {SEEDS} cell_place_v2_r1_seed*")
+    if not isinstance(p.steps, int) or p.steps <= 0 or r.seeds.steps != p.steps:
+        bad.append(f"the seeds train the pilot's length: pilot {p.steps}, seeds {r.seeds.steps}")
+    for what, (lo, hi), n in (("low-z gate", p.low_z.reset_seeds, p.low_z.episodes),
+                              ("corner", p.corner.reset_seeds, p.corner.episodes)):
+        if not (PILOT_RESETS[0] <= lo <= hi <= PILOT_RESETS[1]) or hi - lo + 1 != n:
+            bad.append(f"{what}: reset seeds {lo}-{hi} for {n} episodes, outside the pilot's "
+                       f"{PILOT_RESETS[0]}-{PILOT_RESETS[1]} or not one per episode")
+    lo_z, hi_z = p.low_z.reset_seeds
+    lo_c, hi_c = p.corner.reset_seeds
+    if lo_z <= hi_c and lo_c <= hi_z:
+        bad.append("the low-z gate's and the corner's reset seeds overlap")
+    if not 0 < p.low_z.min_placed <= p.low_z.episodes:
+        bad.append(f"low-z gate {p.low_z.min_placed}/{p.low_z.episodes}")
+    if not isinstance(p.corner.gates, bool) or not isinstance(p.low_z.deterministic, bool):
+        bad.append("corner.gates and low_z.deterministic are true or false")
+    q = r.pool
+    if q.path != POOL or Path(q.path).name in V42_POOL_NAMES:
+        bad.append(f"pool {q.path}, not {POOL}")
+    if not re.fullmatch(r"[0-9a-f]{12}", str(q.digest)) or q.digest == V42_POOL_DIGEST:
+        bad.append(f"pool digest {q.digest!r}: 12 hex, and not v4.2's pool's {V42_POOL_DIGEST}")
+    if not 0.0 < q.offcentre_share < 1.0:
+        bad.append(f"pool off-centre share {q.offcentre_share} not in (0, 1)")
+    if not (q.z_range_mm[0] < q.z_range_mm[1] and q.x_range_mm[0] < q.x_range_mm[1]):
+        bad.append(f"pool ranges z {q.z_range_mm} x {q.x_range_mm}")
+    if not (POOL_STREAMS[0] <= q.seed <= POOL_STREAMS[1]
+            and POOL_STREAMS[0] <= q.offcentre_streams_from <= POOL_STREAMS[1]):
+        bad.append(f"pool seed {q.seed} / streams {q.offcentre_streams_from} outside "
+                   f"{POOL_STREAMS[0]}-{POOL_STREAMS[1]}")
+    if not (isinstance(q.n, int) and q.n > 0 and isinstance(q.topups, int) and q.topups >= 0):
+        bad.append(f"pool n {q.n}, top-ups {q.topups}")
+    if r.c2.clamp_axes not in ("x", "xz") or r.c2.range_from != "pool":
+        bad.append(f"C2 clamp {r.c2.clamp_axes!r} from {r.c2.range_from!r}: 'x' or 'xz', "
+                   "from the pool")
+    if r.resources.max_trainings > 2 or r.resources.per_run_gb < 2 or r.resources.reserve_gb < 3:
+        bad.append(f"resources {dataclasses.astuple(r.resources)}: at most 2 trainings, "
+                   "at least 2 GB a run and 3 GB kept free")
+    return bad
+
+
+def load_round(path: str | Path) -> PlaceV2Round:
+    """The round sheet, or ValueError: a placeholder left, a key unknown or missing, or a value
+    the draft's section 3 does not allow."""
+    data = yaml.safe_load(Path(path).read_text()) or {}
+    refuse_placeholders(data, path)
+    try:
+        r = from_dict(PlaceV2Round, data)
+    except TypeError as e:              # a missing key
+        raise ValueError(f"{path}: {e}") from e
+    bad = round_problems(r)
+    if bad:
+        raise ValueError(f"{path}: " + "; ".join(bad))
+    return r
+
+
+# --- the pre-registration ------------------------------------------------------------------------
+_MARKERS = ("[[AFTER READINGS", "[[TO DECIDE", "[[FOR THE USER", "[[AFTER POOL")
+_APPROVED = re.compile(r"^\*?Approved by the user on \d{4}-\d{2}-\d{2}\b")
+
+
+def prereg_problems(text: str) -> list[str]:
+    """Why `text` is not yet the binding pre-registration (draft section 11): its approval line
+    first (v4.2's form: the first line, or the first after the title), no DRAFT banner or
+    heading, no marker left."""
+    bad = []
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    head = lines[:2] if lines and lines[0].startswith("# ") else lines[:1]
+    if not any(_APPROVED.match(ln.strip()) for ln in head):
+        bad.append("no 'Approved by the user on <YYYY-MM-DD>' as its first line")
+    for i, ln in enumerate(text.splitlines(), 1):
+        if re.match(r"^#.*\bDRAFT\b", ln) or "**DRAFT" in ln:
+            bad.append(f"line {i}: a DRAFT heading or banner: {ln.strip()[:80]}")
+        for phrase in ("nothing may run against it", "not yet pre-registered"):
+            if phrase in ln.lower():
+                bad.append(f"line {i}: '{phrase}'")
+        for m in _MARKERS:
+            if m in ln:
+                bad.append(f"line {i}: a marker left: {m}...]]")
+    return bad
+
+
+# --- the configs and the pool --------------------------------------------------------------------
+def digest_of(handoffs: list[dict]) -> str:
+    """As scripts/make_place_v2_pool.digest_of (and make_cell_place_handoffs.digest_of)."""
+    return hashlib.sha256(json.dumps(handoffs, sort_keys=True).encode()).hexdigest()[:12]
+
+
+def repo_problems(repo: str | Path, mode: str = "pilot") -> list[str]:
+    """Every content check of the round's files under `repo` (empty: all pass): the round sheet;
+    the env config = round 2's but the pool; the PPO configs = round 2's but the env path (the
+    pilot's also its length); their lengths the round sheet's; the pool's digest."""
+    from polypanda.environments.cell_place import CellPlaceConfig
+    from polypanda.training.config import TrainConfig
+
+    root = Path(repo)
+    bad: list[str] = []
+
+    def load(what, fn, rel):
+        p = root / rel
+        if not p.exists():
+            bad.append(f"no {rel}" + (" (only its _TEMPLATE)" if
+                                      p.with_name(p.stem + "_TEMPLATE.yaml").exists() else ""))
+            return None
+        try:
+            return fn(p)
+        except (ValueError, TypeError) as e:
+            bad.append(f"{what} {rel} does not load: {e}")
+            return None
+
+    r = load("round sheet", load_round, ROUND_SHEET)
+    env = load("env config", CellPlaceConfig.from_yaml, ENV)
+    ppo = load("PPO config", TrainConfig.from_yaml, PPO)
+    pilot = load("pilot config", TrainConfig.from_yaml, PILOT)
+    env2 = load("round 2's env", CellPlaceConfig.from_yaml, ROUND2_ENV)
+    ppo2 = load("round 2's PPO", TrainConfig.from_yaml, ROUND2_PPO)
+    pilot2 = load("round 2's pilot", TrainConfig.from_yaml, ROUND2_PILOT)
+    if env is not None:
+        if env.variation.handoff_pool != POOL:
+            bad.append(f"{ENV}: handoff_pool {env.variation.handoff_pool}, not {POOL}")
+        if env2 is not None and replace(env, variation=replace(
+                env.variation, handoff_pool=env2.variation.handoff_pool)) != env2:
+            bad.append(f"{ENV} differs from {ROUND2_ENV} in more than the pool")
+    for rel, t, t2, steps in ((PPO, ppo, ppo2, r and r.seeds.steps),
+                              (PILOT, pilot, pilot2, r and r.pilot.steps)):
+        if t is None:
+            continue
+        if t.env_config != ENV:
+            bad.append(f"{rel}: env_config {t.env_config}, not {ENV}")
+        if steps is not None and t.total_timesteps != steps:
+            bad.append(f"{rel}: {t.total_timesteps} steps, the round sheet's {steps}")
+        if t2 is not None:
+            same = replace(t, env_config=t2.env_config)
+            if rel == PILOT:     # its length is the round sheet's (draft section 3: 1M)
+                same = replace(same, total_timesteps=t2.total_timesteps)
+            if same != t2:
+                base = ROUND2_PILOT if rel == PILOT else ROUND2_PPO
+                bad.append(f"{rel} differs from {base} in more than the env path"
+                           + (" and its length" if rel == PILOT else ""))
+    pool = root / POOL
+    if not pool.exists():
+        bad.append(f"no pool {POOL} (built and its digest committed before the pilot)")
+    else:
+        try:
+            data = json.loads(pool.read_text())
+            d = digest_of(data["handoffs"])
+        except (ValueError, KeyError, TypeError) as e:
+            bad.append(f"pool {POOL} does not read: {e}")
+        else:
+            if d == V42_POOL_DIGEST:
+                bad.append(f"pool {POOL} is v4.2's pool (digest {d})")
+            if data.get("digest") != d:
+                bad.append(f"pool {POOL}: its recorded digest {data.get('digest')} is not its "
+                           f"hand-offs' {d}")
+            if r is not None and r.pool.digest != d:
+                bad.append(f"pool {POOL}: digest {d}, the round sheet's {r.pool.digest}")
+    if mode not in ("pilot", "seeds"):
+        bad.append(f"mode {mode}")
+    return bad
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    pr = sub.add_parser("prereg", help="check a pre-registration's text (a path, or - for stdin)")
+    pr.add_argument("path")
+    ck = sub.add_parser("check", help="check the round's configs and pool under --repo")
+    ck.add_argument("--repo", default=".")
+    ck.add_argument("--mode", default="pilot", choices=("pilot", "seeds"))
+    a = ap.parse_args(argv)
+    if a.cmd == "prereg":
+        text = sys.stdin.read() if a.path == "-" else Path(a.path).read_text()
+        bad = prereg_problems(text)
+        what = "the pre-registration's text"
+    else:
+        bad = repo_problems(a.repo, a.mode)
+        what = f"round {ROUND}'s sheet, configs and pool"
+    for b in bad:
+        print(f"REFUSE: {b}")
+    if not bad:
+        print(f"ok: {what}")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

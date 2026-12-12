@@ -1,6 +1,7 @@
 """Strict construction of (nested) frozen dataclass configs from YAML."""
 
 import dataclasses
+import re
 import typing
 from pathlib import Path
 
@@ -32,6 +33,41 @@ def from_dict[T](cls: type[T], data: dict) -> T:
     return cls(**kwargs)
 
 
+# An unfilled template value (v4.4's templates, e.g. configs/cell_place_v2_r1_TEMPLATE.yaml): a
+# string with "[[" in it, or a string or key starting with a marker word (an unquoted
+# [[MARKER: ...]] in YAML is a nested list of a mapping with the marker as its key). No v4.2 or
+# earlier config has one.
+_PLACEHOLDER = re.compile(r"\[\[|^\s*(AFTER READINGS|AFTER POOL|TO DECIDE|FOR THE USER)\b")
+
+
+def placeholders(data, where: str = "") -> list[str]:
+    """Every unfilled placeholder in `data` (nested mappings and lists), as "key.path: value"."""
+    out = []
+    if isinstance(data, dict):
+        for k, v in data.items():
+            key = f"{where}.{k}" if where else str(k)
+            if isinstance(k, str) and _PLACEHOLDER.search(k):
+                out.append(f"{key}: (a key)")
+            out += placeholders(v, key)
+    elif isinstance(data, (list, tuple)):
+        for i, v in enumerate(data):
+            out += placeholders(v, f"{where}[{i}]")
+    elif isinstance(data, str) and _PLACEHOLDER.search(data):
+        out.append(f"{where}: {data}")
+    return out
+
+
+def refuse_placeholders(data, path: str | Path) -> None:
+    """ValueError if `data` (loaded from `path`) still has a placeholder: a template is not a
+    config until every one is filled."""
+    left = placeholders(data)
+    if left:
+        raise ValueError(f"{path} has unfilled placeholders (a template, not a config): "
+                         + "; ".join(left))
+
+
 def load_yaml[T](cls: type[T], path: str | Path) -> T:
     with open(path) as f:
-        return from_dict(cls, yaml.safe_load(f) or {})
+        data = yaml.safe_load(f) or {}
+    refuse_placeholders(data, path)
+    return from_dict(cls, data)

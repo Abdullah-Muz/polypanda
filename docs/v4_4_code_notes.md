@@ -23,3 +23,22 @@ Branch `v44-place-v2-code`, from `v42-integration` at d8505b0.
 - No new belief model (C2, the recorded `grip_belief_mm`) is added to the replay. The clamp it would use is here (`clamp_ranges("xz", pool)`, `PlaceClamp.parse("xz", pool)`).
 - `make_slot("place", "run:...")` still builds v4.2's actor. A per-axis clamp in the cell is set by handing `make_slot` a `PolicyPlace(spec, clamp=...)`. There is no cell CLI flag for it yet.
 - The probe was run only as 2-episode smoke tests (seed 613579, outside every reserved range). Its numbers are not a reading.
+
+## Place v2 round 1: templates and the guarded launcher
+
+Templates, not configs: nothing here may run until the pre-registration is approved. From the draft's section 3 (7c9c485).
+
+| File | What |
+|---|---|
+| `configs/cell_place_v2_TEMPLATE.yaml` | `cell_place_r2.yaml` with the pool `data/handoff/cell_place_v2_handoffs_train_v1.json`; nothing else (tested) |
+| `configs/cell_place_v2_ppo_TEMPLATE.yaml` | `cell_place_ppo_r2.yaml` with the env path only (tested) |
+| `configs/cell_place_v2_ppo_pilot_TEMPLATE.yaml` | `cell_place_ppo_r2_pilot.yaml` with the env path; its length a `[[TO DECIDE]]` (the draft says 1M, round 2's pilot config is 700k) |
+| `configs/cell_place_v2_r1_TEMPLATE.yaml` | the round sheet: runs, seeds, steps, the pool (digest, size, seed, share, ranges, top-ups, the −0.8 mm correction), C2's clamp axes, the pilot's gate; every value R1/R2 or the user decide is a placeholder |
+| `polypanda.training.place_v2_round` | loads the round sheet (refused while a placeholder is left or a value disagrees with section 3), checks the pre-registration's text and the round's configs and pool |
+| `scripts/launch_place_v2.sh pilot\|seeds [--dry-run]` | the launcher (header: every check) |
+
+- **Placeholders refuse to load.** `polypanda.config.load_yaml` now refuses any value (or key) that is `"[[...]]"` or starts with `AFTER READINGS`, `AFTER POOL`, `TO DECIDE` or `FOR THE USER`. No earlier config has one (tested), so every v4.2 config loads as before.
+- **When approved:** each template is copied to its name without `_TEMPLATE` (`configs/cell_place_v2{,_ppo,_ppo_pilot,_r1}.yaml`), filled and committed with the pool, before the pilot.
+- **The launcher refuses** without the user's `~/scratch/logs/v44_place_v2_r1/GO_PLACE_V2_R1` (`prereg <sha>`, `pilot <sha>`, `seeds <sha>`), unless `docs/v4_4_preregistration.md` is at HEAD, last changed at the marker's `prereg` commit, approved on its first line, with no DRAFT banner or marker and no DRAFT file beside it. It also refuses a HEAD other than the marker's, a dirty tree, a template still in place of a config, a pool not matching its digest, an existing run dir or log, more than two trainings on the machine, and less than 2 GB a run plus 3 GB available. Seeds wait for the pilot's launch and done line. `--dry-run` prints every check and the exact `scripts/train.py` commands, and writes nothing.
+- **Not wired:** the pilot's gate probes (z −4 mm at 782000-782099, the corner, the flipped bin) and the seeds' dev reads. The launcher trains only.
+

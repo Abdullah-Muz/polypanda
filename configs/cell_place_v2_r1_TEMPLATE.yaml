@@ -1,0 +1,69 @@
+# v4.4 place v2, ROUND 1's sheet: a TEMPLATE (NOT pre-registered; nothing may run against it).
+# From the DRAFT pre-registration's section 3 (docs/v4_4_preregistration_DRAFT.md on
+# v44-candidates, 7c9c485), with sections 2 and 6 where round 1 uses them. When the
+# pre-registration is approved, this is copied to configs/cell_place_v2_r1.yaml, every "[[...]]"
+# filled, and committed before the pilot (draft section 0: each round's configs committed before it
+# trains). A placeholder left makes the file refuse to load (polypanda.config.refuse_placeholders;
+# polypanda.training.place_v2_round.load_round), and scripts/launch_place_v2.sh refuses to launch.
+# Markers as the draft's: AFTER READINGS = R1/R2 may change it; TO DECIDE = the draft leaves it
+# open; AFTER POOL = known once the pool is built.
+skill: cell_place_v2
+round: 1
+preregistration: docs/v4_4_preregistration.md
+
+configs:                                    # section 3's names
+  env: configs/cell_place_v2.yaml           # = cell_place_r2.yaml but the pool
+  ppo: configs/cell_place_v2_ppo.yaml       # = cell_place_ppo_r2.yaml but the env path
+  pilot: configs/cell_place_v2_ppo_pilot.yaml   # = cell_place_ppo_r2_pilot.yaml but the env path
+  #                                           (and its length: see that template)
+
+pilot:                                      # one pilot per round; training stream only
+  run: cell_place_v2_r1_pilot_seed0
+  seed: 0
+  steps: 1000000                            # section 3: "1M steps"
+  round2_gate: docs/v4_2_place_r2.md section 3   # item 1, as written there: the trays by about
+  #                                           300k; the bin >= 14 of 15 (of 19) at each validation
+  #                                           from 600k; flipped bin >= 23/24 on the final checkpoint
+  low_z:                                    # item 2: placed at z -4 mm realized, corrected x at 0
+    z_mm: "[[AFTER READINGS: R2 may move the level; the draft's is -4.0]]"
+    x_mm: 0.0
+    min_placed: 95
+    episodes: 100
+    reset_seeds: [782000, 782099]
+    deterministic: true
+  corner:                                   # item 3: reported beside it
+    x_mm: -4.0
+    z_mm: -3.0
+    episodes: 50
+    reset_seeds: [782100, 782149]
+    gates: "[[TO DECIDE: whether the corner gates (true) or is only reported (false)]]"
+
+seeds:                                      # each judged on its own
+  seeds: [0, 1, 2]
+  runs: [cell_place_v2_r1_seed0, cell_place_v2_r1_seed1, cell_place_v2_r1_seed2]
+  steps: 1000000                            # the pilot's length; longer is a later round's change
+
+pool:                                       # section 3; built (scripts/make_place_v2_pool.py) and
+  #                                           its digest committed before the pilot
+  path: data/handoff/cell_place_v2_handoffs_train_v1.json
+  digest: "[[AFTER POOL: the hand-offs' digest, 12 hex, as the pool file records it]]"
+  n: "[[TO DECIDE: the pool's size; the draft gives none (v4.2's pools: 600)]]"
+  seed: "[[TO DECIDE: the builder's seed, in the pool streams 790000-799999]]"
+  offcentre_share: "[[AFTER READINGS: R2 may change the share; the draft's is about 0.5]]"
+  z_range_mm: ["[[AFTER READINGS: R2 decides the low-z end; the draft's is -7.0]]", 22.0]
+  x_range_mm: [-5.0, 5.0]                   # realized, along the pads
+  topup_below_z_mm: -2.0                    # top-ups below this, drawn jointly with x
+  topups: "[[TO DECIDE: how many top-ups; the draft gives no count]]"
+  pad_correction_mm: -0.8                   # section 2: put at u - 0.8 mm along x (the bias
+  #                                           check binding first)
+  offcentre_streams_from: 790000            # fresh training streams for the off-centre rollouts
+
+c2:                                         # section 2: the belief on both axes clipped to the
+  #                                           pool's own range; x always
+  clamp_axes: "[[AFTER READINGS: R2 decides whether z is clipped (xz) or passed unclipped (x)]]"
+  range_from: pool
+
+resources:                                  # as v4.2's launchers
+  per_run_gb: 2
+  reserve_gb: 3
+  max_trainings: 2                          # the whole machine, shared with v4.3 and unload v2
