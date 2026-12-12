@@ -8,6 +8,8 @@
   - **(S)** pilot 2 is NO-GO, or the rule reads NO LOCK (or the user does not approve the reading).
 - The common part below goes into either one, unchanged except for its TODOs.
 
+*Updated 2026-12-11, evening: pilot 2 below is its rerun from scratch (launched 20:23:46 at `976a72e`; [v4_2_unload_r3.md](v4_2_unload_r3.md) section 13), not the launch stopped at noon. Nothing else changed.*
+
 ## Common part: how round 3 went before its seeds
 
 **The terms** (the user, 2026-12-10; rule `0713235`):
@@ -43,7 +45,9 @@
 - on pilot 1's probe rows, the share on the cap falls to 3/30 and 3/100;
 - the price of the change: x's pull near the bar is 1.5 per mm instead of 4.
 
-**Pilot 2 (`cell_unload_r3b2_pilot_seed0`, launched 2026-12-11 10:11 at `4943545`):**
+**Pilot 2 (`cell_unload_r3b2_pilot_seed0`, rerun from scratch, launched 2026-12-11 20:23:46 at `976a72e`):**
+- The first launch (10:11:31 at `4943545`) was stopped at 12:00 by the user's noon cut-off, at about 1.5M steps, before its probes. The user withdrew the cut-off that evening, and pilot 2 was rerun from scratch under the same configs, launcher and gate (`v4_2_unload_r3.md` sections 12-13; `~/scratch/logs/v42_unload_r3/chain.log`).
+- The stopped run was not resumed: no checkpoint of it feeds the rerun, and its numbers are not a reading and decide nothing.
 
 | Item | Bar | Pilot 2 |
 |---|---|---|
