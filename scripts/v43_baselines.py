@@ -3,8 +3,8 @@ section 6 and decision 4; docs/v4_3_tooling.md).
 
 Every rule (lw, ect, srt, svf, cyc, rnd, each with the `imm` and `bat` retest policies), svf
 without one tester (A, B or C; both loads), the 8- and 32-future look-aheads and the offline
-best (each on its subset of configs/v43_baselines.yaml: the first N shifts of each length, the
-plan's 100 by default, look32's and offline's PENDING USER DECISION; judged scenarios only by
+best (each on its subset of configs/v43_baselines.yaml: the first N shifts of each length; look8
+and offline the plan's 100, look32 25, decided by the user on 2026-12-11; judged scenarios only by
 default) on every cell of the v4.2 cell lock, under every scenario variant (S-45; S-v43 at 5 %
 false fails, judged; 2 % and 10 %, reported), each set shift on the cell's own Timing unchanged.
 Writes per-shift results (for pairing), their digests, the set's digest, the Timing files'

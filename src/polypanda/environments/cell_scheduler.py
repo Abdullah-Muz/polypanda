@@ -25,7 +25,8 @@ makespan.
 
 **What a training shift is** (drawn from its shift seed, `seed_range`, so a shift is a function
 of its seed and the config): a cell (one of the Timings, uniformly by default; `loo_weight`
-weighs the leave-one-out cells, PENDING USER DECISION), a scenario (`scenarios`,
+weighs the leave-one-out cells: 0.75 in the committed configs, decided by the user on
+2026-12-11), a scenario (`scenarios`,
 uniformly), a length (`modules`, 20-60, decision 7), for the v4.3 scenario a false-fail rate
 (`false_fail`), and the disturbances (decision 8, `scheduling/disturb.py`): every robot time
 scaled ±10 % (`timing_spread`) and, in 20 % of shifts (`block_share`), a tester blocked part way.
@@ -138,11 +139,13 @@ class CellSchedulerConfig:
     timing_spread: float = SPREAD            # decision 8: ±10 % per shift (training only)
     block_share: float = BLOCK_SHARE         # 2026-12-10: 0.2 of training shifts (training only)
     seed_range: tuple[int, int] = model_sets.TRAINING_SEEDS
-    # PENDING USER DECISION (docs/v4_3_training_readiness.md): the training mix of the
-    # evaluation cells and the leave-one-out cells (`loo_*`, training only: build choice 3).
-    # Each loo cell's draw weight relative to each other cell's; 1.0 (the plan as written:
-    # "one of the Timings, uniformly") draws every cell equally, so with 7 evaluation and 9 loo
-    # cells 7/16 of the shifts are an evaluation cell's. 0 never draws a loo cell.
+    # The training mix of the evaluation cells and the leave-one-out cells (`loo_*`, training
+    # only: build choice 3): each loo cell's draw weight relative to each other cell's. The
+    # committed configs set 0.75, decided by the user on 2026-12-11
+    # (docs/v4_3_training_readiness.md section 3 (a)): 7 evaluation and 9 loo cells -> 50.9 %
+    # of the shifts an evaluation cell's. The default here stays 1.0 (the plan as written: "one
+    # of the Timings, uniformly", every cell equally, the plan's draw bit for bit). 0 never
+    # draws a loo cell.
     loo_weight: float = 1.0
     # the observation (decision 5) and the reward
     visit_features: bool = True              # False: the raw-observation ablation
