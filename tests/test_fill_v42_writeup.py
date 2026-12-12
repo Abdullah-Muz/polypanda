@@ -340,3 +340,25 @@ def test_formatting_helpers():
     assert fw.pct(round(lo, 4), lo) == fw.rnd(round(lo * 100, 6), 1)
     assert fw.phrase([True, False, True]) == "met by seeds 0 and 2, missed by seed 1"
     assert fw.phrase([False] * 3) == "missed by every seed"
+
+
+
+def test_missing_or_bad_cell_report_is_refused_cleanly(tmp_path):
+    """A missing, non-JSON or non-object --cell-report is REFUSED (exit 2), no traceback."""
+    import subprocess
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    bad = tmp_path / "bad.json"
+    bad.write_text("{not json")
+    arr = tmp_path / "arr.json"
+    arr.write_text("[]")
+    for path in (tmp_path / "missing.json", bad, arr):
+        r = subprocess.run(
+            [sys.executable, str(root / "scripts/fill_v42_writeup.py"), "--root", str(root),
+             "--cell-report", str(path)],
+            capture_output=True, text=True,
+        )
+        assert r.returncode == 2, (path, r.returncode, r.stderr)
+        assert "REFUSED, nothing written" in r.stderr
+        assert "Traceback" not in r.stderr

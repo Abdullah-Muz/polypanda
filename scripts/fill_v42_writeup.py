@@ -167,6 +167,21 @@ def _num(x) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool)
 
 
+def read_report(path: Path, what: str) -> dict:
+    """Read a report JSON, or refuse with a named reason (missing, unreadable, not JSON)."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise Refused(f"the {what} report {path} does not exist") from None
+    except (OSError, UnicodeDecodeError) as exc:
+        raise Refused(f"the {what} report {path} could not be read: {exc}") from None
+    except json.JSONDecodeError as exc:
+        raise Refused(f"the {what} report {path} is not valid JSON: {exc}") from None
+    if not isinstance(data, dict):
+        raise Refused(f"the {what} report {path} is not a JSON object")
+    return data
+
+
 def check_cell_report(rep: dict, outcome: str | None = None) -> list[str]:
     out = []
     ig = rep.get("integrity")
@@ -890,14 +905,14 @@ def main(argv=None) -> int:
                           f"{docs}")
         ctx.outcome = a.outcome or docs
         if a.cell_report:
-            ctx.cell = json.loads(a.cell_report.read_text())
+            ctx.cell = read_report(a.cell_report, "cell")
             if probs := check_cell_report(ctx.cell, ctx.outcome):
                 raise Refused(f"the cell report {a.cell_report}:\n  - " + "\n  - ".join(probs))
         if a.unload_report:
             if ctx.outcome == "S":
                 raise Refused("an unload one-shot report with outcome S (--outcome S, or README.md "
                               "resolved to S): under S no one-shot was run")
-            ctx.unload = json.loads(a.unload_report.read_text())
+            ctx.unload = read_report(a.unload_report, "unload")
             ctx.unload_path = a.unload_report
             if probs := check_unload_report(ctx.unload):
                 raise Refused(f"the unload report {a.unload_report}:\n  - "
