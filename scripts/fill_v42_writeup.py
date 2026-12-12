@@ -31,6 +31,10 @@ The two-way drafts (`VARIANT L` / `VARIANT S` in README.md) are never touched un
 resolved them (the matching draft put in place, the other and its comment deleted, and the
 previews' tense edits), and the cell and unload placeholders inside the kept draft are filled
 like the others. An unload one-shot report with --outcome S is refused (S means no one-shot ran).
+Once README.md is resolved (no drafts left), its outcome is read from its unload row: --outcome
+may be left out, and a different --outcome is refused. The cell report must hold exactly the
+outcome's cells (S, the unload scripted: 13, C5 for the pick and the place; L: 16, C5 also for
+the unload); without an outcome either set is accepted.
 
 A second run with the same inputs changes nothing.
 
@@ -61,6 +65,15 @@ UNLOAD_SET = "unload_final_v1"
 UNLOAD_N = 300
 ARCHIVE_NAME = "polypanda-models-v4.2.tar.gz"
 DASH = "–"                     # the en dash the docs use in ranges
+# each outcome's cells (scripts/v42_cell_report.py's C3 keys and C5 skills; configs/v42_cells.yaml
+# on v42-integration since D6 is S's): S the unload scripted, 13 cells; L the unload learned, 16
+CELL_KINDS = {"S": ("v42", "v41style", "loo_pick", "loo_place"),
+              "L": ("v42", "v41style", "loo_pick", "loo_unload", "loo_place")}
+LOO = {"S": ("pick", "place"), "L": ("pick", "unload", "place")}
+
+
+def cell_names(outcome: str) -> list[str]:
+    return ["fair"] + [f"{k}_seed{i}" for k in CELL_KINDS[outcome] for i in range(len(SEEDS))]
 
 
 class Refused(Exception):
@@ -154,7 +167,7 @@ def _num(x) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool)
 
 
-def check_cell_report(rep: dict) -> list[str]:
+def check_cell_report(rep: dict, outcome: str | None = None) -> list[str]:
     out = []
     ig = rep.get("integrity")
     if not isinstance(ig, dict):
@@ -168,6 +181,16 @@ def check_cell_report(rep: dict) -> list[str]:
         if not isinstance(rep.get(k), dict):
             out.append(f"no {k} section")
     if out:
+        return out
+    cells = set(rep.get("C3") or {})
+    c5 = {s: sorted(v) if isinstance(v, dict) else v for s, v in rep["C5"].items()}
+    fits = [o for o in ([outcome] if outcome else ["S", "L"])
+            if cells == set(cell_names(o)) and c5 == {s: sorted(LOO[o]) for s in SEEDS}]
+    if not fits:
+        for o in [outcome] if outcome else ["S", "L"]:
+            want = set(cell_names(o))
+            out.append(f"not outcome {o}'s {len(want)} cells: {len(cells)} cells (missing "
+                       f"{sorted(want - cells)}, extra {sorted(cells - want)}), C5 {c5}")
         return out
     for c in ("C1", "C2"):
         if sorted(rep[c]) != list(SEEDS):
@@ -546,6 +569,19 @@ def _replace_once(text: str, old: str, new: str, what: str) -> str:
     return text.replace(old, new)
 
 
+def docs_outcome(readme: str) -> str | None:
+    """The outcome README.md is already resolved to (its table's unload row, as resolve_drafts
+    or a hand resolution leaves it), or None while its drafts are still there."""
+    if draft_spans(readme):
+        return None
+    if re.search(r"^\| \*\*Unload\*\* from the tight nest \| \*\*Not learned:\*\*", readme, re.M):
+        return "S"
+    if re.search(r"^\| \*\*Unload\*\* from the tight nest, 300 per seed \(`unload_final_v1`\) "
+                 r"\| (?!TODO\(unload r3\): one of)", readme, re.M):
+        return "L"
+    return None
+
+
 def resolve_drafts(text: str, outcome: str) -> tuple[str, list[str]]:
     """README.md's two-way drafts resolved to `outcome` as v42-readme-preview-L/-S did."""
     log, X = [], outcome
@@ -839,30 +875,39 @@ def main(argv=None) -> int:
     p.add_argument("--archive-bytes", type=int)
     p.add_argument("--archive-list", type=Path, help="`tar -tzf` of the archive")
     p.add_argument("--outcome", choices=("L", "S"),
-                   help="resolve README's two-way drafts: L the unload locked, S scripted")
+                   help="resolve README's two-way drafts: L the unload locked, S scripted "
+                   "(read from README.md once it is resolved)")
     p.add_argument("--apply", action="store_true", help="write the changes")
     p.add_argument("--json", type=Path, help="write the listing and actions as JSON")
     a = p.parse_args(argv)
 
     ctx = Ctx(root=a.root, outcome=a.outcome)
     try:
+        texts = {f: (a.root / f).read_text(encoding="utf-8") for f in FILES}
+        docs = docs_outcome(texts["README.md"])
+        if a.outcome and docs and a.outcome != docs:
+            raise Refused(f"--outcome {a.outcome}, but README.md is already resolved to outcome "
+                          f"{docs}")
+        ctx.outcome = a.outcome or docs
         if a.cell_report:
             ctx.cell = json.loads(a.cell_report.read_text())
-            if probs := check_cell_report(ctx.cell):
+            if probs := check_cell_report(ctx.cell, ctx.outcome):
                 raise Refused(f"the cell report {a.cell_report}:\n  - " + "\n  - ".join(probs))
         if a.unload_report:
-            if a.outcome == "S":
-                raise Refused("an unload one-shot report with --outcome S: under S no one-shot "
-                              "was run")
+            if ctx.outcome == "S":
+                raise Refused("an unload one-shot report with outcome S (--outcome S, or README.md "
+                              "resolved to S): under S no one-shot was run")
             ctx.unload = json.loads(a.unload_report.read_text())
             ctx.unload_path = a.unload_report
             if probs := check_unload_report(ctx.unload):
                 raise Refused(f"the unload report {a.unload_report}:\n  - "
                               + "\n  - ".join(probs))
         ctx.archive = load_archive(a)
-        texts = {f: (a.root / f).read_text(encoding="utf-8") for f in FILES}
         inv = inventory(texts)
         new, actions, log = run(ctx, texts)
+        if docs and not a.outcome:
+            log.insert(0, f"README.md: already resolved to outcome {docs} (--outcome {docs} "
+                          "implied)")
     except Refused as exc:
         print(f"REFUSED, nothing written: {exc}", file=sys.stderr)
         return 2

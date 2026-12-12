@@ -27,12 +27,16 @@ SEEDS = ("seed0", "seed1", "seed2")
 FINAL = [2001, 2002, 2003, 2004, 2005, 2006]
 
 
-def cell_report() -> dict:
-    """The smoke report made to look final: its seed-0 rows copied to seeds 1 and 2 with made-up
-    rates, integrity and pending cleared, and every PENDING replaced by a made-up row."""
+def cell_report(outcome: str = "S") -> dict:
+    """The smoke report made to look final for `outcome`'s cells (S: 13, the unload scripted):
+    its seed-0 rows copied to seeds 1 and 2 with made-up rates, a C3 entry for every cell, C5 for
+    the outcome's leave-one-out skills, integrity and pending cleared, and every PENDING replaced
+    by a made-up row."""
     rep = json.loads(SMOKE.read_text())
     rep["integrity"] = {"problems": [], "notes": []}
     rep["pending"] = []
+    rep["C3"] = {n: rep["C3"]["v42_seed0" if n.startswith("v42_") else "fair"]
+                 for n in fw.cell_names(outcome)}
     c1, c2 = rep["C1"]["seed0"], rep["C2"]["seed0"]          # seed 0: 59.84 against 60.22
     rates = {"seed0": c1["v42"], "seed1": 61.23, "seed2": 58.77}
     nts = {"seed0": 0, "seed1": 2, "seed2": 1}
@@ -42,7 +46,7 @@ def cell_report() -> dict:
         rep["C4"][s] = {"v41style": {"per_hour": 55.0, "not_tested": 1},
                         "v42_minus_v41style_per_hour": 1.11}
         rep["C5"][s] = {k: {"loo": {"per_hour": 57.0}, "skill_adds_per_hour": 0.5}
-                        for k in rep["C5"][s]}
+                        for k in fw.LOO[outcome]}
     return rep
 
 
@@ -114,20 +118,27 @@ def run(root, *args, cell=None, unload=None, apply=False, archive=True, outcome=
     return code, (json.loads(out.read_text()) if code == 0 else None)
 
 
+def test_the_docs_are_resolved_to_outcome_S():
+    """The write-up is resolved to outcome S (round 3 failed; the unload stays scripted)."""
+    t = texts(ROOT)
+    assert fw.docs_outcome(t["README.md"]) == "S"
+    assert not any("TODO(unload r3)" in x for x in t.values())
+
+
 def test_listing_writes_nothing_and_finds_every_placeholder(tree):
     before = texts(tree)
-    code, rep = run(tree, cell=cell_report(), unload=unload_report())
+    code, rep = run(tree, cell=cell_report())
     assert code == 0 and texts(tree) == before
     n = sum(t.count("TODO(") for t in before.values())
     assert len(rep["inventory"]) == n
     for x in rep["inventory"]:
         assert "TODO(" + x["tag"] + ")" in before[x["file"]].splitlines()[x["line"] - 1]
-    assert set(rep["counts"]) == {"v4.2 cell", "unload r3", "release", "..."}
+    assert set(rep["counts"]) == {"v4.2 cell", "release", "..."}
 
 
 def test_apply_changes_only_placeholders(tree):
     before = texts(tree)
-    code, rep = run(tree, cell=cell_report(), unload=unload_report(), apply=True)
+    code, rep = run(tree, cell=cell_report(), apply=True)
     assert code == 0
     after = texts(tree)
     assert after != before
@@ -152,9 +163,13 @@ def test_apply_changes_only_placeholders(tree):
 
 
 def test_numbers_copied_exactly(tree):
-    code, rep = run(tree, cell=cell_report(), unload=unload_report(), apply=True)
+    code, rep = run(tree, cell=cell_report(), apply=True)
     assert code == 0
     t = texts(tree)
+    assert ("against the fully scripted cell on six held-out shifts: 59.8 / 61.2 / 58.8 against "
+            "60.2 judged modules per hour and 0 / 2 / 1 against 1 modules not tested, C1 met by "
+            "seed 1, missed by seeds 0 and 2; C2 met by seeds 0 and 2, missed by seed 1. "
+            "TODO(v4.2 cell): C4") in t["README.md"]
     assert ("| **59.8 / 61.2 / 58.8** judged modules per hour; 0 / 2 / 1 not tested | Fair cell "
             "60.2 per hour; 1 not tested | C1 higher throughput, C2 no more modules untested, "
             "each seed: C1 **missed / met / missed**; C2 **met / missed / met** |") \
@@ -164,16 +179,18 @@ def test_numbers_copied_exactly(tree):
             "by seed 1 ([v4.2 targets]") in t["README.md"]
     assert "| The cell (C1-C5) | not run | C1 **missed / met / missed**; C2 **met / missed / " \
         "met** |" in t["docs/results.md"]
-    assert "| Unload from the nest | round 2 locked nothing; round 3 is the last | **win / win / " \
-        "tie** |" in t["docs/results.md"]
     assert "`polypanda-models-v4.2.tar.gz` (123.5 MB), checks" in t["README.md"]
     assert ("section 4.1). Its run directories, `cell_place_r2_seed{0,1,2}`, are in the v4.2 "
             f"model archive `polypanda-models-v4.2.tar.gz` (sha256 `{SHA}`; "
             "`scripts/package_models.py --tag v4.2`).") in t["docs/model_cards.md"]
     assert "section 4.2). Its run directories, `cell_pick_r3_seed{0,1,2}`" in \
         t["docs/model_cards.md"]
-    # the unload row sits in a draft: without --outcome it is untouched
-    assert "TODO(unload r3): script / 300" in t["README.md"]
+    # outcome S: no unload row or unload verdicts to fill
+    filled = {x["fill"] for x in rep["actions"] if x["status"] == "filled"}
+    assert filled == {"cell row", "roadmap: cell", "results: cell verdicts",
+                      "headline S: C1 and C2", "archive size", "place card: archive",
+                      "pick card: archive"}
+    assert rep["drafts"][0] == "README.md: already resolved to outcome S (--outcome S implied)"
 
 
 def test_refuses_pending_and_integrity_problems(tree, capsys):
@@ -190,22 +207,59 @@ def test_refuses_pending_and_integrity_problems(tree, capsys):
     dev = cell_report()
     dev["C1"]["seed0"]["shifts"] = [4]
     assert run(tree, cell=dev, apply=True)[0] == 2
+    # the unload report's own checks (the docs are outcome S, so main refuses any unload report)
+    assert fw.check_unload_report(unload_report()) == []
     u = unload_report()
     u["bars_apply"] = False
-    assert run(tree, unload=u, apply=True)[0] == 2
+    assert fw.check_unload_report(u)
     u = unload_report()
     u["seeds"]["seed2"]["verdict"] = "win"                # does not follow from U1-U3
-    assert run(tree, unload=u, apply=True)[0] == 2
+    assert fw.check_unload_report(u)
     u = unload_report()
     u["seeds"]["seed1"]["U2_time"]["all"]["median_s"] = "PENDING"
-    assert run(tree, unload=u, apply=True)[0] == 2
+    assert fw.check_unload_report(u)
     assert run(tree, unload=unload_report(), outcome="S", apply=True)[0] == 2
+    assert run(tree, unload=unload_report(), apply=True)[0] == 2      # README.md is S
+    assert "under S no one-shot was run" in capsys.readouterr().err
     assert texts(tree) == before
 
 
-@pytest.mark.parametrize("outcome", [None, "L", "S"])
+@pytest.mark.parametrize("outcome", [None, "S"])
+def test_outcome_S_refuses_the_16_cell_report(tree, capsys, outcome):
+    """Outcome S runs 13 cells (no loo_unload_seed*, C5 for the pick and the place only)."""
+    before = texts(tree)
+    assert run(tree, cell=cell_report("L"), outcome=outcome, apply=True)[0] == 2
+    err = capsys.readouterr().err
+    assert "not outcome S's 13 cells: 16 cells" in err and "loo_unload_seed0" in err
+    one = cell_report()
+    one["C5"]["seed1"]["unload"] = {"loo": {"per_hour": 57.0}, "skill_adds_per_hour": 0.5}
+    assert run(tree, cell=one, outcome=outcome, apply=True)[0] == 2
+    short = cell_report()
+    del short["C3"]["loo_place_seed2"]
+    assert run(tree, cell=short, outcome=outcome, apply=True)[0] == 2
+    assert texts(tree) == before
+
+
+def test_cell_sets_per_outcome():
+    assert len(fw.cell_names("S")) == 13 and len(fw.cell_names("L")) == 16
+    assert fw.check_cell_report(cell_report("S"), "S") == []
+    assert fw.check_cell_report(cell_report("L"), "L") == []
+    assert fw.check_cell_report(cell_report("S")) == []         # no outcome: either set
+    assert fw.check_cell_report(cell_report("L")) == []
+    assert fw.check_cell_report(cell_report("S"), "L")
+    assert fw.check_cell_report(cell_report("L"), "S")
+
+
+def test_outcome_L_on_the_resolved_docs_is_refused(tree, capsys):
+    before = texts(tree)
+    assert run(tree, cell=cell_report(), outcome="L", apply=True)[0] == 2
+    assert "already resolved to outcome S" in capsys.readouterr().err
+    assert texts(tree) == before
+
+
+@pytest.mark.parametrize("outcome", [None, "S"])
 def test_idempotent(tree, outcome):
-    unload = unload_report() if outcome != "S" else None
+    unload = None                                         # outcome S: no unload one-shot
     code, first = run(tree, cell=cell_report(), unload=unload, apply=True, outcome=outcome)
     assert code == 0 and first["changed"]
     once = texts(tree)
@@ -214,33 +268,18 @@ def test_idempotent(tree, outcome):
     assert not any(x["status"] == "filled" for x in second["actions"])
 
 
-def test_outcome_L_resolves_drafts_and_fills_the_unload_row(tree):
-    code, rep = run(tree, cell=cell_report(), unload=unload_report(), apply=True, outcome="L")
+def test_outcome_S_leaves_the_prose_for_a_person(tree):
+    code, rep = run(tree, cell=cell_report(), apply=True)
     assert code == 0
-    r = texts(tree)["README.md"]
-    assert "VARIANT" not in r and "TWO DRAFTS" not in r
-    assert ("| **Unload** from the tight nest, 300 per seed (`unload_final_v1`) | **299 / 300 / "
-            "297** of 300 out and held (98.1–99.9 / 98.7–100 / 97.1–99.7 %); "
-            "**1.45 / 1.50 / 0.45 s faster** (paired median; 4.45–5.50 s against 5.95 s) | "
-            "300 / 300 | U1 reliable (at least 297/300, not significantly more failures than the "
-            "script) and U2 faster (at least 0.5 s): **U1 met by every seed; U2 met by seeds 0 "
-            "and 1, missed by seed 2**. U3 gentler (nest-force p90 at least 20 % lower): "
-            "**missed by every seed** (p90 nest force 21.4 / 19.0 / 25.7 against 17.6 N). "
-            "**Verdicts: win / win / tie** |") in r
-    assert ("<!-- Source of the unload row: results/v4/fake/oneshot.json (run once at fake000, "
-            "the unload lock). -->") in r
-    assert ("six held-out shifts: 59.8 / 61.2 / 58.8 against 60.2 judged modules per hour and "
-            "0 / 2 / 1 against 1 modules not tested, C1 met by seed 1, missed by seeds 0 and 2; "
-            "C2 met by seeds 0 and 2, missed by seed 1. TODO(v4.2 cell): C4") in r
-    assert "- **The cells' decisions are scripted, and so are some of their motions.**" in r
-    assert "**v4.2** (TODO(v4.2 cell), TODO(unload r3): complete)" in r
-    assert "Round 3 decayed the rate to zero over twice the steps" in r
-    assert "TODO(unload r3): the unload's lesson: its one-shot against round 2's dev read. -->" \
-        in r
+    t = texts(tree)
+    r = t["README.md"]
     assert r.count("> **Status:** v4.2:") == 1
-    # the prose placeholders stay for a person
-    assert "TODO(unload r3): its one-shot verdicts per seed" in r
-    assert "TODO(v4.2 cell): C3–C5" in r
+    # the L-only wording edit is not made under S (two skills locked, not three)
+    assert "Both locked skills are faster than their scripts, and neither is gentler." in r
+    # the prose placeholders stay: 11 of the 17 TODO(v4.2 cell); 2 of the 5 TODO(release)
+    assert "TODO(v4.2 cell): C4 in one clause" in r and "TODO(v4.2 cell): C3–C5" in r
+    assert sum(x.count("TODO(v4.2 cell)") for x in t.values()) == 11
+    assert sum(x.count("TODO(release)") for x in t.values()) == 2
 
 
 def test_outcome_S_resolves_drafts(tree):
