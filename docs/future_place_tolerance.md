@@ -1,6 +1,6 @@
 # PROPOSAL (not approved): a learned place that tolerates off-centre hand-offs
 
-**Status: PROPOSAL, 2026-12-11. Not approved, not implemented, nothing launched.** It is written on the branch `future-place-tolerance` (from `v42-cell` 50d5bc4, worktree `~/projects/polypanda_ptol`). No simulation, training or evaluation was run for it. Every number is copied from a committed file, named where it is used. The tables in section 1.4 were counted for this proposal by reading committed replay rows (the method is in the appendix).
+**Status: PROPOSAL, 2026-12-11. Not approved, not implemented, nothing launched.** It is written on the branch `future-place-tolerance` (from `v42-cell` 50d5bc4, worktree `~/projects/polypanda_ptol`). No simulation, training or evaluation was run for sections 0-3. Section 4 (added later on 2026-12-11) is an evaluation-only reading run for this proposal, still not approved. Every number is copied from a committed file, named where it is used. The tables in section 1.4 were counted for this proposal by reading committed replay rows (the method is in the appendix).
 
 It changes nothing in v4.2:
 - the place lock (dbf9f6d) and `configs/cell_locks.yaml` stand;
@@ -342,6 +342,80 @@ The task's wording was "widening the unload's grip window". **The evidence point
 8. **Rounds and verdict.** At most 3 rounds, all three seeds, all or none, the final checkpoint binding, as v4.2's skills.
 9. **The one-sided error** (§1.5, 2) is reported by sign on every replay, so a fix that works on one side only is visible.
 10. **For (e1), if used:** the gate's band and axes fixed on data other than the data that judges it, with the regrip's time measured on development shifts and reported against the learned cell.
+
+## 4. A reading: the tolerance curve, measured directly (2026-12-11; a READING for this unapproved proposal)
+
+**Status: a READING for a proposal the user has NOT approved.** It decides nothing about v4.2 and changes no lock, rule or target. Evaluation only of the locked place (3 seeds, sha256 prefixes checked against `docs/v4_2_targets.md` before the run) and the speed-matched script; no training. Only `place_dev_v1`'s episodes; no final or stretch set, no new seed range. **This snapshot was committed while the last cells were still running** (the script's z ±4/+8, seed 2's z ±4/+8, the combined x-z cells, and the remaining unclamped cells); cells marked "—" were not run when this was written.
+
+### 4.1 Method
+
+- **Probe:** `probes/place_tolerance_curve.py` (tests: `tests/test_place_tolerance_curve.py`, no simulation). It reuses the place-gap replay's `moved_handoff`, `handoff_model`, `actor_env` and `one` unchanged (`probes/place_gap_replay.py`). `place_gap_replay.py check --seed 0 --n 3 --model C` gave 0 mismatches in this worktree first.
+- **The offset:** the module and its weld are moved so that its true centre is the set's belief plus `u` (x along the pads or z along the fingers). So u = 0 means the module exactly where it is believed (the set's own hand-off error is replaced by u). **Realized offset:** after reset the module sits **about +0.8 mm along x** from where it is put (median truth − intended x +0.77 mm, p10-p90 0.18-0.91 mm). This is the same in every committed place-gap replay (pilot 1 C, round 2 E and I, checked here), so it is the replay's property, not this probe's. The tables give the intended u; along x the realized offset is about u + 0.8 mm. Along z the realized offset is u (within 0.1 mm).
+- **What the place is told:** **C** = the cell's case (`PolicyPlace.begin`, v42-cell ed27f24): told the true place, x clipped to the training range [−0.114, +0.135] mm, z not clamped. **I** = no clamp (told the full offset). The script is handed I's belief in both (the clamp is the learned place's only). For pure z offsets C and I are the same hand-off, so z was run once. With a controlled offset and no camera error, model Cb equals C.
+- **Episodes:** 78 per cell, the same 78 in every cell (paired): 6 from each of `place_dev_v1`'s 13 targets (pass tray pockets 0-7, rework tray pockets 0-3, fail bin), chosen by `default_rng(20261211)` within each target, each with the set's own hand-off, neighbours, tray and noise seed. Interval: Wilson 95 %.
+- **Compute:** at most 2 processes, `nice 19`, 1 thread each; 21:47-23:30 for this snapshot. The unclamped cells fail slowly (6-7 min a cell), so at 22:57 the plan was changed to run the cell's case for seed 2 and the script before the remaining unclamped cells (logs: `~/scratch/logs/ptol_reading/`).
+
+### 4.2 Along the pads, with the clamp (the cell's case). Places / 78 (Wilson 95 %, %)
+
+| u_x (mm) | Seed 0 | Seed 1 | Seed 2 | Script |
+|---|---|---|---|---|
+| −4 | 62 (69-87) | 65 (74-90) | 73 (86-97) | 78 (95-100) |
+| −3 | 72 (84-96) | 75 (89-99) | 77 (93-100) | 78 (95-100) |
+| −2 | 77 (93-100) | 76 (91-99) | 78 (95-100) | 78 (95-100) |
+| −1 | 78 (95-100) | 77 (93-100) | 78 (95-100) | 78 (95-100) |
+| 0 | 77 (93-100) | 78 (95-100) | 78 (95-100) | 78 (95-100) |
+| +1 | 73 (86-97) | 78 (95-100) | 78 (95-100) | 78 (95-100) |
+| +2 | 69 (80-94) | 75 (89-99) | 78 (95-100) | 78 (95-100) |
+| +3 | 62 (69-87) | 71 (83-96) | 78 (95-100) | 78 (95-100) |
+| +4 | 44 (45-67) | 51 (54-75) | 77 (93-100) | 78 (95-100) |
+
+- Failures are mostly "not released" (seed 0 at +4: 33 of 34). The best cells are u = −1 and 0 (realized about −0.2 and +0.8 mm); seeds 0 and 1 fall off gradually beyond about 2-3 mm realized on each side, seed 2 barely at all within ±4.
+- By target (pooled u ≥ +3, seed 0): pass tray 74/96, rework tray 26/48, fail bin 6/12; at u ≤ −3: 75/96, 47/48, 12/12. Tester TA is weakest at u ≥ +3 for seed 0 (22/42 against TB 50/56, TC 34/58). The script places every episode in every target and tester.
+
+### 4.3 Along the pads, without the clamp (I)
+
+| u_x (mm) | Seed 0 | Seed 1 | Script |
+|---|---|---|---|
+| −3 | 62 (69-87) | 5 (3-14) | 78 |
+| −2 | 67 (76-92) | 5 (3-14) | 78 |
+| −1 | 72 (84-96) | — | 78 |
+| +2 | 0 (0-5) | 14 (11-28) | 78 |
+| +3 | 0 (0-5) | 10 (7-22) | 78 |
+
+Told the offset outside its training range, the place collapses already at 2 mm (seed 0 on the + side, seed 1 on both). **The clamp is worth keeping:** hiding the x offset costs far less than telling it.
+
+### 4.4 Along the fingers (z, not clamped; C = I)
+
+| u_z (mm) | Seed 0 | Seed 1 | Seed 2 | Script |
+|---|---|---|---|---|
+| −4 | **0 (0-5)** | **0 (0-5)** | — | — |
+| −2 | **10 (7-22)** | **20 (17-36)** | 72 (84-96) | 78 (95-100) |
+| +2 | 74 (88-98) | 78 (95-100) | 77 (93-100) | 78 (95-100) |
+| +4 | 77 (93-100) | 77 (93-100) | — | — |
+| +8 | 73 (86-97) | 77 (93-100) | — | — |
+
+- **This is the cliff.** A module 2 mm lower than the set's belief along the fingers (belief z about −3.3 mm, below the trained −2.20 to −0.28 mm) fails for seeds 0 and 1, almost all "not released" (67 of 68, 55 of 58); at −4 mm all 156 fail. Upward offsets to +8 mm are tolerated by both.
+- The script places all 78 at −2 mm, so the task is feasible there.
+
+### 4.5 The ~2 mm finding
+
+- **Along the pads alone, not confirmed as a cliff.** With the clamp, success at |u_x| = 2 mm is 69-78 of 78 for every seed, and the fall-off beyond is gradual and seed-dependent (seed 2 holds to ±4 mm). The one-sidedness of section 1.4 is not reproduced in isolation: seeds 0 and 1 are weaker on the + side here.
+- **Along the fingers, a cliff at or before 2 mm, on the low side only,** for seeds 0 and 1 (seed 2 holds at −2 mm, 72/78).
+- **Reconciling with pilot 1:** re-reading the committed pilot 1 rows (`policy_seed0_Cb.json`, read only) by sign: offsets x −3 to −1.5 mm placed 2 of 12 when z < 0 but 17 of 18 when z > 3 mm; x < −3 mm with z < 0 placed 16 of 71. The drawer's grips are low along the fingers (signed z −1.98 mm median, section 1.2). So pilot 1's "beyond 2 mm along the pads" losses are most plausibly the **low-z** cliff travelling with the drawer's x offset, not an x cliff. (The combined x-z cells, still running at this snapshot, test this directly.)
+
+### 4.6 What it implies for the proposal (a reading, nothing decided)
+
+- **For (a), the offset range to train on:** the binding axis is **z, downward**. A tolerant place needs hand-offs with the module at least 4-5 mm below the current belief range along the fingers (pilot 1's drawer: −2 mm median; round 2 had few low grips), plus upward offsets to the observed tail (round 2 p90 7.65-15.85 mm, max 18.1 mm; this reading shows +8 mm already tolerated by the current place, not beyond). Along the pads, about ±5 mm realized covers round 2's p90 (4.0-6.5 mm) and pilot 1's drawer (|x_b| 3.25 mm); seeds 0-1 already lose 15-45 % at +4 mm.
+- **The input channel:** told x outside the training range, the current place fails at 2 mm (4.3). A place v2 trained with the offset in its input must have that range in its pool; until then the clamp stays the right input for the current place.
+- **For (d)/(e1):** a centring cost or gate that bounds |x| misses the main cause; a bound on **downward z** (below the trained range) is what this reading points to. A re-grip gate (e1) keyed on the grip's belief z below about −2.2 mm would catch it.
+- **(e2), the release interlock:** the low-z failures are "not released", which is the interlock refusing. Why a told, lower module is refused was not investigated here.
+- Seed differences are large (seed 2 tolerates both axes far better), so any rule drawn from one seed (pilot 1 used seed 0) should be checked on all three.
+
+### 4.7 Files
+
+- `probes/place_tolerance_curve.py`, `tests/test_place_tolerance_curve.py` (5 passed).
+- `results/future/place_tolerance/raw/{policy_seed0,policy_seed1,policy_seed2,script}.json` (every row), `results/future/place_tolerance/summary.json` (rates, Wilson intervals, by target and tester, failure kinds, realized offsets).
+- Reproduce: `uv run python probes/place_tolerance_curve.py run --actor policy --seed 0 --per-group 6 --out <raw>.json`, then `summarize --raw <dir> --out <summary>.json`.
 
 ## Appendix: how section 1.4's own counts were made
 
