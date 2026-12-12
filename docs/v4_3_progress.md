@@ -166,3 +166,24 @@ The B tree has no `.venv`, so it ran with the v43-train-ready worktree's interpr
 - **Every judged or reported number is on the evaluation cells.** The targets have "B3: the leave-one-out cells are trained on, never evaluated". The binding unit (plan 13, item 4) is "every cell (each seed's verdict per judged scenario is its weakest cell's)" over the seven evaluation cells. The leave-one-out cells' realised share appears in no S1-S4 check, no round check and no figure input.
 
 If the write-up is later meant to state realised exposure, a logging-only callback in the style of `PairedSvfCallback`, with its own bit-for-bit test, would be needed before round 1 trains.
+
+## 8. The v4.2 unload is outcome S: loo_unload goes (2026-12-12)
+
+**v4.2 is outcome S (B in this doc's terms).** The unload's round 3 failed at 01:57 on 2026-12-12 (pilot 2 NO-GO). So the unload stays scripted in every v4.2 cell, the v4.2 cell has 13 cells, not 16 (D6), and `loo_unload_seed0-2` are to be removed from both training configs ([v4_3_training_readiness.md](v4_3_training_readiness.md) section 5 step 2; the morning runbook's N12 item 5).
+
+**The removal is not committed on this branch yet, on purpose.** This tree is still outcome A in `configs/v42_cells.yaml`: the v42 cell learns the unload, and `loo_unload` is defined. The outcome-B definitions are 87f65ef (branch `v42-cell-unload-scripted`), and they are not merged here. That merge is section 5.3 step 1, the user's call, together with the v4.2 cell lock. Removing the names before that merge leaves the tree half way: configs at B, definitions at A. A trial on this tree (the one line deleted from each config, not committed, reverted) gave this:
+- `tests/test_v43_training_cells.py` with `tests/test_v43_training_ready.py`: **5 failed, 22 passed, 1 skipped**. The failures were both `test_the_training_cells_are_the_evaluation_cells_and_every_defined_loo_cell` cases, `test_the_default_training_configs_come_from_this_repository_for_a_v42_tree`, `test_the_tree_is_one_outcome_in_every_file[A]` and `test_the_preflight_on_the_repository_today_says_what_is_missing`.
+- `scripts/v43_train_preflight.py`: two new PROBLEMs, one per config: "missing ['loo_unload_seed0', 'loo_unload_seed1', 'loo_unload_seed2']".
+
+So the removal stays section 5.3 step 2: right after the outcome-B definitions are merged, delete the line `loo_unload_seed0, loo_unload_seed1, loo_unload_seed2,` from `configs/cell_scheduler_v1.yaml` and `configs/cell_scheduler_raw_v1.yaml` in one commit. Then `test_the_tree_is_one_outcome_in_every_file[B]` and `tests/test_v43_training_cells.py` pass, and no test needs rewriting (section 5.4).
+
+**The training mix, from the code** (`cell_shares` in `environments/cell_scheduler.py`, `loo_weight` 0.75, read from both configs):
+
+| | cells | evaluation | loo |
+|---|---|---|---|
+| Before: 7 + 9 loo cells | 16 | 0.5091 (50.9 %) | 0.4909 (49.1 %) |
+| After: 7 + 6 loo cells | 13 | 0.6087 (60.9 %) | 0.3913 (39.1 %) |
+
+No stated number changes. The 13-cell share is the "7 + 6" column already given in the readiness doc's section 3 (a), in plan section 13 item 1 ("60.9 % with six"), in both configs' comments and in the tests (`OUTCOME_SHARES["B"]`). Section 7's nominal claim becomes 60.9 %, not 50.9 %, once the removal lands. The plan's sentence is conditional and stays true as written. The outline's "50.9 % of the training shifts" (on `v42-figures`) is for the user to sync.
+
+**What still says 16 cells and changes with that commit, not before** (each is true of this outcome-A tree today): readiness section 3 (c) ("16 cells" in the `--env-config` line) and section 4 ("Today ... any of the 16 cells"), the comment at `src/polypanda/environments/cell_scheduler.py` line 145, the configs' comments ("remove its three names here"; 5.3 step 2 leaves the rewording to the user), and the note under section 1's table ("50.9 %").
