@@ -4,7 +4,8 @@ scripted ones (a v4.2 pool, scripts/make_cell_place_handoffs.py) at a configured
 
 Every input is a hand-off file in the place env's format ({"handoffs": [...]},
 environments/cell_place.load_handoffs). The off-centre inputs are pooled and sampled together.
-`--n` hand-offs in all, round(share * n) off-centre and the rest scripted, each drawn without
+`--n` hand-offs in all, floor(share * n + 0.5) off-centre (halves rounded up, not Python's
+round-half-to-even: 0.5 x 601 gives 301) and the rest scripted, each drawn without
 replacement by default_rng(--seed), then shuffled by the same stream. Each hand-off keeps its
 fields and gains its provenance (`pool_source` "scripted"/"offcentre", `pool_input` the input's
 index, `pool_input_i` its index there); `i` is renumbered 0..n-1.
@@ -13,7 +14,9 @@ The file records every input's path, kind and sha256 (of its bytes), the share, 
 the hand-offs' digest (sha256 of their sorted-key JSON, first 12 hex: as
 make_cell_place_handoffs.digest_of). It refuses v4.2's pool file names as output (v4.2's place
 pools stay what they are: docs/v4_4_preregistration_DRAFT.md 3), an existing output, an output
-that is one of its inputs, and an input whose hand-offs lack a field the place env reads.
+that is one of its inputs, the same input twice (by path or by content), an input whose
+hand-offs lack a field the place env reads, and a seed in any range the v4.4 draft reserves but
+its pool streams, 790000-799999 (polypanda.evaluation.v44_seeds).
 
 The numbers (share, n, seed, inputs) are the caller's; there are no defaults for them.
 
@@ -28,10 +31,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import subprocess
 from pathlib import Path
 
 import numpy as np
+
+from polypanda.evaluation.v44_seeds import POOL_STREAMS, check_seeds
 
 ROOT = Path(__file__).resolve().parents[1]
 # v4.2's place hand-off pools (data/handoff/): never overwritten, never this script's output
@@ -63,6 +69,21 @@ def check_out(out: Path, inputs: list[Path]) -> None:
         raise ValueError(f"{out} is one of the inputs")
 
 
+def n_offcentre(share: float, n: int) -> int:
+    """The off-centre count: share x n rounded half up (floor(x + 0.5))."""
+    return int(math.floor(share * n + 0.5))
+
+
+def check_inputs(paths: list[Path]) -> None:
+    """The same input twice (the same file, or the same bytes) is refused."""
+    seen: dict = {}
+    for p in paths:
+        for key in (("path", Path(p).resolve()), ("sha256", sha256_file(p))):
+            if key in seen:
+                raise ValueError(f"{p}: the same input as {seen[key]} ({key[0]})")
+            seen[key] = p
+
+
 def read_input(path: Path) -> list[dict]:
     hs = json.loads(path.read_text())["handoffs"]
     if not isinstance(hs, list) or not hs:
@@ -82,9 +103,11 @@ def build(scripted: Path, offcentre: list[Path], share: float, n: int, seed: int
         raise ValueError(f"n {n}: at least 1")
     if not offcentre and share > 0.0:
         raise ValueError("an off-centre share without off-centre inputs")
-    n_off = int(round(share * n))
+    check_seeds([seed], own=POOL_STREAMS)
+    n_off = n_offcentre(share, n)
     n_scr = n - n_off
     paths = [scripted, *offcentre]
+    check_inputs(paths)
     data = [read_input(p) for p in paths]
     off = [(1 + k, j, h) for k, hs in enumerate(data[1:]) for j, h in enumerate(hs)]
     scr = [(0, j, h) for j, h in enumerate(data[0])]

@@ -44,7 +44,7 @@ def inputs(tmp_path):
 
 def test_the_share_and_the_provenance(mk, inputs):
     scr, off = inputs
-    pool = mk.build(scr, off, 0.5, 8, seed=11)
+    pool = mk.build(scr, off, 0.5, 8, seed=613011)
     hs = pool["handoffs"]
     assert pool["n"] == len(hs) == 8 and pool["n_offcentre"] == 4 and pool["n_scripted"] == 4
     assert [h["i"] for h in hs] == list(range(8))
@@ -67,8 +67,9 @@ def test_the_share_and_the_provenance(mk, inputs):
 
 def test_fixed_by_the_seed(mk, inputs):
     scr, off = inputs
-    assert mk.build(scr, off, 0.5, 8, 11) == mk.build(scr, off, 0.5, 8, 11)
-    assert mk.build(scr, off, 0.5, 8, 11)["handoffs"] != mk.build(scr, off, 0.5, 8, 12)["handoffs"]
+    assert mk.build(scr, off, 0.5, 8, 613011) == mk.build(scr, off, 0.5, 8, 613011)
+    a = mk.build(scr, off, 0.5, 8, 613011)["handoffs"]
+    assert a != mk.build(scr, off, 0.5, 8, 613012)["handoffs"]
 
 
 def test_the_share_rounds_and_its_ends(mk, inputs):
@@ -123,13 +124,52 @@ def test_main_writes_a_pool_the_place_env_reads(mk, inputs, tmp_path):
     scr, off = inputs
     out = tmp_path / "new" / "pool.json"
     args = ["--scripted", str(scr), "--offcentre", *map(str, off), "--share", "0.5", "--n", "6",
-            "--seed", "3", "--out", str(out)]
+            "--seed", "613003", "--out", str(out)]
     mk.main(args)
     data = json.loads(out.read_text())
-    assert data["share_offcentre"] == 0.5 and data["seed"] == 3 and "git" in data
+    assert data["share_offcentre"] == 0.5 and data["seed"] == 613003 and "git" in data
     assert len(load_handoffs(out)) == 6
     with pytest.raises(SystemExit):
         mk.main(args)                                      # it exists now
     with pytest.raises(SystemExit):
         mk.main([*args[:-1], str(tmp_path / "cell_place_handoffs_train_v2.json")])
     assert not (tmp_path / "cell_place_handoffs_train_v2.json").exists()
+
+
+def test_halves_round_up(mk, inputs, tmp_path):
+    assert [mk.n_offcentre(0.5, n) for n in (601, 600, 3, 1)] == [301, 300, 2, 1]
+    assert round(0.5 * 601) == 300                         # (Python's, which it does not use)
+    assert mk.n_offcentre(0.25, 6) == 2 and mk.n_offcentre(0.1, 5) == 1
+    scr = _write(tmp_path / "big_s.json", 400, "s")
+    off = _write(tmp_path / "big_o.json", 400, "o", 0.003)
+    pool = mk.build(scr, [off], 0.5, 601, 613011)
+    assert (pool["n_offcentre"], pool["n_scripted"]) == (301, 300)
+
+
+def test_the_same_input_twice_is_refused(mk, inputs, tmp_path):
+    scr, off = inputs
+    with pytest.raises(ValueError, match="same input"):
+        mk.build(scr, [off[0], off[0]], 0.5, 4, 613011)
+    with pytest.raises(ValueError, match="same input"):
+        mk.build(scr, [scr], 0.5, 4, 613011)
+    copy = tmp_path / "copy_of_a.json"
+    copy.write_bytes(off[0].read_bytes())
+    with pytest.raises(ValueError, match="same input"):
+        mk.build(scr, [off[0], copy], 0.5, 4, 613011)
+    alias = tmp_path / "sub" / ".." / "off_a.json"
+    (tmp_path / "sub").mkdir()
+    with pytest.raises(ValueError, match="same input"):
+        mk.build(scr, [off[0], alias], 0.5, 4, 613011)
+
+
+def test_the_seed_guard(mk, inputs, tmp_path):
+    scr, off = inputs
+    for seed in (11, 20261294, 780000, 781005, 782100, 700001, 770000, 4003):
+        with pytest.raises(ValueError, match="reserved"):
+            mk.build(scr, off, 0.5, 4, seed)
+    from polypanda.evaluation import v44_seeds
+    v44_seeds.check_seeds([790000, 799999], own=mk.POOL_STREAMS)   # its own: the pool streams
+    with pytest.raises(SystemExit):
+        mk.main(["--scripted", str(scr), "--offcentre", str(off[0]), "--share", "0.5", "--n",
+                 "2", "--seed", "20261290", "--out", str(tmp_path / "p.json")])
+    assert not (tmp_path / "p.json").exists()
