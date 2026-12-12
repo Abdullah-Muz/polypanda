@@ -448,3 +448,139 @@ The user withdrew the noon cut-off (§12) because the work stays on this machine
 - The stopped run directory was moved to `runs/_killed/cell_unload_r3b2_pilot_seed0_noonstop_20261211`. Its log and curriculum stay in `results/v4/v42_unload_r3/r3b2_pilot_stopped/`.
 - The launcher's run-once marker was renamed to `launch_r3b2_pilot.started.noonstop_20261211`. The rename is noted in the chain log.
 - The rule is unchanged: a NO-GO ends round 3 and the unload stays scripted for v4.2. There is still no third pilot. The stopped run's numbers to 1.5M steps are not a reading and decide nothing.
+
+## 14. Variant B's second pilot: the reading (2026-12-12): NO-GO
+
+**The run:**
+- `cell_unload_r3b2_pilot_seed0`, seed 0 of `configs/cell_unload_ppo_r3b2.yaml` (§11's cost), at 976a72e, launched 2026-12-11 20:23:46 by `launch_r3b2_pilot.sh` (the rerun from scratch, §13).
+- Training ended 01:53 with exit 0: 5 h 30 min, 648 MB. An unrelated job shared the host for at least part of the run (seen at about 23:00).
+- Final checkpoint: model `5be08d87db4ae7f4`, vecnormalize `e5bd640c010bfe7a`.
+- Probe B ended 01:54 and probe A at 01:57, both with exit 0. Probe B's 30 episodes took 51 s, probe A's 100 2 min 13 s.
+- The probe files record git `dde1e33`, not the launch's `976a72e`: the launcher runs the probe script from the `v42-unload-r2` worktree, whose HEAD had moved to `dde1e33` during training. `dde1e33` changes only `docs/v4_2_unload_r3_outcome_drafts.md` (`git diff --stat 976a72e dde1e33`), so the probes ran the launch's code. The trained model's `metadata.yaml` records `976a72e`, clean.
+- The gate was read by the coordinator's `r3_pilot_gate.py` (on `~/projects/polypanda_r3post`), and checked against the probe files' rows (medians of |z| and |x_b| recomputed).
+- Training stream only. `unload_dev_v1` was not read.
+
+**The gate (§4 items 1-5, §7.3 item 6):**
+
+| Item | Bar | Pilot 2 | |
+|---|---|---|---|
+| 1. Validation at 3.9M and 4M | ≥ 58/60 each, none over 50 N | 60/60 and 60/60, none over 50 N | met |
+| 2. Probe B (drawer, carry start) | ≥ 29/30 | 30/30 | met |
+| 3. 2 ms spikes over 50 N, probes A and B | none | none (the policy's highest nest force 31.9 N) | met |
+| 4. Probe A | ≥ 99/100, McNemar; median time ≤ −0.5 s, CI below 0 | 100/100 (p 1.0); −1.5 s (−1.575, −1.45) | met |
+| 5. Median \|z\| along the fingers, each probe | ≤ 3.0 mm | **A 3.020, B 1.691** | **not met** |
+| 6. Median \|x_b\| (the cell's belief at the grip), each probe | ≤ 0.5 mm | **A 1.687, B 2.865** | **not met** |
+
+**Read, not gated:**
+- **Signed medians:**
+  - x_b: A **−1.687 mm**, B **−2.865 mm**. Across the testers, the belief offset is systematic: 85 of 100 are over 0.5 mm, and the p10 is 0.31 mm. At the drawer, the belief offset is systematic: 28 of 30 are over 0.5 mm, and the p10 is 1.50 mm.
+  - z: A +2.71 mm, B −0.77 mm.
+  - Over 0.5 mm on x_b: A 85/100, B 28/30.
+- **True \|x\| at the hand-off (median):** A 1.57 mm, B 2.97 mm. The script: 0.74 and 0.62 mm.
+- **The script on the same draws:**
+  - \|x_b\| median: A 0.019 mm, B 0.047 mm.
+  - \|z\| median: A 1.27 mm, B 1.17 mm.
+- **Over 3 mm (the true offset at the hand-off; §4 lists these), policy / script:** along the pads A 17/0, B 15/0; along the fingers A 50/0, B 9/0.
+- **\|x_b\| over 2 mm** (where the clamped place mostly failed in pilot 1's diagnostic, `v42-r3-post` docs/v4_2_r3_post.md §6.3): A 41/100, B 22/30. Item 6 bounds the median, not this tail. Of these, with z in the hand below −2 mm (the place-tolerance table's cliff): A 9, B 6.
+- **The cost on the probe rows** (this pilot's cost, min(9, 1.5·max(0, \|x_b\| − 0.5) + 1.5·max(0, \|z\| − 1)), the successful hand-offs): on the cap A 7/100, B 5/30; median cost A 4.88, B 4.11; median x part A 1.78, B 3.55; median z part A 3.03, B 1.04.
+- **U3 (nest-force p90):** A 23.2 N against the script's 21.5 N (1.08×); B 24.2 N against 19.2 N (1.26×).
+- **Tilt in the hand (median):** A 0.40°, B 0.58° (the script 0.28° and 0.70°).
+- **An early place-gap prediction (a rough read, not a gate; it decides nothing):** from the single-axis place-tolerance table (`future-place-tolerance` `5de1669`) and these 130 probe rows (not dev rows; no seed was trained, so no replay was run), about 213, 227 and 285 of 312 expected places for place seeds 0, 1 and 2 under model Cb, a net loss of about 92, 84 and 27 against a trigger of 4. Its own check: on pilot 1 (place seed 0) it predicted 233 under Cb against 233 actual; on round 2's rows, far outside the table, it was off by 15-42 places, optimistic outside the table's grid. Its structural error is larger than its Monte Carlo interval. (`~/scratch/claude/predict/out/pilot2_20261212_0735/prediction.txt`, not committed.)
+- **Training:**
+  - The curriculum reached the carry start at 552k (its raise passed 0.05 m at 406k and 0.1 m at 466k).
+  - Validation was first 60/60 at 1.6M. From 1.5M on it was 58-60/60.
+  - Validation history (success of 60, every 0.5M): 0.5M 0, 1.0M 49, 1.5M 59, 2.0M 58, 2.5M 60, 3.0M 60, 3.5M 60, 4.0M 60. Episodes over 50 N from 1.5M on: at 1.5M, 3.1M.
+  - A moving grip was refused in every probe episode.
+  - train.py: 18900 s of training at 212 steps/s, git dirty: False (the /usr/bin/time wall time above includes start-up and any standby).
+
+**Diagnosis (training-stream probes only, as §9's; drafted from the probe rows above):**
+- **The cap no longer explains the miss.** §11's cost sits on its cap for 7 of 100 hand-offs in probe A and 5 of 30 in probe B, against 17/100 and 19/30 under pilot 1's cost (§9). At the medians both terms are live: the x part is 1.78 (A) and 3.55 (B), the z part 3.03 (A) and 1.04 (B).
+- **Against pilot 1, z improved, and x_b moved as §11.1 warned:**
+  - median \|z\|: A 3.577 → 3.020, B 3.140 → 1.691. Item 5 failed on probe A alone, by 0.020 mm.
+  - median \|x_b\|: B 3.251 → 2.865, still systematic at the drawer (28 of 30 over 0.5 mm). A 0.694 → 1.687 (85 of 100 over 0.5 mm): the price §11.1 named for cutting x's weight from 4 to 1.5 per mm.
+  - The belief offset is one-signed in both probes (signed medians −1.687 and −2.865 mm).
+- So with a gradient on both axes, 1.5 per mm was not enough to bring either median under its bar against everything else the policy is paid for. The policy stayed reliable and faster (100/100, 30/30, −1.5 s).
+- **Caveat** (as §9): the probes are the deterministic final policy in the evaluated env. The training stream is stochastic and includes curriculum starts, so the share on the cap during training is not measured.
+
+**What follows (§11.2):** a NO-GO on the second and final pilot ends round 3. **Round 3 fails, and the unload stays scripted for v4.2** (`docs/v4_2_targets.md` §4.3). There is no third pilot. The outcome (S1) record follows in the next section.
+
+**Files:** `results/v4/v42_unload_r3/`: `r3b2_pilot_probe_A.json`, `r3b2_pilot_probe_B.json`, `r3b2_pilot_probe_A.log`, `r3b2_pilot_probe_B.log`, `r3b2_pilot_gate.json` (the gate reader's output), `r3b2_pilot_validation_cells.jsonl`, `r3b2_pilot_curriculum.jsonl`, `r3b2_pilot_train_eval.txt` (the training log's validation lines), `r3b2_pilot_time.txt`, `r3b2_pilot_chain.log`.
+
+## 15. Round 3's outcome: the unload stays scripted for v4.2 (2026-12-12)
+
+This section is the (S) draft of `docs/v4_2_unload_r3_outcome_drafts.md` (written 2026-12-11, before the outcome), filled in, with (S1). That file is superseded by this section and removed in the same commit, as its header said ("the other draft is deleted"); its (L) draft does not apply. It stays in git history at `dde1e33`.
+
+**How round 3 went before its seeds**
+
+**The terms** (the user, 2026-12-10; rule `0713235`):
+- the learning rate decayed linearly to 0, over 4M steps per seed;
+- variant B, chosen by the place-gap replay on round 2's rows (it fired under models E and I): a training-only centring cost at the hand-off, with one pilot first;
+- the lock rule: round 2's, all or none;
+- "if round 3 fails, the unload stays scripted for v4.2";
+- part (b) is judged under model C (2026-12-10), with the place's input taken from the cell's belief at the grip (model Cb, 2026-12-11). Both amendments were made before any round-3 seed's rows existed.
+
+**Pilot 1 (`cell_unload_r3b_pilot_seed0`, 2026-12-10/11): NO-GO.**
+- **Met, items 1-4:**
+  - validation 60/60 at 3.9M and 4M, none over 50 N;
+  - probe B 30/30;
+  - no spike over 50 N;
+  - probe A 100/100 (McNemar p 1.0), median −1.55 s (CI −1.6 to −1.5).
+- **Missed, item 5** (median |z| along the fingers ≤ 3.0 mm): probe A 3.577, probe B 3.140.
+- **Missed, item 6** (median |x_b|, the cell's belief along the pads at the grip, ≤ 0.5 mm): probe A 0.694, probe B 3.251.
+- At the drawer, the belief offset was systematic: 27 of 30 over 0.5 mm, signed median −3.25 mm.
+
+**Why pilot 1 failed: the cost's specification, not the training.**
+- Pilot 1's cost was `−min(8, 4.0·max(0, |x_b| − 0.5) + 1.0·max(0, |z| − 1))` (mm). It was the 2026-12-10 amendment of variant B, specified by the coordinator; the unload agent implemented it and wrote its rationale (§7.2).
+- The rationale set x's weight against the place's good range. It did not check where the **sum** would sit against the **one shared cap** at the offsets the policy would actually produce.
+- At the drawer, x's term alone was about 11 at the median, over the cap of 8. On pilot 1's probe-B rows, 19 of 30 hand-offs sat on the cap, where the cost is flat in x and z alike. So the drawer had no gradient to centre on either axis.
+- Elsewhere (probe A, 17 of 100 on the cap), x nearly met its bar, but z's 1 per mm was too weak.
+- The training itself did what it was paid for: it was reliable, faster than the script, and 60/60 at the end.
+- Diagnosis: the coordinator's, checked against the code and the probe rows (§9).
+
+**The correction** (the user, 2026-12-11; one final B pilot; §11):
+- the cost is now `−min(9, 1.5·max(0, |x_b| − 0.5) + 1.5·max(0, |z| − 1))`;
+- the bands, the belief along the pads, training-only, the gate, the probes, 4M steps and seed 0 are unchanged;
+- no code changed: two new configs, with pilot 1's configs kept as they ran;
+- at pilot 1's medians the cost is 7.34 (probe B) and 4.16 (probe A), both under the cap;
+- on pilot 1's probe rows, the share on the cap falls to 3/30 and 3/100;
+- the price of the change: x's pull near the bar is 1.5 per mm instead of 4.
+
+**Pilot 2 (`cell_unload_r3b2_pilot_seed0`, rerun from scratch, launched 2026-12-11 20:23:46 at `976a72e`; read 2026-12-12, §14):**
+- The first launch (10:11:31 at `4943545`) was stopped at 12:00 by the user's noon cut-off, at about 1.5M steps, before its probes. The user withdrew the cut-off that evening, and pilot 2 was rerun from scratch under the same configs, launcher and gate (§12-13; `~/scratch/logs/v42_unload_r3/chain.log`).
+- The stopped run was not resumed: no checkpoint of it feeds the rerun, and its numbers are not a reading and decide nothing.
+
+| Item | Bar | Pilot 2 |
+|---|---|---|
+| 1. Validation at 3.9M and 4M | ≥ 58/60 each, none over 50 N | 60/60 / 60/60, none over 50 N |
+| 2. Probe B | ≥ 29/30 | 30/30 |
+| 3. 2 ms spikes over 50 N | none | none |
+| 4. Probe A | ≥ 99/100, McNemar; median time ≤ −0.5 s, CI below 0 | 100/100 (McNemar p 1.0); −1.5 s (CI −1.575 to −1.45) |
+| 5. Median \|z\|, each probe | ≤ 3.0 mm | **A 3.020**, B 1.691 (**not met**) |
+| 6. Median \|x_b\|, each probe | ≤ 0.5 mm | **A 1.687, B 2.865** (**not met**) |
+
+- Reported, not gated: the share of hand-offs on the cap (A 7/100, B 5/30), signed medians (x_b A −1.687, B −2.865 mm; z A +2.71, B −0.77 mm), U3 (the nest-force p90 1.08× the script's on probe A, 1.26× on probe B), and training time (5 h 30 min wall clock; train.py's 18,900 s at 212 steps/s).
+
+**Which way it failed: (S1) Pilot 2 was NO-GO** (2026-12-12, read at 01:57 by `scripts/r3_pilot_gate.py` on `v42-r3-post`), on items 5 and 6 (table above). Under the user's terms of 2026-12-11, a NO-GO on the second and final B pilot ends round 3. No seeds were trained.
+
+**The consequence** (`docs/v4_2_targets.md` §4.3, as written before round 3):
+- The unload stays scripted for v4.2. Every v4.2 cell takes the speed-matched scripted unload (the compliant pull), and the learned chain reports the unload as scripted.
+- There is no round 4 and no one-shot. `unload_final_v1` and `unload_stretch_v1` stay untouched.
+- `configs/cell_locks.yaml` gets no `unload` entry. The cell runs take outcome B of the readiness doc (`docs/v4_2_cell_run_readiness.md` on `v42-figures`; it is not on the integration branch).
+
+**What the three rounds showed (for the record, no bar):**
+- **The learned unload can be reliable and faster.**
+  - Round 2: seeds 0 and 2 met U1 on dev at the limit (198/200 each); seed 1 missed it (192/200, p 0.0078).
+  - All three were 1.35-1.55 s faster than the script.
+  - Round 3's pilot 1: 100/100 and 30/30 on its training-stream probes, 1.55 s faster. Pilot 2: the same counts, 1.5 s faster.
+- **It was harsher on the nest:** U3 was missed by every round-2 seed, at 1.47-1.65× the script's nest-force p90. (Pilot 2's training-stream probes: 1.08× and 1.26×; not a U3 reading.)
+- **Its grip is not where the cell expects it.**
+  - Round 2's seeds handed over +4.3 to +7.8 mm high along the fingers (median), and scattered along the pads.
+  - The locked place, trained on the script's hand-offs, lost 29-97 places net in 312 under model C on round 2's rows.
+  - Round 3 tried to fix this with a training-only centring cost. Pilot 1's cost was mis-specified, and its drawer hand-offs stayed about 3.3 mm off along the pads in belief.
+  - Pilot 2, with the cost corrected, still handed over off-centre along the pads: median |x_b| 1.687 mm (probe A) and 2.865 mm (probe B), one-signed (signed medians −1.687 and −2.865 mm), with |x_b| over 2 mm in 41 of 100 and 22 of 30 hand-offs. Along the fingers it improved on pilot 1 (median |z| 3.020 and 1.691 mm), but probe A's still missed its bar.
+- **What it would take** (not proposed for v4.2): a hand-off the place tolerates, either a place trained on learned unloads' hand-offs or an unload whose grip is centred by construction. Plus a gentler pull for U3.
+- **Next (the user, 2026-12-12):** a learned unload is to be pursued in the next release, not in v4.2, with a place that tolerates its hand-offs and a fresh round pre-registered before it runs. This is a plan, not a result: nothing has been run for it, and it changes nothing in v4.2.
+
+**Said plainly:**
+- Round 3's first pilot was lost to a cost specification error. Its cap was shared by both axes and sat on the drawer's median offset. The error was found by the pilot's gate, diagnosed from its probe rows, and corrected once with the user's approval.
+- The corrected cost still did not centre the grip enough to pass items 5 and 6: probe A's median |z| was 3.020 mm against a bar of 3.0, and the median |x_b| was 1.687 mm (A) and 2.865 mm (B) against 0.5. The policy stayed reliable and faster on the training stream (100/100, 30/30, −1.5 s).
