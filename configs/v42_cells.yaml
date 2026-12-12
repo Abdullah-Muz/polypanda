@@ -55,20 +55,23 @@ cells:
   # 69f9a90; docs/v4_2_targets.md section 4.4): it stays scripted, in every cell, and is never
   # locked. Its leave-one-out cell, then the v4.2 cell itself, is removed (docs/v4_2_cell.md
   # section 9); the other leave-one-out cells are the v4.2 cell with one skill scripted, as before.
+  # The unload's round 3 failed (docs/v4_2_targets.md section 4.3: "the unload stays scripted for
+  # v4.2"; the user's pre-approved contingency D6 of 2026-12-10, docs/v4_2_cell.md section 16):
+  # the unload runs the fair cell's speed-matched script (the compliant pull) in every cell and is
+  # never locked. Its leave-one-out cell, then the v4.2 cell itself, is removed, as the
+  # presentation's was; the other leave-one-out cells are still the v4.2 cell with one skill
+  # scripted. 13 cells.
   v42:
-    learned: [pick, insertion, door, unload, place]
-    about: "the v4.2 cell: every motion learned but the presentation (stopped, scripted) (C1-C3)"
+    learned: [pick, insertion, door, place]
+    about: "the v4.2 cell: every motion learned but the presentation and the unload (scripted) (C1-C3)"
   v41style:
     learned: [door, insertion]
     about: "the v4.1-style cell: learned door and insertion, the four v4.2 jobs scripted (C4)"
   loo_pick:
-    learned: [insertion, door, unload, place]
+    learned: [insertion, door, place]
     about: "leave one out: the v4.2 cell with the pick scripted (C5)"
-  loo_unload:
-    learned: [pick, insertion, door, place]
-    about: "leave one out: the v4.2 cell with the unload scripted (C5)"
   loo_place:
-    learned: [pick, insertion, door, unload]
+    learned: [pick, insertion, door]
     about: "leave one out: the v4.2 cell with the place scripted (C5)"
 
 # NON-BINDING stand-ins for skills not locked yet, used only with --candidates (development and
