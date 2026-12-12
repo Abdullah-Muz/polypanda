@@ -440,3 +440,11 @@ The rows' median cost falls from 8.00 to 6.49 on probe B and rises from 3.99 to 
 Pilot 2 (`cell_unload_r3b2_pilot_seed0`, launched 10:11:31 at 4943545) was stopped at 12:00 on 2026-12-11 by the user's decision to end all work at noon before moving to a new computer. Training was killed with its whole process session. It did not reach 4M steps, and its probes never ran, so **its gate was not read and round 3 was not judged.** Last validation line: `Eval num_timesteps=1500000, episode_reward=19.65 +/- 3.91`. Last curriculum record: `"timesteps": 1494664`. Its logs are in `results/v4/v42_unload_r3/r3b2_pilot_stopped/`; its partial run directory is in the GitHub pre-release `archive-2026-12-11`.
 
 What this means, pending the user's decision: by §9 and the targets doc §4.3, the unload stays scripted for v4.2 (outcome B, 13 cells) unless the user chooses to rerun pilot 2 from scratch. A rerun takes about 5–7 h, under the same corrected cost, gate and launcher, with the run directory moved aside first. The pilot-1 diagnostic in `v42-r3-post` docs/v4_2_r3_post.md §6 suggests that even a passing pilot would likely fail the replay rule under model Cb, because the learned place fails beyond about 2 mm along the pads. See `future-place-tolerance` docs/future_place_tolerance.md (a proposal).
+
+## 13. The cut-off withdrawn: pilot 2 rerun from scratch (the user, 2026-12-11 evening)
+
+The user withdrew the noon cut-off (§12) because the work stays on this machine, and asked to continue. Pilot 2 is therefore **rerun from scratch**: same configs (`configs/cell_unload_ppo_r3b2.yaml`, `configs/cell_unload_r3b2.yaml`), same code, same launcher (`launch_r3b2_pilot.sh`) and the same gate (§4, §7.3, §11.2), unchanged and still written before the run. The stopped run is not resumed, so no checkpoint of it feeds the rerun.
+
+- The stopped run directory was moved to `runs/_killed/cell_unload_r3b2_pilot_seed0_noonstop_20261211`. Its log and curriculum stay in `results/v4/v42_unload_r3/r3b2_pilot_stopped/`.
+- The launcher's run-once marker was renamed to `launch_r3b2_pilot.started.noonstop_20261211`. The rename is noted in the chain log.
+- The rule is unchanged: a NO-GO ends round 3 and the unload stays scripted for v4.2. There is still no third pilot. The stopped run's numbers to 1.5M steps are not a reading and decide nothing.
