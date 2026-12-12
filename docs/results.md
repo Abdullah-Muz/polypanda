@@ -677,7 +677,7 @@ The locked place was trained only on the scripted unload's hand-offs, where the 
 - **The clamp missed its pre-registered bar** (a net loss of at most 3) for every seed, though it cut the loss most. **The user adopted it for every cell with the learned place on 2026-12-10,** after seeing seeds 0 and 1. That is a design change made after seeing the data. The clamp is reported as a scripted helper beside the learned chain; inside the training range it changes nothing.
 - **Even clamped,** the place put only 39 of 56, 74 of 159 and 85 of 141 of the modules more than 3 mm off along the pads (unload seeds 0, 1, 2), where the script place put 55, 159 and 141.
 - **Found by the same work** (section 10.1 there): a learned grip recorded no in-hand belief, so after a learned unload the locked place would have been handed the module's true place in the hand, while the scripted cell's place works from its grasp's belief. Learned grips now record the belief as scripted grasps do (approved 2026-12-10, before the cell's development stage).
-- The unload's round 3 is judged by the same replay under C. TODO(unload r3): round 3's replay, net loss per seed.
+- The unload's round 3 is judged by the same replay under C, with each place handed the cell's belief at the grip (`grip_belief_mm`; targets 4.3 on `v42-unload-r2`, 2026-12-11). TODO(unload r3): round 3's replay, net loss per seed.
 
 ### The cell (Part III)
 
