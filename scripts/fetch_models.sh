@@ -8,7 +8,7 @@ set -euo pipefail
 
 TAG="v4.2"
 ARCHIVE="polypanda-models-${TAG}.tar.gz"
-SHA256="8aac42037240abb20fbf811e4a1db89e4ea0c453ef1f20046b352947063d496d"
+SHA256="0c56736a6f2e627bb72158b725bc5b41e9e87cc66ae4be285fc28397b4e71f84"
 URL="https://github.com/Abdullah-Muz/polypanda/releases/download/${TAG}/${ARCHIVE}"
 
 cd "$(dirname "$0")/.."
