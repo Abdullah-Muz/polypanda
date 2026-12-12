@@ -530,13 +530,13 @@ v4.2 sets out to learn the four motion jobs of the v4.1 test cell that were stil
 - At most **3 development rounds** per skill, read on its development set. One-seed pilots on training-stream episodes may come first; they are not rounds.
 - **3 training seeds, each judged separately.** A seed's policy is the final checkpoint of its last round, run deterministic.
 - A lock commit names each seed's policy. The final set then runs **once**, then the stretch set (reported, no bar).
-- **One comparison per skill: its speed-matched fair script,** paired episode by episode under the same conditions: realistic sensing, the same speed limits, the same 50 N damage limit and the same time budget. Every script was tuned to move as fast as the shared limits allow, so a time win cannot come from a slow script ([v4_2_fair_baselines.md](v4_2_fair_baselines.md)).
-- **The verdict per seed:** a **win** if the seed is as reliable as the script (at least the skill's floor, about 99 %, and not significantly more failures by an exact McNemar test) and at least 0.5 s faster (paired median, its 95 % bootstrap interval below 0) or at least 20 % gentler (the skill's force statistic); a **tie** if it is only as reliable; a **miss** otherwise.
+- **One comparison per skill: its speed-matched fair script,** paired episode by episode under the same conditions: realistic sensing, the same speed limits, the same 50 N damage limit and the same time budget. Every script's moves take the fastest profile the shared limits allow, and each job's slow phases were tuned by measurement ([v4_2_fair_baselines.md](v4_2_fair_baselines.md) sections 0-2). Two phases keep their phase-1 pace on purpose, because speeding them up cost reliability or force: the unload's compliant pull, and the place's set-down into the tray (a fast set-down lost places and raised the force tail). The targets named that set-down as where the room is for a learned place (targets section 4.1).
+- **The verdict per seed:** a **win** if the seed passes the reliability test (at least the skill's floor, about 99 %, and not significantly more failures than the script by an exact McNemar test; the targets call this non-inferiority, but the test sets no margin) and is at least 0.5 s faster (paired median, its 95 % bootstrap interval below 0) or at least 20 % gentler (the skill's force statistic); a **tie** if it only passes the reliability test; a **miss** otherwise.
 
 | Skill | Status on 2026-12-11 | Verdicts, seeds 0 / 1 / 2 |
 |---|---|---|
 | Place into a tray pocket or the FAIL bin | locked 2026-12-04 (`dbf9f6d`); one-shot run once | **win / win / win** |
-| Pick from the belt for insertion | locked 2026-12-08 (`c780907`); one-shot run once | **miss / win / win** |
+| Pick from the belt for insertion | lock approved 2026-12-08, committed 2026-12-09 (`c780907`); one-shot run once | **miss / win / win** |
 | Unload from the nest | round 2 locked nothing; round 3 is the last | TODO(unload r3) |
 | Present to the vision camera | stopped after three pilots (2026-12-09); scripted | not evaluated |
 | The cell (C1-C5) | not run | TODO(v4.2 cell) |
@@ -580,9 +580,9 @@ Seed 0 missed P1 on development. It let go of modules held up on a pocket's wall
 | Tray places over 30 N / over 50 N | 76 / 1 | 27 / 1 | 63 / 1 | 1 / 0 | |
 | **Verdict** | **win** | **win** | **win** | | |
 
-- **Every seed wins:** as reliable as the speed-matched script and about 1.5 s faster. **None is gentler:** the p90 tray force is 1.7–1.9 times the script's, and each seed put one module over the 50 N limit (counted as a failure).
+- **Every seed wins:** within P1's 5-failure bar and with no significant difference in failures from the speed-matched script (exact McNemar; every discordant pair went the script's way, 4 / 0, 5 / 0 and 1 / 0), and about 1.5 s faster. **None is gentler:** the p90 tray force is 1.7–1.9 times the script's, and each seed put one module over the 50 N limit (counted as a failure).
 - **The failures are development's kinds:** tilted on a pocket's edge (about 9° each), carried away unreleased, and the force tail.
-- **Against the development read:** seed 0 did better than its estimate (4 failures against about 9.6 expected), seed 1 worse (5, at the limit, against about 0.8). Both are within the spread one 624-episode draw allows.
+- **Against the development read:** seed 0 did better than its estimate (4 failures against about 9.6 expected), within the spread one 624-episode draw allows (Fisher's exact test against its 24 failures in 1560 development episodes: p 0.14). Seed 1 did worse (5, at the limit, against about 0.8), more than one draw at its development rate allows: at 2 failures in 1560, 5 or more in 624 has a probability of 0.0014 (Fisher's exact p 0.023). P1 judges the final set alone, so seed 1's P1 stays met under its rule (5 failures, McNemar p 0.0625).
 
 **The stretch set** (`place_stretch_v1`, 312, run once after the final set, no bar): the camera on the pocket at σ 1.5 mm, the tray's pose doubled, every other pocket of the target tray filled.
 
@@ -590,18 +590,18 @@ Seed 0 missed P1 on development. It let go of modules held up on a pocket's wall
 |---|---|---|---|---|
 | Placed | 297 (95.2 %) | 293 (93.9 %) | **308 (98.7 %)** | 299 (95.8 %) |
 | Failures | not released 7, not seated 7, damage 1 | not released 16, damage 2, not seated 1 | not released 2, damage 2 | damage 6, not seated 4, knocked 3 |
-| Only this failed / only the script (exact McNemar p) | 13 / 11 (0.84) | 18 / 12 (0.36) | 3 / 12 (**0.035**, fewer) | |
+| Only this failed / only the script (exact McNemar p) | 13 / 11 (0.84) | 18 / 12 (0.36) | 3 / 12 (**0.035**, fewer; uncorrected) | |
 | Paired median time, policy − script | −1.55 s | −1.65 s | −1.60 s | |
 | p90 tray force, policy / script | 31.2 / 29.1 N | 30.8 / 29.1 N | 34.6 / 29.1 N | |
 
-Under the stretch the script fails too (13 of 312: forces up to 227 N, knocked neighbours, tilted seats). Seed 2 fails significantly less often than the script; seeds 0 and 1 are not significantly different from it. All three stay about 1.6 s faster.
+Under the stretch the script fails too (13 of 312: forces up to 227 N, knocked neighbours, tilted seats). Seed 2 fails significantly less often than the script (p 0.035, uncorrected for the three seeds' tests; not significant after a Bonferroni correction for three); seeds 0 and 1 are not significantly different from it. All three stay about 1.6 s faster.
 
 ### Pick from the belt for insertion (pure PPO)
 
 **The environment** (`cell_pick`, [v4_2_pick_env.md](v4_2_pick_env.md)): the module stopped at the pick point by the indexed belt, seen by the camera, and the tester it is for known. The policy must grasp it the right way round for its keyed nest (it is told the commanded key direction; it cannot see the rib), lift it and hand it over in the carry posture, centred in the fingers. It moves the hand and gives a grip command under the cell's interlocks. **Success:** held the right way round, upright within 5°, in the carry posture, within 20 s, nothing knocked. **Downstream (K2):** v4.1's locked learned insertion (seed 0) runs from each grasp, as does the frozen search (reported). The script is the env's speed-matched scripted pick, the cell's own camera-aimed pick.
 
 **Development** ([v4_2_pick_r1.md](v4_2_pick_r1.md), [v4_2_pick_r2.md](v4_2_pick_r2.md), [v4_2_pick_r3.md](v4_2_pick_r3.md)):
-- **Round 1** (`999b675`): from scratch with a hover-start curriculum (30 % of training episodes start with the open hand over the module) and the camera error widened to the stretch level for training, 1.5M steps. On `cell_pick_dev_v1` every seed held 200 of 200, 2.10–2.40 s faster than the script. Seed 0's grasps cost the learned insertion 17 of 200 (17 / 1, p = 0.0001), all on the drawer tester TB, where every seed left the module about 1.3 mm off-centre along the pads.
+- **Round 1** (`999b675`): from scratch with a hover-start curriculum (30 % of training episodes start with the open hand over the module) and the camera error widened to the stretch level for training, 1.5M steps. On `cell_pick_dev_v1` every seed held 200 of 200, 2.10–2.40 s faster than the script. The learned insertion failed from 17 of seed 0's 200 grasps (17 / 1 discordant against the script's grasps, p = 0.0001), all on the drawer tester TB, where every seed left the module about 1.3 mm off-centre along the pads.
 - **Round 2,** warm-started from each round-1 final: the centring weight 1.5 → 4.0 per mm, then a cost on the height in the hand toward −1.0 mm. **Not used:** its fallback, fixed before it trained, applied. Seed 1's round-2 final missed K3 (+0.85 s against the script) and its grasps inserted 171 of 200 against round 1's 196. The height cost had pulled seed 1's lid and pneumatic grasps from +2.1 mm, where they inserted, to −3.6 mm, where the insertion fails.
 - **Round 3, the last,** warm-started again from each round-1 final, 1M steps at `18a858b`: the height costs only outside [−2.5, 3.5] mm, the time cost rises from 0.01 to 0.03 per step, and the learning rate falls linearly from 1e-4 to 0. The decay came after pilot 1 failed its gate at its final checkpoint only: the checkpoint one update earlier inserted 116 of 120 against the final's 109. Pilot 2 passed, and the fallback was clear for every seed.
 
