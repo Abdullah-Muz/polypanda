@@ -436,6 +436,12 @@ Run once with the user's go, 13:10-14:00, at `5c5a7de` (its code that of the loc
 
 **Why C4 is the honest number:** v4.1's learned door and insertion already lift the cell well past the scripted one (+16 to +27 % in v4.1). So C1 says the all-learned cell beats the scripted cell, but most of that lead is v4.1's. What the four v4.2 skills add is C4's difference, expected to be small: a few seconds per module if the skills win on time, nothing if they tie.
 
+*Noted 2026-12-12 (the user's pre-approved contingency of 2026-12-10, D6; no target changed, nothing above reworded):* the unload's round 3 failed, so by section 4.3's round-3 rule the unload stays scripted for v4.2 ([v4_2_unload_r3.md](v4_2_unload_r3.md) section 15).
+- Variant B's second and final pilot (`cell_unload_r3b2_pilot_seed0`, rerun from scratch from 2026-12-11 20:23:46 at `976a72e`) was NO-GO on items 5 and 6 of its gate: median |z| at most 3.0 mm: probe A 3.020, probe B 1.691; median |x_b| at most 0.5 mm: probe A 1.687, probe B 2.865. No round-3 seed was trained.
+- So the v4.2 cell above is the learned chain with a **scripted unload**, besides the scripted presentation (section 4.4, 2026-12-09): its learned pick, insertion, door and place, and the fair cell's unload (the speed-matched compliant pull) and presentation, in every cell.
+- `configs/cell_locks.yaml` has no `unload` entry, and `unload_final_v1` and `unload_stretch_v1` were never run.
+- The cells as run are recorded in [v4_2_cell.md](v4_2_cell.md) section 16 (from `v42-cell-unload-scripted` `87f65ef`, merged): `loo_unload` removed, leaving 13 cells (`fair`, plus `v42`, `v41style`, `loo_pick` and `loo_place` for seeds 0-2). C5 has pick and place rows only, and C4's difference is now the learned pick's and place's alone.
+
 ## 7. Not targets
 
 - Barcode reading, judging the image (vision code), the rail drive, the electrical test and the operator's tray swap: not robot learning jobs (plan §1).
