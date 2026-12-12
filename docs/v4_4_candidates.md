@@ -13,7 +13,7 @@
 - the README roadmap and its "Later" row, on `v42-figures`; `docs/v4_2_release_checklist.md` section 8 (the "What I learned" shortlist) on `v42-figures`;
 - the v4.2 outcomes: `docs/v4_2_targets.md` on `v42-integration` (place and pick one-shots, sections 4.1-4.2; presentation, 4.4) and on `v42-unload-r2` (section 4.3); `docs/v4_2_unload_r2.md` and `docs/v4_2_unload_r3.md` on `v42-unload-r2`; `docs/v4_2_present_env.md` and `docs/v4_2_present_r1.md` on `v42-present-env`; `docs/v4_2_cell.md` on `v42-cell`; `docs/v4_2_pick_r1.md` on `v42-pick-r2`; [v4_2_place_r2.md](v4_2_place_r2.md);
 - `docs/v4_2_r3_post.md` section 6 on `v42-r3-post`;
-- `docs/future_place_tolerance.md` on `future-place-tolerance` (44ce9ea; a proposal, its own results not in yet);
+- `docs/future_place_tolerance.md` on `future-place-tolerance` (44ce9ea; a proposal; its tolerance reading, section 4 and `results/future/place_tolerance/`, at 5de1669: see section 11);
 - `docs/v4_3_plan.md` on `v43-train-ready` (sections 10.4 and 13), `docs/v4_3_headroom.md` on `v43-headroom`;
 - older: [v4_1_targets.md](v4_1_targets.md) (the v4.1 cell's door forces), [robustness.md](robustness.md) (Milestone 6.1).
 
@@ -29,6 +29,8 @@
 | 6 | **A learned recovery inside the test cell** (re-seat or re-pick after a failed place) | a recovery skill | a scripted re-grip; the operator call | 0 (count) + 2-3 | unknown (a new env) | the v4.2 cell's failure counts |
 
 Considered and folded in, not a candidate of its own (section 8): the README's **"Later" row** (camera cube positions; a symbolic cell where a failure costs time), and **joint fine-tuning of unload and place** (folded into candidate 1 as a later step).
+
+**Note of 2026-12-11 (late), section 11:** the place's tolerance reading puts candidate 1's binding axis along the fingers, on the low side (a cliff at 2 mm low for place seeds 0 and 1), not along the pads; candidate 1's ranges change, the order does not.
 
 **Recommended order (section 9):** first the measurements that need no training (candidate 4's suite and the ceiling checks of 1, 3, 5 and 6); then **1**; then **3 on the pick**; then **2**; then 4's training where its suite finds a gap; 5 and 6 only if their ceilings and counts allow.
 
@@ -290,3 +292,50 @@ Each range needs a stated source before it is drawn (a datasheet or a published 
 10. **The "Later" row:** retire it from the README's roadmap and point to this document?
 11. **Rules:** keep 3 seeds, at most 3 development rounds per skill, one change per round, pilots judged on training streams only, all-or-none locks with a binding final checkpoint and learning-rate decay to zero as the default?
 12. **Release:** a v4.4 cell lock with new C1-C5 shifts, the scheduler rerun through v4.3's gap check, a write-up and a video, as for v4.2 and v4.3?
+
+## 11. Note of 2026-12-11 (late): the tolerance reading changes candidate 1's ranges, not its place in the order
+
+**Status: a note to this proposal, nothing decided.** Source: `docs/future_place_tolerance.md` section 4 and `results/future/place_tolerance/` on `future-place-tolerance` (5de1669). That reading moved the module in the hand by a controlled offset and ran the three locked place seeds and the script on the same 78 `place_dev_v1` episodes per cell, under the cell's clamp (model C). It is a snapshot taken while the last cells were still running. Cells that finished after the commit are marked *provisional* below: seed 2 at ±4 mm along the fingers and the script's −4/+4/+8 mm, read from that worktree's raw files, not committed.
+
+**What it found** (places of 78; u is the offset the replay applies):
+
+| | Seed 0 | Seed 1 | Seed 2 | Script |
+|---|---|---|---|---|
+| Along the fingers (z), −2 mm | **10** | **20** | 72 | 78 |
+| Along the fingers (z), −4 mm | **0** | **0** | 41 (provisional) | 78 (provisional) |
+| Along the fingers (z), +4 / +8 mm | 77 / 73 | 77 / 77 | 77 (provisional) / — | 78 / 78 (provisional) |
+| Along the pads (x), −4 / +4 mm, with the clamp | 62 / 44 | 65 / 51 | 73 / 77 | 78 / 78 |
+| Along the pads (x), +2 mm, without the clamp (I) | 0 | 14 | — | 78 |
+
+- **The cliff is along the fingers, on the low side.** A module 2 mm lower than the cell's belief already fails for seeds 0 and 1. Almost every failure is "not released". Upward offsets up to +8 mm are tolerated.
+- **Along the pads it is gradual, not a cliff.** With the clamp, seeds 0 and 1 lose 15-45 % by +4 mm, and seed 2 holds within ±4 mm. Told the x offset (no clamp), the place collapses already at 2 mm. So the clamp stays the right input for the current place.
+- **Pilot 1's losses fit the low-z cliff.** Its drawer grips were low along the fingers (signed z −1.98 mm median) as well as off along the pads. Section 2 read the same losses as "beyond 2 mm along the pads" (`v4_2_r3_post.md` 6.3), but the reading attributes them to z (section 4.5 there). The combined x-z cells, which test this directly, were still running.
+- **The replay's +0.8 mm along x.** In every place-gap replay the moved module settles about +0.8 mm along the pads from where it is put. The realized x is therefore about u + 0.8 mm. Any range below is in the replay's u unless it says "realized".
+- **The seed spread is large.** Seed 2 tolerates both axes far better than seeds 0 and 1. Pilot 1 was read through seed 0 only. A cross-check, a rough table lookup and not a replay, predicts the following on pilot 1's hand-offs under Cb (`~/scratch/claude/predict/`). For seed 0 it gives 233 of 312, the committed replay's own number, but its z lookup was chosen on that run.
+  - seed 0: about 72 net;
+  - seed 1: about 64 net;
+  - seed 2: about 21 net.
+  
+  So even the most tolerant seed would be about 5 times over the trigger of 4. All-or-none locks mean the tolerant seed cannot be chosen alone.
+
+**What it changes in candidate 1 (section 2):**
+- **Place v2's hand-off pool, the ranges to train on:**
+  - along the fingers, **at least 4-5 mm below the current belief range** (today −2.20 to −0.28 mm, so down to about −6 to −7 mm), plus the observed upward tail (round 2's p90 7.65-15.85 mm, max 18.10 mm; +8 mm is already tolerated);
+  - along the pads, **about ±5 mm realized**, which covers round 2's p90 (4.04-6.45 mm) and pilot 1's drawer (|x_b| 3.25 mm).
+  - The pool's z range is now the binding item. Before this reading, x looked like the binding axis.
+- **H2's off-centre set** must reach the same low-z depth, from an unload stream the pool does not use.
+- **H3:** report every replay by the sign of z as well as of x, since the failure is one-sided along the fingers.
+- **Unload v2 (if needed):** the "narrow grip window" round should bound the **low side along the fingers**. Today's window, −5 to +20 mm about the believed centre, admits grips past the cliff. A cost that bounds |x| misses the main cause (the reading's 4.6). This makes the window round the better first unload round, and it is a config change, not reward tuning.
+- **The scripted helper (e1)** has a concrete key: re-grip when the grip's belief z is below about −2.2 mm. It is cheap to test before any training.
+
+**What it changes in the order and the cost (section 9):**
+- **The order is unchanged.** Candidate 1 is still the first training. The evidence for it is now stronger: the largest loss has a named axis and a measured depth, and the script places 78/78 at every offset tried, so the ceiling is known.
+- **Step 1 gains three no-training items:**
+  - the reading's remaining cells (the combined x-z cells, seed 2's +8 mm);
+  - the e1 z-gated re-grip as a ceiling check;
+  - the table lookup against each new unload's probes, as a rough early read and never a gate.
+  
+  These cost minutes to a few CPU-hours.
+- **The cost of a place v2 round is unchanged** (18-20 run-hours). The risk shifts: the pool must reach a region where seeds 0 and 1 now place 0 of 78. "1M steps suffice" is therefore less certain, and a pilot that shows low-z success early is worth its hours.
+- **The unload v2 round, if it is the window round,** keeps its 16.5 run-hours but needs no new reward shape.
+- **Candidate 5 (presentation)** is unaffected.
