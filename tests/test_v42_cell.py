@@ -180,6 +180,19 @@ def _skills(cell):
     return {s: tc.skill_record(a, s) for s, a in cell.actors.items()}
 
 
+def _lock_checkpoints_here() -> bool:
+    """Every lock's checkpoints, which the guard hashes (runs/ is in neither git nor CI)."""
+    for lock in tc.LOCK_TABLE.values():
+        path, _, which = lock["run"].partition("@")
+        for seed in lock["seeds"]:
+            run = ROOT / path.format(seed=seed)
+            names = (f"{which}_model.zip", f"{which}_vecnormalize.pkl")
+            if not all((run / n).exists() for n in names):
+                return False
+    return True
+
+
+@pytest.mark.skipif(not _lock_checkpoints_here(), reason="the locked runs are not here")
 def test_the_final_shifts_are_refused_today():
     """Today the unload has no lock and no cell has its visit times in the cell lock: every
     cell's final shifts are refused, the fair cell's too. (v42-integration: the pick's lock

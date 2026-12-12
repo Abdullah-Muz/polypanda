@@ -53,6 +53,8 @@ Streams: training 1,000,000-1,999,999; validation during training 2,000,000-2,09
 
 The physics tests ran 3 shifts of 3 modules and 2 short partial shifts (about 6 minutes in all), nothing more.
 
+**CI readiness check (2026-12-11).** On a detached worktree of v43-train-ready (cd5ea68) with no `runs` link and `CI=true` as on GitHub: `ruff check .` clean, 1074 tests collected. The v4.3 test files (`test_v43_*`, `test_cell_schedule*`, `test_cell_scheduler*`, `test_cell_video`, `test_scheduling`, `test_test_cell`, `test_v42_cell`) gave 2 failed, 196 passed, 5 skipped. Both failures hash a locked checkpoint under `runs/`: `test_v43_cell_guard.py::test_the_development_shifts_dry_run` (`run_v43_cell.py` exits 1 on `runs/cell_pick_r3_seed0/final_model.zip`) and `test_v42_cell.py::test_the_final_shifts_are_refused_today`. Both now skip unless every lock's checkpoint in `configs/cell_locks.yaml` is present (`_lock_checkpoints_here()`, the pattern of v42-integration 1df3e49; the v4.2 test's edit is 1df3e49's own, so the merge sees the same change on both sides). Nothing failed on exact floats or rendering: the `EXACT` and MUJOCO_GL skips already cover those. After the fix: without `runs/` (CI=true) 196 passed, 7 skipped (the two above among the skips); with `runs/` (MUJOCO_GL=egl, no CI) 202 passed, 1 skipped (the outcome-B case).
+
 ## 2. Waiting for the v4.2 cell lock
 
 | What | Exactly which inputs it needs |

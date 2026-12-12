@@ -42,6 +42,18 @@ def runner(*args, env=None, timeout=600) -> subprocess.CompletedProcess:
                           env={**os.environ, "MUJOCO_GL": "egl", **(env or {})})
 
 
+def _lock_checkpoints_here() -> bool:
+    """Every lock's checkpoints, which the runner hashes (runs/ is in neither git nor CI)."""
+    for lock in tc.LOCK_TABLE.values():
+        path, _, which = lock["run"].partition("@")
+        for seed in lock["seeds"]:
+            run = ROOT / path.format(seed=seed)
+            names = (f"{which}_model.zip", f"{which}_vecnormalize.pkl")
+            if not all((run / n).exists() for n in names):
+                return False
+    return True
+
+
 # --- the cells and the seeds ---------------------------------------------------------------------
 def test_the_seven_cells():
     assert v43.cell_names() == ["fair", "v42_seed0", "v42_seed1", "v42_seed2", "allrl_seed0",
@@ -162,6 +174,7 @@ def test_the_final_shifts_are_refused_today():
     assert "--candidates is never used on a final shift" in out.stderr
 
 
+@pytest.mark.skipif(not _lock_checkpoints_here(), reason="the locked runs are not here")
 def test_the_development_shifts_dry_run(run):
     out = runner("--cell", "allrl_seed0", "--seeds", "100", "--candidates", "--dry-run")
     assert out.returncode == 2 and "needs the scheduler lock" in out.stderr
