@@ -262,3 +262,482 @@ Module 4's -4.46 mm (read at the place job's start, before the actor) is check 7
 - C3, C4 and C5 are reported, with no bar and no test across cells.
 
 What changes is only what C5 can show: it has no presentation row, since there is no learned presentation to leave out. And the v4.2 cell (C1-C3) now measures every v4.2 motion learned except the presentation, which runs the fair script in both cells compared.
+
+## 10. The place-gap decision rule (check 7's open (b)), 2026-12-09
+
+**Written and committed before any development number of the learned unload's round 2 existed.** When this was written, its seeds were still training and no `dev_seed*.json` had been written or read. The user approved writing the rule now.
+
+What was known:
+- The unload's pilot 2 (probe A, `docs/v4_2_unload_r2.md` section 5.4 on `v42-unload-r2` 468545b). The learned unload left the module **+4.7 mm off-centre along the fingers** at the median. Of its 99 successes, 88 were over 3 mm off on either axis (the script: 0), 17 along the pads.
+- Check 7 (section 7b), which moved the module **along the pads only**.
+
+Nothing here changes a lock, a target or a set. The only numbers produced for this section are the tests' and the training pool's ranges below.
+
+### 10.1 First: the cell's in-hand belief after a learned unload (a finding, for the user)
+
+**The finding.** The cell's in-hand belief is "the belief its last grasp left" (`TestCellController.in_hand`, written by `grasped` through `sensing.in_hand_from_grasp`).
+- Only the scripted grasps write it: `scripted_cell.pick`, and `scripted_tending`'s pick and unload.
+- `PolicyUnload` writes none, on this branch and on `v42-unload-r2` 468545b. Nor does `PolicyPick`.
+- The dict is never cleared.
+
+**What follows.** After a learned unload, `belief_in_hand` returns one of two things:
+- an entry that an earlier scripted grasp of the same module body left, if any; or
+- None. Then `PolicyPlace` hands over no belief, and the place env takes the module's **true** place in the hand (`CellPlaceEnv.begin_live`).
+
+So in the v4.2 cell the learned place would be told the truth, while the fair cell's place works from its grasp's belief. Section 6 does not allow that difference: every v4.2 condition, realistic sensing included, applies to both cells. Decision (a)'s hand-off error would also read 0 for those places.
+
+This has not shown so far because every v4.2 shift ran the scripted compliant pull as the unload's stand-in, and that pull records its grasp.
+
+**Recommendation** (a cell change, the user's decision; not done here). Record the belief at a learned unload's grip, and a learned pick's, as the scripted grasps do: `in_hand_from_grasp` with the camera estimate the actor aimed by, at the TCP when the fingers close. Test it like (a), before the cell's development stage.
+
+**Why it matters for this rule.** With a grasp belief, an offset the unload makes **at the grip** goes into the belief, and so into the place's in-hand input (obs `in_hand`: the belief itself, 3 values). Only what moves **after** the grip, plus the camera's error, goes into the belief's error. The measurement therefore runs both extremes (10.2).
+
+**The place's training range** (`cell_place_handoffs_train_v2.json`, 600 hand-offs, TCP frame, mm; computed for this section):
+
+| Axis | The belief (the `in_hand` input) | Truth minus belief |
+|---|---|---|
+| x, along the pads | -0.11 to +0.14 | -3.43 to +1.50 (p1 -2.73, p99 +1.20) |
+| y, across (the closing axis) | 0 | -0.07 to +0.03 |
+| z, along the fingers | -2.20 to -0.28 | -0.44 to +0.07 |
+
+Probe A's +4.7 mm along the fingers is about ten times the largest z error the place was trained on, on an axis check 7 never moved. Its effect on the place is not known.
+- With the hand pointing down, +z means the module's bottom is lower than believed. It meets the pocket's floor, or a wall's top, about that much sooner than the place expects.
+- The release interlock judges the **believed** bottom (within 5 mm of the floor).
+
+The measurement is what finds out.
+
+### 10.2 The measurement (`probes/place_gap_replay.py`)
+
+- **The data:** the locked unload's development evaluation per seed. This is the JSON of `scripts/evaluate_unload_policy_dev.py` on `unload_dev_v1`; the replay uses `in_hand_mm` from its successful rows.
+  - **Binding:** the evaluation of the checkpoints the unload lock names. If round 2 locks, that is round 2's `dev_seed{s}.json`.
+  - **When:** run it before the unload lock, on the lock candidate's rows, so that option (iv) stays open (10.4).
+- **The episodes:** `place_dev_v1`, all 312 (digest `34225fd88c65`). Each episode is as the set gives it: target, neighbours, tray, hand-off and noise seed. Only the module's place in the hand changes:
+  - its true centre becomes the cell's belief plus the unload's offset `u`, along x and z;
+  - y stays as the hand-off has it (the fingers centre it, and the grasp model takes it as centred);
+  - tilt is not replayed (U1 keeps it under 2 degrees);
+  - the grasp weld moves with the module, as in check 7's sweep.
+- **The offsets:** unload seed s's successful episodes. Episode i takes a fixed permutation of them, repeated (`numpy default_rng([20261209, s])`). With about 198 successes, each offset is used once or twice.
+- **The pairing:**
+  - Unload seed s with place seed s (the v4.2 cell of seed s chains them).
+  - The speed-matched fair script place (`FAIR`, `fast_scripts`, in its own development env, as `results/v4/v42_sets/place_dev.json`) runs the same episodes with the same offsets.
+  - The reference is each actor's committed rows on `place_dev_v1` as it is: the locked seeds 305, 311 and 312 of 312, the script 312 of 312.
+- **Two belief models** (the cell's real case lies between them, 10.1):
+  - **E (the error):** the belief stays the set's, so the module is off by `u` from where the place is told it is. This is check 7's case.
+  - **I (the input):** the belief is the module's true place (y 0, as the grasp model gives it), so the whole offset is in the place's `in_hand` input.
+  - Without 10.1's fix, the cell runs model I exactly.
+- **Jobs:**
+  - First, `check --n 40` per seed: the first 40 episodes, with no offset, must give the committed rows exactly, as the lock's check did. If any differ, nothing is run.
+  - Then 12 replays: 3 seeds × 2 models × (policy, script), 3,744 episodes. One job at a time under `nice`, with torch threads 1.
+  - Then `judge`.
+  - Time: about 7.5 min per policy run and 15 min per script run (the committed development runs' wall times). About 2.5 CPU-hours, more if failures run to the 15 s budget.
+- **Limits:**
+  - No final or stretch set of any skill: `load_dev` refuses every set but the development sets, and the replay refuses any unload evaluation not on `unload_dev_v1`.
+  - A replay never overwrites. Only a crashed job is rerun.
+  - The replay runs once on the binding data. There is no second look with other assignments or noise draws.
+
+### 10.3 The trigger
+
+For each paired seed s, under each belief model:
+- **T1, the place's loss.** Count the episodes the same locked policy fails with the unload's offsets but places on the set as it is, minus the reverse (same episodes, same noise seeds). T1 holds if this **net loss is at least 4 of 312 (over 1 %)**. In absolute terms, success under the unload's hand-offs below **302 / 308 / 309 of 312** for seeds 0 / 1 / 2.
+- **T2, against the script** (section 3's non-inferiority test, P1's second half). Under the same offsets, the policy has more policy-only failures than the script has script-only failures, with exact two-sided McNemar **p < 0.05**.
+  - T2 counts only where the same test on the set as it is is not already significant.
+  - Seed 0's already is (7 / 0, p 0.016: its development read missed P1, its one-shot met it). So for seed 0 only T1 applies.
+- **The rule fires if T1 or T2 holds for any seed under either model.**
+
+Why either model counts:
+- Each model puts the whole offset in one channel. The cell, after 10.1's fix, splits it.
+- Without the fix, the cell runs model I exactly.
+
+**Why 1 % (X).**
+- **It is P1's scale.** P1 allows at most 5 failures in 624 (0.8 %; Wilson upper bound under 2 %), and seed 1 met it at the limit. A loss of over 1 % from the hand-offs alone is more than P1's whole allowance: a place that met P1 on its own hand-offs would miss it on the cell's. Past that point, the lock's reliability no longer describes the place in the cell. A loss of 3 or fewer of 312 is within one P1 allowance and within the few marginal episodes any perturbation flips either way.
+- **It is relative, not absolute.** Seed 0 is 305 of 312 (97.8 %) on `place_dev_v1` as it is. A fixed bar such as 99 % would fire on the place's own spread, not on the unload. Comparing the same policy on the same episodes isolates the offsets.
+- **Throughput is not what binds.** In the cell, a failed place costs about 17 s of robot time (check 7: the 15 s budget plus the set-down, against about 4.5 s) and an operator call. At 1 %, that is about 0.2 s per module against about 70 s. What binds is reliability: sort correctness and operator calls (C3), and the place's own target.
+
+**Reported either way** for each seed and model: the net loss, the script's own net loss, the failure kinds, and success by the offset's size along each axis.
+
+**Below the trigger: nothing changes.**
+- The locked unload and the locked place run as they are.
+- The replay's table is recorded with the cell lock, as description only.
+- C1-C3 count whatever happens in the shifts, as decided (7b'), and decision (a)'s table gives the rate in the cell.
+
+**If the rule fires,** it is put to the user with the numbers and 10.4's recommendation. Nothing is implemented before approval.
+
+### 10.4 Fix options, ranked
+
+| | The fix | How it is tested | Cell time | Rounds and locks |
+|---|---|---|---|---|
+| **(iv)** | **The unload's grasp** (on check 7's list in (b)). Only while the unload is not locked and its round 3 is unused. A round-3 config, committed before it trains, that also rewards a centred grasp (the in-hand offset at the hand-off). U1-U3 unchanged. | The unload's own development read, then this replay on its rows. The rule must not fire. | none | An unload round (its last), at round 2's training time per seed. No place re-lock. |
+| **(i)** | **A scripted re-centre between the unload and the place.** The module is set down at a fixed spot (e.g. at the vision station's stop) and re-gripped with the speed-matched scripted pick's grasp, aimed by the camera. The place then gets a scripted grasp's hand-off and belief. | This replay on hand-offs made by the new step (from a training stream, not an evaluation set): the rule must not fire. Then the 2-module test shift and a smoke shift. The added time is measured on development shifts. | **About a set-down plus a scripted grip per module** (not measured; likely several seconds, more than the learned place's 1.5 s gain) | None: both locks untouched. A cell change (the cells with the learned unload). |
+| **(iii)** | **The measured offset into the place's belief.** Not viable as it is: the obs carries the belief itself (`in_hand`), trained on the ranges in 10.1, and check 7's discarded sweep failed at once beyond 0.14 mm along x. Without retraining there is only a variant: **clamp the `in_hand` input to its training range** while the module's believed position (obs `module`) carries the offset. Untested. It addresses model I only: it needs the offset in the belief, which 10.1's grasp belief has for the grip but not for later slip. | The replay under model I with the clamp: the rule must not fire under I. Inside the training range the clamp is the identity, so `check` must still reproduce the committed rows. | none | No round. It changes the locked actor's input, so it is a **lock amendment** for the user. |
+| **(ii)** | **A place round 3 on the off-centre distribution.** The place lock says round 2 is the last (round 3 not used, the user's decision). Section 5 says a learned unload's changed hand-offs are "measured in the cell, not retrained for". So this is possible only if the user reopens both. | Round 3's development read. Then the replay, a re-lock, and a one-shot on **new** final and stretch sets: `place_final_v1` and `place_stretch_v1` were used once (2026-12-04), and reusing them would break the one-shot discipline. | none | 11-14 h of training per seed (targets section 8). A new training pool with the unload's offsets (from its training stream). A re-lock. |
+
+**The ranking:** (iv), then (i), then (iii), then (ii).
+- (iv) removes the cause in both channels, costs no cell time and keeps the chain learned.
+- (i) is the sure fix but costs cell time.
+- (iii) addresses only the input channel and touches the lock.
+- (ii) reopens a closed decision and needs new one-shot sets.
+
+**The recommendation, by what fires:**
+- **Under model I only:** first try **(iii)'s clamp**, because it costs no cell time and no round. If it does not clear the trigger, go on as for E.
+- **Under model E (or both):** **(iv)** if the unload is not locked and its round 3 is unused. Otherwise **(i)**, with its added time counted and reported.
+- **(ii)** only if the user reopens the place's rounds.
+
+### 10.5 Rules
+
+- **One-shot discipline.** The measurement and the test of any fix use only development data: `place_dev_v1`, the unload's development rows, and training streams. No final or stretch set of any skill is touched. A fix that needs a re-lock gets new one-shot sets.
+- **The locks.**
+  - The place lock (dbf9f6d) and the unload's lock stay untouched unless a new round is run; then a re-lock follows section 5's rules.
+  - (i) and (iii) change the cell or the actor's input, never the policies. (iii) is a lock amendment for the user.
+- **Fixed now.** The trigger, X, the belief models, the pairing and the offsets' assignment are not changed after any number is seen. The replay runs once on the binding data.
+- **The learned chain is the headline.** A scripted helper such as (i) is reported as one, beside the learned chain, and its time is counted against the learned cell. The fully scripted cell stays the side-by-side baseline, and C5's leave-one-out cells show what each piece adds.
+
+### 10.6 Files and tests
+
+- **`probes/place_gap_replay.py`:**
+  - `check`: the plumbing.
+  - `run`: one replay.
+  - `judge`: 10.3 over the 12 replays and the committed references.
+- **`tests/test_place_gap_replay.py`** (8 passed), on synthetic offsets only; no unload evaluation is read:
+  - only the successful development rows are used, and other sets are refused;
+  - the assignment is fixed;
+  - the moved hand-off under E and I: the set's own hand-off untouched, the weld moved with the module;
+  - T1 does not fire at a net loss of 3 and fires at 4;
+  - T2, and its exception for a seed already significantly worse than the script (seed 0's case);
+  - `judge` refuses a policy and a script run on different offsets;
+  - in the place env (seed 0's run env, a training-pool hand-off, offsets up to 4.7 mm), the module is held where it was moved after the reset's settle, within 0.5 mm.
+- **The plumbing check as a test:** `check --seed 0 --n 2` gave 0 mismatches in 4 episodes against the policy's and the script's committed development rows. `uv run ruff check` passes on both files.
+
+## 11. Change of 2026-12-10: the in-hand belief at learned grips (section 10.1's finding, approved)
+
+**Why.** Section 10.1: a learned unload's or pick's grip recorded no in-hand belief, so the place was handed an earlier grasp's belief or none (then the module's true place). The user approved the fix (2026-12-10). Locks, targets and sets are untouched; no development shift was run for it.
+
+**What changed:**
+- **Every verified grip in the cell drops the old belief.** `Workcell.attach` calls the cell's `on_attach` hook (a class attribute, None by default: v4.1 and the skills' own scenes call nothing). `TestCellController` installs `_on_attach`, which drops the module's belief at every grip, scripted or learned. The scripted pick and unload then record theirs right after, as before (`grasped`).
+- **A learned grip records its own, as a scripted grasp does.** `PolicyPick.pick` and `PolicyUnload.unload` run inside `LiveActor.gripping` (`TestCellController.grip_aim`). The part's old belief is dropped as the actor starts, and each verified grip of the part in its live env records `grasped(part, centre, faces)`, which is `sensing.in_hand_from_grasp` at the TCP as the fingers have closed.
+  - The information is the scripted grasp's: the cell's camera estimate (`seen`) of the same job, as handed to the actor (TestCellController.unload's `seen(cube)`; PolicyPick's `ctl.seen(part)`).
+  - With the cell's sensing "truth" the env's own estimate is used, and no belief is read then.
+  - A regrip inside an episode records again: the last grip's belief is the one kept.
+- **The tray place's regrip** (`tray_place._regrip`, scripted) now also leaves its belief in the cell (`grasped`; the same `in_hand_from_grasp` it already used locally), so the attach's drop does not leave it with none. The place itself goes on with its local belief as before.
+
+**The scripted side's information** (checked, not changed):
+- The scripted pick's and unload's beliefs use the camera estimate (`CameraModel.see`) and the TCP's pose from the simulator's site, which is the arm's forward kinematics, as a real controller has. The learned grip's belief now uses exactly these.
+- **Flagged, the belief itself: the camera estimate's height is the simulator's.** `CameraModel.see` adds error to x, y and the yaw only and keeps the module's **true** centre height (`d.xpos`); its docstring takes that as "the cell's programmed heights" (the belt, a nest's floor). A real controller would have the programmed height. The two differ only when the module is not where it is programmed to be, for instance a module riding high in a nest. Then the scripted grasp's belief along the fingers (z) is still right, where a real cell's would be off by that much. The learned grip gets the same estimate, so the two cells stay equal. Not changed: it is the sensing model of every v4.2 cell (realistic sensing), outside this fix.
+- **Flagged, scripted grips and moves near them that read the simulator** (none of them is the belief; all v4.1 code, unchanged):
+  - `ScriptedCell.grasp_lying`, the recovery grip of a knocked-over module, aims at the module's true pose. Then `carry_over`, which stands the module up, reads its true pose in the hand. `grasp_lying` records no belief, so after it the module has none (before this fix, an earlier grasp's stale belief survived it). The module is stood up or cleared into the bin right after, and re-picked by a camera-aimed grasp, so no place reads it.
+  - The scripted set-downs and drops (`ScriptedCell.place` and `reject`, `TestCellController.reject` into the FAIL bin, `ScriptedTending.regrasp` and its bench set-down) take the release height from the module's true height in the hand (`tcp z - d.xpos z`), not from the belief. The tray place (`tray_place`) uses the belief.
+  - With the cell's sensing "truth" (v4.1's cells) every scripted grasp aims at the simulator's pose. No belief is read then.
+
+**What it changes:**
+- **v4.1's default** (sensing "truth"): nothing, since no belief is read.
+- **The v4.2 cells with a learned unload or pick:** the place, and any slot reading the belief (the presentation's squaring, the set-down), now get the learned grip's belief instead of a stale one or the truth. Decision (a)'s hand-off error now reads the learned unload's real error.
+- **The fair cell:** only where a tray regrip or a recovery grip happens, and then only the belief the cell keeps after it.
+
+**Tested** (`tests/test_grip_beliefs.py`):
+- A grip with no learned aim drops a stale belief. A learned grip drops the old one as its actor starts and records `in_hand_from_grasp` of its aim, exactly.
+- A one-module realistic shift with `PolicyUnload`: the learned grip records a belief from exactly the camera estimate the unload slot was handed, equal to the scripted grasp's rule at that moment. The place slot then holds that belief, not the scripted pick's (the stale candidate), and not the module's true place.
+- The same for `PolicyPick`.
+- `PolicyPlace` hands the cell's recorded belief to its env.
+
+**Test runs at the fix's commit `48106ed`** (2026-12-10, `nice 19`, at most 4 pytest processes): `uv run ruff check .` passes. `tests/test_grip_beliefs.py`: 4 passed. The cell's and actors' tests (`test_cell_actors`, `test_cell_learned`, `test_test_cell`, `test_fast_scripts`, `test_cell_watches`, `test_v42_cell`, `test_place_gap_replay`): 104 passed, 1 skipped (the presentation's equivalence case), v4.1's golden shifts unchanged. The full suite (84 files): 893 passed, 1 skipped.
+
+## 12. The place-gap replay, unload seeds 0 and 1 (2026-12-10)
+
+**Tooling change before the run** (the rule unchanged): `judge --seeds` judges only the seeds given, because seed 2's unload evaluation does not exist yet. Each seed's T1 and T2 are computed exactly as before. Tested in `tests/test_place_gap_replay.py`.
+
+**The first launch crashed on input validation, before any episode** (2026-12-10, 11:19, at `2ac54e1`).
+- The plumbing checks passed: for seeds 0 and 1, the first 40 episodes of the policy and of the script equalled the committed development rows, with 0 mismatches.
+- Then all 8 runs exited within 3 s. `unload_offsets` refused both real development files ("not an unload development evaluation"), because its guard refused any `what` containing "final", and the checkpoint's own name is `cell_unload_r2_seed{s}@final`. No episode ran and no replay number existed, and the judge failed on the missing runs.
+- **Fix:** the guard now requires the set names in `what` (`unload_<name>_v<k>`) to be exactly `{unload_dev_v1}`. Final, stretch, mixed or unnamed sets are still refused. A test feeds it the real `dev_seed0.json` header and the file itself.
+- The crashed batch's logs and markers are kept in `~/scratch/logs/v42_cell/place_gap/crashed_20261210_1122/`.
+- **Relaunched once** (marker `s01b.started`) from the clean fix commit, with the same rule, the same inputs, `nice 10` and at most 2 jobs. Per 10.2 only a crashed job is rerun. Nothing in 10.3 was changed.
+
+### 12.1 The run (s01b)
+
+- **When and where:** 11:23:55 to 12:16:46 on 2026-12-10, at `4a7c338` with a clean `src` (every run records `git 4a7c338`). `nice 10`, at most 2 jobs at once, one torch thread, beside unload seed 2's training.
+- **The plumbing checks:** 0 mismatches in 80 episodes per seed (40 of the policy, 40 of the script), against the committed development rows.
+- **The runs:** all 8 ran, each once, with exit code 0, and then the judge. Each took 9-21 min.
+- **The inputs:** unload round 2's development evaluations, `~/scratch/logs/v42_unload_r2/dev_seed{0,1}.json`.
+
+  | Unload seed | sha256 prefix | Successful rows with `in_hand_mm` (the offsets) | Offset median (x, y, z), mm | p90 of \|offset\| (x, y, z), mm |
+  |---|---|---|---|---|
+  | 0 | `baef7c577e899214` | 198 | -1.31, -0.12, **+4.28** | 4.09, 0.27, 7.81 |
+  | 1 | `25ccd938426ca3f4` | 192 | -0.57, -0.06, **+7.82** | 5.49, 0.41, 15.88 |
+
+  The median and p90 are over the 312 assigned episodes.
+
+  Round 2 locks nothing (unload seed 1 missed U1 on development). So this replay is not the binding measurement of 10.2. It is run exactly as 10.2-10.3 fix it, as the evidence the user named for whether the unload's round 3 adds a centring reward.
+- **Files:**
+  - in `results/v4/v42_cell/place_gap/`: `check_seed{0,1}.json`, the 8 runs `{policy,script}_seed{0,1}_{E,I}.json`, `judge_seeds01.json` (the rule's own output), and `describe_seeds01.json` (the descriptive tables below, by `probes/place_gap_describe.py`, which only reads the runs);
+  - the logs, in `~/scratch/logs/v42_cell/place_gap/`.
+
+### 12.2 The rule (section 10.3, as `judge` computes it; nothing reinterpreted)
+
+The reference is each actor on `place_dev_v1` as the set gives it: the locked place's committed rows (seed 0: 305 of 312; seed 1: 311 of 312) and the script's (312 of 312).
+
+| Seed, model | Policy places (unload hand-offs) | Its reference | Lost / won (net loss) | **T1** (net loss of at least 4) | Script places (same offsets) | Policy-only / script-only failures; exact McNemar p | On the set as it is: policy-only / script-only; p | **T2** | Fires |
+|---|---|---|---|---|---|---|---|---|---|
+| 0, E | 225 / 312 | 305 | 85 / 5 (**80**) | **yes** | 307 | 82 / 0; 4.1e-25 | 7 / 0; 0.0156 (already significant) | no (excepted: seed 0) | **yes** |
+| 0, I | 204 / 312 | 305 | 105 / 4 (**101**) | **yes** | 311 | 107 / 0; 1.2e-32 | 7 / 0; 0.0156 (already significant) | no (excepted: seed 0) | **yes** |
+| 1, E | 109 / 312 | 311 | 202 / 0 (**202**) | **yes** | 271 | 166 / 4; 4.6e-44 | 1 / 0; 1.0 | **yes** | **yes** |
+| 1, I | 120 / 312 | 311 | 192 / 1 (**191**) | **yes** | 312 | 192 / 0; 3.2e-58 | 1 / 0; 1.0 | **yes** | **yes** |
+
+**The rule fires under both models, E and I, for both seeds judged:** `judge_seeds01.json` gives `fires: true` and `fires_under: ["E", "I"]`.
+- T1 holds in all four cases, by 20 to 50 times its bar.
+- T2 holds for seed 1 under both models. For seed 0, T2 is excepted, as 10.3 fixed.
+
+Seed 2 is not judged yet. It gets its own launcher when its development evaluation exists. It cannot undo the result for seeds 0 and 1, because the rule fires if any seed fires.
+
+### 12.3 Reported either way (10.3): failure kinds, the script's own loss, success by offset
+
+**Failure kinds** (of 312):
+
+| Seed, model | Policy | Script (net loss against its reference) |
+|---|---|---|
+| 0, E | 86 not released, 1 damage | 5 damage (5) |
+| 0, I | 92 not seated, 14 not released, 2 damage | 1 damage (1) |
+| 1, E | 187 not released, 11 not seated, 5 damage | 25 damage, 16 knocked (41) |
+| 1, I | 128 not released, 50 not seated, 14 damage | none (0) |
+
+**Success by the offset along the fingers** (z, mm; places / episodes):
+
+| z (mm) | 0-2.6 | 2.6-5 | 5-8 | 8-12 | over 12 |
+|---|---|---|---|---|---|
+| Seed 0, E: policy / script | 44/46, 46/46 | 133/141, 141/141 | **47/101**, 97/101 | **0/23**, 22/23 | - |
+| Seed 0, I: policy / script | 34/46, 46/46 | 97/141, 141/141 | 66/101, 100/101 | 6/23, 23/23 | - |
+| Seed 1, E: policy / script | 15/18, 18/18 | 36/40, 40/40 | **23/69**, 68/69 | **7/70**, 58/70 | **6/81**, 62/81 |
+| Seed 1, I: policy / script | 10/18, 18/18 | 18/40, 40/40 | 25/69, 69/69 | 32/70, 70/70 | 31/81, 81/81 |
+
+(Below 0 mm: seed 0 has 1 episode, and the policy placed it under both models. Seed 1 has 34: the policy placed 22 of them under E and 4 under I, the script 25 and 34.)
+
+**Along the pads** (x; the per-bin counts are in `describe_seeds01.json`): seed 0's policy placed 177 of 218 within ±2 mm under E, and the script all 218. Beyond -3 mm the policy placed 19/56 (E) and 20/56 (I), the script 52/56 and 55/56. Seed 1's policy placed under half in every x bin under E. Under I it placed 68/92 within ±2 mm and under half in every other x bin.
+
+What the tables show (description, not part of the rule):
+- **Model E** is the module's place in the hand off from the belief by the unload's offset.
+  - Up to about 5 mm along the fingers, the locked place nearly holds (seed 0: 177/187 for z from 0 to 5 mm).
+  - Beyond 5 mm it fails mostly as **not released**. The module meets the floor or a wall's top before the believed bottom comes within the release interlock's 5 mm, which is 10.1's prediction.
+  - The script places nearly all of them: its guarded descent stops on contact. Its own loss under seed 1's offsets is 41: tipping (damage) and knocks at the largest offsets.
+- **Model I** is the offset given in the place's `in_hand` input, beyond its training range of -2.2 to -0.3 mm along z.
+  - The policy already loses places at small offsets, where E nearly holds: seed 0 placed 34/46 for z from 0 to 2.6 mm under I, against 44/46 under E.
+  - Seed 0's failures are mostly **not seated**, seed 1's mostly **not released**, with 50 not seated.
+  - The script is untouched: it aims by the belief, which is now the truth.
+
+### 12.4 What follows (10.3-10.4, fixed before; nothing implemented)
+
+The rule fired, so per 10.3 it goes to the user with these numbers and 10.4's recommendation. Nothing is implemented before approval.
+- **10.4, as fixed:** "Under model E (or both): **(iv)** if the unload is not locked and its round 3 is unused. Otherwise **(i)**, with its added time counted and reported."
+- Here it fires under both. The unload is not locked (round 2 locks nothing), and its round 3 is unused. So the pre-registered recommendation is **(iv)**:
+  - an unload round 3 config, committed before it trains, that also rewards a centred grasp (the in-hand offset at the hand-off), with U1-U3 unchanged;
+  - then the unload's own development read, and this replay on its rows, where the rule must not fire.
+- (iii)'s clamp is not the first step here, because the rule does not fire under model I alone.
+- The place lock (dbf9f6d) is unchanged, and so are the unload's targets and every set.
+
+## 13. Model C, a cell-side clamp of the place's in-hand input: pre-registration (2026-12-10)
+
+**Written and committed before any model C number exists.** The user approved measuring it on 2026-12-10, after seeing section 12 and the model-I analysis.
+- This is **descriptive evidence** for a possible fix. Section 12's verdict (the rule fires under E and I) is final and unchanged.
+- Nothing in the cell's controller changes here. Model C exists only in the replay probe.
+- **Whether to adopt the clamp into the cell's design is the user's decision afterwards.** If adopted, it would apply identically in every cell with the learned place, in the place slot's hand-over (`PolicyPlace.begin`). The scripted place would not be touched.
+
+### 13.1 Why
+
+After section 11's fix the cell is model I: a learned grip's belief carries the grip's offset. Along the fingers (z) that is exact; along the pads (x) it is the offset less the camera's error. The model-I rows show the locked place's losses follow the belief's x, which was trained only within ±0.14 mm:
+- with the belief's x in range and z out of range, the policy placed 17/20 (seed 0) and 10/10 (seed 1);
+- with x beyond 2 mm, it placed 47/98 and 53/221.
+
+10.4 (iii) proposed exactly such a clamp, with its test fixed then: "the replay under model I with the clamp: the rule must not fire". This section makes that test concrete.
+
+### 13.2 Model C, exactly
+
+- **The cell's belief** is model I's: the module's true place in the hand after the unload's offset, with y 0, built by `moved_handoff` as under I.
+- **The learned place is handed that belief with its x (along the pads) clamped** to [**-0.1142, +0.1350**] mm. Exactly: -0.00011415107608961382 to 0.00013503417952182177 m.
+  - Its z (along the fingers) and its rib are not changed, and neither is anything else in the episode.
+  - The clamped belief is all the place env gets: its `in_hand` input, its believed module position and its release interlock all read it. So the module is off from the belief along x by the clamped-off part.
+- **The range's source** is the locked place's own training pool, `data/handoff/cell_place_handoffs_train_v2.json`: 600 hand-offs, sha256 prefix `8db7647748ae341e`, named by every locked seed's `env_config.yaml` (`handoff_pool`). The range is the **minimum and maximum** of its `belief_offset` x.
+- **Why min/max, not a percentile:**
+  - every belief value the policy saw in training lies inside it, and no value outside it, so it is the widest range that is entirely in-distribution;
+  - it is a fixed property of the locked lock's pool, with no free parameter to tune;
+  - the percentiles barely differ: p1-p99 is -0.087 to +0.097 mm, p0.5-p99.5 is -0.092 to +0.105 mm, all within a quarter of a millimetre.
+  - The pool's z range (-2.20 to -0.28 mm) is not clamped. The model-I rows show z out of range is tolerated when x is in range, and clamping z would push the module's believed bottom away from its true one, which the release interlock reads.
+- **The script place is not clamped** (the clamp is on the learned place's input only). Under C it is handed model I's belief, so its run under C must equal its run under I row for row. It is rerun anyway as a check of that.
+- **Inside the training range the clamp is the identity.** So `check --model C` (the first 40 episodes as the set gives them, with the clamp applied) must reproduce the committed rows exactly, with 0 mismatches. That is the precondition: if any row differs, nothing is run.
+
+### 13.3 The runs (once)
+
+- **Policy:** unload seeds 0 and 1 (`dev_seed0.json` sha256 `baef7c577e899214`, `dev_seed1.json` `25ccd938426ca3f4`), each paired with the locked place of the same seed.
+- **Script:** the speed-matched script place under the same offsets.
+- **The same as in section 12:** the same 312 `place_dev_v1` episodes with their noise seeds, and the same offset assignment (`default_rng([20261209, s])`).
+- **Jobs:** `check --model C` for seeds 0 and 1, then 4 runs (`{policy,script}_seed{0,1}_C.json`), then the judge on model C.
+- **Launcher:** run-once (marker `c01.started`), `setsid -f`, `nice 10`, at most 2 jobs at once. A crashed job only is rerun.
+- Seed 2 is not run here. It is proposed for seed 2's own launcher, under the same definition.
+
+### 13.4 What is reported
+
+Per seed, under C, beside section 12's I and E:
+- the policy's and the script's places out of 312;
+- the policy's net loss (lost / won) against its reference on the set as it is;
+- the exact McNemar test of the policy against the script under the same offsets, policy-only / script-only and p;
+- section 10.3's T1 and T2, as `judge` computes them;
+- failure kinds;
+- success, policy against script, by |offset| along the fingers (z) and along the pads (x), in the bins at most 1, 1-2, 2-3, 3-5 and over 5 mm.
+
+### 13.5 The bar (fixed now)
+
+**The clamp is worth putting to the user for adoption if section 10.3's rule does not fire under C for seed 0 or seed 1.** That is:
+- T1 fails for both seeds: a net loss of at most 3 of 312 against the set as it is (the rule's own threshold is 4);
+- T2 fails for seed 1. For seed 0, T2 is excepted, as in 10.3.
+
+Why this bar:
+- 10.4 (iii) fixed it as the clamp's test before any number existed.
+- A fix must clear the same rule that fired. A clamp that still loses over 1 % of places to the hand-offs leaves the lock's reliability not describing the place in the cell (10.3's reason for X).
+- For the user to decide whether to adopt the clamp, seed 2 should meet the same bar in its own replay.
+
+If the bar is missed, the numbers are reported as they are, with the net loss under C against I's. The clamp may then still matter in combination with the unload's round 3 (which centres the grip), and that is for the user. Nothing here changes after a number is seen.
+
+### 13.6 The results (run c01, 2026-12-10)
+
+**The bar is missed: section 10.3's rule fires under C for both seeds** (`judge_C_seeds01.json`: `fires: true`, `fires_under: ["C"]`). The clamp cuts the locked place's loss a lot, but not to within 1 %.
+
+**The run:**
+- **When and where:** 12:36:40 to 13:00:10, at `f0004ac` (the probe; the pre-registration is `3735d6f`), run-once marker `c01.started`, `nice 10`, at most 2 jobs at once.
+- **`check --model C`:** 0 mismatches for seed 0 and for seed 1 (80 episodes each). As expected, the clamp is the identity on the set's own hand-offs: none of the 312 has its belief's x outside the range.
+- **The runs:** all 4 and the judge ran with exit code 0. Every run records `git f0004ac`. The policy runs record `handoff_model C` and the clamp. The script runs record `handoff_model I`.
+- **The script's runs under C equal its runs under I row for row**, for both seeds: 0 rows differ in outcome, time, steps, force, belief or error.
+
+| Seed, model | Policy places | Net loss against 305 / 311 (lost / won) | T1 | Script places | Policy-only / script-only; exact McNemar p | T2 | Fires |
+|---|---|---|---|---|---|---|---|
+| 0, E (section 12) | 225 | 80 (85 / 5) | yes | 307 | 82 / 0; 4.1e-25 | excepted | yes |
+| 0, I (section 12) | 204 | 101 (105 / 4) | yes | 311 | 107 / 0; 1.2e-32 | excepted | yes |
+| **0, C** | **276** | **29 (36 / 7)** | **yes** | 311 | 36 / 1; **5.5e-10** | excepted (already significant: 7 / 0, p 0.0156) | **yes** |
+| 1, E (section 12) | 109 | 202 (202 / 0) | yes | 271 | 166 / 4; 4.6e-44 | yes | yes |
+| 1, I (section 12) | 120 | 191 (192 / 1) | yes | 312 | 192 / 0; 3.2e-58 | yes | yes |
+| **1, C** | **214** | **97 (98 / 1)** | **yes** | 312 | 98 / 0; **6.3e-30** | **yes** | **yes** |
+
+**Failure kinds of the policy under C:**
+- seed 0: 31 not seated, 5 damage (under I: 92 not seated, 14 not released, 2 damage);
+- seed 1: 76 not released, 12 not seated, 10 damage (under I: 128, 50 and 14).
+
+The script under C: seed 0, 1 damage; seed 1, none.
+
+**Success by |offset| (mm), policy vs script** (places / episodes; the script's columns under C are its I runs):
+
+| Seed, axis, model | ≤1 | 1–2 | 2–3 | 3–5 | >5 |
+|---|---|---|---|---|---|
+| 0, pads (x), E | 100/119 v 119/119 | 77/99 v 99/99 | 29/38 v 37/38 | 19/42 v 39/42 | 0/14 v 13/14 |
+| 0, pads (x), I | 101/119 v 119/119 | 58/99 v 99/99 | 25/38 v 38/38 | 19/42 v 41/42 | 1/14 v 14/14 |
+| **0, pads (x), C** | **109/119** v 119/119 | **93/99** v 99/99 | **35/38** v 38/38 | **33/42** v 41/42 | **6/14** v 14/14 |
+| 0, fingers (z), E | 8/9 v 9/9 | 9/10 v 10/10 | 47/47 v 47/47 | 114/122 v 122/122 | 47/124 v 119/124 |
+| 0, fingers (z), I | 5/9 v 9/9 | 7/10 v 10/10 | 36/47 v 47/47 | 84/122 v 122/122 | 72/124 v 123/124 |
+| **0, fingers (z), C** | **9/9** v 9/9 | **10/10** v 10/10 | **43/47** v 47/47 | **114/122** v 122/122 | **100/124** v 123/124 |
+| 1, pads (x), E | 24/52 v 51/52 | 13/40 v 35/40 | 31/61 v 57/61 | 37/100 v 84/100 | 4/59 v 44/59 |
+| 1, pads (x), I | 47/52 v 52/52 | 21/40 v 40/40 | 20/61 v 61/61 | 21/100 v 100/100 | 11/59 v 59/59 |
+| **1, pads (x), C** | **47/52** v 52/52 | **40/40** v 40/40 | **53/61** v 61/61 | **59/100** v 100/100 | **15/59** v 59/59 |
+| 1, fingers (z), E | 14/17 v 17/17 | 13/17 v 15/17 | 13/18 v 15/18 | 33/40 v 36/40 | 36/220 v 188/220 |
+| 1, fingers (z), I | 8/17 v 17/17 | 4/17 v 17/17 | 3/18 v 18/18 | 17/40 v 40/40 | 88/220 v 220/220 |
+| **1, fingers (z), C** | **14/17** v 17/17 | **7/17** v 17/17 | **8/18** v 18/18 | **29/40** v 40/40 | **156/220** v 220/220 |
+
+(`describe_EIC_seeds01.json`, by `probes/place_gap_describe.py --models E I C`.)
+
+**What it shows** (description; the bar above is the verdict):
+- **The clamp removes most of model I's loss:** the net loss falls from 101 to 29 for seed 0 and from 191 to 97 for seed 1. It also beats E for both seeds (80 and 202).
+  - With the pads offset within 3 mm, the policy under C places 237/256 (seed 0) and 140/153 (seed 1).
+  - Along the fingers, C holds about as well as E at small offsets and much better beyond 5 mm (seed 0: 100/124, against E's 47/124 and I's 72/124).
+- **What is left:**
+  - the module along the pads beyond the clamp: beyond 3 mm, 39/56 for seed 0 and 74/159 for seed 1. The policy is told the module is centred while it is off, which is check 7's case;
+  - seed 1's large offsets along the fingers, mostly "not released", which were not clamped. The script places all of these.
+- **What this means for the clamp and round 3** (the user's decision, nothing implemented):
+  - The clamp alone does not meet the pre-registered bar. Under these hand-offs the rule still fires.
+  - Combined with a round-3 unload whose grip lands closer to centred, the clamp covers the band where model I alone fails, which is pads offsets of about 0.15-3 mm. Beyond 3 mm, model C still fails 17 of 56 (seed 0) and 85 of 159 (seed 1) along the pads.
+  - Whether to adopt the clamp, alone or with round 3, is for the user. If adopted, it would sit in `PolicyPlace.begin`, identical in every cell with the learned place.
+- Seed 2's model C run is proposed for its own launcher, under the same definition and bar.
+
+## 14. Change of 2026-12-10: the learned place's input clamp, in the cell
+
+**The user approved the clamp (model C, section 13) for the cell's design on 2026-12-10, after the section 13 replay.**
+- **This is a design change made after seeing the data.** The clamp alone missed its pre-registered bar (13.5): the locked place placed **276 and 214 of 312** for unload seeds 0 and 1 under C, against the script's **311 and 312**, and section 10.3's rule still fires under C.
+- The user also approved judging round 3's place replay under model C.
+- Sections 10, 12 and 13 stand as written: their verdicts are unchanged.
+
+**What changed** (`control/cell_actors.py`):
+- `PolicyPlace.begin`, the learned place's hand-over, now hands the place env the cell's in-hand belief with its x (along the finger pads) clipped to the place's training range (`PolicyPlace.clamp_belief`).
+- **The range is read from the pool file itself, not retyped.** `place_clamp_range` takes the min and max of the `belief_offset` x over the place run's training pool, which is its `env_config`'s `variation.handoff_pool`.
+  - Every locked seed's run names `data/handoff/cell_place_handoffs_train_v2.json` (`PLACE_CLAMP_POOL`), the source section 13 pre-registered.
+  - So the range is -0.1142 to +0.1350 mm, exactly section 13's `CLAMP_X` (tested).
+- The belief's y, z and rib are not changed.
+  - Inside the range the belief is handed as it is, the same object.
+  - With no belief (sensing "truth", v4.1's cells), None is handed as before, and the env takes the truth unclamped.
+- **It is identical in every cell that uses the learned place**, since all of them hand over through `PolicyPlace.begin`. The cells' definitions are unchanged.
+- **Not touched:**
+  - the cell's own belief (`TestCellController.in_hand`);
+  - the scripted place in every cell, and v4.1's;
+  - the slot's set-down (7b' (c)), which aims by the cell's unclamped belief;
+  - decision (a)'s hand-off error reading, which is truth minus the cell's own belief.
+
+**Tested** (`tests/test_place_clamp.py`):
+- the range equals section 13's, read from the pool, and every locked seed's `env_config` names that pool;
+- inside the range the clamp is an exact no-op: the same belief object, at both bounds too, and None stays None;
+- outside it, x is clipped to the bound and nothing else changes, the cell's belief included;
+- a realistic one-module scripted-place shift runs with the clamp made to fail if called.
+
+The scripted shifts' bit-for-bit equality is checked by the existing golden shifts (`tests/test_cell_actors.py`, `tests/test_fast_scripts.py`) and the fair shift of `tests/test_cell_watches.py`, all unchanged. `tests/test_grip_beliefs.py`'s hand-over test now uses a belief inside the range.
+
+**Test runs** (2026-12-10, `nice 19`, at most 4 pytest processes): `uv run ruff check .` passes. `tests/test_place_clamp.py` and `tests/test_grip_beliefs.py`: 8 passed. The full suite (85 files): 900 passed, 1 skipped, the golden shifts included.
+
+## 15. The place-gap replay, unload seed 2, models E, I and C (2026-12-10)
+
+Seed 2's replay under section 10's E and I and section 13's C: the same definitions, rule and bar as seeds 0 and 1 (sections 12-13). Nothing was changed after any number was seen.
+
+**The run (`s2`):**
+- **When and where:** 15:58:29 to 16:34:21 on 2026-12-10, at `ed27f24` with a clean `src`. Every run records `git ed27f24`.
+  - The cell's clamp (section 14) is in that commit, but the replay does not go through `PolicyPlace.begin`: model C is the probe's clamp, the same range (tested).
+- **Launcher:** run-once (marker `s2.started`), `setsid -f`, `nice 10`, at most 2 jobs at once.
+- **The input:** `~/scratch/logs/v42_unload_r2/dev_seed2.json` (written 13:37), sha256 prefix `e7da2775026a209c`.
+  - 198 offsets, the successful rows of 200.
+  - Offset median (x, y, z): -0.26, 0.01, **+4.49** mm. p90 of |offset|: 6.78, 0.54, 9.01 mm.
+- **Checks:** `check` and `check --model C` had 0 mismatches (40 episodes each, policy and script).
+- **The runs:** all 6 and both judges ran with exit code 0. The script's C run equals its I run row for row.
+- **Files** (`results/v4/v42_cell/place_gap/`): `check_seed2.json`, `check_C_seed2.json`, `{policy,script}_seed2_{E,I,C}.json`, `judge_seed2.json`, `judge_C_seed2.json`, `describe_EIC_seeds2.json`.
+
+**All three seeds, places out of 312** (the reference is the locked place on the set as it is: seeds 0 / 1 / 2 place 305 / 311 / 312; the script places 312):
+
+| Seed | Model | Policy | Net loss (lost / won) | Script | Policy-only / script-only; exact McNemar p | T1 | T2 | Fires |
+|---|---|---|---|---|---|---|---|---|
+| 0 | E | 225 | 80 (85 / 5) | 307 | 82 / 0; 4.1e-25 | yes | excepted | yes |
+| 0 | I | 204 | 101 (105 / 4) | 311 | 107 / 0; 1.2e-32 | yes | excepted | yes |
+| 0 | C | 276 | 29 (36 / 7) | 311 | 36 / 1; 5.5e-10 | yes | excepted | yes |
+| 1 | E | 109 | 202 (202 / 0) | 271 | 166 / 4; 4.6e-44 | yes | yes | yes |
+| 1 | I | 120 | 191 (192 / 1) | 312 | 192 / 0; 3.2e-58 | yes | yes | yes |
+| 1 | C | 214 | 97 (98 / 1) | 312 | 98 / 0; 6.3e-30 | yes | yes | yes |
+| **2** | **E** | **176** | **136 (136 / 0)** | **280** | 110 / 6; 7.5e-26 | **yes** | **yes** | **yes** |
+| **2** | **I** | **184** | **128 (128 / 0)** | **312** | 128 / 0; 5.9e-39 | **yes** | **yes** | **yes** |
+| **2** | **C** | **249** | **63 (63 / 0)** | **312** | 63 / 0; 2.2e-19 | **yes** | **yes** | **yes** |
+
+Seed 2 on the set as it is: policy-only 0, script-only 0, p 1.0, so T2 is not excepted for seed 2.
+
+**Verdicts:**
+- **Section 10.3:** for seed 2 the rule fires under both E and I (`judge_seed2.json`). That agrees with seeds 0 and 1 (section 12), so it fires for every seed under both models.
+- **Section 13.5's bar for the clamp:** missed for seed 2 too. The rule fires under C (`judge_C_seed2.json`), with a net loss of 63, against 128 under I and 136 under E.
+
+**Failure kinds of the policy for seed 2:**
+- E: 65 not released, 58 damage, 13 not seated;
+- I: 113 not released, 10 not seated, 5 damage;
+- C: 34 not released, 28 damage, 1 not seated.
+
+The script under E: 21 damage, 11 knocked. The script under I and C: none.
+
+**Success by |offset| (mm), policy vs script** (seed 2; places / episodes; `describe_EIC_seeds2.json`):
+
+| Axis, model | ≤1 | 1–2 | 2–3 | 3–5 | >5 |
+|---|---|---|---|---|---|
+| pads (x), E | 43/62 v 57/62 | 46/67 v 66/67 | 30/42 v 35/42 | 43/63 v 53/63 | 14/78 v 69/78 |
+| pads (x), I | 60/62 v 62/62 | 25/67 v 67/67 | 22/42 v 42/42 | 35/63 v 63/63 | 42/78 v 78/78 |
+| pads (x), C | 60/62 v 62/62 | 66/67 v 67/67 | 38/42 v 42/42 | 58/63 v 63/63 | 27/78 v 78/78 |
+| fingers (z), E | 25/31 v 31/31 | 26/31 v 27/31 | 23/34 v 31/34 | 50/72 v 68/72 | 52/144 v 123/144 |
+| fingers (z), I | 19/31 v 31/31 | 12/31 v 31/31 | 19/34 v 34/34 | 38/72 v 72/72 | 96/144 v 144/144 |
+| fingers (z), C | 27/31 v 31/31 | 28/31 v 31/31 | 26/34 v 34/34 | 50/72 v 72/72 | 118/144 v 144/144 |
+
+What it shows (description), as for seeds 0 and 1:
+- **The clamp is the best of the three models for every seed** (net loss 29 / 97 / 63, against I's 101 / 191 / 128 and E's 80 / 202 / 136). Within 3 mm along the pads, seed 2 places 164/171 under C.
+- **What is left:**
+  - modules more than 5 mm off along the pads: 27/78 for seed 2, told centred while off;
+  - large offsets along the fingers, mostly "not released".
+- The script places everything under I and C. Under E it loses 32 (tipping and knocks at the largest offsets).

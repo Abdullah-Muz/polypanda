@@ -1,0 +1,66 @@
+{
+ "rule": "docs/v4_2_cell.md section 10.3",
+ "loss_min": 4,
+ "alpha": 0.05,
+ "judged_seeds": [
+  0,
+  1
+ ],
+ "models": [
+  "C"
+ ],
+ "seeds": {
+  "seed0_C": {
+   "n": 312,
+   "policy_success": 276,
+   "reference_success": 305,
+   "lost": 36,
+   "won": 7,
+   "net_loss": 29,
+   "T1": true,
+   "vs_script": {
+    "only_policy": 36,
+    "only_script": 1,
+    "p": 0.0
+   },
+   "reference_vs_script": {
+    "only_policy": 7,
+    "only_script": 0,
+    "p": 0.0156
+   },
+   "T2_already_significant": true,
+   "T2": false,
+   "script_success": 311,
+   "script_net_loss": 1,
+   "fires": true
+  },
+  "seed1_C": {
+   "n": 312,
+   "policy_success": 214,
+   "reference_success": 311,
+   "lost": 98,
+   "won": 1,
+   "net_loss": 97,
+   "T1": true,
+   "vs_script": {
+    "only_policy": 98,
+    "only_script": 0,
+    "p": 0.0
+   },
+   "reference_vs_script": {
+    "only_policy": 1,
+    "only_script": 0,
+    "p": 1.0
+   },
+   "T2_already_significant": false,
+   "T2": true,
+   "script_success": 312,
+   "script_net_loss": 0,
+   "fires": true
+  }
+ },
+ "fires": true,
+ "fires_under": [
+  "C"
+ ]
+}
