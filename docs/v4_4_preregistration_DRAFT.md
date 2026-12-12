@@ -1,6 +1,6 @@
 # v4.4 pre-registration DRAFT: place v2, unload v2 and the chain
 
-> **DRAFT: not yet pre-registered; nothing may run against it.** No set is drawn, no seed used, nothing trained or evaluated for it. Two no-training readings (R1, R2 below) must land first and may change numbers. Markers: `[[AFTER READINGS: ...]]` a value R1 or R2 may change, with what decides it; `[[TO DECIDE: ...]]` a choice the proposal leaves open; `[[FOR THE USER: ...]]` a value changed from the approved proposal (the proposal's value is kept beside it), to be approved explicitly. It becomes binding only when every marker is gone and the user's approval is the first line, in v4.2's form.
+> **DRAFT: not yet pre-registered; nothing may run against it.** No set is drawn, no seed used, nothing trained or evaluated for it. Two no-training readings (R1, R2 below) must land first and may change numbers. Markers: `[[AFTER READINGS: ...]]` a value R1 or R2 may change, with what decides it; `[[TO DECIDE: ...]]` a choice the proposal leaves open; `(approved by the user 2026-12-12: ...)` a value changed from the approved proposal (the proposal's value is kept beside it), to be approved explicitly. It becomes binding only when every marker is gone and the user's approval is the first line, in v4.2's form.
 
 *Drafted 2026-12-12 on `v44-candidates` from [v4_x_learned_unload_proposal.md](v4_x_learned_unload_proposal.md) section 4 (revision 2, `9394b30`) and the user's five answers of 2026-12-12 (its section 7). Revision 2 of this draft folds in an independent review. Format: `docs/v4_2_targets.md` §3-5 and the unload's round-2/3 lock rules (`v42-integration`). It changes no v4.2 or v4.3 doc, set, config or lock.*
 
@@ -62,7 +62,7 @@ Both are reported whatever they show.
 
 | # | Set | Bar |
 |---|---|---|
-| PV1 | `place_final_v2` (624, scripted hand-offs) | at most **5 failures**, not significantly more than the script's (McNemar); **and** at most **the v4.2 place's same-seed failures on the same set + 3** `[[FOR THE USER: changed from the proposal's +2, because a +2 margin in 624 fails a seed exactly as good as the v4.2 place about 12-27 % of the time]]` |
+| PV1 | `place_final_v2` (624, scripted hand-offs) | at most **5 failures**, not significantly more than the script's (McNemar); **and** at most **the v4.2 place's same-seed failures on the same set + 3** `(approved by the user 2026-12-12: changed from the proposal's +2, because a +2 margin in 624 fails a seed exactly as good as the v4.2 place about 12-27 % of the time)` |
 | PV2 | `place_offcentre_final_v1` (624) | at most **5 failures**, not significantly more than the script told the same belief |
 | Time | `place_final_v2` | paired median time against **the v4.2 place's same seed** at most **+0.2 s**, judged on the point estimate; its 95 % bootstrap CI reported, not gated |
 | PV3 | `place_final_v2` | paired median time against the script: **reported, no bar** (not in the approved proposal) |
@@ -71,7 +71,7 @@ The v4.2 locked place runs on `place_dev_v2` and `place_final_v2` as the compara
 
 **PV2 is in distribution.** Pilot 2's hand-offs seed both the pool and the off-centre sets (on disjoint streams), and the grid stays inside the pool's range. PV2 shows the place learned its pool; **the chain (§5) is the generalisation test.**
 
-**Lock rule (place v2 locks first):** all three seeds' `@final` or none, if every seed meets, **on the dev sets**, PV1 (`place_dev_v2`, 312), PV2 (`place_offcentre_dev_v1`, 312) and the time bar, with dev bars: at most **3 failures in 312**, and at most the v4.2 place's same-seed dev failures **+ 2**. `[[FOR THE USER: the proposal gives no dev bars; ≤ 3 and +2 in 312, because ≤ 2 and +1 fail a seed as good as v4.2 too often; v4.2 seed 0 had 7 in 312 on place_dev_v1.]]` The lock commit names each checkpoint (run, sha256 prefixes of model and normalization, `env_config.yaml` hash, training commit). Its one-shots wait for §5.
+**Lock rule (place v2 locks first):** all three seeds' `@final` or none, if every seed meets, **on the dev sets**, PV1 (`place_dev_v2`, 312), PV2 (`place_offcentre_dev_v1`, 312) and the time bar, with dev bars: at most **3 failures in 312**, and at most the v4.2 place's same-seed dev failures **+ 2**. `(approved by the user 2026-12-12: the proposal gives no dev bars; ≤ 3 and +2 in 312, because ≤ 2 and +1 fail a seed as good as v4.2 too often; v4.2 seed 0 had 7 in 312 on place_dev_v1.)` The lock commit names each checkpoint (run, sha256 prefixes of model and normalization, `env_config.yaml` hash, training commit). Its one-shots wait for §5.
 
 **Round 2's candidate:** the release interlock (e2): the low-z failures are "not released", the interlock refusing. **Round 3:** its change committed before it trains.
 
@@ -100,7 +100,7 @@ After both locks, once each, in this order: `unload_final_v2` (then `unload_stre
 - **Time:** from the unload's start to the hand coming up after the place.
 - **Success:** U1's failure kinds, then the presentation's capture rule, then the place's rule, each within its own budget. Failures are attributed by stage.
 
-**Chain success, per seed, on `chain_final_v1`: 600 episodes, at most 6 failures.** `[[FOR THE USER: changed from the proposal's 300 episodes and ≥ 297/300, because the scripted chain fails about never, so McNemar cannot decide, and ≤ 3 of 300 passes a seed with a true 1 % failure rate 65 % of the time and 2 % 15 % of the time; ≤ 6 of 600 passes about 97 % at 0.5 % and about 5 % at 2 %, for about 2 CPU-h more.]]`
+**Chain success, per seed, on `chain_final_v1`: 600 episodes, at most 6 failures.** `(approved by the user 2026-12-12: changed from the proposal's 300 episodes and ≥ 297/300, because the scripted chain fails about never, so McNemar cannot decide, and ≤ 3 of 300 passes a seed with a true 1 % failure rate 65 % of the time and 2 % 15 % of the time; ≤ 6 of 600 passes about 97 % at 0.5 % and about 5 % at 2 %, for about 2 CPU-h more.)`
 - **What it is:** a **floor**, not a comparison. At 594/600 the Wilson 95 % lower bound is 97.8 %. Exact McNemar against the scripted chain is **reported**, not deciding. No "as reliable as the scripted chain" claim is made.
 - **Win:** a paired median chain time at least **0.5 s** shorter, its 95 % bootstrap CI below 0.
 - **Verdict:** **win** (the floor, U1, PV1, PV2 and the time bar hold, plus the win), **tie** (all hold, no win), **miss** (any fails). Every seed reported.
@@ -121,7 +121,7 @@ The v4.4 cell (16 cells, shifts below, C1-C5 as v4.2's) gets its own lock rule l
 | `place_stretch_v2` | 312 | 20261295 | as `place_stretch_v1`'s changes |
 | `place_offcentre_dev_v1` | 312 | 20261296 | pilot 2's policy on a stream disjoint from the pool's, plus a grid inside the pool's range `[[AFTER READINGS: R2 sets the grid's z cells]]` |
 | `place_offcentre_final_v1` | 624 | 20261297 | the same, disjoint from dev |
-| `chain_final_v1` | **600** `[[FOR THE USER: proposal 300; see §5]]` | 20261298 | unload and place episodes drawn together |
+| `chain_final_v1` | **600** `(approved by the user 2026-12-12: proposal 300; see §5)` | 20261298 | unload and place episodes drawn together |
 | (reserve) | | 20261299 | unused |
 
 - The order above is this draft's (the proposal gives the range only) `[[TO DECIDE]]`. Each set's streams (episodes, hand-offs, noise) come from **named spawn keys** under its set seed, listed in the generator; a test checks that no two streams of any set, the pool or a probe collide.
