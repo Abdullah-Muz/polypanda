@@ -27,7 +27,8 @@ remain), the one that has waited longest: the one whose test finished first (emp
 from when they became empty; at the start of a shift A, then B, then C). If none needs it, the
 robot waits at the tester that will finish first. Faulted testers (a test aborted: lid opened or
 module unseated while running) are served the same way, the module going to the REWORK tray; a
-tester whose door fails twice in a row is taken out of the shift (blocked).
+tester whose door fails twice in a row is taken out of the shift (blocked), and a module shut in
+a tester that will not open is cleared by an operator first ("door would not open").
 
 **Actor slots, where learned skills plug in** (everything else is scripted in v4.1):
 - the **door** (`door`, a `DoorActor`): opens and closes a lid or drawer tester by its handle.
@@ -752,6 +753,10 @@ class TestCellController(ScriptedTending):
         self._shown: dict[str, tuple] = {}
         self.ready_since: dict[str, float] = {}
         self.blocked: set[str] = set()
+        # tester -> the module the controller seated in it (set at the insertion, until it is
+        # taken out): its own account, apart from the tester's (Machine.part), which drops a
+        # tested module knocked out of its nest (DONE -> EMPTY) though it is still in the tester
+        self.in_tester: dict[str, CubeIndices] = {}
         self.taken = 0
         self.tray_swaps = self.bin_emptied = self.rework_collected = 0
         self._peak = 0.0
@@ -1502,7 +1507,14 @@ class TestCellController(ScriptedTending):
                 self.go_station(cell.cell_config.infeed)
                 if not self.step_until(lambda: cell.conveyor.ready, self.belt_wait):
                     self.fail(None, "conveyor")
-                    return None
+                    # nothing stands at the pick point (the belt stopped short of it): index once
+                    # more and wait again, once per module fetched (a module standing there but
+                    # not ready is left as it is)
+                    if self.at_pick_point():
+                        return None
+                    cell.conveyor.index()
+                    if not self.step_until(lambda: cell.conveyor.ready, self.belt_wait):
+                        return None
                 part = cell.conveyor.lead()
                 rec = self.records[cell.module_of(part)]
                 self.taken += 1
@@ -1513,6 +1525,9 @@ class TestCellController(ScriptedTending):
                 cell.conveyor.index()              # the next module comes up meanwhile
             if not held:
                 self.operator_clears(part, rec, "pick failed")
+                # the conveyor was indexed while the missed module still stood at the pick
+                # point (the belt stayed put); with it cleared away, index again for the next
+                cell.conveyor.index()
                 continue
             if not readable:
                 self.log(f"{self.now:7.1f} s  {rec.serial}: no read at the scanner")
@@ -1520,6 +1535,13 @@ class TestCellController(ScriptedTending):
                 continue
             return part, rec
         return None
+
+    def at_pick_point(self) -> bool:
+        """A module stands at the conveyor's pick point (where Conveyor.ready wants it, the belt
+        stopped or not)."""
+        conveyor = self.cell.conveyor
+        lead = conveyor.lead()
+        return lead is not None and abs(conveyor.upstream_distance(lead)) < 0.005
 
     def acknowledge(self, name: str) -> None:
         """Reset tester `name` (an aborted test acknowledged, or a module taken back); an open
@@ -1534,10 +1556,18 @@ class TestCellController(ScriptedTending):
         not tested."""
         cell, m = self.cell, self.cell.machines[name]
         part, result = m.part, cell.tester_result(name)
+        mine = self.in_tester.pop(name, None)
+        if part is None:
+            part = mine         # (knocked out of its nest: the tester no longer has it, nor a
+                                # result; it is still in the tester)
         if part is None:
             return
         rec = self.record_of(part)
         rec.test_result = result
+        if m.part is None and self.fell_out(part, name):
+            # off a drawer's tray it lies on the bench under the box, out of the hand's reach
+            self.operator_clears(part, rec, "knocked out of the nest")
+            return
         with self.doing("unload", name, rec.index):
             self.unload(part, name)
         if not self.regrip(part, rec, "unload", name):
@@ -1570,9 +1600,16 @@ class TestCellController(ScriptedTending):
         self.measure(name)
         if not self.open_tester(name):
             self.fail(None, "door_open", tester=name)
+            mine = self.in_tester.pop(name, None)
+            part = m.part if m.part is not None else mine
+            if part is not None:
+                # a module (tested, its test aborted, or seated) is shut in a tester that will
+                # not open: an operator takes it out (counted, not sorted) before the tester is
+                # taken out of the shift, or it would stay there unaccounted
+                self.operator_clears(part, self.record_of(part), "door would not open")
             self.blocked.add(name)
             return
-        if m.state in (DONE, FAULT) or m.part is not None:
+        if m.state in (DONE, FAULT) or m.part is not None or name in self.in_tester:
             self.take_out(name)
         got = self.fetch(name)
         if got is None:
@@ -1598,8 +1635,13 @@ class TestCellController(ScriptedTending):
                 self.operator_clears(part, rec, "fell out of the nest" if fell
                                      else "jammed in the nest")
             return
+        self.in_tester[name] = part
         if not self.close_tester(name):
             self.fail(rec, "door_close", tester=name)
+            # the module is seated in a tester that will not shut (its test cannot start): out
+            # again, not tested, to the REWORK tray ("not_running", as take_back), or cleared by
+            # an operator; then the tester is taken out of the shift
+            self.take_back(name, part, rec)
             self.blocked.add(name)
             return
         self.step(2)
@@ -1613,12 +1655,15 @@ class TestCellController(ScriptedTending):
         self.log(f"{self.now:7.1f} s  {rec.serial} testing in {name}")
 
     def take_back(self, name: str, part, rec: ModuleRecord) -> None:
-        """A module that went into tester `name` but whose test did not start: open the tester,
-        pick the module out and put it in the REWORK tray ("not_running": the same case as one
-        that would not seat, found later), or have an operator clear it."""
+        """A module that went into tester `name` but whose test did not start (knocked out of
+        its seat, or a door that would not shut): open the tester, pick the module out and put it
+        in the REWORK tray ("not_running": the same case as one that would not seat, found
+        later), or have an operator clear it."""
         m = self.cell.machines[name]
+        self.in_tester.pop(name, None)
         if not self.open_tester(name):
             self.fail(rec, "door_open", tester=name)
+            self.operator_clears(part, rec, "door would not open")     # (as serve's)
             self.blocked.add(name)
             return
         with self.doing("unload", name, rec.index):
