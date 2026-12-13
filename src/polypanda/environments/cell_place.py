@@ -263,6 +263,14 @@ class CellPlaceConfig:
     # .place_from_aim), then the hand let arrive. Needs fast_scripts. Off by default: the rise
     # at the cell's phase-1 pace, as InsertionEnv.retract runs it
     fast_retract: bool = False
+    # v4.4 plumbing (docs/v4_4_code_notes.md; NOT pre-registered): the "Zo" input clamp (the
+    # user's design (ii), 2026-12-12). A place training pool (a path, as handoff_pool's): the
+    # in-hand belief's z (along the fingers) in the policy's OBSERVATION is clipped to the min
+    # and max of `belief_offset` z over it (control/cell_actors.place_clamp_range(pool, 2)); the
+    # env's own belief, which the release interlock reads (`release_allowed`), keeps its z.
+    # Training and evaluation alike (for_evaluation keeps it), so a run trained with it is
+    # observed the same way live in the cell. None (the default): off, v4.2's observation
+    obs_z_clamp_pool: str | None = None
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> CellPlaceConfig:
@@ -379,6 +387,13 @@ class CellPlaceEnv(InsertionEnv):
             self._pockets[where] = [(_rz(a).T @ [*(p - c), 0.0])[:2]
                                     for p in self.cell_cfg.tray_pockets(which)]
         self.pool = None if self.live else load_handoffs(v.handoff_pool)
+        # v4.4 plumbing: the Zo input clamp's (lo, hi) in m (`observed_belief`), or None: off.
+        # From the config's obs_z_clamp_pool; control/cell_actors.PolicyPlace sets it on a live
+        # env whose run was trained without it (the (iii) baseline arm, ZoBaselinePlace)
+        self.obs_z_range: tuple[float, float] | None = None
+        if self.config.obs_z_clamp_pool is not None:
+            from polypanda.control.cell_actors import place_clamp_range
+            self.obs_z_range = place_clamp_range(self.config.obs_z_clamp_pool, 2)
         self.action_space = spaces.Box(-1.0, 1.0, shape=(5,), dtype=np.float32)
         self.observation_space = spaces.Box(-np.inf, np.inf, shape=(OBS_DIM,), dtype=np.float32)
         self.episode: dict | None = None
@@ -846,12 +861,28 @@ class CellPlaceEnv(InsertionEnv):
             self.ctl.arrive()
 
     # --- the action layer's release interlock ------------------------------------------------
-    def believed_part(self) -> np.ndarray:
+    def believed_part(self, belief: InHand | None = None) -> np.ndarray:
         """Where the cell believes the held module's centre is (world): the TCP and the
-        in-hand belief."""
+        in-hand belief (`belief`, v4.4: another one, the observation's `observed_belief`; None:
+        the env's own, `belief_hand`, as the release interlock reads it)."""
         d = self.data
         R = d.site_xmat[self.arm.tcp_site].reshape(3, 3)
-        return d.site_xpos[self.arm.tcp_site] + R @ self.belief_hand.offset
+        b = self.belief_hand if belief is None else belief
+        return d.site_xpos[self.arm.tcp_site] + R @ b.offset
+
+    def observed_belief(self) -> InHand:
+        """The in-hand belief as the policy observes it (v4.4 plumbing): the env's own
+        (`belief_hand`, the object itself) with the Zo input clamp off (`obs_z_range` None, the
+        default); on, a copy with its z clipped to the range, as probes/place_zclamp_reading.py's
+        ObsClamp clips it (9f79be6). Only the observation reads it: the release interlock, the
+        aim and the judgement read the env's own belief."""
+        b = self.belief_hand
+        if self.obs_z_range is None:
+            return b
+        lo, hi = self.obs_z_range
+        o = np.array(b.offset, dtype=float)
+        o[2] = float(np.clip(o[2], lo, hi))
+        return InHand(o, b.rib)
 
     def release_allowed(self) -> bool:
         """The release interlock (InsertionActionConfig.release_window): over a pocket, the
@@ -935,14 +966,15 @@ class CellPlaceEnv(InsertionEnv):
         force = self.to_nest(w[:3]) + rng.normal(0.0, n.force_noise, 3)
         torque = self.to_nest(w[3:]) + rng.normal(0.0, n.torque_noise, 3)
         ext = self.to_nest(self.external_force()[0]) + rng.normal(0.0, n.ext_force_noise, 3)
-        module = self.believed_part() - [0.0, 0.0, float(self.part.half_size[2])]
+        seen = self.observed_belief()       # (v4.4: the Zo input clamp's; off: belief_hand)
+        module = self.believed_part(seen) - [0.0, 0.0, float(self.part.half_size[2])]
         where = np.zeros(3)
         where[TARGETS.index(self.where)] = 1.0
         return np.concatenate([
             d.qpos[self.arm.arm_qpos], d.qvel[self.arm.arm_qvel], self.ctl.q_cmd,
             self.to_nest(tcp - self.nest_origin), R[:, :2].T.flatten(),
             self.to_nest(self.target - self.nest_origin), [self.target_yaw - self.aim_yaw],
-            self.to_nest(module - self.nest_origin), self.belief_hand.offset,
+            self.to_nest(module - self.nest_origin), seen.offset,
             force, torque, ext, where, [float(self.released)],
             [self.steps / self.config.horizon],
         ]).astype(np.float32)

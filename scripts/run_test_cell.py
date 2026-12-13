@@ -125,7 +125,12 @@ def pooled(shifts: list[dict]) -> dict:
 SLOT_HELP = "script (today's script, the default) or run:<path>[@final] (a learned skill)"
 
 
+ZO_HELP = ("; or baseline-zo:run:<locked v4.2 place>[@final]: v4.4's (iii) arm, the locked place "
+           "with the Zo input clamp (a no-training baseline, never labelled learned)")
+
+
 def _slot_name(actor: str) -> str:
+    actor = actor.replace("baseline-zo:", "baseline-zo_")
     return actor.replace("run:", "").replace("/", "_").replace("@", "_")
 
 
@@ -156,7 +161,7 @@ def main() -> None:
                         "(a leave-one-out cell)")
     p.add_argument("--pick", default=None, help=f"the pick slot: {SLOT_HELP}")
     p.add_argument("--present", default=None, help=f"the present slot: {SLOT_HELP}")
-    p.add_argument("--place", default=None, help=f"the place (sort) slot: {SLOT_HELP}")
+    p.add_argument("--place", default=None, help=f"the place (sort) slot: {SLOT_HELP}{ZO_HELP}")
     p.add_argument("--speed-limit", action="store_true",
                    help="every actor under the shared speed limits (control/speed_limit.py, "
                         "the proposed values)")
@@ -194,6 +199,9 @@ def main() -> None:
     args.insertion = args.insertion or "straight_down"
     for slot in NEW_SLOTS:
         actor = getattr(args, slot) or "script"
+        if slot == "place" and actor.startswith("baseline-zo:run:"):
+            setattr(args, slot, actor if "@" in actor else actor + "@final")
+            continue
         scripts = ("script", "compliant") if slot == "unload" else ("script",)
         if actor not in scripts and not actor.startswith("run:"):
             p.error(f"unknown {slot} actor {actor!r}")
