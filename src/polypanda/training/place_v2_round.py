@@ -50,6 +50,9 @@ POOL_STREAMS = (790000, 799999)
 V42_POOL_NAMES = frozenset({f"cell_place_handoffs_{s}.json" for s in
                             ("train_v1", "train_v2", "dev_v1", "final_v1", "stretch_v1")})
 V42_POOL_DIGEST = "2199608dfae5"                      # cell_place_handoffs_train_v2.json's
+# the cell's input clamp (the user, 2026-12-12: design (ii)): x as v4.2's, z in the policy's input
+# only (control/cell_actors.PlaceClamp.parse; the env's obs_z_clamp_pool, trained in)
+C2_AXES = "x+zo"
 
 
 def pilot_run(seed: int = PILOT_SEED, rnd: int = ROUND) -> str:
@@ -121,8 +124,9 @@ class PoolSpec:
 
 @dataclass(frozen=True)
 class C2Spec:
-    clamp_axes: str          # "x" or "xz": x always, z as R2 decides
+    clamp_axes: str          # C2_AXES: x as v4.2's, z in the input only (Zo)
     range_from: str
+    zo_z_range_mm: tuple[float, float]   # the pool's belief-z min/max, mm (3 decimals)
 
 
 @dataclass(frozen=True)
@@ -189,9 +193,12 @@ def round_problems(r: PlaceV2Round) -> list[str]:
                    f"{POOL_STREAMS[0]}-{POOL_STREAMS[1]}")
     if not (isinstance(q.n, int) and q.n > 0 and isinstance(q.topups, int) and q.topups >= 0):
         bad.append(f"pool n {q.n}, top-ups {q.topups}")
-    if r.c2.clamp_axes not in ("x", "xz") or r.c2.range_from != "pool":
-        bad.append(f"C2 clamp {r.c2.clamp_axes!r} from {r.c2.range_from!r}: 'x' or 'xz', "
-                   "from the pool")
+    if r.c2.clamp_axes != C2_AXES or r.c2.range_from != "pool":
+        bad.append(f"C2 clamp {r.c2.clamp_axes!r} from {r.c2.range_from!r}: {C2_AXES!r} (the "
+                   "user's design (ii), 2026-12-12), from the pool")
+    zr = r.c2.zo_z_range_mm
+    if len(zr) != 2 or not zr[0] < zr[1]:
+        bad.append(f"C2 Zo z range {zr} mm: (min, max)")
     if r.resources.max_trainings > 2 or r.resources.per_run_gb < 3.5 or r.resources.reserve_gb < 3:
         bad.append(f"resources {dataclasses.astuple(r.resources)}: at most 2 trainings, "
                    "at least 3.5 GB a run and 3 GB kept free")
@@ -245,10 +252,18 @@ def digest_of(handoffs: list[dict]) -> str:
     return hashlib.sha256(json.dumps(handoffs, sort_keys=True).encode()).hexdigest()[:12]
 
 
+def pool_z_range_mm(handoffs: list[dict]) -> tuple[float, float]:
+    """The hand-offs' belief-z min and max in mm, 3 decimals (the Zo clamp's range, as
+    control/cell_actors.place_clamp_range(pool, 2) reads it in m)."""
+    z = [float(h["belief_offset"][2]) for h in handoffs]
+    return round(min(z) * 1000, 3), round(max(z) * 1000, 3)
+
+
 def repo_problems(repo: str | Path, mode: str = "pilot") -> list[str]:
     """Every content check of the round's files under `repo` (empty: all pass): the round sheet;
-    the env config = round 2's but the pool; the PPO configs = round 2's but the env path (the
-    pilot's also its length); their lengths the round sheet's; the pool's digest."""
+    the env config = round 2's but the pool and the Zo input clamp (on the pool); the PPO configs
+    = round 2's but the env path (the pilot's also its length); their lengths the round sheet's;
+    the pool's digest and its belief-z range (the round sheet's c2.zo_z_range_mm)."""
     from polypanda.environments.cell_place import CellPlaceConfig
     from polypanda.training.config import TrainConfig
 
@@ -277,9 +292,14 @@ def repo_problems(repo: str | Path, mode: str = "pilot") -> list[str]:
     if env is not None:
         if env.variation.handoff_pool != POOL:
             bad.append(f"{ENV}: handoff_pool {env.variation.handoff_pool}, not {POOL}")
-        if env2 is not None and replace(env, variation=replace(
-                env.variation, handoff_pool=env2.variation.handoff_pool)) != env2:
-            bad.append(f"{ENV} differs from {ROUND2_ENV} in more than the pool")
+        if env.obs_z_clamp_pool != POOL:
+            bad.append(f"{ENV}: obs_z_clamp_pool {env.obs_z_clamp_pool}, not {POOL} (the Zo "
+                       "input clamp, trained in)")
+        if env2 is not None and replace(env, obs_z_clamp_pool=env2.obs_z_clamp_pool,
+                                        variation=replace(env.variation,
+                                                          handoff_pool=env2.variation.handoff_pool)
+                                        ) != env2:
+            bad.append(f"{ENV} differs from {ROUND2_ENV} in more than the pool and the Zo clamp")
     for rel, t, t2, steps in ((PPO, ppo, ppo2, r and r.seeds.steps),
                               (PILOT, pilot, pilot2, r and r.pilot.steps)):
         if t is None:
@@ -313,6 +333,15 @@ def repo_problems(repo: str | Path, mode: str = "pilot") -> list[str]:
                            f"hand-offs' {d}")
             if r is not None and r.pool.digest != d:
                 bad.append(f"pool {POOL}: digest {d}, the round sheet's {r.pool.digest}")
+            if r is not None:
+                try:
+                    zr = pool_z_range_mm(data["handoffs"])
+                except (KeyError, IndexError, TypeError, ValueError) as e:
+                    bad.append(f"pool {POOL}: no belief z to read the Zo range from ({e})")
+                else:
+                    if zr != tuple(float(v) for v in r.c2.zo_z_range_mm):
+                        bad.append(f"pool {POOL}: belief z {zr[0]} to {zr[1]} mm, the round "
+                                   f"sheet's c2.zo_z_range_mm {list(r.c2.zo_z_range_mm)}")
     if mode not in ("pilot", "seeds"):
         bad.append(f"mode {mode}")
     return bad

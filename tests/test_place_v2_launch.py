@@ -27,6 +27,7 @@ LAUNCHER = ROOT / "scripts" / "launch_place_v2.sh"
 TEMPLATE = ROOT / "configs" / "cell_place_v2_r1_TEMPLATE.yaml"
 APPROVED = ("# v4.4 pre-registration: place v2, unload v2 and the chain\n\n"
             "*Approved by the user on 2026-12-20, as drafted.*\n\n## 0. Rules\n\nBinding.\n")
+REHEARSAL_Z_MM = (-4.0, -0.5)      # the rehearsal pool's belief z (mm)
 DRAFT_TEXT = ("# v4.4 pre-registration DRAFT: place v2\n\n> **DRAFT: not yet pre-registered; "
               "nothing may run against it.**\n\n- level `[[AFTER READINGS: R2]]`\n")
 
@@ -41,7 +42,7 @@ def _filled_sheet(digest: str) -> dict:
     d["pilot"]["corner"]["gates"] = False
     d["pool"].update(digest=digest, n=2, seed=790001, offcentre_share=0.5, topups=0,
                      z_range_mm=[-7.0, 22.0])
-    d["c2"]["clamp_axes"] = "xz"
+    d["c2"]["zo_z_range_mm"] = list(REHEARSAL_Z_MM)
     return d
 
 
@@ -71,7 +72,8 @@ def rig(tmp_path):
     pilot = _yaml(ROOT / "configs" / "cell_place_v2_ppo_pilot_TEMPLATE.yaml")
     pilot["total_timesteps"] = 1_000_000
     (repo / pv.PILOT).write_text(yaml.safe_dump(pilot))
-    handoffs = [{"i": 0, "rehearsal": True}, {"i": 1, "rehearsal": True}]
+    handoffs = [{"i": i, "rehearsal": True, "belief_offset": [0.0, 0.0, z / 1000]}
+                for i, z in enumerate(REHEARSAL_Z_MM)]
     digest = pv.digest_of(handoffs)
     (repo / pv.POOL).write_text(json.dumps({"digest": digest, "handoffs": handoffs}))
     (repo / pv.ROUND_SHEET).write_text(yaml.safe_dump(_filled_sheet(digest)))
@@ -107,8 +109,9 @@ def test_the_templates_refuse_to_load_until_filled():
         pv.load_round(TEMPLATE)
     left = placeholders(_yaml(TEMPLATE))
     for key in ("pilot.low_z.z_mm", "pilot.corner.gates", "pool.digest", "pool.offcentre_share",
-                "pool.z_range_mm[0]", "c2.clamp_axes"):
+                "pool.z_range_mm[0]", "c2.zo_z_range_mm[0]", "c2.zo_z_range_mm[1]"):
         assert any(p.startswith(key + ":") for p in left), (key, left)
+    assert _yaml(TEMPLATE)["c2"]["clamp_axes"] == pv.C2_AXES == "x+zo"   # the user's (ii)
     with pytest.raises(ValueError, match="TO DECIDE"):
         TrainConfig.from_yaml(ROOT / "configs" / "cell_place_v2_ppo_pilot_TEMPLATE.yaml")
 
@@ -129,11 +132,14 @@ def test_no_config_but_a_template_has_a_placeholder():
 
 
 def test_the_templates_are_round_2s_with_one_change():
+    """The one coupled change: the pool, and the Zo input clamp on it (the user's design (ii))."""
     r2 = CellPlaceConfig.from_yaml(ROOT / pv.ROUND2_ENV)
     v2 = CellPlaceConfig.from_yaml(ROOT / "configs" / "cell_place_v2_TEMPLATE.yaml")
     assert v2.variation.handoff_pool == pv.POOL != r2.variation.handoff_pool
-    assert replace(v2, variation=replace(v2.variation,
-                                         handoff_pool=r2.variation.handoff_pool)) == r2
+    assert v2.obs_z_clamp_pool == pv.POOL and r2.obs_z_clamp_pool is None
+    assert v2.for_evaluation().obs_z_clamp_pool == pv.POOL      # kept for evaluation
+    assert replace(v2, obs_z_clamp_pool=None, variation=replace(
+        v2.variation, handoff_pool=r2.variation.handoff_pool)) == r2
     t2 = TrainConfig.from_yaml(ROOT / pv.ROUND2_PPO)
     t = TrainConfig.from_yaml(ROOT / "configs" / "cell_place_v2_ppo_TEMPLATE.yaml")
     assert t.env_config == pv.ENV and replace(t, env_config=t2.env_config) == t2
@@ -156,6 +162,9 @@ def test_a_filled_sheet_loads_and_a_wrong_one_does_not(tmp_path):
                         (("pool", "path", "data/handoff/cell_place_handoffs_train_v2.json"),
                          "pool"),
                         (("c2", "clamp_axes", "z"), "C2 clamp"),
+                        (("c2", "clamp_axes", "xz"), "C2 clamp"),
+                        (("c2", "clamp_axes", "x"), "C2 clamp"),
+                        (("c2", "zo_z_range_mm", [-0.5, -4.0]), "Zo z range"),
                         (("resources", "max_trainings", 3), "at most 2"),
                         (("resources", "per_run_gb", 2), "3.5 GB a run")):
         bad = _filled_sheet("0123456789ab")
@@ -240,6 +249,24 @@ def test_refuses_a_placeholder_left_in_the_pilot_config(rig):
     head = _commit(rig["repo"], "template as is")
     (rig["logs"] / "GO_PLACE_V2_R1").write_text(f"prereg {rig['head']}\npilot {head}\n")
     refused(rig, "pilot config configs/cell_place_v2_ppo_pilot.yaml does not load")
+
+
+def test_refuses_a_pool_whose_z_range_is_not_the_sheets(rig):
+    sheet = rig["repo"] / pv.ROUND_SHEET
+    d = _yaml(sheet)
+    d["c2"]["zo_z_range_mm"] = [-4.5, -0.5]
+    sheet.write_text(yaml.safe_dump(d))
+    head = _commit(rig["repo"], "another range")
+    (rig["logs"] / "GO_PLACE_V2_R1").write_text(f"prereg {rig['head']}\npilot {head}\n")
+    refused(rig, "c2.zo_z_range_mm")
+
+
+def test_refuses_an_env_without_the_zo_clamp(rig):
+    env = rig["repo"] / pv.ENV
+    env.write_text(env.read_text().replace("obs_z_clamp_pool: data", "# obs_z_clamp_pool: data"))
+    head = _commit(rig["repo"], "no Zo")
+    (rig["logs"] / "GO_PLACE_V2_R1").write_text(f"prereg {rig['head']}\npilot {head}\n")
+    refused(rig, "obs_z_clamp_pool None")
 
 
 def test_refuses_a_dirty_tree(rig):

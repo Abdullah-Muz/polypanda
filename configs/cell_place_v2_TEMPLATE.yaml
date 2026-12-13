@@ -2,8 +2,9 @@
 # pre-registration's section 3 (docs/v4_4_preregistration_DRAFT.md on v44-candidates, 7c9c485):
 # configs/cell_place_r2.yaml (below, its notes kept) with one coupled change: the training pool,
 # data/handoff/cell_place_v2_handoffs_train_v1.json (built by scripts/make_place_v2_pool.py, its
-# digest in the round sheet configs/cell_place_v2_r1.yaml), and the C2 input range read from it
-# (in the cell's PolicyPlace clamp, not here: the round sheet's c2). Copied to
+# digest in the round sheet configs/cell_place_v2_r1.yaml), and the input range read from it: x
+# in the cell's PolicyPlace clamp (v4.2's), z by the Zo input clamp trained in (`obs_z_clamp_pool`
+# at the end: the user's design (ii), 2026-12-12; the round sheet's c2). Copied to
 # configs/cell_place_v2.yaml when the pre-registration is approved. Tests
 # (tests/test_place_v2_launch.py): every other field equal to round 2's.
 #
@@ -165,3 +166,10 @@ fast_scripts: true                # the speed-matched scripts on the env's contr
 #                                   runs it (docs/v4_2_fair_baselines.md, 1.3)
 fast_retract: true                # (user, 2026-12-01) the release-and-retract's rise speed-matched
 #                                   as the fair script's own rise
+obs_z_clamp_pool: data/handoff/cell_place_v2_handoffs_train_v1.json   # v4.4 place v2, part of
+#                                   the coupled change (the user, 2026-12-12, design (ii), "Zo"):
+#                                   the belief's z in the policy's OBSERVATION clipped to this
+#                                   pool's belief-z min/max, read from the file when the env is
+#                                   built (so unknown until the pool exists: the round sheet's
+#                                   c2.zo_z_range_mm records it then); the release interlock reads
+#                                   the unclipped belief. Kept for evaluation and in the cell

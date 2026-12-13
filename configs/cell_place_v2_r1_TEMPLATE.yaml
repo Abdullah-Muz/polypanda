@@ -58,10 +58,17 @@ pool:                                       # section 3; built (scripts/make_pla
   #                                           check binding first)
   offcentre_streams_from: 790000            # fresh training streams for the off-centre rollouts
 
-c2:                                         # section 2: the belief on both axes clipped to the
-  #                                           pool's own range; x always
-  clamp_axes: "[[AFTER READINGS: R2 decides whether z is clipped (xz) or passed unclipped (x)]]"
+c2:                                         # section 2: the belief clipped to the pool's own
+  #                                           range. The user, 2026-12-12: design (ii), "Zo": x as
+  #                                           v4.2's (the handed belief); z in the policy's INPUT
+  #                                           only, trained in (the env's obs_z_clamp_pool), the
+  #                                           release interlock reading the unclipped belief. (Zc,
+  #                                           z clipped for the interlock too, cost seed 2 33/33
+  #                                           unseated at z -4 mm: future-place-tolerance 9f79be6,
+  #                                           docs/future_place_tolerance.md 5.2.)
+  clamp_axes: x+zo
   range_from: pool
+  zo_z_range_mm: ["[[AFTER POOL: the pool's belief-z min, mm, 3 decimals]]", "[[AFTER POOL: its max]]"]
 
 resources:                                  # v4.2's measured place runs: 2.8-3.5 GB
   per_run_gb: 3.5                           # (docs/v4_2_place_r1.md); 3 GB kept free as v4.2's
