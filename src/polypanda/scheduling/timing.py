@@ -32,6 +32,10 @@ KIND = {"TA": "lid", "TB": "drawer", "TC": "pneumatic"}
 # where the robot can be: a tester's stop (facing it), the vision camera (also the REWORK tray and
 # the v4.3 buffer spot: the same rail stop and swing), the PASS tray, the FAIL bin, the infeed
 PLACES = ("home", "TA", "TB", "TC", "vision", "tray", "bin", "infeed")
+# rail stops (m) of the places a drive to a tester starts from (TestCellConfig's defaults: the
+# testers at simulation.test_cell.STOPS, the infeed at 0, the vision station at -0.45 and the PASS
+# tray at -0.9, both at 150 deg, so that both swing the same 120 deg to every tester)
+STOP = {"TA": -0.9, "TB": -0.45, "TC": 0.0, "infeed": 0.0, "vision": -0.45, "tray": -0.9}
 AUTO_OPEN_S = 0.15        # a pneumatic tester opens itself this long after its test ends (logged)
 
 
@@ -200,10 +204,14 @@ def _fill(drive: dict, fetch: dict, sort: dict, estimated: list) -> None:
       and from the FAIL bin (the robot always fetched next): as from the PASS tray (to TB, at
       the vision station's own stop: as from the PASS tray to TA, at the tray's stop); from
       home (only TA is logged: v4.1 starts there): as to TA;
-    - the drive from the PASS tray to TA, if never logged (the robot drives from the tray only
-      in the end-of-shift drain, to the testers still loaded then; a cell whose last loads leave
-      TA empty never makes it): as from the vision station to TB, the converse of that estimate
-      (each a swing at the robot's own rail stop). A drive with neither is refused (ValueError);
+    - a drive from the PASS tray to a tester, if never logged (the robot drives from the tray
+      only in the end-of-shift drain, to the testers still loaded after the first, which it
+      reaches from the tester it last loaded; a cell whose drains always start at a tester never
+      drives tray->it): as the logged drives from the tray or the vision station (the same 120 deg
+      swing, then the rail) over the nearest rail distance, plus the rail time of the difference
+      (the infeed's drives to the testers: 0.45 m and 0.9 m more than to TC); at the same
+      distance (tray->TA as vision->TB; tray->TB as vision->TA, vision->TC) it is that drive, the
+      converse of the vision->TB estimate. A drive with none of them is refused (ValueError);
     - the place into the REWORK tray, if never logged: 12.2 s (v4.1's scripted cell)."""
     rail = fetch["TA"] - fetch["TB"]                      # 0.45 m less of rail
     if "vision" not in fetch:
@@ -215,9 +223,7 @@ def _fill(drive: dict, fetch: dict, sort: dict, estimated: list) -> None:
             raise ValueError(f"no drive {src}->{k} logged, nor one to estimate it from")
         return drive[src][k]
 
-    if "TA" not in drive.get("tray", {}) and "TB" in drive.get("vision", {}):
-        drive.setdefault("tray", {})["TA"] = drive["vision"]["TB"]
-        estimated.append("drive tray->TA = drive vision->TB")
+    _fill_tray(drive, estimated)
     for k in TESTERS:
         for src, ref in (("vision", "tray"), ("bin", "tray"), ("home", None)):
             drive.setdefault(src, {})
@@ -237,6 +243,37 @@ def _fill(drive: dict, fetch: dict, sort: dict, estimated: list) -> None:
     if "rework" not in sort:
         sort["rework"] = 12.2
         estimated.append("place into the REWORK tray")
+
+
+def _fill_tray(drive: dict, estimated: list) -> None:
+    """The drives from the PASS tray to testers never logged (see `_fill`), from the logged ones
+    only (none estimated here is used for another)."""
+    def gap(src: str, k: str) -> float:
+        return round(abs(STOP[src] - STOP[k]), 2)
+
+    def rail(d: float) -> float:                 # the rail time of d m (the infeed's drives)
+        if d == 0:
+            return 0.0
+        k = next(k for k in TESTERS if gap("infeed", k) == d)
+        if k not in drive.get("infeed", {}) or "TC" not in drive.get("infeed", {}):
+            raise ValueError(f"no drive infeed->{k} or infeed->TC logged, for the rail time "
+                             f"of {d} m")
+        return drive["infeed"][k] - drive["infeed"]["TC"]
+
+    swung = [(s, j) for s in ("tray", "vision") for j in TESTERS if j in drive.get(s, {})]
+    for k in TESTERS:
+        if k in drive.get("tray", {}) or not swung:
+            continue
+        d = gap("tray", k)
+        near = min(abs(gap(s, j) - d) for s, j in swung)
+        use = [(s, j) for s, j in swung if abs(gap(s, j) - d) == near]
+        vals = [drive[s][j] + rail(d) - rail(gap(s, j)) for s, j in use]
+        drive.setdefault("tray", {})[k] = round(float(np.mean(vals)), 3)
+        parts = [f"drive {s}->{j}" + ("" if gap(s, j) == d else
+                                      f" {'+' if d > gap(s, j) else '-'} {near} m of rail")
+                 for s, j in use]
+        estimated.append(f"drive tray->{k} = " + ("" if len(parts) == 1 else "mean of ")
+                         + ", ".join(parts))
 
 
 def fit(paths: list[str | Path], name: str, other: dict | None = None) -> Timing:

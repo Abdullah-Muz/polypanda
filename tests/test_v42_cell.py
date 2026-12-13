@@ -350,20 +350,63 @@ def test_a_drive_from_the_tray_to_A_never_logged_is_estimated_or_refused():
     _fill(drive, dict(fetch), {}, est := [])
     assert drive["tray"]["TA"] == 5.55 and drive["vision"]["TB"] == 5.55
     assert not any(e.startswith("drive tray->") for e in est)
-    for drive in ({"home": {"TA": 4.05}, "tray": {"TB": 7.05, "TC": 7.45}},
-                  {"home": {"TA": 4.05}}):
-        with pytest.raises(ValueError, match="no drive tray->"):
-            _fill(drive, dict(fetch), {}, [])
+    with pytest.raises(ValueError, match="no drive tray->"):
+        _fill({"home": {"TA": 4.05}}, dict(fetch), {}, [])
+    # tray->TB or tray->TC alone (no infeed drive for the rail time): refused with the reason
+    with pytest.raises(ValueError, match="no drive infeed->TB or infeed->TC logged"):
+        _fill({"home": {"TA": 4.05}, "tray": {"TB": 7.05, "TC": 7.45}}, dict(fetch), {}, [])
+
+
+INFEED = {"TA": 6.0, "TB": 5.15, "TC": 4.15}          # rail: 0.45 m 1.0 s, 0.9 m 1.85 s
+
+
+def test_a_drive_from_the_tray_to_any_tester_never_logged_is_estimated():
+    """v42_seed2's dev shifts at e839518 (2026-12-13) never drove tray->TB (each drain began at
+    TB, from the tester last loaded; KeyError('TB')). A drive from the tray never logged is the
+    logged tray or vision drive over the nearest rail distance (the same 120 deg swing), plus the
+    rail time of the difference from the infeed's drives; at the same distance, that drive."""
+    from polypanda.scheduling.timing import _fill
+    fetch = {"TA": 11.1, "TB": 9.8, "TC": 9.25, "tray": 9.0, "bin": 12.45}
+    # v42_seed2's medians: tray->TB as vision->TA and vision->TC (0.45 m each), their mean
+    drive = {"home": {"TA": 4.05}, "infeed": dict(INFEED), "tray": {"TA": 5.6, "TC": 7.1},
+             "vision": {"TA": 6.65, "TB": 5.55, "TC": 6.35}}
+    _fill(drive, dict(fetch), {}, est := [])
+    assert drive["tray"] == {"TA": 5.6, "TC": 7.1, "TB": 6.5} and drive["bin"]["TB"] == 6.5
+    assert "drive tray->TB = mean of drive vision->TA, drive vision->TC" in est
+    # no drive at the same distance: the nearest, the rail time added or taken off
+    drive = {"home": {"TA": 4.05}, "infeed": dict(INFEED), "tray": {"TB": 6.75}}
+    _fill(drive, dict(fetch), {}, est := [])
+    assert drive["tray"] == {"TB": 6.75, "TA": 5.75, "TC": 7.6}
+    assert "drive tray->TA = drive tray->TB - 0.45 m of rail" in est
+    assert "drive tray->TC = drive tray->TB + 0.45 m of rail" in est
+    # logged drives are kept as they are, and nothing from the tray is estimated
+    drive = {"home": {"TA": 4.05}, "infeed": dict(INFEED),
+             "tray": {"TA": 5.55, "TB": 6.15, "TC": 7.4}, "vision": {"TA": 6.35, "TC": 6.35}}
+    _fill(drive, dict(fetch), {}, est := [])
+    assert drive["tray"] == {"TA": 5.55, "TB": 6.15, "TC": 7.4}
+    assert not any(e.startswith("drive tray->") for e in est)
+
+
+def test_the_rail_stops_are_the_cells():
+    from polypanda.scheduling.timing import STOP
+    from polypanda.simulation.test_cell import TestCellConfig
+    cfg = TestCellConfig()
+    assert {t.name: t.stop for t in cfg.testers} == {k: STOP[k] for k in ("TA", "TB", "TC")}
+    assert (cfg.infeed.stop, cfg.vision.stop, cfg.tray.stop) == (
+        STOP["infeed"], STOP["vision"], STOP["tray"])
+    assert cfg.vision.angle == cfg.tray.angle      # the same swing to every tester
 
 
 def test_shifts_that_never_drive_from_the_tray_to_A_fit_or_are_refused(monkeypatch):
     """The svf check's lw seed 2 of the fair cell never drove tray->TA (its drain went to TB and
-    TC), nor vision->TB: the fit refuses it with the reason, not a bare KeyError. The same shift
-    with a drive vision->TB logged (added to its samples) fits, tray->TA estimated from it."""
+    TC), nor vision->TB: tray->TA is tray->TB less the rail time of 0.45 m (the infeed's drives:
+    5.15 - 4.15 s). The same shift with a drive vision->TB logged (added to its samples) takes
+    tray->TA from it (the same rail distance: no rail time)."""
     import polypanda.scheduling.timing as timing
     files = [FAIR_SHIFTS / "fair_lw_seed2.json"]
-    with pytest.raises(ValueError, match=r"no drive tray->TA logged, nor one to estimate it"):
-        fitter.fit_cell(files, "fair", dev_seeds=range(1, 4))
+    tm = fitter.fit_cell(files, "fair", dev_seeds=range(1, 4))
+    assert tm.drive["tray"]["TA"] == round(tm.drive["tray"]["TB"] - 1.0, 3) == 5.35
+    assert "drive tray->TA = drive tray->TB - 0.45 m of rail" in tm.estimated
     collect = timing.collect
 
     def with_vision_to_B(paths):
