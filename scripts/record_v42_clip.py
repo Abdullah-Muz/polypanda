@@ -1,12 +1,13 @@
-"""Record the v4.2 clip (about 20 s): the locked learned pick and place, each beside its
+"""Record the v4.2 clip (about 30 s): the locked learned pick and place, each beside its
 speed-matched scripted baseline on the same development episode, side by side in real time.
 
 Usage: MUJOCO_GL=egl PYTHONPATH=scripts uv run --group media python scripts/record_v42_clip.py \\
            --out media/v42_clip [--seed 0] [--look electronics|plain] [--gif] [--dry-run]
 Run it from the checkout holding the locked runs (runs/). It writes <out>.mp4,
-<out>_report.json and the stills <out>_{pick,place}_{mid,end}.png (and <out>.gif with --gif);
---out may not lie inside results/ or runs/. --dry-run prints the episodes the rule picks and
-stops (no simulation, nothing written).
+<out>_report.json, <out>_numbers.json and the stills <out>_{pick,place}_{mid,end,tally}.png and
+<out>_end_card.png (and <out>.gif with --gif); --out may not lie inside results/ or runs/.
+--dry-run prints the episodes the rule picks and the overlays' text, and stops (no simulation,
+nothing written).
 
 Segments (20 fps: one frame per 50 ms control step, real time):
   1. the pick, on cell_pick_dev_v1: the locked learned pick (runs/cell_pick_r3_seed<S>, final,
@@ -17,6 +18,18 @@ Segments (20 fps: one frame per 50 ms control step, real time):
      as scripts/evaluate_place_policy_dev.py runs it) beside the fair scripted place
      (evaluation/cell_place.run_script FAIR, fast_scripts, as evaluate_v42_dev_scripts.py place).
 The shorter take holds its last frame; both then hold --hold-s with the env's outcome.
+Each pane has a simulated-time clock from the episode's start, frozen at that take's own finish
+(frames x dt, refused unless it is the env's time_s); once both have finished, a line gives the
+two times and their difference.
+After each segment, a tally sweeps through the same committed development rows the episode rule
+reads (every episode of the set, the locked seed's and the script's) and counts up the successes
+and each actor's simulated time summed over the episodes both succeed on (a place counts only
+within the env's 15 s budget), with the file's own paired median time difference and force
+ratio. Then an end card: the pre-registered held-out (one-shot) results of the locked place and
+pick for every seed, from results/v4/v42_place_oneshot/report_place_final_v1.json and
+results/v4/v42_pick_oneshot/report_cell_pick_final_v1.json (success, paired median time with its
+95 % interval, force ratio, verdict, seed 0's pick miss included), refused if a source or a
+number is missing. Every number drawn, with its file and key, goes to <out>_numbers.json.
 
 Episodes: development sets only (the final and stretch sets are refused), chosen by a rule fixed
 in this script before any frame is drawn, from the committed development results of the locked
@@ -55,6 +68,7 @@ import json
 import os
 import time
 from dataclasses import asdict, dataclass, field, replace
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import mujoco
@@ -121,12 +135,16 @@ def _rel(p: Path) -> str:
     return os.path.relpath(p, ROOT)
 
 
-def choose(skill: str, seed: int, set_name: str, results: Path = RESULTS) -> tuple[int, dict]:
-    """The rule (module docstring) on the committed dev results: the episode's index, and what
-    the choice rests on (with the two committed rows' outcomes)."""
+def _paired(skill: str, seed: int, set_name: str, results: Path = RESULTS
+            ) -> tuple[Path, Path, dict, dict]:
+    """The committed dev results of the locked seed and of the script, checked to be on the same
+    episodes, row by row, and the learned file to be the lock's run."""
     dev_set(skill, set_name)
     run, which, _ = lock_of(skill, seed)
     lp, sp = result_files(skill, seed, results)
+    for p in (lp, sp):
+        if not p.is_file():
+            raise ValueError(f"source missing: {_rel(p)}")
     learned, script = json.loads(lp.read_text()), json.loads(sp.read_text())
     for p, d in ((lp, learned), (sp, script)):
         if d["summary"]["set"] != set_name:
@@ -140,6 +158,14 @@ def choose(skill: str, seed: int, set_name: str, results: Path = RESULTS) -> tup
     if len(lrows) != len(srows) or any(a["i"] != i or b["i"] != i
                                        for i, (a, b) in enumerate(zip(lrows, srows, strict=True))):
         raise ValueError(f"{_rel(lp)} and {_rel(sp)}: the rows are not aligned")
+    return lp, sp, learned, script
+
+
+def choose(skill: str, seed: int, set_name: str, results: Path = RESULTS) -> tuple[int, dict]:
+    """The rule (module docstring) on the committed dev results: the episode's index, and what
+    the choice rests on (with the two committed rows' outcomes)."""
+    lp, sp, learned, script = _paired(skill, seed, set_name, results)
+    lrows, srows = learned["rows"], script["rows"]
     L = [_outcome(skill, r) for r in lrows]
     S = [_outcome(skill, r) for r in srows]
     cands = [i for i in range(len(L)) if L[i]["success"] and S[i]["success"]
@@ -269,6 +295,240 @@ def verify(takes: dict[str, Take], chosen: dict[str, dict]) -> list[str]:
         if not same:
             bad.append(key)
     return bad
+
+
+# --- the overlays' numbers: each read from a committed file, its source kept beside the render --
+REPO_URL = "github.com/Abdullah-Muz/polypanda"
+TARGETS = ROOT / "docs" / "v4_2_targets.md"
+ONESHOT = {"place": ("v42_place_oneshot/report_place_final_v1.json", "place_final_v1", 624),
+           "pick": ("v42_pick_oneshot/report_cell_pick_final_v1.json", "cell_pick_final_v1", 300)}
+TARGET_HEADINGS = ("#### The place lock", "#### The place one-shot, as it came",
+                   "#### The pick lock", "#### The pick one-shot, as it came")
+PLACE_BUDGET_S = 15.0   # docs/v4_2_targets.md: the env's 15 s budget judges script and policy alike
+MINUS = "\u2212"
+TALLY_SWEEP_S, TALLY_HOLD_S, END_HOLD_S = 2.0, 4.0, 6.0
+
+
+def signed(x: float, nd: int = 2) -> str:
+    """`x` with a true minus sign (or a plus), rounded half away from zero as the docs' tables
+    are (-2.125 -> -2.13)."""
+    q = Decimal(repr(float(x))).quantize(Decimal(1).scaleb(-nd), rounding=ROUND_HALF_UP)
+    s = f"{abs(q):.{nd}f}"
+    return MINUS + s if q < 0 else ("+" + s if q > 0 else s)
+
+
+def num(x: float, nd: int = 2) -> str:
+    """`x` (not negative) rounded as signed() rounds."""
+    return signed(x, nd).lstrip("+")
+
+
+def _get(d: dict, key: str, src: Path):
+    """d[a][b]... for key "a.b...", refused with the source's name if any part is missing."""
+    for k in key.split("."):
+        if not isinstance(d, dict) or k not in d:
+            raise ValueError(f"source {_rel(src)} lacks {key}")
+        d = d[k]
+    return d
+
+
+def clock_s(i: int, n: int, dt: float) -> float:
+    """A pane's simulated time at canvas frame i: its frame j is the state after control step
+    j + 1, at (j + 1) dt from the episode's start; frozen at the take's last frame."""
+    return round((min(i, n - 1) + 1) * dt, 6)
+
+
+def finish_times(ns, outs, dt: float) -> tuple[float, ...]:
+    """Each pane's clock at its end, refused unless it is the env's own time for the take."""
+    ts = []
+    for n, o in zip(ns, outs, strict=True):
+        t = clock_s(n - 1, n, dt)
+        if abs(t - float(o["time_s"])) > 1e-6:
+            raise ValueError(f"the clock ends at {t:.2f} s, the env's time is {o['time_s']} s")
+        ts.append(round(t, 2))
+    return tuple(ts)
+
+
+def callout(ns, outs, dt: float) -> str:
+    """The both-finished line, from the takes' own clocks (checked against the env's times)."""
+    tl, ts = finish_times(ns, outs, dt)
+    if not (outs[0]["success"] and outs[1]["success"]):
+        return (f"learned: {'success' if outs[0]['success'] else 'FAILED'} {tl:.2f} s  /  "
+                f"script: {'success' if outs[1]['success'] else 'FAILED'} {ts:.2f} s")
+    return f"learned: {tl:.2f} s  /  script: {ts:.2f} s  /  {signed(tl - ts)} s"
+
+
+def tally(skill: str, seed: int, results: Path = RESULTS) -> dict:
+    """The whole development set behind the shown episode, per episode, from the same committed
+    files the episode rule reads (each actor's success and time), and the file's own paired
+    summary for the median time difference and the force. A place counts as a success only
+    within the env's 15 s budget, whoever does it (docs/v4_2_targets.md)."""
+    lp, sp, learned, script = _paired(skill, seed, DEV[skill], results)
+    L = [_outcome(skill, r) for r in learned["rows"]]
+    S = [_outcome(skill, r) for r in script["rows"]]
+
+    def ok(o: dict) -> bool:
+        return bool(o["success"]) and (skill == "pick" or float(o["time_s"]) <= PLACE_BUDGET_S)
+
+    over = [[who, i, float(o["time_s"])] for who, X in (("learned", L), ("script", S))
+            for i, o in enumerate(X) if o["success"] and not ok(o)]
+    if skill == "pick":
+        med_key = "summary.paired_with_script.K3_time.median_policy_minus_script_s"
+        fk, names, what = "summary.paired_with_script.K4_force", ("median_policy",
+                                                                  "median_script"), "median peak"
+    else:
+        med_key = "summary.paired_with_script.P2_time.all.median_policy_minus_script_s"
+        fk, names, what = "summary.paired_with_script.P3_tray_force_p90", ("policy",
+                                                                           "script"), "p90 tray"
+    f = _get(learned, fk, lp)
+    return {"skill": skill, "seed": seed, "set": DEV[skill], "n": len(L),
+            "ok_l": [ok(o) for o in L], "ok_s": [ok(o) for o in S],
+            "t_l": [float(o["time_s"]) for o in L], "t_s": [float(o["time_s"]) for o in S],
+            "over_budget": over, "median_diff_s": float(_get(learned, med_key, lp)),
+            "median_key": med_key,
+            "force": {"what": what, "learned": float(_get(f, names[0], lp)),
+                      "scripted": float(_get(f, names[1], lp)),
+                      "ratio": float(_get(f, "policy_over_script", lp)), "key": fk},
+            "files": [_rel(lp), _rel(sp)]}
+
+
+def tally_at(t: dict, k: int) -> dict:
+    """The tally after the first k episodes: successes, and the simulated time of each actor
+    summed over the episodes both succeed on."""
+    both = [i for i in range(k) if t["ok_l"][i] and t["ok_s"][i]]
+    tl = sum(t["t_l"][i] for i in both)
+    ts = sum(t["t_s"][i] for i in both)
+    return {"swept": k, "learned_ok": sum(t["ok_l"][:k]), "script_ok": sum(t["ok_s"][:k]),
+            "both": len(both), "learned_s": round(tl, 2), "script_s": round(ts, 2),
+            "saved_s": round(ts - tl, 2), "faster": sum(t["t_l"][i] < t["t_s"][i] for i in both)}
+
+
+def tally_text(t: dict, k: int) -> dict:
+    """The tally's on-screen text after k episodes (the notes once the sweep is through)."""
+    a, n = tally_at(t, k), t["n"]
+    pct = 100 * a["saved_s"] / a["script_s"] if a["script_s"] else 0.0
+    rows = [("episodes swept", f"{k} / {n}"),
+            ("successes", f"learned {a['learned_ok']}   script {a['script_ok']}   (of {k})"),
+            ("learned faster", f"on {a['faster']} of the {a['both']} both succeed on"),
+            ("simulated time, summed", f"learned {a['learned_s']:.1f} s   script "
+                                       f"{a['script_s']:.1f} s"),
+            ("time saved", f"{a['saved_s']:.1f} s  ({pct:.0f} % less)")]
+    f = t["force"]
+    notes = [f"median per episode, learned {MINUS} script: {signed(t['median_diff_s'])} s",
+             f"{f['what']} force: learned {f['learned']:.1f} N, script {f['scripted']:.1f} N, "
+             f"{num(f['ratio'])}× the script's: the learned {t['skill']} is harsher"]
+    if t["over_budget"]:
+        notes.append("not counted, over the 15 s budget: " + ", ".join(
+            f"{who} #{i} ({s:.2f} s)" for who, i, s in t["over_budget"]))
+    title = f"{t['skill'].capitalize()}: the whole development set behind that episode"
+    sub = (f"{t['set']}, {n} episodes, locked seed {t['seed']} vs the script "
+           "(development set, not the held-out one-shot)")
+    src = f"source: {t['files'][0]} and {t['files'][1]} (per-episode rows)"
+    return {"title": title, "sub": sub, "rows": rows, "notes": notes if k == n else [],
+            "source": src}
+
+
+def end_card(results: Path = RESULTS, targets: Path = TARGETS) -> dict:
+    """The pre-registered held-out (one-shot) results of the locked place and pick, every seed,
+    from the committed one-shot reports; refused if a source or a number is missing."""
+    if not targets.is_file():
+        raise ValueError(f"source missing: {_rel(targets)}")
+    doc = targets.read_text()
+    for h in TARGET_HEADINGS:
+        if h not in doc:
+            raise ValueError(f"source {_rel(targets)} has no {h!r}")
+    card = {"targets": _rel(targets), "skills": {}, "numbers": []}
+    ratios = []
+    for skill in ("place", "pick"):
+        rel, set_name, n = ONESHOT[skill]
+        p = results / rel
+        if not p.is_file():
+            raise ValueError(f"source missing: {_rel(p)}")
+        d = json.loads(p.read_text())
+        if _get(d, "set", p) != set_name or _get(d, "bars_apply", p) is not True:
+            raise ValueError(f"{_rel(p)} is not the binding one-shot on {set_name}")
+        cells: dict[str, list] = {}
+
+        def put(row: str, key: str, text: str, value, *, src=p, cells=cells,
+                skill=skill) -> None:
+            cells.setdefault(row, []).append(text)
+            card["numbers"].append({"where": f"end card, {skill}, {row}", "text": text,
+                                    "value": value, "file": _rel(src), "key": key})
+
+        for s in range(3):
+            k = f"seeds.seed{s}"
+            if skill == "place":
+                put("success", f"{k}.success", _get(d, f"{k}.success", p),
+                    _get(d, f"{k}.success", p))
+                med = _get(d, f"{k}.paired_time.all.median_s", p)
+                ci = _get(d, f"{k}.paired_time.all.ci95_s", p)
+                put("time", f"{k}.paired_time.all", f"{signed(med)} s|({signed(ci[0])}, "
+                    f"{signed(ci[1])})", [med, ci])
+                r = _get(d, f"{k}.tray_force_p90.ratio", p)
+                put("force", f"{k}.tray_force_p90.ratio", f"{num(r)}×", r)
+            else:
+                a = _get(d, f"{k}.actor", p)
+                _, _, want = lock_of("pick", s)
+                if not a.get("locked") or [a.get("model_sha256"),
+                                           a.get("vecnormalize_sha256")] != want:
+                    raise ValueError(f"{_rel(p)}: seed {s}'s actor is not the lock's")
+                put("held", f"{k}.K1.success", _get(d, f"{k}.K1.success", p),
+                    _get(d, f"{k}.K1.success", p))
+                put("inserted", f"{k}.K2.from_policy", _get(d, f"{k}.K2.from_policy", p),
+                    _get(d, f"{k}.K2.from_policy", p))
+                med = _get(d, f"{k}.K3.median_policy_minus_script_s", p)
+                ci = _get(d, f"{k}.K3.ci95_s", p)
+                put("time", f"{k}.K3", f"{signed(med)} s|({signed(ci[0])}, {signed(ci[1])})",
+                    [med, ci])
+                r = _get(d, f"{k}.K4.ratio", p)
+                put("force", f"{k}.K4.ratio", f"{num(r)}×", r)
+            ratios.append(r)
+            v = _get(d, f"{k}.verdict", p)
+            if v == "miss":
+                crit = ("P1", "P2") if skill == "place" else ("K1", "K2")
+                failed = [c for c in crit if not _get(d, f"{k}.{c}", p) or (
+                    isinstance(_get(d, f"{k}.{c}", p), dict) and not _get(d, f"{k}.{c}.met", p))]
+                v = "MISS" + (f" ({', '.join(failed)})" if failed else "")
+            put("verdict", f"{k}.verdict", v, _get(d, f"{k}.verdict", p))
+        if skill == "place":
+            sc = _get(d, "script.success", p).split(" ")[0]
+            put("script success", "script.success", sc, sc)
+        else:
+            sc = {_get(d, f"seeds.seed{s}.K1.script_success", p) for s in range(3)}
+            si = {_get(d, f"seeds.seed{s}.K2.from_script", p) for s in range(3)}
+            if len(sc) != 1 or len(si) != 1:
+                raise ValueError(f"{_rel(p)}: the script's numbers differ between seeds")
+            put("script held", "seeds.seed0.K1.script_success", sc.pop(), None)
+            put("script inserted", "seeds.seed0.K2.from_script", si.pop(), None)
+        card["skills"][skill] = {"file": _rel(p), "set": set_name, "n": n, "cells": cells}
+    card["force_range"] = [min(ratios), max(ratios)]
+    return card
+
+
+def end_card_text(card: dict) -> dict:
+    """The end card's text: a title, two tables (rows of label + three seeds), the notes."""
+    pl, pk = card["skills"]["place"], card["skills"]["pick"]
+    c1, c2 = pl["cells"], pk["cells"]
+    lo, hi = card["force_range"]
+    tables = [
+        (f"Place: {pl['set']}, {pl['n']} held-out episodes", [
+            (f"placed (script {c1['script success'][0]})", c1["success"]),
+            ("time vs script, median (95 % CI)", c1["time"]),
+            ("p90 tray force vs script", c1["force"]),
+            ("verdict", c1["verdict"])]),
+        (f"Pick: {pk['set']}, {pk['n']} held-out episodes", [
+            (f"held right way (script {c2['script held'][0]})", c2["held"]),
+            (f"then inserted (script {c2['script inserted'][0]})", c2["inserted"]),
+            ("time vs script, median (95 % CI)", c2["time"]),
+            ("median peak force vs script", c2["force"]),
+            ("verdict", c2["verdict"])])]
+    return {"title": "Held-out results: pre-registered bars, one-shot on the locked policies",
+            "sub": "every training seed, each paired with the speed-matched script on the same "
+                   "episodes",
+            "tables": tables,
+            "force": f"Neither learned skill is gentler: {num(lo)}–{num(hi)}× the "
+                     "script's force",
+            "source": f"sources: {pl['file']}, {pk['file']}; bars and locks: {card['targets']}",
+            "url": REPO_URL}
 
 
 # --- rendering ----------------------------------------------------------------------------------
@@ -461,34 +721,118 @@ def tag(draw: ImageDraw.ImageDraw, xy, text: str, colour, size: int = 30) -> Non
     draw.text(xy, text, font=f, fill=(255, 255, 255))
 
 
+def centred(dr: ImageDraw.ImageDraw, y: int, text: str, f, fill, box=None) -> None:
+    b = dr.textbbox((0, 0), text, font=f)
+    x = (W - (b[2] - b[0])) // 2
+    if box is not None:
+        dr.rectangle((x - 22, y + b[1] - 12, x + b[2] - b[0] + 22, y + b[3] + 12), fill=box)
+    dr.text((x, y), text, font=f, fill=fill)
+
+
 def compose(title: str, sub: str, panes, i: int, labels, outs, dt: float) -> np.ndarray:
     """One canvas frame: the learned (left) and scripted (right) panels, the shorter held at its
-    end, each with its clock and, once ended, the env's outcome."""
+    end, each with its simulated-time clock (frozen at its own finish) and, once ended, the
+    env's outcome; once both have ended, the two times and their difference."""
     img = Image.new("RGB", (W, H), BG)
     dr = ImageDraw.Draw(img, "RGBA")
     dr.text((40, 22), title, font=font(46, True), fill=(240, 240, 240))
-    dr.text((40, 88), sub, font=font(28), fill=(185, 190, 200))
+    dr.text((40, 88), sub, font=font(30), fill=(185, 190, 200))
+    ns = [len(fr) for fr in panes]
     for k, (fr, lab, col, o) in enumerate(zip(panes, labels, (BLUE, ORANGE), outs, strict=True)):
         x0 = 6 + k * (PW + 4)
         j = min(i, len(fr) - 1)
         img.paste(Image.fromarray(fr[j]), (x0, TOP))
-        tag(dr, (x0 + 20, TOP + 18), lab, col)
-        f = font(30, True)
-        s = f"t = {(j + 1) * dt:5.2f} s"
+        tag(dr, (x0 + 20, TOP + 18), lab, col, 32)
+        f = font(48, True)
+        s = f"{clock_s(i, len(fr), dt):5.2f} s"
         b = dr.textbbox((0, 0), s, font=f)
-        dr.rectangle((x0 + PW - (b[2] - b[0]) - 40, TOP + 12, x0 + PW - 12, TOP + 62),
-                     fill=(0, 0, 0, 150))
-        dr.text((x0 + PW - (b[2] - b[0]) - 26, TOP + 18), s, font=f, fill=(255, 255, 255))
-        yb = TOP + PH + 22
-        if i >= len(fr) - 1:
+        done = i >= len(fr) - 1
+        dr.rectangle((x0 + PW - (b[2] - b[0]) - 44, TOP + 10, x0 + PW - 12, TOP + 78),
+                     fill=(GREEN if o["success"] else RED) + (215,) if done else (0, 0, 0, 160))
+        dr.text((x0 + PW - (b[2] - b[0]) - 28, TOP + 14), s, font=f, fill=(255, 255, 255))
+        sf = font(26)
+        sw = dr.textbbox((0, 0), "simulated time", font=sf)[2]
+        dr.text((x0 + PW - sw - 20, TOP + 84), "simulated time", font=sf, fill=(255, 255, 255),
+                stroke_width=2, stroke_fill=(0, 0, 0))
+        yb = TOP + PH + 18
+        if done:
             ok = o["success"]
             txt = (f"SUCCESS in {o['time_s']:.2f} s" if ok
                    else f"FAILED ({o['failure']}) at {o['time_s']:.2f} s")
             tag(dr, (x0 + 20, yb + 8), txt, GREEN if ok else RED, 36)
-            dr.text((x0 + 20, yb + 78), "outcome from the env's own info", font=font(24),
-                    fill=(170, 175, 185))
         else:
-            dr.text((x0 + 20, yb + 14), "running ...", font=font(32), fill=(170, 175, 185))
+            dr.text((x0 + 20, yb + 10), "running ...", font=font(34), fill=(170, 175, 185))
+    if i >= max(ns) - 1:
+        centred(dr, H - 112, callout(ns, outs, dt), font(46, True), (255, 255, 255),
+                box=(60, 64, 72, 255))
+    centred(dr, H - 42, "simulated time; outcomes and times from the env's own info",
+            font(26), (160, 165, 175))
+    return np.asarray(img)
+
+
+def draw_tally(text: dict, frac: float, a: dict) -> np.ndarray:
+    """A tally frame: the sweep's rows, a bar per actor's summed time (scaled to the script's
+    final sum), the notes and the source."""
+    img = Image.new("RGB", (W, H), BG)
+    dr = ImageDraw.Draw(img, "RGBA")
+    dr.text((60, 34), text["title"], font=font(50, True), fill=(240, 240, 240))
+    dr.text((60, 106), text["sub"], font=font(30), fill=(185, 190, 200))
+    y = 190
+    for label, value in text["rows"]:
+        dr.text((60, y), label, font=font(40), fill=(175, 180, 190))
+        dr.text((640, y), value, font=font(44, True), fill=(250, 250, 250))
+        y += 74
+    full = max(a["script_final"], 1e-9)
+    for who, v, col in (("learned", a["learned_s"], BLUE), ("script", a["script_s"], ORANGE)):
+        dr.text((60, y + 8), who, font=font(34, True), fill=col)
+        dr.rectangle((260, y, 260 + int(1560 * v / full), y + 52), fill=col)
+        y += 70
+    y += 16
+    for note in text["notes"]:
+        dr.text((60, y), note, font=font(34), fill=(235, 225, 200))
+        y += 52
+    dr.rectangle((0, H - 6, int(W * frac), H), fill=(120, 125, 135))
+    dr.text((60, H - 62), text["source"], font=font(26), fill=(150, 155, 165))
+    return np.asarray(img)
+
+
+def draw_end_card(text: dict, seed: int) -> np.ndarray:
+    """The end card: the two held-out tables (the clip's seed's column marked), the force line,
+    the sources and the repository."""
+    img = Image.new("RGB", (W, H), BG)
+    dr = ImageDraw.Draw(img, "RGBA")
+    centred(dr, 26, text["title"], font(48, True), (240, 240, 240))
+    centred(dr, 92, text["sub"], font(30), (185, 190, 200))
+    xs = (60, 720, 1120, 1520)          # the label column, then seeds 0, 1, 2
+    y = 150
+    for head, rows in text["tables"]:
+        dr.text((xs[0], y), head, font=font(36, True), fill=(240, 240, 240))
+        y += 50
+        dr.rectangle((xs[seed + 1] - 14, y - 4, xs[seed + 1] + 380, y + 38 + 50 * len(rows)),
+                     fill=(255, 255, 255, 18))
+        for s in range(3):
+            dr.text((xs[s + 1], y), f"seed {s}" + (" (the clip's)" if s == seed else ""),
+                    font=font(28, s == seed), fill=(200, 205, 215))
+        y += 40
+        for label, cells in rows:
+            dr.text((xs[0], y + 4), label, font=font(30), fill=(175, 180, 190))
+            for s, cell in enumerate(cells):
+                main, _, ci = cell.partition("|")
+                bad = main.startswith("MISS")
+                f = font(34, True)
+                dr.text((xs[s + 1], y), main, font=f, fill=(255, 120, 110) if bad else
+                        (250, 250, 250))
+                if ci:
+                    w = dr.textbbox((0, 0), main, font=f)[2]
+                    dr.text((xs[s + 1] + w + 10, y + 8), ci, font=font(24), fill=(185, 190, 200))
+            y += 50
+        y += 26
+    centred(dr, y, text["force"], font(36, True), (255, 200, 120))
+    centred(dr, y + 56, "pre-registered bars; held-out sets run once (one-shot) after the lock",
+            font(28), (200, 205, 215))
+    centred(dr, H - 128, text["url"], font(44, True), (255, 255, 255))
+    for k, line in enumerate(text["source"].split("; ")):
+        centred(dr, H - 70 + 32 * k, line, font(24), (150, 155, 165))
     return np.asarray(img)
 
 
@@ -535,9 +879,22 @@ def main() -> None:
         check_out(args.out)
         chosen = {"pick": choose("pick", args.seed, args.pick_set)[1],
                   "place": choose("place", args.seed, args.place_set)[1]}
+        tallies = {sk: tally(sk, args.seed) for sk in SKILLS}
+        card = end_card()
     except ValueError as e:
         p.error(str(e))
+    card_text = end_card_text(card)
     if args.dry_run:
+        for sk in SKILLS:
+            tt = tally_text(tallies[sk], tallies[sk]["n"])
+            print("\n".join([tt["title"], tt["sub"], *(f"  {a}: {b}" for a, b in tt["rows"]),
+                             *(f"  {x}" for x in tt["notes"]), f"  {tt['source']}"]))
+        print(card_text["title"])
+        for head, rows in card_text["tables"]:
+            print(f"  {head}")
+            for label, cells in rows:
+                print(f"    {label}: " + " | ".join(c.replace("|", " ") for c in cells))
+        print("\n".join(f"  {card_text[k]}" for k in ("force", "source", "url")))
         return
     import torch
     torch.set_num_threads(1)
@@ -550,6 +907,19 @@ def main() -> None:
     bad = verify(takes, chosen)
     if bad:
         raise SystemExit(f"{', '.join(bad)}: not the committed outcome; nothing drawn")
+    clocks = {}
+    for sk in SKILLS:
+        pair = (takes[f"{sk}_learned"], takes[f"{sk}_scripted"])
+        try:
+            ends = finish_times([len(tk.states) for tk in pair], [tk.out for tk in pair],
+                                pair[0].dt)
+        except ValueError as e:
+            raise SystemExit(f"{sk}: {e}; nothing drawn") from e
+        clocks[sk] = {"learned_s": ends[0], "scripted_s": ends[1],
+                      "text": callout([len(tk.states) for tk in pair], [tk.out for tk in pair],
+                                      pair[0].dt),
+                      "source": "the takes' frames x dt, equal to the env's time_s, equal to "
+                                "the committed rows in " + ", ".join(chosen[sk]["files"])}
 
     # --- the views (render only from here on) ---
     tracks = {k: part_track(tk) for k, tk in takes.items()}
@@ -589,19 +959,40 @@ def main() -> None:
     writer = imageio.get_writer(out, fps=fps, codec="libx264", quality=8, macro_block_size=8)
     hold = round(args.hold_s / dt)
     stills, n_out = [], 0
+
+    def emit(frame: np.ndarray, still: str | None = None) -> None:
+        nonlocal n_out
+        writer.append_data(frame)
+        n_out += 1
+        if still:
+            path = args.out.parent / f"{args.out.name}_{still}.png"
+            Image.fromarray(frame).save(path)
+            stills.append(path)
+
+    tally_shown = {}
     for sk in SKILLS:
         panes = (frames[f"{sk}_learned"], frames[f"{sk}_scripted"])
         outs = (takes[f"{sk}_learned"].out, takes[f"{sk}_scripted"].out)
         n = max(len(f) for f in panes) + hold
-        want = {len(panes[0]) // 2: "mid", n - 1: "end"}
+        want = {len(panes[0]) // 2: f"{sk}_mid", n - 1: f"{sk}_end"}
         for i in range(n):
-            frame = compose(*seg[sk], panes, i, labels, outs, dt)
-            writer.append_data(frame)
-            n_out += 1
-            if i in want:
-                still = args.out.parent / f"{args.out.name}_{sk}_{want[i]}.png"
-                Image.fromarray(frame).save(still)
-                stills.append(still)
+            emit(compose(*seg[sk], panes, i, labels, outs, dt), want.get(i))
+        # the tally: a sweep through the committed dev rows, then a hold
+        t = tallies[sk]
+        final = tally_at(t, t["n"])
+        sweep, tail = round(TALLY_SWEEP_S / dt), round(TALLY_HOLD_S / dt)
+        for f in range(sweep + tail):
+            k = min(t["n"], -(-t["n"] * (f + 1) // sweep))
+            a = {**tally_at(t, k), "script_final": final["script_s"]}
+            emit(draw_tally(tally_text(t, k), k / t["n"], a),
+                 f"{sk}_tally" if f == sweep + tail - 1 else None)
+        tt = tally_text(t, t["n"])
+        tally_shown[sk] = {"text": tt, "values": final, "median_key": t["median_key"],
+                           "force_key": t["force"]["key"], "over_budget": t["over_budget"],
+                           "files": t["files"]}
+    card_frame = draw_end_card(card_text, args.seed)
+    for f in range(round(END_HOLD_S / dt)):
+        emit(card_frame, "end_card" if f == 0 else None)
     writer.close()
     files = [out, *stills]
     if args.gif:
@@ -628,6 +1019,16 @@ def main() -> None:
               "fps": fps, "frames": n_out, "clip_s": round(n_out * dt, 2),
               "render_s": round(t_render, 1), "wall_s": round(time.perf_counter() - wall, 1),
               "files": {str(f): f.stat().st_size for f in files}}
+    used = sorted({*chosen["pick"]["files"], *chosen["place"]["files"],
+                   *(e["file"] for e in card["numbers"]), card["targets"]})
+    numbers = {"what": "every number drawn on the clip, with its source (paths from the repo)",
+               "seed": args.seed, "clock": clocks, "tally": tally_shown,
+               "end_card": {"text": card_text, "numbers": card["numbers"],
+                            "force_range": card["force_range"]},
+               "sha256_16": {f: sha16(ROOT / f) for f in used}}
+    np_ = args.out.parent / f"{args.out.name}_numbers.json"
+    np_.write_text(json.dumps(numbers, indent=1, ensure_ascii=False))
+    report["numbers"] = str(np_)
     rp = args.out.parent / f"{args.out.name}_report.json"
     rp.write_text(json.dumps(report, indent=1, default=str))
     print(f"wrote {out} ({out.stat().st_size / 1e6:.1f} MB, {n_out} frames, "
