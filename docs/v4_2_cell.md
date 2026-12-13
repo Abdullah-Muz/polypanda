@@ -835,3 +835,24 @@ The other four come from a failure-recovery audit of the controller at `d8505b0`
   - Each jammed shift stopped picking at its failed pick, so 5 of 86 is a count, not a rate.
 - **On its one-shot set**, the locked pick held 300 of 300 for every seed, with no knocks ([v4_2_targets.md](v4_2_targets.md) section 4.2).
 - **How a failed pick counts in the report** (section 4): the module goes to `operator_clears` ("pick failed"). It is neither judged nor counted as not tested (C2). It costs throughput (C1, judged modules per hour), and it shows in C3, in the operator interventions and in the failures by stage (`pick`).
+
+## 18. Change of 2026-12-13: the visit-time fit estimates a drive from the PASS tray to TA never logged
+
+*Branch `v42-cell`. No target, lock, set, cell definition or shift changed: only the fit (`scheduling/timing._fill`). Sections 0-17 are left as they were written; where they say otherwise, this section holds.*
+
+**What happened.** In the development stage rerun at `v42-integration` `e839518`, `v42_seed0`'s fit was refused: "the shifts leave a visit unmeasured: KeyError('TA')". Its three lw shifts (seeds 4-6) never drove from the PASS tray to TA. `_fill` estimates the drives from the vision station and from the FAIL bin to a tester as the PASS tray's drive to it, so a missing tray->TA had nothing to copy.
+
+**The cause: the wind-down's order, not a short or faulty shift.** The robot drives from the PASS tray only in the end-of-shift drain, after the last fetch, to the testers still loaded. In a clean 30-module lw shift the wind-down unloads TA first, from TC, so the robot is never at the PASS tray with TA still to serve. `v42_seed0`'s drains went to TC, TC, TC and TB only; the svf check's lw seed 2 of the fair cell never drove tray->TA either. Section 3's "30-module lw shifts make every drive (the svf check's did)" is therefore wrong for clean cells: it held by chance (the fair cell drove tray->TA in all three of its development shifts). Section 3's text is left as written.
+
+**The estimate** (the user's decision, 2026-12-13, option B). When tray->TA was never logged, the fit takes the cell's measured drive from the vision station to TB for it. This is the converse of an estimate `_fill` already made (vision->TB as tray->TA): each is a swing at the robot's own rail stop. It is listed in the Timing's `estimated` ("drive tray->TA = drive vision->TB"). A drive the fit still cannot estimate (no tray->TB or tray->TC, or neither tray->TA nor vision->TB) is refused with the reason ("no drive tray->X logged, nor one to estimate it from"), never a bare KeyError. A logged tray->TA is used as before.
+
+**The effect.**
+- **`v42_seed0`:** tray->TA estimated at 5.40 s (its measured vision->TB), against the fair cell's measured 5.55 s. Its fit is then complete and binding.
+- **The scripted `fair` cell's fit is unchanged,** identical in every field: it logged tray->TA, so the estimate never fires. The svf check's `timing_fair_lw.json` is still reproduced exactly (tested).
+- The estimate fires only where the fit refused before.
+
+**When it was decided.** The user decided it on 2026-12-13, **after seeing development data** (the refusal above) and **before any lock**: no cell lock, visit times or final shift exists yet.
+
+**Commit and tests.** `d343b0d` on `v42-cell`. `tests/test_v42_cell.py`: `test_a_drive_from_the_tray_to_A_never_logged_is_estimated_or_refused` (the rule, on drives as `_fill` takes them) and `test_shifts_that_never_drive_from_the_tray_to_A_fit_or_are_refused` (the svf check's committed fair lw seed 2: refused with the reason; with a vision->TB drive added to its samples, fitted). Both fail before the change. `test_v42_seed0s_development_shifts_fit` fits `v42_seed0`'s development shifts where they are present (skipped otherwise).
+
+**What follows** (the user, 2026-12-13): the development stage (section 6, step 3) is **rerun in full** at the new commit, all cells including `fair`, as section 17 requires after any change to the cell's code. The `e839518` stage's fits are not used for the cell lock.
