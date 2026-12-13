@@ -552,12 +552,25 @@ def test_a_module_knocked_out_by_the_close_goes_to_rework(cell):
     assert sum(m["reason"] == "not_running" for m in out["modules"]) == 1, out
 
 
-@pytest.mark.xfail(strict=True, reason="new: a tested module knocked out of its nest by the "
-                   "opening is forgotten (Machine DONE -> EMPTY drops `part`; serve then skips "
-                   "take_out): never sorted nor cleared")
 def test_a_tested_module_knocked_out_by_the_opening(cell):
+    # the controller still knows the module is in the tester (its own map, set at the
+    # insertion): out of a lid tester's box it is picked, not tested (its result went with it)
     door = TeleDoor(knock_open=Sched({0}))
-    assert_recovers(shift(cell, door=door))
+    out = assert_recovers(shift(cell, door=door))
+    knocked = [m for m in out["modules"] if m["reason"] == "no_result"
+               or m["end"] == "cleared (knocked out of the nest)"]
+    assert len(knocked) == 1, out
+
+
+def test_a_tested_module_knocked_out_of_a_drawer_by_the_opening(cell):
+    # off the drawer's tray it lies under the box: an operator clears it
+    first = []
+
+    def on(ctl, k, tester=None):
+        first.append(tester)
+        return tester == "TB" and first.count("TB") == 1
+    out = assert_recovers(shift(cell, door=TeleDoor(knock_open=Sched(on))))
+    assert ends(out).count("cleared (knocked out of the nest)") == 1, out
 
 
 def test_an_aborted_test_goes_to_rework(cell):

@@ -753,6 +753,10 @@ class TestCellController(ScriptedTending):
         self._shown: dict[str, tuple] = {}
         self.ready_since: dict[str, float] = {}
         self.blocked: set[str] = set()
+        # tester -> the module the controller seated in it (set at the insertion, until it is
+        # taken out): its own account, apart from the tester's (Machine.part), which drops a
+        # tested module knocked out of its nest (DONE -> EMPTY) though it is still in the tester
+        self.in_tester: dict[str, CubeIndices] = {}
         self.taken = 0
         self.tray_swaps = self.bin_emptied = self.rework_collected = 0
         self._peak = 0.0
@@ -1538,10 +1542,18 @@ class TestCellController(ScriptedTending):
         not tested."""
         cell, m = self.cell, self.cell.machines[name]
         part, result = m.part, cell.tester_result(name)
+        mine = self.in_tester.pop(name, None)
+        if part is None:
+            part = mine         # (knocked out of its nest: the tester no longer has it, nor a
+                                # result; it is still in the tester)
         if part is None:
             return
         rec = self.record_of(part)
         rec.test_result = result
+        if m.part is None and self.fell_out(part, name):
+            # off a drawer's tray it lies on the bench under the box, out of the hand's reach
+            self.operator_clears(part, rec, "knocked out of the nest")
+            return
         with self.doing("unload", name, rec.index):
             self.unload(part, name)
         if not self.regrip(part, rec, "unload", name):
@@ -1574,14 +1586,16 @@ class TestCellController(ScriptedTending):
         self.measure(name)
         if not self.open_tester(name):
             self.fail(None, "door_open", tester=name)
-            if m.part is not None:
+            mine = self.in_tester.pop(name, None)
+            part = m.part if m.part is not None else mine
+            if part is not None:
                 # a module (tested, its test aborted, or seated) is shut in a tester that will
                 # not open: an operator takes it out (counted, not sorted) before the tester is
                 # taken out of the shift, or it would stay there unaccounted
-                self.operator_clears(m.part, self.record_of(m.part), "door would not open")
+                self.operator_clears(part, self.record_of(part), "door would not open")
             self.blocked.add(name)
             return
-        if m.state in (DONE, FAULT) or m.part is not None:
+        if m.state in (DONE, FAULT) or m.part is not None or name in self.in_tester:
             self.take_out(name)
         got = self.fetch(name)
         if got is None:
@@ -1607,6 +1621,7 @@ class TestCellController(ScriptedTending):
                 self.operator_clears(part, rec, "fell out of the nest" if fell
                                      else "jammed in the nest")
             return
+        self.in_tester[name] = part
         if not self.close_tester(name):
             self.fail(rec, "door_close", tester=name)
             # the module is seated in a tester that will not shut (its test cannot start): out
@@ -1631,6 +1646,7 @@ class TestCellController(ScriptedTending):
         in the REWORK tray ("not_running": the same case as one that would not seat, found
         later), or have an operator clear it."""
         m = self.cell.machines[name]
+        self.in_tester.pop(name, None)
         if not self.open_tester(name):
             self.fail(rec, "door_open", tester=name)
             self.operator_clears(part, rec, "door would not open")     # (as serve's)
