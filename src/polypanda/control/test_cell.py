@@ -1507,7 +1507,14 @@ class TestCellController(ScriptedTending):
                 self.go_station(cell.cell_config.infeed)
                 if not self.step_until(lambda: cell.conveyor.ready, self.belt_wait):
                     self.fail(None, "conveyor")
-                    return None
+                    # nothing stands at the pick point (the belt stopped short of it): index once
+                    # more and wait again, once per module fetched (a module standing there but
+                    # not ready is left as it is)
+                    if self.at_pick_point():
+                        return None
+                    cell.conveyor.index()
+                    if not self.step_until(lambda: cell.conveyor.ready, self.belt_wait):
+                        return None
                 part = cell.conveyor.lead()
                 rec = self.records[cell.module_of(part)]
                 self.taken += 1
@@ -1528,6 +1535,13 @@ class TestCellController(ScriptedTending):
                 continue
             return part, rec
         return None
+
+    def at_pick_point(self) -> bool:
+        """A module stands at the conveyor's pick point (where Conveyor.ready wants it, the belt
+        stopped or not)."""
+        conveyor = self.cell.conveyor
+        lead = conveyor.lead()
+        return lead is not None and abs(conveyor.upstream_distance(lead)) < 0.005
 
     def acknowledge(self, name: str) -> None:
         """Reset tester `name` (an aborted test acknowledged, or a module taken back); an open

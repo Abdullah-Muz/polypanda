@@ -361,8 +361,10 @@ def truths(n: int = N, bad: tuple = ()) -> list[ModuleTruth]:
 
 def shift(cell, *, pick=None, unload=None, insert=None, present=None, place=None, door=None,
           unreadable=(), signal_fail=None, abort=None, n: int = N, bad=(),
-          scheduler: str = "lw", max_time: float | None = None, insert_attempts: int = 2):
-    """One shift of `n` modules with the stand-ins (each defaulting to one that never fails)."""
+          scheduler: str = "lw", max_time: float | None = None, insert_attempts: int = 2,
+          lost_index: Sched | None = None):
+    """One shift of `n` modules with the stand-ins (each defaulting to one that never fails).
+    `lost_index` (Sched): which of the conveyor's index commands are lost (the belt stays put)."""
     kw = {}
     if scheduler == "svf":
         kw["visit_times"] = standin_timing(list(cell.machines))
@@ -373,8 +375,15 @@ def shift(cell, *, pick=None, unload=None, insert=None, present=None, place=None
                       "present": present or TelePresent(), "place": place or TelePlace()},
                **kw)
     ctl.unreadable, ctl.signal_fail, ctl.abort = set(unreadable), signal_fail, dict(abort or {})
-    ctl.run_shift(truths(n, bad), seed=0,
-                  max_time=max_time if max_time is not None else 150.0 * n)
+    conveyor = cell.conveyor
+    if lost_index is not None:
+        real = conveyor.index
+        conveyor.index = lambda: True if lost_index(ctl) else real()
+    try:
+        ctl.run_shift(truths(n, bad), seed=0,
+                      max_time=max_time if max_time is not None else 150.0 * n)
+    finally:
+        conveyor.__dict__.pop("index", None)
     if os.environ.get("RECOVERY_OUT"):      # (the matrix's record: one JSON line per shift)
         with open(os.environ["RECOVERY_OUT"], "a") as f:
             test = os.environ.get("PYTEST_CURRENT_TEST", "?").split(" ")[0]
@@ -439,6 +448,12 @@ def test_a_module_that_cannot_be_picked_is_cleared_and_the_shift_goes_on(cell, s
 def test_an_unreadable_module_that_cannot_be_picked_is_cleared(cell):
     pick = TelePick(Sched(module_is(1)))
     assert_recovers(shift(cell, pick=pick, unreadable={1}, max_time=400.0))
+
+
+def test_a_belt_that_stops_short_of_the_pick_point_is_indexed_again(cell):
+    # the index after the first pick is lost: the next module stays upstream of the pick point
+    out = assert_recovers(shift(cell, lost_index=Sched({1})))
+    assert out["conveyor_failures"] == 1 and set(ends(out)) == {"pass_tray"}, out
 
 
 def test_an_unreadable_module_goes_to_the_fail_bin(cell):
