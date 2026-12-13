@@ -1513,6 +1513,9 @@ class TestCellController(ScriptedTending):
                 cell.conveyor.index()              # the next module comes up meanwhile
             if not held:
                 self.operator_clears(part, rec, "pick failed")
+                # the conveyor was indexed while the missed module still stood at the pick
+                # point (the belt stayed put); with it cleared away, index again for the next
+                cell.conveyor.index()
                 continue
             if not readable:
                 self.log(f"{self.now:7.1f} s  {rec.serial}: no read at the scanner")
