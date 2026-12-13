@@ -30,6 +30,25 @@ APPROVED = ("# v4.4 pre-registration: place v2, unload v2 and the chain\n\n"
 REHEARSAL_Z_MM = (-4.0, -0.5)      # the rehearsal pool's belief z (mm)
 DRAFT_TEXT = ("# v4.4 pre-registration DRAFT: place v2\n\n> **DRAFT: not yet pre-registered; "
               "nothing may run against it.**\n\n- level `[[AFTER READINGS: R2]]`\n")
+CANDIDATE_BANNER = ("> **CANDIDATE for the user's approval as the v4.4 pre-registration; nothing "
+                    "may run against it until the user approves it and a GO marker names this "
+                    "commit.**")
+CANDIDATE_TEXT = ("# v4.4 pre-registration: place v2, unload v2 and the chain\n\n"
+                  f"{CANDIDATE_BANNER}\n\n## 0. Rules\n\nBinding once approved.\n")
+# docs/v4_4_preregistration_DRAFT.md on v44-candidates since 20918fa: a one-line pointer
+SUPERSEDED_DRAFT = ("# Superseded: the candidate pre-registration is "
+                    "[v4_4_preregistration.md](v4_4_preregistration.md); this working file is kept "
+                    "for its history only.\n")
+
+
+def _from_candidates(path: str) -> str:
+    """`path` on the v44-candidates branch (read only, `git show`), or skip: the branch is local
+    to the development machine (not on CI)."""
+    p = subprocess.run(["git", "-C", str(ROOT), "show", f"v44-candidates:{path}"],
+                       capture_output=True, text=True)
+    if p.returncode != 0:
+        pytest.skip(f"no v44-candidates:{path} here")
+    return p.stdout
 
 
 def _yaml(path: Path) -> dict:
@@ -180,11 +199,98 @@ def test_the_preregistration_text():
     assert any("first line" in b for b in bad) and any("DRAFT" in b for b in bad)
     assert any("AFTER READINGS" in b for b in bad)
     assert any("marker" in b for b in pv.prereg_problems(APPROVED + "x `[[TO DECIDE: y]]`\n"))
-    real = subprocess.run(["git", "-C", str(ROOT), "show",
-                           "v44-candidates:docs/v4_4_preregistration_DRAFT.md"],
-                          capture_output=True, text=True)
-    if real.returncode == 0:      # the real draft is refused as it stands
-        assert len(pv.prereg_problems(real.stdout)) > 3
+    bad = pv.prereg_problems(CANDIDATE_TEXT)
+    assert any("first line" in b for b in bad) and any("CANDIDATE" in b for b in bad)
+    # approved, but the candidate's banner left in: still refused
+    approved_with_banner = APPROVED.replace("\n\n## 0.", f"\n\n{CANDIDATE_BANNER}\n\n## 0.")
+    bad = pv.prereg_problems(approved_with_banner)
+    assert not any("first line" in b for b in bad) and any("CANDIDATE" in b for b in bad)
+    # the approval checklist naming the banner is not a banner
+    assert pv.prereg_problems(APPROVED + "- [x] the CANDIDATE banner is removed.\n") == []
+
+
+def test_the_candidate_preregistration_and_the_code_agree(tmp_path):
+    """docs/v4_4_preregistration.md on v44-candidates (07e43fe: the CANDIDATE; the DRAFT file is
+    a one-line pointer to it): refused as it stands while a candidate, and its decisions of
+    2026-12-12 are what the code, the templates and the launcher hold."""
+    from polypanda.control import cell_actors as ca
+    from polypanda.evaluation import v44_seeds
+
+    text = _from_candidates(pv.PREREG)
+    flat = " ".join(text.replace("−", "-").split())      # its minus signs as "-"
+    if "**CANDIDATE" in text:          # until the user approves it: refused, banner and all
+        bad = pv.prereg_problems(text)
+        assert any("first line" in b for b in bad), bad
+        assert any("CANDIDATE heading or banner" in b for b in bad), bad
+        assert any("nothing may run against it" in b for b in bad), bad
+    else:                              # approved: the launcher's content check passes it
+        assert pv.prereg_problems(text) == []
+    pointer = _from_candidates(pv.PREREG_DRAFT)
+    assert [ln for ln in pointer.splitlines() if ln.strip()] == [pointer.strip()]
+    assert pointer.startswith("# Superseded:") and "v4_4_preregistration.md" in pointer
+
+    t = _yaml(TEMPLATE)
+    # C2: x keeps v4.2's clip (to the pool's range), z clipped in the policy's input only ("zo")
+    assert "x keeps v4.2's clip unchanged, only z is input-only" in flat
+    assert "with an input-only (Zo-style) z clamp built into place v2" in flat
+    assert "the release interlock reads the unclipped z" in flat
+    assert pv.C2_AXES == t["c2"]["clamp_axes"] == "x+zo" and t["c2"]["range_from"] == "pool"
+    c2 = ca.PlaceClamp.parse(pv.C2_AXES)
+    assert (c2.x, c2.z, c2.zo) == (True, False, True)
+    # the (iii) baseline arm: the locked v4.2 place, x as v4.2 and z in its input only, its own
+    # pool's ranges; reported, never the learned result
+    assert "The locked v4.2 place + a z input-only clamp, x as v4.2" in flat
+    assert ("(its clip, -0.114 to +0.135 mm, unchanged; z clipped for the input only to its "
+            "pool's -2.199 to -0.283 mm") in flat
+    assert "**Baseline arm:**" in flat and "never the learned result" in flat
+    arm = ca.ZoBaselinePlace(ca.BASELINE_ZO + "run:runs/rehearsal@final")
+    assert (arm.clamp.x, arm.clamp.z, arm.clamp.zo) == (True, False, True) and not arm.learned
+    for axis, want in ((0, (-0.114, 0.135)), (2, (-2.199, -0.283))):
+        lo, hi = ca.place_clamp_range(ca.PLACE_CLAMP_POOL, axis)
+        assert (round(lo * 1000, 3), round(hi * 1000, 3)) == want
+    # the pool: 1,200 hand-offs about 50/50, the builder seeded at 790000, about 150 top-ups
+    # below -2 mm, realized -7 to +22 mm along the fingers and +-5 mm along the pads
+    assert f"**The pool** `{pv.POOL}`" in flat
+    for fact in ("**1,200 hand-offs**, about 50/50", "the builder seeded at **790000**",
+                 "**About 150 top-ups** below -2 mm", "**-7 to +22 mm** along the fingers",
+                 "**±5 mm** along the pads", "pool 790000+"):
+        assert fact in flat, fact
+    q = t["pool"]
+    assert pv.POOL_STREAMS[0] == v44_seeds.POOL_STREAMS[0] == q["offcentre_streams_from"] == 790000
+    assert q["path"] == pv.POOL and q["x_range_mm"] == [-5.0, 5.0] and q["z_range_mm"][1] == 22.0
+    assert q["topup_below_z_mm"] == -2.0 and q["pad_correction_mm"] == -0.8
+    # the pilot: seed 0, 1M steps, 95/100 at z -4 mm (782000-782099), the corner reported
+    # (782100-782149); the seeds train its length
+    for fact in (f"**Pilot** (seed 0, `{pv.pilot_run()}`, **1M steps**",
+                 "the seeds train the pilot's length (1M)",
+                 "**Seeds:** `cell_place_v2_r1_seed{0,1,2}`, 1M steps each",
+                 "at least **95/100 placed at z -4 mm** realized", "reset seeds 782000-782099",
+                 "the corner x -4 / z -3 mm, 50 episodes (782100-782149)",
+                 "Reported, not gating", "place v2 pilot 782000-782149",
+                 "bias check 780000-780199"):
+        assert fact in flat, fact
+    p = t["pilot"]
+    assert p["steps"] == t["seeds"]["steps"] == 1_000_000 and p["run"] == pv.pilot_run()
+    assert (p["low_z"]["min_placed"], p["low_z"]["episodes"], p["low_z"]["x_mm"]) == (95, 100, 0.0)
+    assert p["low_z"]["reset_seeds"] == [782000, 782099]
+    assert (p["corner"]["x_mm"], p["corner"]["z_mm"], p["corner"]["episodes"]) == (-4.0, -3.0, 50)
+    assert p["corner"]["reset_seeds"] == [782100, 782149]
+    assert pv.PILOT_RESETS == (782000, 782149) and v44_seeds.BIAS_CHECK == (780000, 780199)
+    # resources: two at once at most, 3.5 GB each plus 3 GB free
+    assert "At most two processes at once, budgeted at **3.5 GB each plus 3 GB free**" in flat
+    assert t["resources"] == {"per_run_gb": 3.5, "reserve_gb": 3, "max_trainings": 2}
+    assert "PER_RUN_MB=3584; RESERVE_MB=3072; MAX_TRAININGS=2" in LAUNCHER.read_text()
+    # the decisions the template still leaves as placeholders load as the candidate gives them
+    d = _filled_sheet("0123456789ab")
+    d["pilot"]["low_z"]["z_mm"] = -4.0
+    d["pilot"]["corner"]["gates"] = False
+    d["pool"].update(n=1200, seed=790000, offcentre_share=0.5, topups=150,
+                     z_range_mm=[-7.0, 22.0])
+    sheet = tmp_path / "r1.yaml"
+    sheet.write_text(yaml.safe_dump(d))
+    r = pv.load_round(sheet)
+    got = (r.pool.n, r.pool.seed, r.pool.topups, r.pilot.corner.gates)
+    assert got == (1200, 790000, 150, False)
 
 
 # --- the launcher, rehearsed ----------------------------------------------------------------------
@@ -225,6 +331,40 @@ def test_refuses_a_preregistration_with_its_draft_banner(rig):
     (rig["logs"] / "GO_PLACE_V2_R1").write_text(f"prereg {head}\npilot {head}\n")
     out = refused(rig, "a DRAFT heading or banner")
     assert "'nothing may run against it'" in out
+
+
+@pytest.mark.parametrize("approved", [False, True])
+def test_refuses_a_candidate_preregistration(rig, approved):
+    """The candidate (v44-candidates 20918fa) is refused; so is an approved text that kept its
+    CANDIDATE banner: only the user-approved final, with neither banner, passes."""
+    text = (APPROVED.replace("\n\n## 0.", f"\n\n{CANDIDATE_BANNER}\n\n## 0.") if approved
+            else CANDIDATE_TEXT)
+    (rig["repo"] / pv.PREREG).write_text(text)
+    head = _commit(rig["repo"], "candidate")
+    (rig["logs"] / "GO_PLACE_V2_R1").write_text(f"prereg {head}\npilot {head}\n")
+    out = refused(rig, "a CANDIDATE heading or banner")
+    assert "has a DRAFT or CANDIDATE heading or banner: only the user-approved final runs" in out
+    assert ("no 'Approved by the user" in out) != approved
+
+
+def test_the_superseded_draft_pointer_beside_the_final_passes(rig):
+    """The old DRAFT file kept as v44-candidates keeps it, a one-line 'Superseded' pointer, does
+    not refuse the approved final; a DRAFT file with more in it still does."""
+    repo = rig["repo"]
+    try:
+        pointer = _from_candidates(pv.PREREG_DRAFT)
+    except pytest.skip.Exception:
+        pointer = SUPERSEDED_DRAFT
+    (repo / pv.PREREG_DRAFT).write_text(pointer)
+    head = _commit(repo, "the superseded pointer")
+    (rig["logs"] / "GO_PLACE_V2_R1").write_text(f"prereg {rig['head']}\npilot {head}\n")
+    rc, out = dry(rig)
+    assert rc == 0, out
+    assert "is only the one-line 'Superseded' pointer to docs/v4_4_preregistration.md" in out
+    (repo / pv.PREREG_DRAFT).write_text(pointer + "\n## 3. Place v2\n\nthe old text\n")
+    head = _commit(repo, "more than the pointer")
+    (rig["logs"] / "GO_PLACE_V2_R1").write_text(f"prereg {rig['head']}\npilot {head}\n")
+    refused(rig, "docs/v4_4_preregistration_DRAFT.md is still in the tree (more than the one-line")
 
 
 def test_refuses_a_preregistration_changed_after_its_approval(rig):

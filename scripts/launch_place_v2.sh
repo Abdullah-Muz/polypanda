@@ -1,7 +1,8 @@
 #!/bin/bash
 # v4.4 place v2, round 1: guarded launcher of the pilot and the three seeds (NOT ARMED: the
-# pre-registration is a DRAFT, docs/v4_4_preregistration_DRAFT.md on v44-candidates; nothing may run
-# against it). Modelled on v4.2's (~/scratch/logs/v42_cell_final/launch_cell.sh and the round
+# pre-registration is a CANDIDATE for the user's approval, docs/v4_4_preregistration.md on
+# v44-candidates; nothing may run against it until the user approves it and a GO marker names its
+# commit). Modelled on v4.2's (~/scratch/logs/v42_cell_final/launch_cell.sh and the round
 # launchers ~/scratch/logs/v42_unload_r3/launch_r3b*_{pilot,seeds}.sh). It trains only: the pilot's
 # gate probes and the seeds' dev reads are launched on their own, after.
 #
@@ -26,7 +27,8 @@
 # mode's line; this mode not launched before (<mode>.started; seeds: the pilot launched and done);
 # no place v2 training running; the worktree on the branch at exactly the approved commit with a
 # clean tracked tree; docs/v4_4_preregistration.md at HEAD, last changed at the marker's prereg
-# commit, approved (its first line), no DRAFT banner or marker, and no DRAFT file beside it; the
+# commit, approved (its first line), no DRAFT or CANDIDATE banner and no marker, and no DRAFT file
+# beside it but the one-line "Superseded" pointer; the
 # round sheet configs/cell_place_v2_r1.yaml and the configs it names committed and loading (no
 # placeholder left; polypanda.training.place_v2_round); the pool committed with the sheet's digest;
 # no run dir or log of this round's runs; at most 2 trainings on the machine with this launch's;
@@ -180,6 +182,11 @@ if git cat-file -e "HEAD:$PREREG" 2>/dev/null; then
     [ "$PR" = "$WANT_PR" ] && ok "$PREREG last changed at the approved commit" \
       || bad "$PREREG last changed at $PR, not the marker's prereg $WANT_PR"
   fi
+  # only the user-approved final passes: a DRAFT or a CANDIDATE banner (or heading) is refused here
+  # as well as by the content check below (which needs python)
+  if git show "HEAD:$PREREG" | grep -Eq '^#.*\b(DRAFT|CANDIDATE)\b|\*\*(DRAFT|CANDIDATE)'; then
+    bad "$PREREG has a DRAFT or CANDIDATE heading or banner: only the user-approved final runs"
+  else ok "$PREREG has no DRAFT or CANDIDATE banner"; fi
   if [ -n "$PY" ]; then
     out=$(git show "HEAD:$PREREG" | PYTHONPATH="$REPO/src" nice -n 19 "$PY" -m polypanda.training.place_v2_round prereg - 2>&1)
     echo "$out" | sed 's/^/  /' | while IFS= read -r l; do say "$l"; done
@@ -188,8 +195,16 @@ if git cat-file -e "HEAD:$PREREG" 2>/dev/null; then
 else
   bad "no $PREREG at HEAD: the pre-registration is not approved (still $PREREG_DRAFT?)"
 fi
-git cat-file -e "HEAD:$PREREG_DRAFT" 2>/dev/null && bad "$PREREG_DRAFT is still in the tree" \
-  || ok "no $PREREG_DRAFT in the tree"
+# the old DRAFT file may stay only as the one-line "Superseded" pointer to $PREREG (v44-candidates)
+if git cat-file -e "HEAD:$PREREG_DRAFT" 2>/dev/null; then
+  dtext=$(git show "HEAD:$PREREG_DRAFT")
+  if [ "$(printf '%s\n' "$dtext" | grep -c '[^[:space:]]')" = 1 ] \
+      && printf '%s\n' "$dtext" | grep -q '^# Superseded:.*v4_4_preregistration\.md'; then
+    ok "$PREREG_DRAFT is only the one-line 'Superseded' pointer to $PREREG"
+  else
+    bad "$PREREG_DRAFT is still in the tree (more than the one-line 'Superseded' pointer)"
+  fi
+else ok "no $PREREG_DRAFT in the tree"; fi
 
 # the round's files
 for f in $TRACKED; do

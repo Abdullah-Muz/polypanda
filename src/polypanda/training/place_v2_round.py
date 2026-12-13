@@ -227,16 +227,18 @@ _APPROVED = re.compile(r"^\*?Approved by the user on \d{4}-\d{2}-\d{2}\b")
 
 def prereg_problems(text: str) -> list[str]:
     """Why `text` is not yet the binding pre-registration (draft section 11): its approval line
-    first (v4.2's form: the first line, or the first after the title), no DRAFT banner or
-    heading, no marker left."""
+    first (v4.2's form: the first line, or the first after the title), no DRAFT or CANDIDATE
+    banner or heading (the candidate, v44-candidates 20918fa, is for the user's approval: its
+    banner goes when it is approved), no marker left."""
     bad = []
     lines = [ln for ln in text.splitlines() if ln.strip()]
     head = lines[:2] if lines and lines[0].startswith("# ") else lines[:1]
     if not any(_APPROVED.match(ln.strip()) for ln in head):
         bad.append("no 'Approved by the user on <YYYY-MM-DD>' as its first line")
     for i, ln in enumerate(text.splitlines(), 1):
-        if re.match(r"^#.*\bDRAFT\b", ln) or "**DRAFT" in ln:
-            bad.append(f"line {i}: a DRAFT heading or banner: {ln.strip()[:80]}")
+        for word in ("DRAFT", "CANDIDATE"):
+            if re.match(rf"^#.*\b{word}\b", ln) or f"**{word}" in ln:
+                bad.append(f"line {i}: a {word} heading or banner: {ln.strip()[:80]}")
         for phrase in ("nothing may run against it", "not yet pre-registered"):
             if phrase in ln.lower():
                 bad.append(f"line {i}: '{phrase}'")
