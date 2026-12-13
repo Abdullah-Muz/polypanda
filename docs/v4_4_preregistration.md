@@ -26,11 +26,13 @@
 
 N: no z clamp; Zc: z clipped for the input and the release interlock; Zo: for the input only.
 
-**The design** (decided by the user 2026-12-12: design (ii)): **design (a), with an input-only (Zo-style) z clamp built into place v2**, part of round 1's single coupled change, its range from the pool. **The locked v4.2 place + a Zo input clamp** runs as a no-training **baseline arm** in the chain (§5), never reported as the learned result.
+**The design** (decided by the user 2026-12-12: design (ii)): **design (a), with an input-only (Zo-style) z clamp built into place v2**, part of round 1's single coupled change, its range from the pool. **The locked v4.2 place + a z input-only clamp, x as v4.2** (its clip, −0.114 to +0.135 mm, unchanged; z clipped for the input only to its pool's −2.199 to −0.283 mm; decided by the user 2026-12-12) runs as a no-training **baseline arm** in the chain (§5), never reported as the learned result.
 
 ## 2. The input model C2 and the replay correction
 
-**C2** (every replay and chained run): the cell hands the place its recorded grip belief (`grip_belief_mm`). Inside place v2's observation, in training and evaluation alike, the belief is clipped to the pool's belief range on both axes (`place_clamp_range`, read from the pool); **the release interlock always reads the unclipped belief.** v4.2's x clamp (−0.114 to +0.135 mm) is not used for place v2. The script gets the same belief unclipped. Cb, C, E and I are run and reported; only C2 decides. The observation/interlock split is a `src` change, tested before the pilot.
+**C2** (every replay and chained run): the place is told the cell's recorded grip belief (`grip_belief_mm`), clipped to place v2's own pool range (`place_clamp_range`, read from the pool), axis by axis (decided by the user 2026-12-12: x keeps v4.2's clip unchanged, only z is input-only):
+- **x, along the pads:** clipped exactly as v4.2 clips it (`PolicyPlace.begin` clips the belief handed to the place env, so the observation and the interlock both see it), with place v2's pool range in place of v4.2's −0.114 to +0.135 mm.
+- **z, along the fingers:** clipped inside place v2's observation only, in training and evaluation alike; **the release interlock reads the unclipped z.** The script gets the same belief unclipped. Cb, C, E and I are run and reported; only C2 decides. The z observation/interlock split is a `src` change, tested before the pilot.
 
 **The bias correction:** `moved_handoff` leaves the module about +0.8 mm along x from where it is put; from v4.4 it puts it at u − 0.8 mm, R2's method (realized x median −0.03 to −0.04 mm at x 0). A unit test, then **the bias check**, binding before any replay, top-up or grid hand-off:
 - cells x −5, 0, +5 mm (z 0); z −4 mm (x 0); x −5 / z −4 and x +5 / z −4; 20 training-stream episodes each (reset seeds 780000-780199);
@@ -105,7 +107,7 @@ After both locks, once each, in order: `unload_final_v2` (then `unload_stretch_v
 - **Win:** paired median chain time at least **0.5 s** shorter, its 95 % bootstrap CI below 0.
 - **Verdict:** **win** (the floor, U1, PV1, PV2 and the time bar hold, plus the win), **tie** (all hold, no win), **miss** (any fails). Every seed reported.
 - If place v2 is locked but misses a one-shot, the chain still runs and is reported; the verdict is a miss.
-- **Baseline arm:** unload v2 seed s, the same presentation, and the locked v4.2 place seed s with the Zo input clamp, on the same 600 episodes; reported, no bar, never the learned result.
+- **Baseline arm:** unload v2 seed s, the same presentation, and the locked v4.2 place seed s with the z input-only clamp and x as v4.2 (§1), on the same 600 episodes; reported, no bar, never the learned result.
 - Signed offsets at the hand-off: secondary, by sign.
 
 The v4.4 cell (16 cells, C1-C5 as v4.2's) gets its own lock rule later (proposal §5).
@@ -157,7 +159,7 @@ At most two processes at once, budgeted at **3.5 GB each plus 3 GB free** (decid
 ## 10. What changes from v4.2
 
 - **Targets §5 amended:** a learned unload's hand-offs were "measured in the cell ..., not retrained for"; in v4.4 the place is retrained for them.
-- C2 with the input-only clamp replaces model C's x clamp; the chain, judged as a floor, is the primary endpoint and the skills' bars are guards; PV1 adds a no-loss margin against the v4.2 place; the replay is bias-corrected; fresh sets and seeds; pilot 2 is a disclosed post-hoc pilot.
+- C2 clips x as v4.2 did but to place v2's pool range, and adds an input-only z clamp; the chain, judged as a floor, is the primary endpoint and the skills' bars are guards; PV1 adds a no-loss margin against the v4.2 place; the replay is bias-corrected; fresh sets and seeds; pilot 2 is a disclosed post-hoc pilot.
 
 ## 11. Before approval
 
