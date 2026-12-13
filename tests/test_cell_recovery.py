@@ -229,8 +229,8 @@ class TelePlace:
         if target["where"] == "fail_bin":
             n = sum(cell.in_bin(c) for c in cell.cubes if c is not part)
             off = 0.035 * np.array([(-1, -1), (1, -1), (-1, 1), (1, 1)][n % 4])
-            _set_pose(cell, part, [*(cell.reject_xy + off), part.half_size[2] + 0.02 + 0.07 * (n // 4)],
-                      0.0)
+            z = part.half_size[2] + 0.02 + 0.07 * (n // 4)
+            _set_pose(cell, part, [*(cell.reject_xy + off), z], 0.0)
         else:
             which = "pass" if target["where"] == "pass_tray" else "rework"
             origin, R = tray_frame(cell.cell_config, which, target["pocket"])
@@ -265,7 +265,8 @@ class TeleDoor:
         d.qpos[m.lid_qpos], d.qvel[m.lid_dof] = q, 0.0
         mujoco.mj_forward(ctl.m, d)
         for c, rel in riders:
-            d.qpos[c.qpos:c.qpos + 3] = d.xpos[m.nest_body] + d.xmat[m.nest_body].reshape(3, 3) @ rel
+            R = d.xmat[m.nest_body].reshape(3, 3)
+            d.qpos[c.qpos:c.qpos + 3] = d.xpos[m.nest_body] + R @ rel
             d.qvel[c.qvel:c.qvel + 6] = 0.0
         mujoco.mj_forward(ctl.m, d)
 
@@ -410,12 +411,38 @@ def outcome(ctl) -> dict:
             "stranded": [m["module"] for m in mods if m["end"].startswith("STRANDED")]}
 
 
+def unaccounted(ctl) -> list[str]:
+    """The shift's end invariant: every module taken off the belt ends sorted (PASS, FAIL, or
+    REWORK: not tested) or cleared by an operator, and none still carrying a module lies in a
+    tester, on the belt or in the hand. What breaks it, one line each."""
+    cell = ctl.cell
+    cleared = {e["module"] for e in ctl.events
+               if e["stage"] == "operator" and e["module"] is not None}
+    bad = [f"module {r.index}: taken, neither sorted nor cleared" for r in ctl.records
+           if r.t_taken is not None and r.sorted_to is None and r.index not in cleared]
+    for c in cell.cubes:
+        k = cell.module_of(c)
+        if k is None:                 # (in the hopper: cleared, collected, or never loaded)
+            continue
+        where = ([n for n, m in cell.machines.items() if m.in_pocket(c)[0]]
+                 + (["belt"] if cell.conveyor.on_belt(c) else [])
+                 + (["hand"] if cell.attached(c) else []))
+        if where:
+            bad.append(f"module {k}: still in {where}")
+        if ctl.records[k].sorted_to is None and ctl.records[k].t_taken is not None:
+            bad.append(f"module {k}: in the cell, not sorted")
+        if k in cleared:
+            bad.append(f"module {k}: cleared, yet still in the cell")
+    return bad
+
+
 def assert_recovers(ctl, max_failures: int = 6) -> dict:
     out = outcome(ctl)
     assert not out["timed_out"], out
     assert out["untaken"] == 0, out
     assert out["conveyor_failures"] <= 1, out
     assert not out["stranded"], out
+    assert not unaccounted(ctl), (unaccounted(ctl), out)
     assert all(len(m["failures"]) <= max_failures for m in out["modules"]), out
     return out
 
@@ -611,6 +638,31 @@ def test_a_place_that_misses_is_cleared(cell, where):
         kw["insert"] = TeleInsert(Sched(module_is(1)))
     out = assert_recovers(shift(cell, place=TelePlace(fail), **kw))
     assert any(e == f"cleared (fallen at the {where})" for e in ends(out)), out
+
+
+@pytest.mark.parametrize("case", ["doors", "knocks"])
+def test_every_module_taken_ends_sorted_not_tested_or_cleared(cell, case):
+    """The end-of-shift invariant (`unaccounted`, in every assert_recovers) under several of
+    the failures at once: "doors", TA's door will not reopen on its tested module and TB's will
+    not close (both blocked, TC tests the rest); "knocks", the first tested module knocked out by
+    the opening, the second seated one knocked out by the close, a lost belt index, a module
+    dropped at the camera."""
+    if case == "doors":
+        calls = {"n": 0}
+
+        def on(ctl, k, tester=None, command=None):
+            if tester == "TA" and command == "open":
+                calls["n"] += 1
+                return calls["n"] in (2, 3)
+            return tester == "TB" and command == "close"
+        ctl = shift(cell, door=TeleDoor(Sched(on)))
+    else:
+        ctl = shift(cell, door=TeleDoor(knock_open=Sched({0}), knock_close=Sched({1})),
+                    lost_index=Sched({2}), present=TelePresent(Sched({1})))
+    out = assert_recovers(ctl)
+    taken = [r for r in ctl.records if r.t_taken is not None]
+    assert len(taken) == N, out
+    assert sorted(out["blocked"]) == (["TA", "TB"] if case == "doors" else []), out
 
 
 def test_no_place_ever_works(cell):
