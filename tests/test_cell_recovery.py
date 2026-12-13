@@ -529,12 +529,21 @@ def test_a_door_that_fails_to_reopen_on_a_module_knocked_out_by_the_close(cell):
     assert ends(out)[0] == "cleared (door would not open)", out
 
 
-@pytest.mark.xfail(strict=True, reason="new: a door that will not close blocks its tester with the "
-                   "seated module left in it (serve, door_close branch): never sorted nor cleared")
 def test_a_door_that_will_not_close(cell):
     door = TeleDoor(Sched(lambda ctl, k, tester=None, command=None:
                           tester == "TA" and command == "close"))
-    assert_recovers(shift(cell, door=door))
+    out = assert_recovers(shift(cell, door=door))
+    assert out["blocked"] == ["TA"], out
+    assert out["modules"][0]["end"] == "rework_tray", out
+    assert out["modules"][0]["reason"] == "not_running", out
+
+
+def test_a_door_that_will_not_close_on_a_module_that_cannot_be_unloaded(cell):
+    door = TeleDoor(Sched(lambda ctl, k, tester=None, command=None:
+                          tester == "TA" and command == "close"))
+    out = assert_recovers(shift(cell, door=door, unload=TeleUnload(Sched(module_is(0)))))
+    assert out["blocked"] == ["TA"], out
+    assert ends(out)[0] == "cleared (stuck in the tester)", out
 
 
 def test_a_module_knocked_out_by_the_close_goes_to_rework(cell):

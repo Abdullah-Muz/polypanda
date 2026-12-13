@@ -1609,6 +1609,10 @@ class TestCellController(ScriptedTending):
             return
         if not self.close_tester(name):
             self.fail(rec, "door_close", tester=name)
+            # the module is seated in a tester that will not shut (its test cannot start): out
+            # again, not tested, to the REWORK tray ("not_running", as take_back), or cleared by
+            # an operator; then the tester is taken out of the shift
+            self.take_back(name, part, rec)
             self.blocked.add(name)
             return
         self.step(2)
@@ -1622,9 +1626,10 @@ class TestCellController(ScriptedTending):
         self.log(f"{self.now:7.1f} s  {rec.serial} testing in {name}")
 
     def take_back(self, name: str, part, rec: ModuleRecord) -> None:
-        """A module that went into tester `name` but whose test did not start: open the tester,
-        pick the module out and put it in the REWORK tray ("not_running": the same case as one
-        that would not seat, found later), or have an operator clear it."""
+        """A module that went into tester `name` but whose test did not start (knocked out of
+        its seat, or a door that would not shut): open the tester, pick the module out and put it
+        in the REWORK tray ("not_running": the same case as one that would not seat, found
+        later), or have an operator clear it."""
         m = self.cell.machines[name]
         if not self.open_tester(name):
             self.fail(rec, "door_open", tester=name)
