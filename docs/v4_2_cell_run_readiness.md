@@ -10,6 +10,8 @@
 
 *2026-12-12 (outcome B, the release checklist's outcome S): round 3 failed, so section 2 (outcome A) does not apply. Section 3.2's steps 1-4 are committed on `v42-integration`: `4e186f4` merges `v42-unload-r2` `049f66c`, `c7ab833` merges `v42-cell` `87f65ef`, and then come the lint commit `22d1e02` and the dated targets note `d8505b0`. What is left starts at step 5. The release's remaining order is in [the release checklist](v4_2_release_checklist.md), section 0.*
 
+*2026-12-12, afternoon: step 6's development launch (08:39:44, at `d8505b0`) is void, and the stage reruns in full at the fixed commit; see section 10.*
+
 ## 1. The dry-run merge (checklist steps 3 and 4)
 
 **Base: `v42-integration` `93b8104`, not main.**
@@ -278,3 +280,30 @@ From the recorded shifts: the fair cell's 30-module shifts took 12.1-17.9 min (`
 - The rehearsal branches `v42-rehearsal` (`fa977d8`) and `v42-rehearsal-b` (`f1624b2`) do not contain `1df3e49`. So section 8's "identical to the refreshed rehearsal" no longer holds at the new tip: the resolved trees now also have the two CI commits.
 
 *Noted 2026-12-11, about 23:50: `v42-integration` moved again, from `1df3e49` to `2666fdd`, by one docs-only commit (`docs/v4_2_targets.md`: two dated correction notes from the write-up audit; no code, test, config or result changed). Where this section names `1df3e49`, read `2666fdd`. The outcome-B targets note patch (`~/scratch/claude/docfix/02_...`) was re-checked against `2666fdd` and still applies (2-line offset); the refreshed morning runbook expects `2666fdd`.*
+
+## 10. The first development launch (void) and its rerun (2026-12-12)
+
+*Dated note. Nothing above is reworded. No target, lock or cell changed. The cause, the conveyor fix and the four recovery fixes are in `docs/v4_2_cell.md` section 17 on `v42-cell`.*
+
+**The launch.** The user wrote `GO_CELL_B` (`dev d8505b03b036a4375066414aef72a7f8b8f84c11`) at 08:38. `launch_cell_B.sh dev` passed its checks and launched at 08:39:44 (`B_dev.started`).
+- The stage ran cell by cell (`scripts/dev_cell_v42.sh`):
+  - `fair`'s lw shifts, its fit and its svf check, 08:39-09:22;
+  - `v42_seed0`'s lw shifts, 09:22-10:06, then its fit, refused;
+  - `v42_seed1`'s lw shifts, 10:06-10:47, then its fit, refused;
+  - `v42_seed2`'s lw shifts, from 10:47.
+- **The cells with the learned pick jammed.** After a single failed pick, every later fetch failed at the conveyor until the 9000 s cap. That is a v4.1 bug in the cell code, not a launcher fault: the launchers and the cell's scripts did what they were written to do.
+
+**Section 6's standby risk happened.** From about 11:08 to 15:50 the laptop was suspended (lid closed, on battery). It froze WSL and `v42_seed2`'s shifts, which were void in any case. This was not a code problem. For the rerun, section 7 item 4 applies: AC power, lid open (or the lid action "Do nothing"), and no standby.
+
+**The stop.** The user approved stopping the stage at 16:05:58, after the jam was root-caused (`CHANGES.txt`). At 16:06:03 the stage's files were moved to `~/scratch/logs/v42_cell_void_d8505b0/` (`VOID_README.txt`, `SHA256SUMS`):
+- `repo/`: the untracked development results and fits from `~/projects/polypanda_integ`;
+- `launcher/`: `B_dev.started`, the launch's output and its check log;
+- `devlogs/`: the stage's logs.
+
+They are void: diagnostic evidence only, never copied back into `results/` and never used for the cell lock. Section 4 says `B_dev.started` "is never removed". It was moved with the void files, by the user's decision to rerun.
+
+**The rerun** (the user, 2026-12-12; the whole stage, all 13 cells including `fair`):
+1. The conveyor fix and the four recovery fixes approved the same day (`docs/v4_2_cell.md` section 17), with their tests, committed on `v42-cell`, then merged into `v42-integration`, with the release checklist's section 3 tests. `tests/test_cell_recovery.py` takes about 12 min.
+2. A new `GO_CELL_B` from the user, naming the fixed `v42-integration` commit. The one in `~/scratch/logs/v42_cell_final/` still names `d8505b0`, and the launcher refuses a worktree that is not at exactly the approved commit.
+3. `launch_cell_B.sh dev --dry-run`, then the launch. No development result or fit is left in the worktree, so the dev stage's "no results yet" check holds.
+4. About 6.5-7.5 h of wall time (section 5), if the machine does not suspend.
