@@ -352,6 +352,111 @@ def test_a_fit_with_a_visit_unmeasured_is_refused():
     assert fitter.gaps(tm) == ["TB: no load phase measured", "TC: no trip to the camera measured"]
 
 
+def test_a_drive_from_the_tray_to_A_never_logged_is_estimated_or_refused():
+    """The robot drives from the PASS tray only in the end-of-shift drain (to the testers still
+    loaded), so a cell may never drive tray->TA in its fitting shifts (v42_seed0's at e839518:
+    KeyError('TA')). Estimated as vision->TB, the converse of _fill's vision->TB estimate; with
+    neither logged, a clear ValueError (the fitter's refusal), never a KeyError."""
+    from polypanda.scheduling.timing import _fill
+    fetch = {"TA": 10.8, "TB": 9.85, "TC": 8.8, "tray": 8.17, "bin": 11.8}
+    drive = {"home": {"TA": 4.05}, "tray": {"TB": 7.05, "TC": 7.45}, "vision": {"TB": 5.4}}
+    est: list[str] = []
+    _fill(drive, dict(fetch), {"pass": 7.6, "fail": 10.9}, est)
+    assert drive["tray"]["TA"] == 5.4 and drive["bin"]["TA"] == 5.4
+    assert drive["vision"]["TA"] == 5.4 and drive["vision"]["TC"] == 7.45
+    assert "drive tray->TA = drive vision->TB" in est
+    # a logged tray->TA is kept, and vision->TB still estimated from it (the svf check's fit)
+    drive = {"home": {"TA": 4.05}, "tray": {"TA": 5.55, "TB": 6.15, "TC": 7.4}}
+    _fill(drive, dict(fetch), {}, est := [])
+    assert drive["tray"]["TA"] == 5.55 and drive["vision"]["TB"] == 5.55
+    assert not any(e.startswith("drive tray->") for e in est)
+    with pytest.raises(ValueError, match="no drive tray->"):
+        _fill({"home": {"TA": 4.05}}, dict(fetch), {}, [])
+    # tray->TB or tray->TC alone (no infeed drive for the rail time): refused with the reason
+    with pytest.raises(ValueError, match="no drive infeed->TB or infeed->TC logged"):
+        _fill({"home": {"TA": 4.05}, "tray": {"TB": 7.05, "TC": 7.45}}, dict(fetch), {}, [])
+
+
+INFEED = {"TA": 6.0, "TB": 5.15, "TC": 4.15}          # rail: 0.45 m 1.0 s, 0.9 m 1.85 s
+
+
+def test_a_drive_from_the_tray_to_any_tester_never_logged_is_estimated():
+    """v42_seed2's dev shifts at e839518 (2026-12-13) never drove tray->TB (each drain began at
+    TB, from the tester last loaded; KeyError('TB')). A drive from the tray never logged is the
+    logged tray or vision drive over the nearest rail distance (the same 120 deg swing), plus the
+    rail time of the difference from the infeed's drives; at the same distance, that drive."""
+    from polypanda.scheduling.timing import _fill
+    fetch = {"TA": 11.1, "TB": 9.8, "TC": 9.25, "tray": 9.0, "bin": 12.45}
+    # v42_seed2's medians: tray->TB as vision->TA and vision->TC (0.45 m each), their mean
+    drive = {"home": {"TA": 4.05}, "infeed": dict(INFEED), "tray": {"TA": 5.6, "TC": 7.1},
+             "vision": {"TA": 6.65, "TB": 5.55, "TC": 6.35}}
+    _fill(drive, dict(fetch), {}, est := [])
+    assert drive["tray"] == {"TA": 5.6, "TC": 7.1, "TB": 6.5} and drive["bin"]["TB"] == 6.5
+    assert "drive tray->TB = mean of drive vision->TA, drive vision->TC" in est
+    # no drive at the same distance: the nearest, the rail time added or taken off
+    drive = {"home": {"TA": 4.05}, "infeed": dict(INFEED), "tray": {"TB": 6.75}}
+    _fill(drive, dict(fetch), {}, est := [])
+    assert drive["tray"] == {"TB": 6.75, "TA": 5.75, "TC": 7.6}
+    assert "drive tray->TA = drive tray->TB - 0.45 m of rail" in est
+    assert "drive tray->TC = drive tray->TB + 0.45 m of rail" in est
+    # logged drives are kept as they are, and nothing from the tray is estimated
+    drive = {"home": {"TA": 4.05}, "infeed": dict(INFEED),
+             "tray": {"TA": 5.55, "TB": 6.15, "TC": 7.4}, "vision": {"TA": 6.35, "TC": 6.35}}
+    _fill(drive, dict(fetch), {}, est := [])
+    assert drive["tray"] == {"TA": 5.55, "TB": 6.15, "TC": 7.4}
+    assert not any(e.startswith("drive tray->") for e in est)
+
+
+def test_the_rail_stops_are_the_cells():
+    from polypanda.scheduling.timing import STOP
+    from polypanda.simulation.test_cell import TestCellConfig
+    cfg = TestCellConfig()
+    assert {t.name: t.stop for t in cfg.testers} == {k: STOP[k] for k in ("TA", "TB", "TC")}
+    assert (cfg.infeed.stop, cfg.vision.stop, cfg.tray.stop) == (
+        STOP["infeed"], STOP["vision"], STOP["tray"])
+    assert cfg.vision.angle == cfg.tray.angle      # the same swing to every tester
+
+
+def test_shifts_that_never_drive_from_the_tray_to_A_fit_or_are_refused(monkeypatch):
+    """The svf check's lw seed 2 of the fair cell never drove tray->TA (its drain went to TB and
+    TC), nor vision->TB: tray->TA is tray->TB less the rail time of 0.45 m (the infeed's drives:
+    5.15 - 4.15 s). The same shift with a drive vision->TB logged (added to its samples) takes
+    tray->TA from it (the same rail distance: no rail time)."""
+    import polypanda.scheduling.timing as timing
+    files = [FAIR_SHIFTS / "fair_lw_seed2.json"]
+    tm = fitter.fit_cell(files, "fair", dev_seeds=range(1, 4))
+    assert tm.drive["tray"]["TA"] == round(tm.drive["tray"]["TB"] - 1.0, 3) == 5.35
+    assert "drive tray->TA = drive tray->TB - 0.45 m of rail" in tm.estimated
+    collect = timing.collect
+
+    def with_vision_to_B(paths):
+        s = collect(paths)
+        assert ("tray", "TA") not in s["drive"] and ("vision", "TB") not in s["drive"]
+        s["drive"][("vision", "TB")] = [5.3, 5.4, 5.5]
+        return s
+
+    monkeypatch.setattr(timing, "collect", with_vision_to_B)
+    tm = timing.fit([str(f) for f in files], "fair")
+    assert tm.drive["tray"]["TA"] == tm.drive["vision"]["TB"] == 5.4
+    assert tm.drive["bin"]["TA"] == 5.4
+    assert "drive tray->TA = drive vision->TB" in tm.estimated
+
+
+V42_SEED0_DEV = ROOT / "results/v4/v42_cell/dev/v42_seed0_lw_n30_seeds4-5-6.json"
+
+
+@pytest.mark.skipif(not V42_SEED0_DEV.exists(), reason="v42_seed0's development shifts not here")
+def test_v42_seed0s_development_shifts_fit():
+    """The dev stage at e839518 (2026-12-13): v42_seed0's three lw shifts never drove tray->TA
+    and the fit refused them (KeyError('TA')). Now fitted, binding, with tray->TA estimated
+    (where its shifts again leave it unlogged)."""
+    tm = fitter.fit_cell([V42_SEED0_DEV], "v42_seed0")
+    assert fitter.gaps(tm) == []
+    assert tm.observed["source"]["binding"] is True
+    if "drive tray->TA = drive vision->TB" in tm.estimated:
+        assert tm.drive["tray"]["TA"] == tm.drive["vision"]["TB"]
+
+
 # --- the report ----------------------------------------------------------------------------------
 def _result(name: str, rates: dict[int, tuple[int, float, int]]) -> dict:
     """A cell's result with per shift (judged, shift_s, not tested)."""

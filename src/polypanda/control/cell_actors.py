@@ -397,6 +397,9 @@ def set_down_held(ctl, part, target: dict, rec: dict) -> None:
         ctl.step(ctl.config.grip_steps)
         ctl.vertical(ctl.d.site_xpos[ctl.arm.tcp_site][:2].copy(), carry, yaw)
         ctl.arrive()
+        if not in_carry_posture(ctl):       # (as PolicyPlace's hand-back: the next pick's start)
+            ctl.to_carry()
+            rec["hand_back"].append("carry")
 
 
 # --- the learned actors ---------------------------------------------------------------------------
@@ -723,6 +726,12 @@ class PolicyPlace(LiveActor):
         out, st, _ = self.run(ctl, part=part, target=target)
         rec = {"skill": self.judged(out, st)}
         self.rise(ctl, rec)         # (a module still held: the slot sets it down, PlaceActor)
+        if not ctl.cell.attached(part):
+            # the hand empty: back into the carry posture, as every scripted place ends
+            # (place_at, tray_place: to_carry), so the next job (the pick: its contract's
+            # "carry posture") starts where its skill was trained; the episode ends over the
+            # pocket, the wrist turned (dev stage 2026-12-13, docs/v4_2_cell.md)
+            self.carry(ctl, rec)
         return rec
 
 
