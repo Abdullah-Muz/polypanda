@@ -500,9 +500,6 @@ def test_a_pneumatic_signal_that_fails_blocks_its_tester(cell):
     assert out["blocked"] == ["TC"], out
 
 
-@pytest.mark.xfail(strict=True, reason="new: a tester whose door will not open while it holds a "
-                   "tested module is blocked with the module in it (serve, door_open branch): "
-                   "never sorted nor cleared")
 def test_a_door_that_fails_to_reopen_on_a_tested_module(cell):
     # TA's second opening fails (both attempts): its module has been tested inside
     calls = {"n": 0}
@@ -512,7 +509,24 @@ def test_a_door_that_fails_to_reopen_on_a_tested_module(cell):
             calls["n"] += 1
             return calls["n"] in (2, 3)
         return False
-    assert_recovers(shift(cell, door=TeleDoor(Sched(on))))
+    out = assert_recovers(shift(cell, door=TeleDoor(Sched(on))))
+    assert out["blocked"] == ["TA"], out
+    assert ends(out)[0] == "cleared (door would not open)", out
+
+
+def test_a_door_that_fails_to_reopen_on_a_module_knocked_out_by_the_close(cell):
+    # TA's first close knocks its module out of its seat (its test does not start), and the
+    # opening to take it back fails (both attempts): take_back's door_open branch
+    calls = {"n": 0}
+
+    def on(ctl, k, tester=None, command=None):
+        if tester == "TA" and command == "open":
+            calls["n"] += 1
+            return calls["n"] in (2, 3)
+        return False
+    out = assert_recovers(shift(cell, door=TeleDoor(Sched(on), knock_close=Sched({0}))))
+    assert out["blocked"] == ["TA"], out
+    assert ends(out)[0] == "cleared (door would not open)", out
 
 
 @pytest.mark.xfail(strict=True, reason="new: a door that will not close blocks its tester with the "

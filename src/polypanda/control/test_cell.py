@@ -27,7 +27,8 @@ remain), the one that has waited longest: the one whose test finished first (emp
 from when they became empty; at the start of a shift A, then B, then C). If none needs it, the
 robot waits at the tester that will finish first. Faulted testers (a test aborted: lid opened or
 module unseated while running) are served the same way, the module going to the REWORK tray; a
-tester whose door fails twice in a row is taken out of the shift (blocked).
+tester whose door fails twice in a row is taken out of the shift (blocked), and a module shut in
+a tester that will not open is cleared by an operator first ("door would not open").
 
 **Actor slots, where learned skills plug in** (everything else is scripted in v4.1):
 - the **door** (`door`, a `DoorActor`): opens and closes a lid or drawer tester by its handle.
@@ -1573,6 +1574,11 @@ class TestCellController(ScriptedTending):
         self.measure(name)
         if not self.open_tester(name):
             self.fail(None, "door_open", tester=name)
+            if m.part is not None:
+                # a module (tested, its test aborted, or seated) is shut in a tester that will
+                # not open: an operator takes it out (counted, not sorted) before the tester is
+                # taken out of the shift, or it would stay there unaccounted
+                self.operator_clears(m.part, self.record_of(m.part), "door would not open")
             self.blocked.add(name)
             return
         if m.state in (DONE, FAULT) or m.part is not None:
@@ -1622,6 +1628,7 @@ class TestCellController(ScriptedTending):
         m = self.cell.machines[name]
         if not self.open_tester(name):
             self.fail(rec, "door_open", tester=name)
+            self.operator_clears(part, rec, "door would not open")     # (as serve's)
             self.blocked.add(name)
             return
         with self.doing("unload", name, rec.index):
