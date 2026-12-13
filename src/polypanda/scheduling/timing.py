@@ -200,23 +200,36 @@ def _fill(drive: dict, fetch: dict, sort: dict, estimated: list) -> None:
       and from the FAIL bin (the robot always fetched next): as from the PASS tray (to TB, at
       the vision station's own stop: as from the PASS tray to TA, at the tray's stop); from
       home (only TA is logged: v4.1 starts there): as to TA;
+    - the drive from the PASS tray to TA, if never logged (the robot drives from the tray only
+      in the end-of-shift drain, to the testers still loaded then; a cell whose last loads leave
+      TA empty never makes it): as from the vision station to TB, the converse of that estimate
+      (each a swing at the robot's own rail stop). A drive with neither is refused (ValueError);
     - the place into the REWORK tray, if never logged: 12.2 s (v4.1's scripted cell)."""
     rail = fetch["TA"] - fetch["TB"]                      # 0.45 m less of rail
     if "vision" not in fetch:
         fetch["vision"] = round(fetch["tray"] - rail, 3)
         estimated.append("fetch from vision = fetch from tray - 0.45 m of rail")
+
+    def logged(src: str, k: str) -> float:
+        if k not in drive.get(src, {}):
+            raise ValueError(f"no drive {src}->{k} logged, nor one to estimate it from")
+        return drive[src][k]
+
+    if "TA" not in drive.get("tray", {}) and "TB" in drive.get("vision", {}):
+        drive.setdefault("tray", {})["TA"] = drive["vision"]["TB"]
+        estimated.append("drive tray->TA = drive vision->TB")
     for k in TESTERS:
         for src, ref in (("vision", "tray"), ("bin", "tray"), ("home", None)):
             drive.setdefault(src, {})
             if k in drive[src]:
                 continue
             if src == "home":
-                drive[src][k] = drive["home"]["TA"]
+                drive[src][k] = logged("home", "TA")
             elif src == "vision" and k == "TB":
                 # the same rail stop, swung round as from the PASS tray to TA (its stop)
-                drive[src][k] = drive["tray"]["TA"]
+                drive[src][k] = logged("tray", "TA")
             else:
-                drive[src][k] = drive[ref][k]
+                drive[src][k] = logged(ref, k)
             estimated.append(f"drive {src}->{k}")
     for k in TESTERS:
         drive.setdefault(k, {})
