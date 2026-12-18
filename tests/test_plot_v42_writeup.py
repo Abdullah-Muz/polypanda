@@ -245,6 +245,22 @@ def test_cell_c1_renders_whichever_way_the_unload_went(pw, loo, learned, cells):
     assert d["seeds"]["seed1"]["C1"]["met"] is False and d["seeds"]["seed2"]["C2"]["met"] is False
 
 
+def test_cell_c1_reads_the_learned_jobs_from_the_cells_definition(pw):
+    """The learned door's jobs carry no skill record, so the report's `learned_skills` omits
+    the door (seen on the e839518 development shifts); the figure reads C3's `learned` (the
+    cell's definition) and the unrounded rates where the report gives them."""
+    rep = cell_report(["pick", "place"], ["pick", "insertion", "place"])   # (no door record)
+    for k in ("seed0", "seed1", "seed2"):
+        rep["C3"][f"v42_{k}"]["learned"] = ["pick", "insertion", "door", "place"]
+    rep["C1"]["seed0"] |= {"v42": 63.05, "v42_exact": 63.0468}
+    put(pw, pw.CELL_REPORT, rep)
+    pw.main(["--only", "v4_2_cell_c1"])
+    d = numbers(pw, "v4_2_cell_c1")
+    assert d["learned_in_v42"] == ["pick", "insertion", "door", "place"]
+    assert d["scripted_in_v42"] == ["unload", "present"]
+    assert d["seeds"]["seed0"]["rates_per_hour"]["v42"] == 63.0468
+
+
 @pytest.mark.parametrize("kw, why", [
     ({"problems": ["fair: not run from a clean tree"]}, "integrity: fair: not run"),
     ({"pending": ["loo_place_seed2"]}, "cells pending: loo_place_seed2"),

@@ -1026,7 +1026,10 @@ def cell_c1(listed: dict, args=None) -> None:
     keys = [f"seed{s}" for s in SEEDS]
     loo = list(rep["C5"]["seed0"])
     n_cells = 1 + len(keys) * (2 + len(loo))
-    learned = {k: [j for j in JOBS if j in rep["C3"][f"v42_{k}"]["learned_skills"]]
+    # the cell's definition (`learned`, scripts/v42_cell_report.py's C3); `learned_skills` lists
+    # only the jobs with a skill record, which the learned door's jobs do not carry
+    learned = {k: [j for j in JOBS if j in (rep["C3"][f"v42_{k}"].get("learned")
+                                            or rep["C3"][f"v42_{k}"]["learned_skills"])]
                for k in keys}
     if len({tuple(v) for v in learned.values()}) != 1:
         raise SystemExit(f"{name}: refused, the seeds' v4.2 cells learn different jobs: "
@@ -1037,9 +1040,14 @@ def cell_c1(listed: dict, args=None) -> None:
     seeds = {}
     for k in keys:
         c1, c2, c4 = rep["C1"][k], rep["C2"][k], rep["C4"][k]
-        fair = c1["fair"]
-        rates = {"fair": fair, "v42": c1["v42"], "v41style": c4["v41style"]["per_hour"]}
-        rates |= {f"loo_{s}": rep["C5"][k][s]["loo"]["per_hour"] for s in loo}
+        # (unrounded where the report gives it, so a label agrees with the filled text on a
+        # tie such as 31.65)
+        fair = c1.get("fair_exact", c1["fair"])
+        rates = {"fair": fair, "v42": c1.get("v42_exact", c1["v42"]),
+                 "v41style": c4["v41style"].get("per_hour_exact", c4["v41style"]["per_hour"])}
+        rates |= {f"loo_{s}": rep["C5"][k][s]["loo"].get("per_hour_exact",
+                                                          rep["C5"][k][s]["loo"]["per_hour"])
+                  for s in loo}
         seeds[k] = {"rates_per_hour": rates,
                     "vs_fair_pct": {c: round(100 * (r / fair - 1), 1) for c, r in rates.items()
                                     if c != "fair"},
