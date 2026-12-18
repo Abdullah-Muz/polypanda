@@ -262,30 +262,33 @@ TODO(v4.2 cell): the cell's lesson (C4: what the v4.2 skills add over the v4.1-s
 
 Blue boxes are learned (reinforcement learning); grey boxes are scripted.
 
-**The v4.1 test cell.** One visit to a tester. The robot opens doors with an empty hand, so each visit unloads the tested module first, then brings the next; it serves the testers in turn, the one waiting longest first, while each test runs.
+**The v4.2 test cell.** One visit to a tester. Blue: a locked PPO policy, each training seed's own; the pick, the place and the insertion are pure PPO, and the door cloned a mixed teacher, then PPO. Grey: scripted. The unload and the presentation run their speed-matched fair scripts, the baselines the learned versions were measured against: the learned unload did not lock in three rounds, and the learned presentation was stopped after three pilots. The robot opens doors with an empty hand, so each visit unloads the tested module first, then brings the next. It serves next the tester whose visit would free it soonest (svf), with visit times fitted per cell, and an operator clears what the robot fails on.
 
 ```mermaid
 flowchart TD
-    N[pick the tester that has waited longest] --> D[drive along the rail to it]
-    D --> O[open the lid or drawer, hand empty<br/>learned door · tester C opens itself]
+    N[choose the next tester:<br/>TA lid, TB drawer or TC pneumatic<br/>svf scheduler · shortest visit first] --> D[drive along the rail to it]
+    D --> O[open the lid or drawer, hand empty<br/>PPO door policy · TC opens itself]
     O --> Q{a tested module inside?}
-    Q -- yes --> U[unload it]
-    U --> V[inspect on the fly<br/>its front turned to the vision camera]
+    Q -- yes --> U[unload it from the nest<br/>scripted compliant pull<br/>the learned unload did not lock]
+    U --> V[present its front to the vision camera<br/>scripted · the learned one was stopped]
     V --> SO{sort}
-    SO -- "passed, no visible defect" --> P([PASS tray])
-    SO -- "failed, or a visible defect" --> F([FAIL bin])
-    P --> FE
-    F --> FE
-    Q -- "no, it is empty" --> FE[fetch the next module from the conveyor<br/>scan its barcode, pick it]
-    FE --> DB[drive back to the tester]
-    DB --> I[seat it in the tight nest<br/>learned insertion · pure PPO]
-    I -- "would not seat after its retries" --> RW([REWORK tray, not tested])
-    I --> C[close the tester<br/>learned door]
+    SO -- "passed, no visible defect" --> PP[set it in a 1 mm PASS tray pocket<br/>PPO place policy · in-hand input clamped]
+    SO -- "failed, or a visible defect" --> PF[set it in the FAIL bin<br/>PPO place policy]
+    PP --> FE
+    PF --> FE
+    Q -- "no, it is empty" --> FE[fetch the next module from the conveyor<br/>scan its barcode]
+    FE --> PK[pick it for insertion<br/>PPO pick policy · one retry]
+    PK --> DB[drive back to the tester]
+    DB --> I[seat it in the tight nest<br/>PPO insertion policy]
+    I -- "would not seat after its retries" --> RW([REWORK tray, not tested<br/>set there by the PPO place policy])
+    I --> C[close the tester<br/>PPO door policy]
     C --> T[45 s electrical test runs<br/>while the robot serves the next tester]
     T --> N
+    PK -. "not held after its retry" .-> OP([operator: clears a module a job failed on,<br/>swaps the full PASS tray, empties the REWORK tray])
+    RW -.-> OP
     classDef learned fill:#2563eb,stroke:#1e40af,color:#ffffff
     classDef scripted fill:#e5e7eb,stroke:#6b7280,color:#111827
-    class O,I,C learned
+    class O,PP,PF,PK,I,C learned
     class N,D,U,V,SO,FE,DB,T scripted
 ```
 
@@ -323,7 +326,34 @@ flowchart TD
 ```
 
 <details>
-<summary><b>Earlier systems:</b> the v4.0 machine-tending line and the v3 work-order cell</summary>
+<summary><b>Earlier systems:</b> the v4.1 test cell, the v4.0 machine-tending line and the v3 work-order cell</summary>
+
+**v4.1: the test cell.** One visit to a tester. Only the door and the insertion are learned. The robot opens doors with an empty hand, so each visit unloads the tested module first, then brings the next; it serves the testers in turn, the one waiting longest first, while each test runs.
+
+```mermaid
+flowchart TD
+    N[pick the tester that has waited longest] --> D[drive along the rail to it]
+    D --> O[open the lid or drawer, hand empty<br/>learned door · tester C opens itself]
+    O --> Q{a tested module inside?}
+    Q -- yes --> U[unload it]
+    U --> V[inspect on the fly<br/>its front turned to the vision camera]
+    V --> SO{sort}
+    SO -- "passed, no visible defect" --> P([PASS tray])
+    SO -- "failed, or a visible defect" --> F([FAIL bin])
+    P --> FE
+    F --> FE
+    Q -- "no, it is empty" --> FE[fetch the next module from the conveyor<br/>scan its barcode, pick it]
+    FE --> DB[drive back to the tester]
+    DB --> I[seat it in the tight nest<br/>learned insertion · pure PPO]
+    I -- "would not seat after its retries" --> RW([REWORK tray, not tested])
+    I --> C[close the tester<br/>learned door]
+    C --> T[45 s electrical test runs<br/>while the robot serves the next tester]
+    T --> N
+    classDef learned fill:#2563eb,stroke:#1e40af,color:#ffffff
+    classDef scripted fill:#e5e7eb,stroke:#6b7280,color:#111827
+    class O,I,C learned
+    class N,D,U,V,SO,FE,DB,T scripted
+```
 
 **v4.0: machine tending on a rail line.** The learned door opens and closes benchtop machines it has never seen; everything else in the cycle is the line's scripted code.
 
