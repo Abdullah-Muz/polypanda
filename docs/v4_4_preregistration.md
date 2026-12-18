@@ -1,6 +1,6 @@
 # v4.4 pre-registration: place v2, unload v2 and the chain
 
-> **CANDIDATE for the user's approval as the v4.4 pre-registration; nothing may run against it until the user approves it and a GO marker names the approval commit.** No set is drawn, no seed used, nothing trained or evaluated for it. It still holds `[[FOR THE USER: ...]]` markers (2026-12-18): each is answered and removed before approval, and the launcher refuses the text while one is left.
+> **CANDIDATE for the user's approval as the v4.4 pre-registration; nothing may run against it until the user approves it and a GO marker names the approval commit.** No set is drawn, no seed used, nothing trained or evaluated for it. It still holds markers for the user (FOR THE USER, in double square brackets, 2026-12-18): each is answered and removed before approval, and the launcher refuses the text while one is left.
 
 *From [v4_x_learned_unload_proposal.md](v4_x_learned_unload_proposal.md) §4 (`9394b30`), the user's decisions of 2026-12-12, a review, readings R1 and R2 (`docs/future_place_tolerance.md` §5, `future-place-tolerance` `9f79be6`), and an independent review of `07e43fe` (2026-12-18; what it changed: §12). It changes no v4.2 or v4.3 doc, set, config or lock. Rationale: the appendix.*
 
@@ -174,7 +174,7 @@ At most two processes at once, budgeted at **3.5 GB each plus 3 GB free** (decid
 
 ## 11. Before approval
 
-- [ ] Every `[[FOR THE USER: ...]]` marker answered and removed (dated notes where the text changes).
+- [ ] Every marker for the user (FOR THE USER, in double square brackets) answered and removed (dated notes where the text changes).
 - [ ] The user approves this text; "Approved by the user on <date>" becomes its first line and the CANDIDATE banner is removed; the GO marker names that approval commit.
 - [ ] The code (`v44-place-v2-code` `199393b`, or a later tip the user names) merged with this doc at the approval commit; its round sheet filled from §3 (pool 1,200, share 0.5, 150 top-ups, builder seed 790000, the corner not gating); the templates', `place_v2_round.py`'s, `v44_seeds.py`'s and the code notes' pointers to the DRAFT (`7c9c485`) re-pointed to this doc.
 - [ ] B2's configs brought onto the v4.4 branch, sha256 matching `v42-unload-r2`.
@@ -183,7 +183,7 @@ At most two processes at once, budgeted at **3.5 GB each plus 3 GB free** (decid
 
 ## 12. Revision of 2026-12-18 (an independent review of `07e43fe`)
 
-No bar was made stricter or looser; the two readings that would change one are `[[FOR THE USER]]` markers.
+No bar was made stricter or looser; every reading or choice that would change one is left to the user in a marker (§0, §3, §5).
 - §3: the code is cited at `199393b` (it was `50d0f8d`, before the Zo clamp and the CANDIDATE refusal).
 - §3, the pilot's item 1: the flipped-bin probe given reset seeds 782150-782173 (round 2's 730000+ are v4.2's, refused by `v44_seeds`); the bin count stated as 14 of 19, as v4.2 read it; the trays' timing a marker.
 - §0: the user's rule of 2026-12-12 on NO-GO pilots contradicted itself; written as the reading recommended, with a marker.
