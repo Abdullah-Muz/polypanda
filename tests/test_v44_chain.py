@@ -1,0 +1,166 @@
+"""v4.4 chain evaluator (polypanda.evaluation.v44_chain, scripts/evaluate_chain_v44.py): the
+arms, the stage attribution and the time, and its output read by v44_gates' chain and baseline
+readers (synthetic rows: no physics, no set of the pre-registration)."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+from polypanda.evaluation import v44_chain as vc
+from polypanda.evaluation import v44_gates as vg
+from polypanda.evaluation import v44_sets as vs
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+V42 = "run:runs/cell_place_r2_seed0@final"
+
+
+def ok(t, **kw):
+    return {"success": True, "failure": None, "time_s": t, **kw}
+
+
+def bad(t, kind):
+    return {"success": False, "failure": kind, "time_s": t}
+
+
+def test_the_arms():
+    assert vc.arm_of("script", "script") == "scripted"
+    assert vc.arm_of("run:runs/u", "run:runs/p") == "learned"
+    assert vc.arm_of("run:runs/u", "baseline-zo:" + V42) == "baseline"
+    assert vc.arm_of("run:runs/u", V42) == "other"           # the locked v4.2 place, x clamp
+    assert vc.arm_of("script", "run:runs/p") == "other"      # section 7's descriptive chain
+    with pytest.raises(ValueError):
+        vc.arm_of("compliant", "script")
+    rec = vc.ChainActors("run:runs/u", "baseline-zo:" + V42, 0).record()
+    assert rec["learned"] is False and rec["arm"] == "baseline" and "baseline" in rec["label"]
+    assert vc.ChainActors("run:runs/u", "run:runs/p", 1).record()["learned"] is True
+    assert vc.ChainActors("run:runs/u", V42).record()["place_clamp"].startswith("x ")
+
+
+def test_a_failure_ends_the_episode_at_its_stage():
+    r = vc.chain_row(3, {"unload": bad(15.0, "jammed")})
+    assert (r["success"], r["stage"], r["failure"], r["time_s"]) == (False, "unload",
+                                                                     "unload:jammed", 15.0)
+    assert "present" not in r
+    r = vc.chain_row(4, {"unload": ok(7.0), "present": {**bad(4.0, "blurred"), "drive_s": 2.0}})
+    assert (r["stage"], r["failure"], r["time_s"]) == ("present", "present:blurred", 13.0)
+    r = vc.chain_row(5, {"unload": ok(7.0), "present": {**ok(4.0), "drive_s": 2.0},
+                         "place": bad(6.0, "not_seated")}, {"tester": "TA"})
+    assert (r["stage"], r["failure"], r["time_s"], r["tester"]) == ("place", "place:not_seated",
+                                                                    19.0, "TA")
+    r = vc.chain_row(6, {"unload": ok(7.0), "present": {**ok(4.0), "drive_s": 2.0},
+                         "place": ok(6.5)})
+    assert (r["success"], r["stage"], r["failure"], r["time_s"]) == (True, None, None, 19.5)
+    with pytest.raises(ValueError):                    # a stage missing after a success
+        vc.chain_row(7, {"unload": ok(7.0)})
+
+
+def _rows(n, fail_at=(), t=20.0, stage="place"):
+    out = []
+    for i in range(n):
+        if i in fail_at:
+            o = {"unload": ok(7.0), "present": {**ok(4.0), "drive_s": 2.0},
+                 "place": bad(6.0, "not_seated")} if stage == "place" else \
+                {"unload": bad(15.0, "jammed")}
+        else:
+            o = {"unload": ok(7.0), "present": {**ok(4.0), "drive_s": 2.0},
+                 "place": ok(t - 13.0)}
+        out.append(vc.chain_row(i, o))
+    return out
+
+
+def _data(name="chain_final_v1", n=1200):
+    return {"name": name, "digest": "d" * 12, "n": n, "set": "chain_final_v1"}
+
+
+def test_the_output_is_what_the_chain_reader_reads():
+    data = _data()
+    per_seed = {}
+    for s in vg.SEEDS:
+        learned = vc.chain_output(_rows(1200, fail_at=range(0, 15 + s * 3), t=19.0), data,
+                                  vc.ChainActors("run:runs/u", "run:runs/p", s))
+        scripted = vc.chain_output(_rows(1200, t=20.0), data, vc.ChainActors("script", "script"))
+        per_seed[str(s)] = {"chain": json.loads(json.dumps(learned)),
+                            "scripted": json.loads(json.dumps(scripted)),
+                            "U1": True, "PV1": True, "PV2": True, "time_bar": True}
+    res = vg.read_chain(per_seed)
+    assert res["verdict"] == "READ" and res["problems"] == []
+    assert [res["seeds"][k]["verdict"] for k in "012"] == ["win", "miss", "miss"]
+    assert res["seeds"]["0"]["failures_by_stage"] == {"place": 15}
+    assert res["headline"] is None and res["counts_of_3"] == {"win": 1, "tie": 0, "miss": 2}
+
+
+def test_the_baseline_arm_is_read_as_not_learned_and_a_learned_arm_is_refused_there():
+    data = _data()
+    arm = vc.chain_output(_rows(1200, fail_at=(5,), stage="unload"), data,
+                          vc.ChainActors("run:runs/u", "baseline-zo:" + V42, 0))
+    sc = vc.chain_output(_rows(1200), data, vc.ChainActors("script", "script"))
+    res = vg.read_baseline({"0": {"arm": arm, "scripted": sc}})
+    assert res["verdict"] is None and res["seeds"]["0"]["failures_by_stage"] == {"unload": 1}
+    learned = vc.chain_output(_rows(1200), data, vc.ChainActors("run:runs/u", "run:runs/p", 0))
+    with pytest.raises(ValueError, match="learned"):
+        vg.read_baseline({"0": {"arm": learned, "scripted": sc}})
+
+
+def test_a_rehearsal_or_a_short_run_is_never_the_chains_reading():
+    reh = vc.chain_output(_rows(1200), _data("REHEARSAL_chain_final_v1"),
+                          vc.ChainActors("script", "script"))
+    assert reh["summary"]["set"] == "REHEARSAL_chain_final_v1"
+    with pytest.raises(ValueError, match="not chain_final_v1"):
+        vg.rows_of(reh, vg.CHAIN)
+    short = vc.chain_output(_rows(5), _data(n=5), vc.ChainActors("script", "script"))
+    with pytest.raises(ValueError, match="episodes 0-1199"):
+        vg.rows_of(short, vg.CHAIN)
+
+
+def test_a_chain_set_is_checked_on_load(tmp_path):
+    eps = [{"i": i, "unload": {"noise_seed": 10**9 + i}, "present_seed": 2 * 10**9 + i,
+            "place": {"noise_seed": 10**9 + 100 + i}} for i in range(3)]
+    good = {"name": "REHEARSAL_chain_final_v1", "set": "chain_final_v1", "kind": "chain",
+            "rehearsal": True, "seed": 551000, "n": 3, "digest": vs.digest_of(eps),
+            "episodes": eps}
+    p = tmp_path / "s.json"
+    p.write_text(json.dumps(good))
+    assert vc.load_chain_set(p)["n"] == 3
+    for change in ({"digest": "0" * 12}, {"kind": "unload"},
+                   {"name": "chain_final_v1x", "rehearsal": False},
+                   {"name": "chain_final_v1"}):                 # a rehearsal not named as one
+        p.write_text(json.dumps({**good, **change}))
+        with pytest.raises(ValueError):
+            vc.load_chain_set(p)
+
+
+def test_the_real_set_is_refused_before_any_physics(tmp_path):
+    import evaluate_chain_v44 as cli
+    a = argparse.Namespace(out=str(tmp_path / "o.json"), one_shot=False, n=5,
+                           go=tmp_path / "GO_V44")
+    real = {"name": "chain_final_v1", "seed": 20261298, "n": 1200}
+    why = " ".join(cli.preflight(a, real))
+    assert "--one-shot" in why and "no --n" in why and "GO" in why
+    reh = {"name": "REHEARSAL_chain_final_v1", "rehearsal": True, "seed": 551000, "n": 3}
+    assert cli.preflight(a, reh) == []
+    assert cli.preflight(a, {**reh, "seed": 782000})        # a reserved seed, even rehearsed
+    a.one_shot = True
+    assert cli.preflight(a, reh)                            # one-shot is the real set's
+
+
+def test_the_grip_rib_is_recorded_beside_the_offset(monkeypatch):
+    import types
+
+    import numpy as np
+
+    from polypanda.control import sensing
+    calls = []
+    env = types.SimpleNamespace(ctl="ctl", seen=(np.zeros(3), 0.3),
+                                _note_grip=lambda: calls.append("orig"))
+    monkeypatch.setattr(sensing, "in_hand_from_grasp",
+                        lambda ctl, c, rib: sensing.InHand(np.zeros(3), 1.5708))
+    vc.note_grip_rib(env)
+    env._note_grip()
+    assert calls == ["orig"] and env.grip_rib == pytest.approx(1.5708)
