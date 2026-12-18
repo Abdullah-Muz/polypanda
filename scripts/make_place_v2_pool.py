@@ -20,6 +20,17 @@ its pool streams, 790000-799999 (polypanda.evaluation.v44_seeds).
 
 The numbers (share, n, seed, inputs) are the caller's; there are no defaults for them.
 
+v4.4 tooling (the pre-registration's section 3; NOT pre-registered itself): **the real pool**,
+`data/handoff/cell_place_v2_handoffs_train_v1.json` (any output named so, or under data/handoff/),
+is built only from the APPROVED pre-registration at HEAD (v44_sets.prereg_problems: refused while
+it carries a DRAFT or CANDIDATE banner, lacks its approval line or keeps a marker), with the
+user's GO line "draw <40-hex commit>" in ~/scratch/logs/v44/GO_V44, and only with section 3's
+numbers (`real_pool_problems`): v4.2's 600 training hand-offs as the scripted input, the
+off-centre inputs exactly the 450 roll-outs and the 150 top-ups of
+scripts/make_place_v2_offcentre.py (neither a rehearsal), share 0.5, n 1,200, seed 790000.
+`--rehearsal` builds the same way at any banner, into a file named REHEARSAL_* outside
+data/handoff/, marked "rehearsal": true. A rehearsal input is refused outside a rehearsal.
+
   uv run python scripts/make_place_v2_pool.py \\
       --scripted data/handoff/cell_place_handoffs_train_v2.json \\
       --offcentre <rollouts>.json [...] --share 0.5 --n 600 --seed <s> \\
@@ -134,6 +145,73 @@ def build(scripted: Path, offcentre: list[Path], share: float, n: int, seed: int
             "handoffs": handoffs}
 
 
+# v4.4 tooling: the real pool (the pre-registration's section 3)
+REAL_POOL = "cell_place_v2_handoffs_train_v1.json"
+REAL = {"share": 0.5, "n": 1200, "seed": 790000, "rollouts": 450, "topups": 150,
+        "scripted": "data/handoff/cell_place_handoffs_train_v2.json"}
+REHEARSAL = "REHEARSAL_"
+GO_FILE = Path("~/scratch/logs/v44/GO_V44").expanduser()
+
+
+def is_real_pool(out: Path) -> bool:
+    hd = (ROOT / "data" / "handoff").resolve()
+    return out.name == REAL_POOL or hd in out.resolve().parents
+
+
+def real_pool_problems(scripted: Path, offcentre: list[Path], share: float, n: int,
+                       seed: int) -> list[str]:
+    """Why these inputs and numbers are not section 3's pool (empty: they are)."""
+    bad = []
+    if (share, n, seed) != (REAL["share"], REAL["n"], REAL["seed"]):
+        bad.append(f"share {share}, n {n}, seed {seed}: section 3's are {REAL['share']}, "
+                   f"{REAL['n']}, {REAL['seed']}")
+    if Path(scripted).resolve() != (ROOT / REAL["scripted"]).resolve():
+        bad.append(f"the scripted input {scripted}, not {REAL['scripted']}")
+    parts = {}
+    for p in offcentre:
+        d = json.loads(Path(p).read_text())
+        parts.setdefault(d.get("part"), []).append((p, d))
+    if sorted(parts) != ["rollouts", "topups"] or any(len(v) != 1 for v in parts.values()):
+        bad.append("the off-centre inputs are not one roll-outs file and one top-ups file "
+                   "(scripts/make_place_v2_offcentre.py)")
+        return bad
+    for kind in ("rollouts", "topups"):
+        p, d = parts[kind][0]
+        if d.get("rehearsal"):
+            bad.append(f"{p}: a rehearsal")
+        if d.get("seed") != REAL["seed"]:
+            bad.append(f"{p}: seed {d.get('seed')}, not {REAL['seed']}")
+        if len(d["handoffs"]) != REAL[kind]:
+            bad.append(f"{p}: {len(d['handoffs'])} hand-offs, not {REAL[kind]}")
+        if digest_of(d["handoffs"]) != d.get("digest"):
+            bad.append(f"{p}: the digest does not match its hand-offs")
+    return bad
+
+
+def approval_problems(go: Path) -> list[str]:
+    from polypanda.evaluation import v44_sets as vs
+    r = subprocess.run(["git", "-C", str(ROOT), "show", f"HEAD:{vs.PREREG}"],
+                       capture_output=True, text=True)
+    bad = vs.prereg_problems(r.stdout) if r.returncode == 0 else [f"no {vs.PREREG} at HEAD"]
+    return bad + vs.go_problems(go, "draw", ROOT)
+
+
+def rehearsal_problems(out: Path, rehearsal: bool, inputs: list[Path]) -> list[str]:
+    bad = []
+    marked = [str(p) for p in inputs if json.loads(Path(p).read_text()).get("rehearsal")]
+    if rehearsal:
+        if not out.name.startswith(REHEARSAL):
+            bad.append(f"a rehearsal's file is named {REHEARSAL}*, not {out.name}")
+        if is_real_pool(out):
+            bad.append("a rehearsal is never the real pool nor written under data/handoff/")
+    else:
+        if marked:
+            bad.append(f"rehearsal inputs outside a rehearsal: {marked}")
+        if out.name.startswith(REHEARSAL):
+            bad.append(f"{out.name}: a rehearsal's name outside a rehearsal")
+    return bad
+
+
 def git_head() -> str | None:
     try:
         return subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], check=True,
@@ -150,13 +228,24 @@ def main(argv=None) -> None:
     p.add_argument("--n", type=int, required=True)
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--rehearsal", action="store_true",
+                   help="v4.4: a rehearsal (REHEARSAL_* outside data/handoff/), at any banner")
+    p.add_argument("--go", type=Path, default=GO_FILE)
     a = p.parse_args(argv)
     try:
         check_out(a.out, [a.scripted, *a.offcentre])
+        bad = rehearsal_problems(a.out, a.rehearsal, [a.scripted, *a.offcentre])
+        if not a.rehearsal and is_real_pool(a.out):
+            bad += approval_problems(a.go)
+            bad += real_pool_problems(a.scripted, a.offcentre, a.share, a.n, a.seed)
+        if bad:
+            raise ValueError("REFUSE: " + "; ".join(bad))
         pool = build(a.scripted, a.offcentre, a.share, a.n, a.seed)
     except ValueError as exc:
         p.error(str(exc))
     pool = {**pool, "git": git_head()}
+    if a.rehearsal:
+        pool |= {"rehearsal": True, "not_the_pool": "a REHEARSAL: never place v2's pool"}
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(pool, indent=1))
     print(f"{pool['n']} hand-offs ({pool['n_offcentre']} off-centre, {pool['n_scripted']} "

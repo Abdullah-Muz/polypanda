@@ -59,3 +59,28 @@ Branch `v44-orch-work` (from `199393b`). Read from the CANDIDATE at `v44-candida
 | `polypanda.evaluation.v44_ledger` | The round counter: `~/scratch/logs/v44/ledger.jsonl`, one line per reading or milestone, each refused if the rules forbid it at that point (bias check before anything that uses `moved_handoff`; sets and pool drawn before a pilot; one pilot per round; a NO-GO pilot ends its round; at most 3 rounds; unload v2 cannot lock before place v2; its round 3 only after place v2 locks; section 5's one-shot order; section 7's stops). `status` says what may run next and which GO it waits for (`v44_place_v2_r1/GO_PLACE_V2_R1` for place v2 round 1, the launcher's; otherwise `v44/GO_<SKILL>_R<r>:pilot\|seeds`, `v44/GO_V44:bias\|draw\|oneshots\|chain`). It never writes a GO. |
 
 Not here (they run physics, so they are not reading code): the v4.4 set drawing, the pool's roll-outs and top-ups, the pilot's low-z probe, the place and unload evaluators on the v2 sets, the C2 replay, the chain evaluator, an unload v2 launcher, and rounds 2 and 3 of `launch_place_v2.sh` (round 1 only).
+
+
+## The pool's off-centre hand-offs and the pilot's low-z probe (tooling; not pre-registered)
+
+Branch `v44-orch-work`. From the CANDIDATE at `v44-candidates` `7a55ac1`, section 3. Rehearsed on throwaway seeds only; no section 3 or section 6 seed has been used.
+
+| File | What |
+|---|---|
+| `scripts/make_place_v2_offcentre.py rollouts` | One source's roll-outs (physics): the five sources (`cell_unload_r2_seed{0,1,2}`, `cell_unload_r3b_pilot_seed0`, `cell_unload_r3b2_pilot_seed0`, each `@final`, sha256 of model, normalization and env config recorded), 90 kept each. Attempt j draws on the named stream `place_v2_pool/<source>` under seed 790000 and resets on `790000 + 2000 k + j`, so 790000-799999. The run's own env for evaluation, its deterministic policy, the grip belief and its rib; then v4.2's speed-matched presentation (`make_cell_place_handoffs.Presenter(fast=True)`). A failed unload, a dropped module or an out-of-bounds hand-off is skipped and logged. |
+| `... topups` | The 150 top-ups (no physics): on `place_v2_pool/topups`, z uniform on -7 to -2 mm, x uniform on `--x-mm` (section 3 gives no x range), a base from v4.2's training pool, moved by `moved_handoff(..., "I", -0.8)` to that realized place. |
+| `... merge` | The five parts become the 450 roll-outs (all five sources, 90 each, digests intact). |
+| `scripts/make_place_v2_pool.py` | The real pool's guard: an output named `cell_place_v2_handoffs_train_v1.json` or under `data/handoff/` needs the approved text at HEAD, `GO_V44 : draw`, and section 3's numbers (v4.2's 600, one roll-outs file of 450 and one top-ups file of 150, share 0.5, n 1,200, seed 790000). `--rehearsal` writes `REHEARSAL_*` outside `data/handoff/`. |
+| `probes/place_v2_low_z.py` | The pilot's item 2: reset seeds 782000-782099, the env's own draw, the hand-off moved to x 0 / z -4 mm (model I, -0.8 mm), C2 (x clipped in the handed belief, z in the observation only), the final checkpoint, deterministic. It writes the `{"meta", "rows"}` record that `v44_gates pilot` reads as `low_z`, with no `wrap` step. Real runs are refused unless the text is approved and the run was trained with `obs_z_clamp_pool`. |
+
+- **The real builder** (no `--rehearsal`) is refused unless:
+  - the pre-registration at HEAD is approved;
+  - `GO_V44` has its `draw` line;
+  - the ledger shows the bias check PASS;
+  - seed 790000, the counts and the -0.8 mm correction are section 3's.
+- **A rehearsal** uses a throwaway seed (every reset seed it could use is checked against `v44_seeds`). Its files are marked `rehearsal` and are refused as real inputs.
+- **Readings this code makes** (each one is the code's, not the text's):
+  - "realized" for the bounds filter means the module's centre in the TCP frame from the hand-off (`rel_pos` less the TCP offset);
+  - a top-up's target is that absolute place, and its belief is model I's, so it equals the target;
+  - "drawn jointly with x" means x uniform on a caller-given range;
+  - the roll-outs use the deterministic policy and the training env's own tester draw.
