@@ -1,0 +1,174 @@
+"""v4.4 orchestration: the round counter and stop rules (polypanda.evaluation.v44_ledger) on stub
+ledgers. Nothing is run; every GO file here is written by the test (as the user would), in
+tmp_path, and the module is checked never to write one."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from polypanda.evaluation import v44_ledger as L
+
+BIAS = {"kind": "bias", "verdict": "PASS"}
+DRAWN = {"kind": "drawn", "verdict": None, "ref": "abc"}
+
+
+def pilot(skill, rnd, v):
+    return {"kind": "pilot", "skill": skill, "round": rnd, "verdict": v}
+
+
+def lock(skill, rnd, v):
+    return {"kind": "lock", "skill": skill, "round": rnd, "verdict": v}
+
+
+def steps(events):
+    return [s["step"] for s in L.next_steps(L.replay(events))]
+
+
+def test_start_waits_for_the_bias_check():
+    st = L.replay([])
+    nxt = L.next_steps(st)
+    assert len(nxt) == 1 and nxt[0]["step"] == "bias check" and nxt[0]["go"] == "v44/GO_V44:bias"
+    with pytest.raises(ValueError, match="bias check has not passed"):
+        L.replay([DRAWN])
+    with pytest.raises(ValueError, match="bias check has not passed"):
+        L.replay([{"kind": "bias", "verdict": "FAIL_FIX_AND_RECHECK"}, DRAWN])
+    st = L.replay([{"kind": "bias", "verdict": "TO_THE_USER"}])
+    assert "to the user" in L.next_steps(st)[0]["step"]
+    with pytest.raises(ValueError, match="went to the user"):
+        L.replay([{"kind": "bias", "verdict": "TO_THE_USER"}, BIAS])
+
+
+def test_draw_before_any_pilot():
+    with pytest.raises(ValueError, match="not drawn"):
+        L.replay([BIAS, pilot("place_v2", 1, "GO")])
+    s = steps([BIAS, DRAWN])
+    assert any("place_v2 round 1: its pilot" in x for x in s)
+    assert any("unload_v2 round 1: train the seeds" in x for x in s)   # pilot 2, post hoc GO
+
+
+def test_place_round_counter_and_no_go():
+    base = [BIAS, DRAWN]
+    st = L.replay(base + [pilot("place_v2", 1, "NO-GO")])
+    assert st["place_v2"]["round"] == 2 and st["place_v2"]["rounds_used"] == 1
+    with pytest.raises(ValueError, match="current round is 2"):          # no seed of it trains
+        L.replay(base + [pilot("place_v2", 1, "NO-GO"), lock("place_v2", 1, "LOCK")])
+    with pytest.raises(ValueError, match="one pilot per round"):
+        L.replay(base + [pilot("place_v2", 1, "GO"), pilot("place_v2", 1, "GO")])
+    with pytest.raises(ValueError, match="not GO"):
+        L.replay(base + [lock("place_v2", 1, "LOCK")])
+    s = steps(base + [pilot("place_v2", 1, "NO-GO")])
+    assert any("interlock (e2)" in x for x in s)
+    st = L.replay(base + [pilot("place_v2", 1, "GO"), lock("place_v2", 1, "NO_LOCK"),
+                          pilot("place_v2", 2, "GO"), lock("place_v2", 2, "LOCK")])
+    assert st["place_v2"]["status"] == "locked" and st["place_v2"]["rounds_used"] == 2
+
+
+def test_place_fails_three_rounds_stops_everything():
+    ev = [BIAS, DRAWN, pilot("place_v2", 1, "NO-GO"), pilot("place_v2", 2, "GO"),
+          lock("place_v2", 2, "NO_LOCK"), pilot("place_v2", 3, "NO-GO")]
+    st = L.replay(ev)
+    assert st["place_v2"]["status"] == "failed" and "unload stays scripted" in st["stopped"]
+    assert L.next_steps(st) == []
+    with pytest.raises(ValueError, match="stopped"):
+        L.replay(ev + [pilot("place_v2", 4, "GO")])
+    with pytest.raises(ValueError, match="stopped"):
+        L.replay(ev + [lock("unload_v2", 1, "LOCK")])
+
+
+def test_unload_waits_for_place_and_round_3_approval():
+    base = [BIAS, DRAWN]
+    with pytest.raises(ValueError, match="cannot lock before place v2"):
+        L.replay(base + [lock("unload_v2", 1, "LOCK")])
+    ok = base + [pilot("place_v2", 1, "GO"), lock("place_v2", 1, "LOCK"),
+                 lock("unload_v2", 1, "LOCK")]
+    assert L.replay(ok)["unload_v2"]["status"] == "locked"
+    with pytest.raises(ValueError, match="already had its pilot"):
+        L.replay(base + [pilot("unload_v2", 1, "GO")])
+    two = base + [pilot("place_v2", 1, "GO"), lock("place_v2", 1, "LOCK"),
+                  lock("unload_v2", 1, "NO_LOCK"), pilot("unload_v2", 2, "NO-GO")]
+    st = L.replay(two)
+    assert st["unload_v2"]["round"] == 3
+    nxt = [n for n in L.next_steps(st) if "unload_v2 round 3" in n["step"]]
+    assert nxt and nxt[0]["go"] == "v44/GO_UNLOAD_V2_R3:pilot"
+    # round 3 waits for place v2's lock (unreachable otherwise: every unload round-1 reading
+    # waits for it; the refusal is checked on the state directly)
+    st = L.replay(two)
+    st["place_v2"]["status"] = "open"
+    assert "after place v2 locks" in L.refusal(st, pilot("unload_v2", 3, "GO"))
+
+
+def test_oneshot_order_and_chain():
+    both = [BIAS, DRAWN, pilot("place_v2", 1, "GO"), lock("place_v2", 1, "LOCK"),
+            lock("unload_v2", 1, "LOCK")]
+    one = {"kind": "unload_oneshot", "verdict": "READ"}
+    pl = {"kind": "place_oneshot", "verdict": "READ"}
+    ch = {"kind": "chain", "verdict": "READ"}
+    bl = {"kind": "baseline", "verdict": None}
+    with pytest.raises(ValueError, match="order"):
+        L.replay(both + [pl])
+    with pytest.raises(ValueError, match="order"):
+        L.replay(both + [one, ch])
+    with pytest.raises(ValueError, match="with the chain"):
+        L.replay(both + [one, pl, bl])
+    assert "chain_final_v1" in steps(both + [one, pl])[0]
+    assert steps(both + [one, pl, ch, bl]) == ["done: write up (section 8)"]
+    with pytest.raises(ValueError, match="after both locks"):
+        L.replay(both[:-1] + [one])
+
+
+def test_unload_fails_three_rounds_place_one_shots_still_run():
+    ev = [BIAS, DRAWN, pilot("place_v2", 1, "GO"), lock("place_v2", 1, "LOCK"),
+          lock("unload_v2", 1, "NO_LOCK"), pilot("unload_v2", 2, "NO-GO"),
+          pilot("unload_v2", 3, "GO"), lock("unload_v2", 3, "NO_LOCK")]
+    st = L.replay(ev)
+    assert st["unload_v2"]["status"] == "failed" and st["stopped"] is None
+    assert "no learned chain" in steps(ev)[0]
+    pl = {"kind": "place_oneshot", "verdict": "READ"}
+    assert "primary endpoint is reported as a miss" in steps(ev + [pl])[0]
+    with pytest.raises(ValueError, match="no learned chain"):
+        L.replay(ev + [pl, {"kind": "chain", "verdict": "READ"}])
+
+
+def test_go_present(tmp_path):
+    d = tmp_path / "v44_place_v2_r1"
+    d.mkdir()
+    (d / "GO_PLACE_V2_R1").write_text("prereg " + "a" * 40 + "\npilot abc123\n")
+    assert L.go_present("v44_place_v2_r1/GO_PLACE_V2_R1:prereg", tmp_path)
+    assert not L.go_present("v44_place_v2_r1/GO_PLACE_V2_R1:pilot", tmp_path)   # short sha
+    assert not L.go_present("v44_place_v2_r1/GO_PLACE_V2_R1:seeds", tmp_path)
+    assert L.go_point("pilot", "place_v2", 1) == "v44_place_v2_r1/GO_PLACE_V2_R1:pilot"
+    assert L.go_point("seeds", "place_v2", 2) == "v44/GO_PLACE_V2_R2:seeds"
+
+
+def test_event_from_reading():
+    with pytest.raises(ValueError, match="INCOMPLETE"):
+        L.event_from_reading("pilot", {"gate": "pilot", "verdict": "INCOMPLETE"}, "place_v2", 1)
+    with pytest.raises(ValueError, match="not 'place-lock'"):
+        L.event_from_reading("lock", {"gate": "unload-lock", "verdict": "LOCK"}, "place_v2", 1)
+    e = L.event_from_reading("pilot", {"verdict": "NO-GO"}, "unload_v2", 2)   # its own gate
+    assert e == {"kind": "pilot", "verdict": "NO-GO", "skill": "unload_v2", "round": 2}
+
+
+def test_cli_records_and_never_writes_a_go(tmp_path, capsys):
+    led = tmp_path / "v44" / "ledger.jsonl"
+    rd = tmp_path / "bias_reading.json"
+    rd.write_text(json.dumps({"gate": "bias", "verdict": "PASS"}))
+    assert L.main(["record", "--ledger", str(led), "--kind", "bias", "--reading", str(rd)]) == 0
+    assert L.main(["record", "--ledger", str(led), "--kind", "drawn"]) == 2
+    assert L.main(["record", "--ledger", str(led), "--kind", "drawn", "--ref", "f00"]) == 0
+    p = tmp_path / "pilot_reading.json"
+    p.write_text(json.dumps({"gate": "pilot", "verdict": "GO"}))
+    assert L.main(["record", "--ledger", str(led), "--kind", "lock", "--skill", "place_v2",
+                   "--round", "1", "--reading", str(p)]) == 2           # a pilot reading
+    assert L.main(["record", "--ledger", str(led), "--kind", "pilot", "--skill", "place_v2",
+                   "--round", "1", "--reading", str(p)]) == 0
+    assert L.main(["record", "--ledger", str(led), "--kind", "pilot", "--skill", "place_v2",
+                   "--round", "1", "--reading", str(p)]) == 2           # one pilot per round
+    assert len(L.read_ledger(led)) == 3
+    capsys.readouterr()
+    assert L.main(["status", "--ledger", str(led), "--go-dir", str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    assert "WAITING for the user's GO v44_place_v2_r1/GO_PLACE_V2_R1:seeds" in out
+    assert not [f for f in tmp_path.rglob("GO*")]
