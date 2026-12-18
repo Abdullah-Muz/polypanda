@@ -1,0 +1,443 @@
+"""v4.4 tooling (NOT pre-registered; docs/v4_4_preregistration.md sections 2, 3 and 6 are the
+rules): the place on the v4.4 place sets, and the C2 replay of an unload's hand-offs through
+place v2. The physics is v4.2's (scripts/evaluate_place_v42.py's episode loop and rows,
+probes/place_gap_replay.py's moved hand-off); this module holds the parts with no simulation
+(tests/test_v44_place.py) and the env/actor builder both tools share, so that a replay's `check`
+runs the place exactly as the set evaluator ran it.
+
+**The sets** (section 6; drawn by scripts/draw_v44_sets.py, `v44_sets`): `place_dev_v2`,
+`place_final_v2`, `place_stretch_v2` (scripted hand-offs), `place_offcentre_dev_v1`,
+`place_offcentre_final_v1`. The one-shot sets (final, stretch, off-centre final) run whole and
+once, after both locks (section 5's order; the GO line "oneshots <commit>", runbook G8). A
+rehearsal set (name REHEARSAL_<set>, "rehearsal": true) runs at any banner; its rows carry its
+own name, so v44_gates refuses them.
+
+**The actors** (`actor_kind`, v44_chain.place_kind's names):
+- "script": the FAIR scripted place, fast_scripts, in the set's own env (the training
+  distribution, or the stretch's changes), told the hand-off's belief UNCLIPPED (section 2: "the
+  script gets the same belief unclipped");
+- "run:<path>[@final]" not a locked v4.2 place: **place v2 under C2** (section 2): its run's env
+  for evaluation (env_config.yaml: the trained-in Zo, `obs_z_clamp_pool`), the handed belief's x
+  clipped to its own training pool's range (cell_actors.PolicyPlace, PlaceClamp "x+zo"), z
+  clipped in its observation only, the release interlock reading the unclipped z;
+- "run:runs/cell_place_r2_seed{s}@final" (a locked v4.2 place): **the comparator**. Section 3
+  does not say how it is told the belief on the v2 sets; `v42_clamp` must be given: "none"
+  (scripts/evaluate_place_v42.py's way, v4.2's own lock and one-shots) or "x" (v4.2's cell clamp,
+  docs/v4_2_cell.md section 14, as v44_chain runs it). It is refused on `place_offcentre_dev_v1`
+  (section 3: "It is not run on place_offcentre_dev_v1");
+- "baseline-zo:run:runs/cell_place_r2_seed{s}@final": the (iii) baseline arm (ZoBaselinePlace:
+  x as v4.2, z in the input only on the v4.2 pool's range), reported only, never learned.
+
+**The off-centre sets' episodes** (the contract this evaluator reads; their drawing is not built
+yet): a place episode (target, tray, neighbours, noise seed) whose `handoff` is the hand-off as
+the cell hands it, ready to reset, with `offcentre` = {"part": "rollout" | "grid", ...}:
+- a rolled-out quarter's hand-off (scripts/make_place_v2_offcentre.py's roll-out format) carries
+  the cell's recorded grip belief as its `belief_offset`, and `grip_belief_mm` (the same, mm);
+- a grid quarter's hand-off is moved (moved_handoff, model I, the pad correction -0.8 mm) so its
+  intended place is its cell, `offcentre.cell_mm` = [z, x] mm (`grid_cells`' order), its belief
+  model I's (`belief_model` "I", `pad_correction_mm` -0.8): `grid_handoff`.
+C2 is then the same for every episode and every set: the policy is handed `clamp_belief` of the
+hand-off's belief; the script the belief as it is.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import subprocess
+from dataclasses import replace
+from pathlib import Path
+
+import numpy as np
+
+from polypanda.evaluation import v44_sets as vs
+
+ROOT = Path(__file__).resolve().parents[3]
+PLACE_SETS = ("place_dev_v2", "place_final_v2", "place_stretch_v2", "place_offcentre_dev_v1",
+              "place_offcentre_final_v1")
+ONE_SHOT = ("place_final_v2", "place_stretch_v2", "place_offcentre_final_v1")
+OFFCENTRE_PARTS = {"place_offcentre_dev_v1": {"rollout": 234, "grid": 78},
+                   "place_offcentre_final_v1": {"rollout": 468, "grid": 156}}
+PAD_CORRECTION_MM = -0.8                 # section 2
+C2 = "x+zo"                              # section 2: x clipped as v4.2 (its pool), z input only
+V42_CLAMPS = ("none", "x")
+GO_FILE = Path("~/scratch/logs/v44/GO_V44").expanduser()
+GO_KEY = "oneshots"                      # runbook G8
+# as scripts/evaluate_place_v42.py (its POLICY_KEYS) and probes/place_gap_replay.py (its SAME)
+KEEP = ("success", "failure", "seated", "camera", "released", "hand_up", "time_s", "steps",
+        "peak_force", "knocked")
+SAME = ("success", "failure", "time_s", "steps", "peak_force")
+
+
+# --- the set -------------------------------------------------------------------------------------
+def set_problems(data: dict) -> list[str]:
+    """Why `data` is not a v4.4 place set as drawn (empty: it is): its kind, its name (the set's,
+    or a rehearsal's REHEARSAL_<set>), its digest, its size (the real set whole), and for an
+    off-centre set its episodes' `offcentre` parts (`offcentre_problems`)."""
+    out = []
+    s = data.get("set")
+    if s not in PLACE_SETS:
+        return [f"set {s!r}: not one of {PLACE_SETS}"]
+    reh = bool(data.get("rehearsal"))
+    if reh and data.get("name") != vs.REHEARSAL + s:
+        out.append(f"a rehearsal named {data.get('name')!r}, not {vs.REHEARSAL + s}")
+    if not reh and data.get("name") != s:
+        out.append(f"named {data.get('name')!r}, neither {s} nor a rehearsal")
+    if vs.digest_of(data.get("episodes") or []) != data.get("digest"):
+        out.append("the digest does not match its episodes")
+    n = len(data.get("episodes") or [])
+    if not reh and n != vs.SETS[s].n:
+        out.append(f"{n} episodes, not section 6's {vs.SETS[s].n}")
+    if s.startswith("place_offcentre"):
+        out += offcentre_problems(data["episodes"], None if reh else OFFCENTRE_PARTS[s])
+    elif any("offcentre" in ep for ep in data.get("episodes") or []):
+        out.append("a scripted-hand-off set with off-centre episodes")
+    return out
+
+
+def offcentre_problems(eps: list[dict], counts: dict | None) -> list[str]:
+    """An off-centre set's episodes against the contract (module docstring) and, for the real
+    set, section 6's quarters (`counts`) and the grid's cells in order (`grid_cells`)."""
+    out, grid = [], []
+    for k, ep in enumerate(eps):
+        oc = ep.get("offcentre") or {}
+        h = ep.get("handoff") or {}
+        part = oc.get("part")
+        if part == "rollout":
+            g = h.get("grip_belief_mm")
+            b = 1000.0 * np.asarray(h.get("belief_offset", [np.nan] * 3), dtype=float)
+            if g is None or not np.allclose(np.asarray(g, float), b, atol=1e-3):
+                out.append(f"episode {k}: a roll-out whose belief is not its grip_belief_mm")
+        elif part == "grid":
+            if h.get("belief_model") != "I" or h.get("pad_correction_mm") != PAD_CORRECTION_MM:
+                out.append(f"episode {k}: a grid hand-off not model I with the pad correction "
+                           f"{PAD_CORRECTION_MM} mm")
+            grid.append((k, oc.get("cell_mm")))
+        else:
+            out.append(f"episode {k}: offcentre part {part!r}, not rollout or grid")
+    if counts is not None:
+        got = {p: sum((ep.get("offcentre") or {}).get("part") == p for ep in eps)
+               for p in ("rollout", "grid")}
+        if got != counts:
+            out.append(f"quarters {got}, not section 6's {counts}")
+        want = vs.grid_cells(len(grid))
+        for j, ((k, cell), (z, x)) in enumerate(zip(grid, want, strict=True)):
+            if cell is None or [float(c) for c in cell] != [z, x]:
+                out.append(f"episode {k} (grid {j}): cell {cell}, not section 6's [z {z}, x {x}]")
+                break
+    return out
+
+
+def load_set(path: str | Path) -> dict:
+    data = json.loads(Path(path).read_text())
+    bad = set_problems(data)
+    if bad:
+        raise ValueError(f"{path}: " + "; ".join(bad))
+    return data
+
+
+def grid_handoff(base: dict, cell_mm, pad_correction_mm: float = PAD_CORRECTION_MM) -> dict:
+    """A grid quarter's hand-off (section 6; the contract above): `base` moved so that the
+    module's intended place is the cell (`cell_mm` = [z, x] mm, realized, the TCP frame; y as the
+    base has it), the module put at x less the pad correction, the belief model I's (the cell,
+    y 0): make_place_v2_offcentre.topup_handoff's construction. NOTE: section 6 says "a grid of
+    realized z ... x ... mm" without saying whether realized is the module's place in the TCP
+    frame (as here, as the top-ups) or an offset from the base's own belief (as R2 and the
+    pilot's low-z probe): a gap in the pre-registration."""
+    import sys
+    sys.path.insert(0, str(ROOT / "probes"))
+    import place_gap_replay as pgr
+    z, x = (float(c) for c in cell_mm)
+    b = 1000.0 * np.asarray(base["belief_offset"], dtype=float)
+    u = [x - float(b[0]), 0.0, z - float(b[2])]
+    h = pgr.moved_handoff(base, u, "I", pad_correction_mm)
+    return {**h, "u_mm": [round(v, 4) for v in u], "belief_model": "I",
+            "pad_correction_mm": float(pad_correction_mm)}
+
+
+# --- the actors --------------------------------------------------------------------------------
+def actor_kind(spec: str) -> str:
+    """"script", "v2" (place v2), "v42" (a locked v4.2 place) or "baseline" (v44_chain's)."""
+    from polypanda.evaluation.v44_chain import place_kind
+    return place_kind(spec)
+
+
+def actor_problems(kind: str, set_name: str, v42_clamp: str | None) -> list[str]:
+    out = []
+    if kind == "v42":
+        if v42_clamp not in V42_CLAMPS:
+            out.append("the locked v4.2 place needs --v42-clamp none|x (section 3 does not say "
+                       "how the comparator is told the belief)")
+        if set_name == "place_offcentre_dev_v1":
+            out.append("section 3: the v4.2 place is not run on place_offcentre_dev_v1")
+    elif v42_clamp is not None:
+        out.append("--v42-clamp is the locked v4.2 place's only")
+    return out
+
+
+def place_actor(spec: str, v42_clamp: str | None = None):
+    """The cell_actors place actor for `spec` (None for the script), with its clamp."""
+    from polypanda.control.cell_actors import PlaceClamp, PolicyPlace, ZoBaselinePlace
+    kind = actor_kind(spec)
+    if kind == "script":
+        return None
+    if kind == "baseline":
+        return ZoBaselinePlace(spec)
+    if kind == "v42":
+        return PolicyPlace(spec, clamp=PlaceClamp.parse(v42_clamp))
+    return PolicyPlace(spec, clamp=PlaceClamp.parse(C2))
+
+
+def make_env(spec: str, stretch: bool, v42_clamp: str | None = None, rehearsal: bool = False):
+    """(env, act, actor, record) for the place `spec` on a set (stretch: the stretch's changes).
+    The script: the set's own env (v44_sets.place_config, for evaluation, fast_scripts; act None).
+    A policy: its run's env for evaluation, the stretch's changes on a stretch set (as
+    scripts/evaluate_place_v42.py), its input clamp installed (`input_clamp`: Zo for place v2 and
+    the baseline arm). Place v2 (not a rehearsal) must have been trained with the Zo input clamp."""
+    from polypanda.environments.cell_place import CellPlaceEnv
+    a = place_actor(spec, v42_clamp)
+    if a is None:
+        from polypanda.evaluation.cell_place import FAIR
+        cfg = replace(vs.place_config(stretch).for_evaluation(), fast_scripts=True)
+        rec = {"script": "FAIR", "place": dict(FAIR.__dict__), "fast_scripts": True,
+               "belief": "unclipped (section 2)", "stretch_applied": bool(stretch)}
+        return CellPlaceEnv(cfg), None, None, rec
+    kind = actor_kind(spec)
+    cfg = a.env_config()
+    trained_zo = getattr(cfg, "obs_z_clamp_pool", None)
+    if kind == "v2" and not rehearsal and trained_zo is None:
+        raise ValueError(f"{a.run_dir}: not trained with the Zo input clamp (obs_z_clamp_pool): "
+                         "not place v2")
+    if stretch:
+        cfg = replace(cfg, variation=replace(cfg.variation, **vs.PLACE_STRETCH))
+    env = CellPlaceEnv(cfg)
+    a.input_clamp(env)
+    from polypanda.control.cell_actors import place_clamp_range
+    run = Path(a.run_dir)
+    which = a.spec.partition("@")[2]
+    pool = a.clamp.pool or a.training_pool()
+    rec = {"policy": str(run), "which": which, "deterministic": True, "kind": kind,
+           "learned": kind == "v2", "clamp": a.clamp.axes, "clamp_pool": pool,
+           "clamp_x_m": list(place_clamp_range(pool, 0)) if a.clamp.x else None,
+           "obs_z_range_m": None if env.obs_z_range is None else list(env.obs_z_range),
+           "obs_z_clamp_pool": trained_zo, "stretch_applied": bool(stretch),
+           "model_sha256": sha16(run / f"{which}_model.zip"),
+           "vecnormalize_sha256": sha16(run / f"{which}_vecnormalize.pkl"),
+           "env_config_sha256": sha16(run / "env_config.yaml"),
+           **({"v42_clamp": v42_clamp} if kind == "v42" else {}),
+           **({"label": a.label} if kind == "baseline" else {})}
+    return env, a.load_policy(), a, rec
+
+
+def handed(handoff: dict, actor) -> dict:
+    """The hand-off as the place is told it: the script (actor None), the belief as it is; a
+    policy, its actor's clamp of the belief (C2 for place v2: x to its pool's range; z left to the
+    observation's clamp)."""
+    if actor is None:
+        return handoff
+    from polypanda.control.sensing import InHand
+    b = actor.clamp_belief(InHand(np.asarray(handoff["belief_offset"], float),
+                                  float(handoff["belief_rib"])))
+    return {**handoff, "belief_offset": [float(x) for x in b.offset]}
+
+
+def mm(v) -> list[float]:
+    return [round(1000.0 * float(x), 3) for x in v]
+
+
+def run_episode(env, act, actor, ep: dict) -> dict:
+    """One episode: the hand-off as the actor is told it, the env reset on the episode's own
+    noise seed, the policy (or the FAIR script) to the end; the outcome's KEEP, the seat, the
+    belief (unclipped), the handed belief and the module's true place in the TCP frame."""
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from evaluate_place_v42 import seat_row
+
+    from polypanda.control.sensing import in_hand_truth
+    from polypanda.evaluation.cell_place import FAIR, run_policy, run_script
+    h = handed(ep["handoff"], actor)
+    env.reset(seed=ep["noise_seed"], options={"episode": {**ep, "handoff": h}})
+    truth = in_hand_truth(env.ctl, env.part).offset
+    if act is None:
+        out = run_script(env, FAIR)
+        s = out.pop("script")
+        extra = {"retries": s.get("retries"), "stops": s.get("stops"),
+                 "released_by_slot": s.get("released_by_slot")}
+    else:
+        out = run_policy(env, act)
+        extra = {}
+    return {**{k: out.get(k) for k in KEEP}, "seat": seat_row(env.seat()),
+            "belief_mm": mm(ep["handoff"]["belief_offset"]), "handed_mm": mm(h["belief_offset"]),
+            "realized_mm": mm(truth), **extra}
+
+
+def row_head(i: int, ep: dict) -> dict:
+    oc = ep.get("offcentre")
+    return {"i": i, "where": ep["target"]["where"], "pocket": ep["target"]["pocket"],
+            "handoff": ep["handoff"].get("i"), "tester": ep["handoff"].get("tester"),
+            "neighbours": len(ep["neighbours"]),
+            **({"part": oc.get("part"), "cell_mm": oc.get("cell_mm")} if oc else {})}
+
+
+# --- the output --------------------------------------------------------------------------------
+def by_part(rows: list[dict]) -> dict | None:
+    """An off-centre set's success by quarter, and the grid's by cell (section 8: success by
+    offset band)."""
+    if not any("part" in r for r in rows):
+        return None
+    out: dict = {}
+    for r in rows:
+        k = r["part"] if r["part"] != "grid" else f"grid z{r['cell_mm'][0]:g} x{r['cell_mm'][1]:g}"
+        ok, n = out.get(k, (0, 0))
+        out[k] = (ok + bool(r["success"]), n + 1)
+    return {k: f"{ok}/{n}" for k, (ok, n) in sorted(out.items())}
+
+
+def output(rows: list[dict], data: dict, actor: dict, extra: dict | None = None) -> dict:
+    """The JSON v44_gates' place-lock and place-oneshot readers read: `rows` (`i`, `success`,
+    `time_s`, `failure`), `summary.set` (the set's own name: a rehearsal's is REHEARSAL_..., which
+    the readers refuse) and `summary.set_digest` (paired runs must share it); the summary is
+    scripts/evaluate_place_v42.summarize's, plus the off-centre quarters."""
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from evaluate_place_v42 import summarize
+    summary = summarize(rows, data)
+    bp = by_part(rows)
+    if bp is not None:
+        summary["by_part"] = bp
+    return {"what": f"the place on {data['name']} (v4.4; scripts/evaluate_place_v44.py)",
+            "actor": actor, "one_shot": data["set"] in ONE_SHOT and not data.get("rehearsal"),
+            **({"rehearsal": True, "not_the_set": data.get("not_the_set")}
+               if data.get("rehearsal") else {}),
+            **(extra or {}), "summary": summary, "rows": rows}
+
+
+# --- the C2 replay (section 4 (b)) ---------------------------------------------------------------
+REPLAY_SET = "place_dev_v2"
+UNLOAD_SET = "unload_dev_v2"
+U_FRAMES = ("set-belief", "tcp")
+REPLAY_MODEL = "C2"
+
+
+def unload_set_name(data: dict) -> str | None:
+    """The set an unload evaluation names: its `summary.set`, else its `set`, else the one
+    unload_<name>_v<k> its `what` names (None if none or several)."""
+    s = (data.get("summary") or {}).get("set") or data.get("set")
+    if s:
+        return str(s)
+    found = set(re.findall(r"\b(?:REHEARSAL_)?unload_[a-z]+_v\d+\b", str(data.get("what", ""))))
+    return found.pop() if len(found) == 1 else None
+
+
+def unload_handoffs(data: dict, rehearsal: bool) -> list[dict]:
+    """The successful unloads of an `unload_dev_v2` evaluation, in order, each with its
+    `in_hand_mm` (the module's centre in the TCP frame at the hand-off) and its `grip_belief_mm`
+    (the cell's belief left by the grip that held: section 2's recorded belief, which C2 clips).
+    The real replay takes only `unload_dev_v2`'s 200 rows; a rehearsal any unload rows (a stand-in,
+    recorded). A success without either value is refused (the replay would have to invent it)."""
+    name = unload_set_name(data)
+    rows = data.get("rows") or []
+    if not rehearsal:
+        if name != UNLOAD_SET:
+            raise ValueError(f"an evaluation of {name!r}, not {UNLOAD_SET}")
+        if [r.get("i") for r in rows] != list(range(vs.SETS[UNLOAD_SET].n)):
+            raise ValueError(f"{len(rows)} rows, not {UNLOAD_SET}'s episodes 0-199 in order")
+    out = []
+    for r in rows:
+        if not r.get("success"):
+            continue
+        if r.get("in_hand_mm") is None or r.get("grip_belief_mm") is None:
+            raise ValueError(f"unload row {r.get('i')}: a success without in_hand_mm and "
+                             "grip_belief_mm")
+        out.append({"unload_i": r.get("i"), "in_hand_mm": [float(x) for x in r["in_hand_mm"]],
+                    "grip_belief_mm": [float(x) for x in r["grip_belief_mm"]],
+                    **({"grip_rib": float(r["grip_rib"])} if r.get("grip_rib") is not None
+                       else {})})
+    if not out:
+        raise ValueError("no successful unload with its in-hand place and grip belief")
+    return out
+
+
+def replay_handoff(h: dict, off: dict, u_frame: str,
+                   pad_correction_mm: float = PAD_CORRECTION_MM) -> dict:
+    """The set's hand-off `h` with the module moved as the unload `off` left it (the corrected
+    replay: probes/place_gap_replay.moved_handoff, x put at u less the pad correction so it
+    settles at u), and the cell's belief its recorded grip belief (C2's input before the clamp;
+    the rib the unload's if it recorded one, else the hand-off's).
+    `u_frame` (section 4 does not say; recorded): "set-belief", v4.2's replay, the module's centre
+    at the set's belief plus `in_hand_mm`; "tcp", at `in_hand_mm` itself (the module's place in the
+    TCP frame, as the chain leaves it)."""
+    import sys
+    sys.path.insert(0, str(ROOT / "probes"))
+    import place_gap_replay as pgr
+    if u_frame not in U_FRAMES:
+        raise ValueError(f"u frame {u_frame!r}: one of {U_FRAMES}")
+    u = np.asarray(off["in_hand_mm"], dtype=float)
+    if u_frame == "tcp":
+        b = 1000.0 * np.asarray(h["belief_offset"], dtype=float)
+        u = np.array([u[0] - b[0], 0.0, u[2] - b[2]])
+    m = pgr.moved_handoff(h, [float(x) for x in u], "E", pad_correction_mm)
+    m["belief_offset"] = [float(x) / 1000.0 for x in off["grip_belief_mm"]]
+    if "grip_rib" in off:
+        m["belief_rib"] = float(off["grip_rib"])
+    return m
+
+
+def check_mismatches(got: list[dict], committed: list[dict]) -> list[dict]:
+    """The `check`'s comparison (probes/place_gap_replay.check's): every row's SAME fields equal
+    to the committed row of the same episode."""
+    bad = []
+    by_i = {r["i"]: r for r in committed}
+    for r in got:
+        c = by_i.get(r["i"])
+        if c is None or any(r[k] != c[k] for k in SAME):
+            bad.append({"i": r["i"], "got": {k: r[k] for k in SAME},
+                        "committed": None if c is None else {k: c[k] for k in SAME}})
+    return bad
+
+
+def committed_problems(run: dict, data: dict, spec: str | None) -> list[str]:
+    """Why committed rows are not this evaluator's run of `spec` (None: the script) on `data`."""
+    s = run.get("summary") or {}
+    out = []
+    if (s.get("set"), s.get("set_digest")) != (data["name"], data["digest"]):
+        out.append(f"committed rows of {s.get('set')} ({s.get('set_digest')}), not "
+                   f"{data['name']} ({data['digest']})")
+    a = run.get("actor") or {}
+    if spec is None and a.get("script") != "FAIR":
+        out.append("the script's committed rows are not the FAIR script's")
+    if spec is not None and a.get("spec") != spec:
+        out.append(f"committed rows of {a.get('spec')!r}, not {spec!r}")
+    return out
+
+
+# --- the guards ----------------------------------------------------------------------------------
+def prereg_at_head(root: Path = ROOT) -> str:
+    r = subprocess.run(["git", "-C", str(root), "show", f"HEAD:{vs.PREREG}"],
+                       capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else ""
+
+
+def real_problems(set_name: str, go: Path = GO_FILE, root: Path = ROOT,
+                  text: str | None = None) -> list[str]:
+    """Why a real (not rehearsal) set may not be run now (empty: it may): the pre-registration at
+    HEAD approved; a one-shot set also the user's GO line "oneshots <commit>"."""
+    text = prereg_at_head(root) if text is None else text
+    bad = vs.prereg_problems(text) if text else [f"no {vs.PREREG} at HEAD"]
+    if set_name in ONE_SHOT:
+        bad += vs.go_problems(go, GO_KEY, root)
+    return bad
+
+
+def sha16(path: str | Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:16]
+
+
+RUN_SEED = re.compile(r"_seed(\d+)(?:@|$)")
+
+
+def run_seed(spec: str) -> int | None:
+    """The training seed a run's name ends with (..._seed<s>[@which]), or None."""
+    m = RUN_SEED.search(spec.removeprefix("baseline-zo:").removeprefix("run:"))
+    return int(m.group(1)) if m else None
