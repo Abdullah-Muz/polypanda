@@ -150,7 +150,7 @@ def test_the_place_slot_sets_a_module_left_held_down_just_over_the_tray():
     go; the contract after the job is kept, and it is recorded."""
     ctl, _ = _shift("2ms", n=1, slots={"place": _HoldingPlace()}, check_contracts=True)
     (p,) = [p for r in ctl.records for p in r.as_dict()["places"]]
-    assert p["released_by_slot"] is True and p["hand_back"] == ["set_down"]
+    assert p["released_by_slot"] is True and p["hand_back"] == ["set_down", "carry"]
     assert p["contract"]["after"] == []
     if p["where"] != "fail_bin":               # (dropped from 30 cm it was 65.6 N, check 7)
         assert p["tray_force"] < 30.0

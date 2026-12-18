@@ -100,6 +100,8 @@ What they show (6 modules: none of these numbers is a result):
 4. **The cell lock** (for the user's approval): one commit with the 19 Timing files, the development results, their sha256 in `cell_lock.visit_times`, and the lock's note in the targets.
 5. `bash -l scripts/final_cell_v42.sh --dry-run`, then `bash -l scripts/final_cell_v42.sh` at that commit (once), then `uv run python scripts/v42_cell_report.py --md ... --json ...`.
 
+*Noted 2026-12-12 (the user's decisions; no target, lock or cell changed, the steps above are left as they were written):* step 3's first launch (outcome B, 13 cells, at `v42-integration` `d8505b0`) is **void**. The cells with the learned pick jammed after their first failed pick, from a v4.1 bug in `TestCellController.fetch`. The code is fixed, along with four more recovery gaps an audit found (each left a module unaccounted for, or the belt stalled for good), and step 3 reruns in full, every cell including `fair`, at the fixed commit. Section 17.
+
 **Every run** (19 cells: `fair`; `v42`, `v41style` and four leave-one-out cells for each of seeds 0-2; 30 modules per shift):
 
 | Stage | Cells | Shifts per cell | Shifts | CPU-hours (0.25 per shift) |
@@ -777,3 +779,96 @@ There are 13 fits.
 1. Fast-forward `v42-cell` to this branch's commit, or merge it if `v42-cell` has moved.
 2. Merge it into `v42-integration` (`docs/v4_2_release_checklist.md` section 1, step 4). `tests/test_v42_cell.py` will conflict with integration's own version (`e24cf95`, where the pick is locked). Resolve it as in integration merge 7: the pick runs its lock on the merged tree, and no skill is left unlocked. `missing_locks()` is then `[]`, and the guard refuses only for want of the cell lock's visit times. `docs/v4_2_cell_run_readiness.md` on `v42-integration-dryrun2` gives the resolution.
 3. Add a dated note in `docs/v4_2_targets.md` section 6, like D2's for the presentation: the unload stays scripted (round 3 failed) and runs the fair script in every cell. A note only. It is not made here, because round 3 has not failed.
+
+## 17. Change of 2026-12-12: the cell's failure recovery (the belt after a failed pick, and four more fixes), and the first development stage (void)
+
+*Branch `v42-cell`. No target, lock, set or cell definition changed. Sections 0-16 are left as they were written; where they say otherwise, this section holds.*
+
+**What happened.** The first development stage (section 6, step 3; outcome B, section 16's 13 cells) was launched at 08:39:44 on 2026-12-12, at `v42-integration` `d8505b03b036a4375066414aef72a7f8b8f84c11`, from the user's `GO_CELL_B` (`docs/v4_2_cell_run_readiness.md` section 3.2, step 6).
+- **`fair` was healthy.** Its three lw shifts (seeds 4-6) judged 29, 29 and 30 modules, 54.7 judged modules per hour over the three. Its scripted pick failed none of 120 picks (90 in the lw shifts, 30 in the svf check shift, seed 7), and its fit was written.
+- **The cells with the learned pick jammed.** In 5 of the 6 lw shifts of `v42_seed0` and `v42_seed1`, one module's pick failed on both tries and an operator cleared it. From then on every fetch failed at `conveyor` (204 to 222 per shift) until the shift's 9000 s cap.
+  - Judged, seeds 4 / 5 / 6: `v42_seed0` 11 / 28 / 9 (seed 5 had no failed pick and ran all 30); `v42_seed1` 4 / 9 / 13.
+  - Both cells' fits refused: the jammed shifts left a visit unmeasured (section 3).
+- **Stopped and set aside.** The user stopped the stage while `v42_seed2`'s lw shifts were running. Its results, fits and logs were moved to `~/scratch/logs/v42_cell_void_d8505b0/` (`VOID_README.txt`, `SHA256SUMS`). They are **void: diagnostic evidence only.** They are never copied back into `results/` and never used for the cell lock.
+
+**The cause: a v4.1 bug** (`26be629`, 2026-11-24; `TestCellController.fetch` in `src/polypanda/control/test_cell.py`).
+- After the pick slot (both tries), `fetch` indexes the conveyor so that the next module comes up meanwhile.
+- When the pick failed, the missed module still stood at the pick point, so that index left the belt where it was.
+- `operator_clears` then took the module away, and nothing indexed the belt again. No module reached the pick point after that, and every later fetch waited out `belt_wait` and failed at `conveyor`.
+
+**The fixes** (the user approved all five, 2026-12-12, before the rerun). On `v42-cell` (fast-forwarded from the rehearsal branch, so the same commits): `3bac74a` (the pick jam), `3c0ffce` (the recovery matrix), `8d2506c`, `f320c13`, `f55e23e`, `4111e38` (audit fixes 1-4) and `c53ca55` (the end-of-shift invariant). All five are in `TestCellController` (`control/test_cell.py`) and act only in failure branches. A shift with no failure runs as before: a four-module shift's KPIs were the same before and after.
+**The belt after a failed pick** (the jam above). After `operator_clears(part, rec, "pick failed")`, the conveyor is indexed once more.
+- Regression test: `tests/test_test_cell.py::test_the_belt_brings_the_next_module_after_an_operator_clears_a_failed_pick`. A three-module shift's pick slot misses module 1 on both tries. With the fix the shift takes all three, sorts two and has no conveyor failure. Without it the test fails: 1 pick failure, then 20 conveyor failures.
+
+The other four come from a failure-recovery audit of the controller at `d8505b0` (`tests/test_cell_recovery.py`). That file holds failure-injecting stand-ins for every recovery branch, in shifts of 5 modules. The audit found that each of the following left a module unaccounted for, never sorted and never cleared:
+
+1. **A door that will not re-open on a tester holding a module.** This is `serve`'s and `take_back`'s `door_open` branch. An operator now clears the module ("door would not open") before the tester is blocked. It counts as an operator intervention, not as sorted and not as not tested.
+2. **A door that will not close on a seated module.** This is `serve`'s `door_close` branch. The module is taken back, as `take_back` does: unloaded and sorted to REWORK as not tested ("not_running"), or cleared by an operator ("stuck in the tester"). Then the tester is blocked.
+3. **A tested module knocked out of its nest by the opening.** The tester (`Machine`) drops it (DONE → EMPTY, `part` None), so `serve` skipped `take_out`. The controller now keeps its own map from each tester to the module it seated there (`in_tester`, set at the insertion) and takes the module out from that map.
+   - Out of a lid or pneumatic tester, the module is unloaded and sorted as not tested ("no_result").
+   - Off a drawer's tray, an operator clears it ("knocked out of the nest").
+4. **A belt that stops short of the pick point.** The `conveyor` branch of `fetch` had no recovery of its own. On a conveyor failure, which is still counted, the conveyor is now indexed once more and waited for again if no module stands at the pick point (`at_pick_point`). This happens at most once per module fetched. A module standing there but not ready is left as it is.
+
+**Tested.** The recovery matrix's former strict xfails, the pick jam's and audit fixes 1-3, now pass, along with a new case for audit fix 4. The end-of-shift invariant is new: every module taken ends sorted, not tested or operator-cleared, with none left in a tester, on the belt or in the hand. It is checked in every recovery shift and in two shifts with several failures at once. On `rehearsal-fix-cell2`, the matrix gave 34 passed, and the cell's own test files gave 67 passed and 1 skipped (the presentation's environment). At `c53ca55`: ruff clean; the full suite with `CI=true` gave 906 passed, 30 skipped, 0 failed. The suite after the merge into `v42-integration` is recorded with the cell lock. One case is left on purpose: a module knocked out of a tester while the robot is elsewhere is not picked up by the scheduler (handling it would change the scheduler); none occurred in any committed shift.
+
+**What the fixes change in the report** (section 4; no target or definition changed):
+- The modules that audit fixes 2 and 3 sort to REWORK are **not tested (C2)**, as `take_back`'s "not_running" already was.
+- Their operator clears (audit fixes 1-3) are neither judged nor not tested. They show in C3, in the operator interventions.
+- Each fix accounts for a module that was lost before, or keeps the belt from stalling for good (audit fix 4). So every such failure now appears in the report as a counted event, never as a module that silently vanished.
+
+**Why the tests missed it, and what it touched.** The shift tests ran 1-3 modules with a stand-in pick that always succeeds, and no test failed a door with a module inside or stalled the belt. The smoke shifts of 2026-12-08 ran the scripted pick (`--candidates`), so 2026-12-12 was the first time a learned pick ran a full cell shift. Every committed shift result under `results/` was checked: v4.1's development and final shifts, the fair baselines, the svf check and section 5's smoke shifts.
+- **No committed shift has a `pick`, `conveyor` or `door_close` failure,** and none has a module knocked out by an opening. So the belt fix and audit fixes 2-4 touch no committed result.
+- **Audit fix 1's path was taken in v4.1's final shifts.** In 4 of the 6 final shifts of v4.1's learned cell for seed 0 (seeds 1001-1004), a door that would not re-open left one module in a blocked tester:
+  - three tested modules in TA;
+  - one module in TB whose test had faulted (`take_back`'s branch).
+- v4.1's report (`results/v4/test_cell/v41_cell_final_report.md`, C3) counts those 4 among seed 0's 6 modules "not sorted (operator cleared)". They were neither judged nor not tested, the same as audit fix 1 now records them. So v4.1's C1 and C2 counts for those modules are unchanged. Only the shifts' timing would differ, by the operator's clear and what follows it. No v4.1 result is rerun or changed.
+
+**What follows** (the user, 2026-12-12):
+- **Step 3 reruns in full** at the fixed commit, all 13 cells including `fair`, from a new `GO_CELL_B`. `fair`'s void shifts are not reused: the fixes are in `control/`, and step 3 makes a fit invalid after any change to the cell's code.
+- The cell lock, the final shifts and C1-C5 (section 4) are unchanged.
+
+**The learned pick's second try** (the user's decision, 2026-12-12: option (a), no amendment). The pick slot's retry stays as `docs/v4_2_actors.md` section 2 defines it: "not held: lets go and tries once more through the slot, then an operator". It is disclosed here, before any binding shift, so that it is reported whatever the final shifts show:
+- **In the void shifts** (development, superseded code, diagnostic only), the learned pick missed its first try on 5 of 86 picks: `v42_seed0` 2 of 57, `v42_seed1` 3 of 29.
+  - 4 were knocked, all on picks for the drawer tester TB. 1 was not held, on an unreadable module.
+  - The second try recovered none of the 5. A knocked module is outside the policy's training.
+  - `fair`'s scripted pick failed 0 of 120.
+  - Each jammed shift stopped picking at its failed pick, so 5 of 86 is a count, not a rate.
+- **On its one-shot set**, the locked pick held 300 of 300 for every seed, with no knocks ([v4_2_targets.md](v4_2_targets.md) section 4.2).
+- **How a failed pick counts in the report** (section 4): the module goes to `operator_clears` ("pick failed"). It is neither judged nor counted as not tested (C2). It costs throughput (C1, judged modules per hour), and it shows in C3, in the operator interventions and in the failures by stage (`pick`).
+
+## 18. Change of 2026-12-13: the visit-time fit estimates a drive from the PASS tray to TA never logged
+
+*Branch `v42-cell`. No target, lock, set, cell definition or shift changed: only the fit (`scheduling/timing._fill`). Sections 0-17 are left as they were written; where they say otherwise, this section holds.*
+
+**What happened.** In the development stage rerun at `v42-integration` `e839518`, `v42_seed0`'s fit was refused: "the shifts leave a visit unmeasured: KeyError('TA')". Its three lw shifts (seeds 4-6) never drove from the PASS tray to TA. `_fill` estimates the drives from the vision station and from the FAIL bin to a tester as the PASS tray's drive to it, so a missing tray->TA had nothing to copy.
+
+**The cause: the wind-down's order, not a short or faulty shift.** The robot drives from the PASS tray only in the end-of-shift drain, after the last fetch, to the testers still loaded. In a clean 30-module lw shift the wind-down unloads TA first, from TC, so the robot is never at the PASS tray with TA still to serve. `v42_seed0`'s drains went to TC, TC, TC and TB only; the svf check's lw seed 2 of the fair cell never drove tray->TA either. Section 3's "30-module lw shifts make every drive (the svf check's did)" is therefore wrong for clean cells: it held by chance (the fair cell drove tray->TA in all three of its development shifts). Section 3's text is left as written.
+
+**The estimate** (the user's decision, 2026-12-13, option B). When tray->TA was never logged, the fit takes the cell's measured drive from the vision station to TB for it. This is the converse of an estimate `_fill` already made (vision->TB as tray->TA): each is a swing at the robot's own rail stop. It is listed in the Timing's `estimated` ("drive tray->TA = drive vision->TB"). A drive the fit still cannot estimate (no tray->TB or tray->TC, or neither tray->TA nor vision->TB) is refused with the reason ("no drive tray->X logged, nor one to estimate it from"), never a bare KeyError. A logged tray->TA is used as before.
+
+**The effect.**
+- **`v42_seed0`:** tray->TA estimated at 5.40 s (its measured vision->TB), against the fair cell's measured 5.55 s. Its fit is then complete and binding.
+- **The scripted `fair` cell's fit is unchanged,** identical in every field: it logged tray->TA, so the estimate never fires. The svf check's `timing_fair_lw.json` is still reproduced exactly (tested).
+- The estimate fires only where the fit refused before.
+
+**When it was decided.** The user decided it on 2026-12-13, **after seeing development data** (the refusal above) and **before any lock**: no cell lock, visit times or final shift exists yet.
+
+**Commit and tests.** `d343b0d` on `v42-cell`. `tests/test_v42_cell.py`: `test_a_drive_from_the_tray_to_A_never_logged_is_estimated_or_refused` (the rule, on drives as `_fill` takes them) and `test_shifts_that_never_drive_from_the_tray_to_A_fit_or_are_refused` (the svf check's committed fair lw seed 2: refused with the reason; with a vision->TB drive added to its samples, fitted). Both fail before the change. `test_v42_seed0s_development_shifts_fit` fits `v42_seed0`'s development shifts where they are present (skipped otherwise).
+
+**What follows** (the user, 2026-12-13): the development stage (section 6, step 3) is **rerun in full** at the new commit, all cells including `fair`, as section 17 requires after any change to the cell's code. The `e839518` stage's fits are not used for the cell lock.
+
+**Generalised, 2026-12-13 (the user's decision, after the whole `e839518` development stage).** The rule above covered tray->TA only; the stage then showed the same gap for every tester: 7 of 13 cells' fits were refused for a tray->tester drive never logged (`v42_seed0` TA, `v42_seed2` TB, `v41style_seed0` TA, `v41style_seed1` TC, `v41style_seed2` TB, `loo_pick_seed0` TA, `loo_pick_seed1` TC). The rule now reads: a drive from the PASS tray to a tester never logged is the mean of the cell's logged PASS-tray and vision-stop drives at the nearest rail distance, each corrected by the rail-time difference (the PASS tray and the vision stop swing the same 120° to every tester, so a drive is a rail move then the same swing; the rail times come from the cell's own infeed drives). At the same rail distance there is no correction, so the TA rule above is a special case. Checked on the `e839518` shifts: every cell fits, binding, from its own shifts with no fill, and the 6 cells that fitted before (`fair`, `v42_seed1`, `loo_pick_seed2`, `loo_place_seed0-2`) refit identically, value for value. Leave-one-out over the 28 measured PASS-tray drives that could be re-estimated: error median 0.28 s, 90th percentile 0.55 s, worst 0.80 s (a drive logged once); one such drive varies by up to 1.2 s within a cell. Two cells (`v41style_seed0`, `loo_pick_seed0`) logged only tray->TC and no vision drive, so their TA and TB estimates rest on that one drive and cannot be cross-checked. The older estimate of a vision->TA/TC drive as tray->TA/TC (up to 1.05 s off) is left as it was, since changing it would change fits that were complete.
+
+## 19. Change of 2026-12-13: the arm returns to the carry posture after the learned place
+
+*Branch `v42-cell`. No target, lock, set, policy or cell definition changed; the controller's hand-off from the place to the next job only. Sections 0-18 are left as they were written; where they say otherwise, this section holds.*
+
+**What happened.** In the `e839518` development stage `v42_seed2` judged 31.6 modules per hour, half of every other cell: 36 pick and 33 insertion failures over its three shifts, against 5 and 4 for `loo_place_seed2`, which runs the same learned pick with the scripted place. Of the picks right after a PASS- or REWORK-tray place, 41 of 46 first tries went bad in `v42_seed2` and 0 of 65 in `loo_place_seed2`; picks after other jobs were fine. 18 of its 23 unseated modules had been grasped more than 8 mm off-centre.
+
+**The cause: an integration bug.** `PolicyPlace.place` only raised the hand after the learned place, whose episode ends at carry height over the pocket with the arm's joints 0.07-0.21 rad and the wrist up to 0.28 rad off the carry posture. Every scripted place ends in the carry posture, but the place's hand-back never required it, and the next fetch only swings the base. The learned pick, trained from the carry posture alone, so started with the hand 3.5-6.7 cm off the pick point and the wrist turned; its own before-check logged the wrong posture.
+
+**The fix.** After a learned place with the hand empty the controller brings the arm to the carry posture (`PolicyPlace.place` calls `carry()`; `set_down_held` ends with `to_carry`), as the scripted places do. The hand-back now records `set_down` then `carry`. On a 12-module repeat of `v42_seed2`'s seed 4 (development seed, throwaway worktree) every pick started in the carry posture and the keyed picks were held 9 of 9 within 2.3 mm. Cells with the learned place change (`v42_seed0-2`; `loo_pick_seed0-2` in timing only); `fair`, `v41style` and `loo_place` do not. Test: `tests/test_cell_place.py::test_after_a_learned_place_the_next_pick_starts_in_the_carry_posture` (fails before the change).
+
+**Real behaviour, reported, not changed:** modules the scanner cannot read are still picked (for the FAIL bin), and the learned pick was trained with no unreadable modules. In the `e839518` stage seeds 1 and 2 failed all 5 such picks, with either place; seed 0 held 5 of 5. It stays as it is and is reported with the cell's results.
+
+**When it was decided.** The user decided both changes (the generalised estimate and this fix) on 2026-12-13, after seeing the `e839518` development data and before any lock. The development stage is rerun in full at the new commit; the `e839518` fits are not used for the cell lock.

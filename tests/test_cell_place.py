@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 from gymnasium.utils.env_checker import check_env
 
-from polypanda.control.cell_actors import PolicyPlace, check_contract
+from polypanda.control.cell_actors import PolicyPlace, check_contract, in_carry_posture
 from polypanda.control.sensing import in_hand_truth
 from polypanda.control.test_cell import ModuleRecord, TestCellController
 from polypanda.control.tray_place import (
@@ -331,6 +331,31 @@ def test_a_learned_place_in_the_cells_slot_keeps_the_contract(fair_cell):
     assert set(p["skill"]) >= {"success", "failure", "steps", "time_s", "peak_force"}
     assert actor._env.belief_hand is belief
     assert check_contract("place", "after", ctl, {"part": cube, "target": {}}) == []
+
+
+@pytest.mark.parametrize("verdict", ["pass", "not_tested", "fail"])
+def test_after_a_learned_place_the_next_pick_starts_in_the_carry_posture(fair_cell, verdict):
+    """The hand-off from the place slot to the pick slot (dev stage 2026-12-13): a learned place's
+    episode ends over the pocket with the wrist turned; the slot's hand-back puts the empty hand
+    back into the carry posture (as every scripted place ends), so that at the infeed the pick's
+    contract ("carry posture", the learned pick's trained start) holds. Without it the pick
+    started 3.5-6.7 cm off the pick point with the wrist turned up to 0.28 rad."""
+    cell = fair_cell
+    cell.reset_shift([])
+    cfg = replace(CellPlaceConfig().for_evaluation(), speed_limit=None)
+    actor = PolicyPlace("run:standin_place", act=standin_policy, config=cfg)
+    ctl = TestCellController(cell, nest_belief="true", sensing="realistic", seed=2,
+                             slots={"place": actor}, check_contracts=True)
+    cell.body_module[0] = 0
+    ctl.records = [ModuleRecord.of(0, ModuleTruth("m0", True))]
+    cube = _at_vision(cell, ctl)
+    ctl.pick(cube)
+    ctl.sort(cube, ctl.records[0], verdict, "test_fail" if verdict == "fail" else
+             ("no_result" if verdict == "not_tested" else None))
+    assert not cell.attached(cube)
+    assert in_carry_posture(ctl)
+    ctl.go_station(cell.cell_config.infeed)
+    assert check_contract("pick", "before", ctl, {"part": cube}) == []
 
 
 @pytest.mark.parametrize("where,pocket", [("pass_tray", 6), ("rework_tray", 1),
