@@ -348,3 +348,12 @@ def test_cli_wrap_and_pilot(tmp_path):
     assert res["verdict"] == "GO" and len(res["inputs_sha256"]) == 3
     assert g.main(["pilot", "--in", str(tmp_path / "spec.json"), "--out", str(out)]) == 2
     assert not list(tmp_path.glob("GO*"))
+
+
+def test_cli_spec_paths_expand_home(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    (tmp_path / "c0.json").write_text(json.dumps(bias_check()))
+    (tmp_path / "spec.json").write_text(json.dumps({"checks": ["~/c0.json"]}))
+    out = tmp_path / "r.json"
+    assert g.main(["bias", "--in", str(tmp_path / "spec.json"), "--out", str(out)]) == 0
+    assert json.loads(out.read_text())["verdict"] == "PASS"

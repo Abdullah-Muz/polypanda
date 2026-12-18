@@ -631,7 +631,8 @@ def _load_tree(spec, root: Path, seen: dict):
     if isinstance(spec, list):
         return [_load_tree(v, root, seen) for v in spec]
     if isinstance(spec, str) and spec.endswith((".json", ".jsonl")):
-        p = Path(spec) if Path(spec).is_absolute() else root / spec
+        p = Path(spec).expanduser()
+        p = p if p.is_absolute() else root / p
         seen[str(p)] = _sha(p)
         if spec.endswith(".jsonl"):
             return [json.loads(ln) for ln in p.read_text().splitlines() if ln.strip()]
