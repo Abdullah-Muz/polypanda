@@ -1,0 +1,27 @@
+# probes/uv2_terms_inert.py compare: base a67c056 (git archive) vs this tree, run 2026-12-18
+PASS base eval_rand 556004 == this tree's, bit for bit (300 steps, end (False, 'not_held'))
+PASS base eval_script 556011 == this tree's, bit for bit (110 steps, end (True, None))
+PASS base eval_script 556012 == this tree's, bit for bit (130 steps, end (True, None))
+PASS base eval_script 556013 == this tree's, bit for bit (110 steps, end (True, None))
+PASS base reward_script 556011 == this tree's, bit for bit (110 steps, end (True, None))
+PASS base reward_script 556012 == this tree's, bit for bit (130 steps, end (True, None))
+PASS base reward_script 556013 == this tree's, bit for bit (110 steps, end (True, None))
+PASS base train_held 556003 == this tree's, bit for bit (9 steps, end (False, 'jammed'))
+PASS base train_rand 556001 == this tree's, bit for bit (4 steps, end (False, 'jammed'))
+PASS base train_rand 556002 == this tree's, bit for bit (5 steps, end (False, 'jammed'))
+PASS twist on, script 556011: all but the hand-off identical; the hand-off's obs, outcome and end identical, its reward lower by exactly the twist term -0.062849 (twist 0.0419 deg)
+PASS twist on, script 556012: all but the hand-off identical; the hand-off's obs, outcome and end identical, its reward lower by exactly the twist term -0.020741 (twist -0.0138 deg)
+PASS twist on, script 556013: all but the hand-off identical; the hand-off's obs, outcome and end identical, its reward lower by exactly the twist term -0.066194 (twist -0.0441 deg)
+PASS z_linear on, script 556011: all but the hand-off identical; its obs and outcome identical, its reward lower by exactly -147.4599 (z -1.693 mm)
+PASS z_linear on, script 556012: all but the hand-off identical; its obs and outcome identical, its reward lower by exactly -147.8695 (z -1.420 mm)
+PASS z_linear on, script 556013: all but the hand-off identical; its obs and outcome identical, its reward lower by exactly -147.3947 (z -1.737 mm)
+PASS terminate on (never over), script 556011: identical but a 0.0 hand-off term and the info's reading
+PASS terminate on (never over), script 556012: identical but a 0.0 hand-off term and the info's reading
+PASS terminate on (never over), script 556013: identical but a 0.0 hand-off term and the info's reading
+PASS z_step on, script 556011: all but the hand-off identical; its obs and outcome identical, its reward lower by exactly -2.0000 (z -1.693 mm)
+PASS z_step on, script 556012: all but the hand-off identical; its obs and outcome identical, its reward lower by exactly -2.0000 (z -1.420 mm)
+PASS z_step on, script 556013: all but the hand-off identical; its obs and outcome identical, its reward lower by exactly -2.0000 (z -1.737 mm)
+PASS terminate on (always over), script 556011: identical up to the hand-off, which ends there a failure 'z_high' without the finish move (end (False, 'z_high'), base (True, None))
+PASS terminate on (always over), script 556012: identical up to the hand-off, which ends there a failure 'z_high' without the finish move (end (False, 'z_high'), base (True, None))
+PASS terminate on (always over), script 556013: identical up to the hand-off, which ends there a failure 'z_high' without the finish move (end (False, 'z_high'), base (True, None))
+ALL PASS
