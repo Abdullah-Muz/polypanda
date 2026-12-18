@@ -1,0 +1,169 @@
+"""v4.4 set drawing (polypanda.evaluation.v44_sets, scripts/draw_v44_sets.py): the named spawn
+keys, the collision checks, section 6's spec read from the document, the refusals (a CANDIDATE
+text, reserved seeds, a rehearsal into eval_sets/) and a deterministic draw on THROWAWAY seeds
+only (no section 6 seed is ever drawn here)."""
+
+from __future__ import annotations
+
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+
+import pytest
+
+from polypanda.evaluation import v44_sets as vs
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+THROWAWAY = 551000            # outside every v44_seeds range and every set seed
+
+SECTION6 = """# v4.4 pre-registration
+
+## 6. Sets and seeds
+
+| Set | Episodes | Set seed | Source |
+|---|---|---|---|
+| `unload_dev_v2` | 200 | 20261290 | x |
+| `unload_final_v2` | 300 | 20261291 | x |
+| `unload_stretch_v2` | 300 | 20261292 | x |
+| `place_dev_v2` | 312 | 20261293 | x |
+| `place_final_v2` | 624 | 20261294 | x |
+| `place_stretch_v2` | 312 | 20261295 | x |
+| `place_offcentre_dev_v1` | 312 | 20261296 | x |
+| `place_offcentre_final_v1` | 624 | 20261297 | x |
+| `chain_final_v1` | 1,200 | 20261298 | x |
+| (reserve) | | 20261299 | unused |
+
+## 7. Stopping rules
+"""
+CANDIDATE = ("# v4.4 pre-registration\n\n> **CANDIDATE for the user's approval as the v4.4 "
+             "pre-registration; nothing may run against it.**\n\n" + SECTION6.split("\n", 2)[2])
+APPROVED = "Approved by the user on 2027-01-02.\n\n" + SECTION6
+
+
+def test_every_stream_of_every_set_has_its_own_seed_and_key():
+    table = vs.stream_table()
+    assert len(table) == sum(len(vs.STREAMS[s.kind]) for s in vs.SETS.values())
+    assert vs.key_collisions(table) == []
+    assert len({k for _, _, k in table}) == len(table)          # distinct even across seeds
+    assert all(k[0] == vs.V44_KEY and len(k) == 2 for _, _, k in table)
+
+
+def test_a_collision_or_an_empty_key_is_caught():
+    t = vs.stream_table()
+    assert vs.key_collisions(t + [("other/x", t[0][1], t[0][2])])
+    assert vs.key_collisions([("bare", 790000, ())])
+
+
+def test_section_6_is_read_from_the_document_and_matches_the_code():
+    assert vs.prereg_specs(SECTION6) == {n: (s.n, s.seed) for n, s in vs.SETS.items()}
+    for name in vs.SETS:
+        assert vs.spec_problems(SECTION6, name) == []
+    wrong = SECTION6.replace("| 1,200 | 20261298", "| 600 | 20261298")
+    assert vs.spec_problems(wrong, "chain_final_v1")
+
+
+def test_a_candidate_or_draft_text_is_refused_and_the_approved_one_passes():
+    assert vs.prereg_problems(CANDIDATE)
+    assert vs.prereg_problems(SECTION6.replace("# v4.4", "# v4.4 DRAFT"))
+    assert vs.prereg_problems(APPROVED + "\n[[FOR THE USER: x]]\n")
+    assert vs.prereg_problems(APPROVED) == []
+
+
+def test_a_rehearsal_seed_must_be_free():
+    assert vs.rehearsal_problems(THROWAWAY) == []
+    for s in (20261298, 20261299, 782000, 790000, 780000, 2001, 50):
+        assert vs.rehearsal_problems(s), s
+    with pytest.raises(ValueError):
+        vs.draw("chain_final_v1", rehearsal=True, seed=20261298, n=2)
+    with pytest.raises(ValueError):
+        vs.draw("chain_final_v1", rehearsal=True, seed=None, n=2)
+    with pytest.raises(ValueError):                 # the real set: its own seed, whole
+        vs.draw("chain_final_v1", rehearsal=False, seed=THROWAWAY)
+    with pytest.raises(ValueError):
+        vs.draw("unload_dev_v2", rehearsal=True, seed=THROWAWAY, n=201)
+
+
+def test_the_grid_quarter_is_allocated_as_section_6_says():
+    cells = vs.grid_cells(78)
+    assert cells[:4] == [(-6.0, -4.0), (-6.0, 0.0), (-6.0, 4.0), (-4.0, -4.0)]   # z first
+    assert sorted(Counter(Counter(cells).values()).items()) == [(5, 12), (6, 3)]
+    assert sorted(Counter(Counter(vs.grid_cells(156)).values()).items()) == [(10, 9), (11, 6)]
+
+
+def test_noise_and_derived_seeds_stay_out_of_every_reserved_range():
+    ns = vs.noise_seeds(THROWAWAY, "unload_dev_v2/noise", 300)
+    assert len(set(ns)) == 300 and all(vs.NOISE_LOW <= x < vs.NOISE_HIGH for x in ns)
+    d = vs.derived_seed(THROWAWAY, "place_dev_v2/handoffs")
+    assert vs.NOISE_LOW <= d < vs.NOISE_HIGH and vs.rehearsal_problems(d) == []
+    a = {"name": "a", "episodes": [{"noise_seed": ns[0]}]}
+    b = {"name": "b", "episodes": [{"unload": {"noise_seed": ns[0]}}]}
+    assert vs.noise_collisions(a, [b]) and vs.noise_collisions(a, [a]) == []
+
+
+def test_the_testers_are_the_insertions():
+    from polypanda.environments.insertion import TESTERS
+    assert tuple(TESTERS) == vs.TESTERS
+
+
+def test_the_off_centre_sets_are_not_drawable_yet():
+    with pytest.raises(NotImplementedError):
+        vs.draw("place_offcentre_dev_v1", rehearsal=True, seed=THROWAWAY, n=2)
+
+
+def test_a_place_set_needs_its_own_pool():
+    with pytest.raises(ValueError, match="hand-off pool"):
+        vs.draw("place_dev_v2", rehearsal=True, seed=THROWAWAY, n=2)
+    with pytest.raises(ValueError, match="seed"):
+        vs.check_handoff_pool({"seed": 1, "fast": True, "handoffs": [], "digest": "x"}, 2)
+
+
+@pytest.mark.parametrize("name", ["unload_dev_v2", "chain_final_v1"])
+def test_a_rehearsal_draw_is_deterministic_and_marked(name):
+    a = vs.draw(name, rehearsal=True, seed=THROWAWAY, n=3)
+    b = vs.draw(name, rehearsal=True, seed=THROWAWAY, n=3)
+    c = vs.draw(name, rehearsal=True, seed=THROWAWAY + 1, n=3)
+    assert a == b and a["digest"] != c["digest"]
+    assert a["name"] == "REHEARSAL_" + name and a["rehearsal"] is True and a["seed"] == THROWAWAY
+    assert "not_the_set" in a and a["digest"] == vs.digest_of(a["episodes"])
+    if name == "chain_final_v1":
+        ep = a["episodes"][1]
+        assert ep["unload"]["tester"] == "TB" and "handoff" not in ep["place"]
+        assert ep["place"]["target"] == {**ep["place"]["target"], "where": "pass_tray",
+                                         "pocket": 1}
+    # episode i is its own stream: the first 2 of 3 are the 2 of a 2-episode draw
+    assert vs.draw(name, rehearsal=True, seed=THROWAWAY, n=2)["episodes"] == a["episodes"][:2]
+
+
+def test_the_cli_refuses_a_real_draw_and_writes_a_rehearsal_outside_eval_sets(tmp_path):
+    import draw_v44_sets as cli
+    cand = tmp_path / "prereg.md"
+    cand.write_text(CANDIDATE)
+    with pytest.raises(SystemExit):                       # the real draw takes no --prereg
+        cli.main(["chain_final_v1", "--prereg", str(cand)])
+    with pytest.raises(SystemExit):                       # never into eval_sets/
+        cli.main(["unload_dev_v2", "--rehearsal", "--seed", str(THROWAWAY), "--n", "1",
+                  "--prereg", str(cand), "--out-dir", str(ROOT / "eval_sets")])
+    assert cli.main(["unload_dev_v2", "--rehearsal", "--seed", "20261290", "--n", "1",
+                     "--prereg", str(cand), "--out-dir", str(tmp_path)]) == 2
+    assert cli.main(["unload_dev_v2", "--rehearsal", "--seed", str(THROWAWAY), "--n", "2",
+                     "--prereg", str(cand), "--out-dir", str(tmp_path)]) == 0
+    out = json.loads((tmp_path / "REHEARSAL_unload_dev_v2.json").read_text())
+    assert out["rehearsal"] and out["n"] == 2
+    with pytest.raises(SystemExit):                       # drawn once
+        cli.main(["unload_dev_v2", "--rehearsal", "--seed", str(THROWAWAY), "--n", "2",
+                  "--prereg", str(cand), "--out-dir", str(tmp_path)])
+
+
+def test_go_lines_are_read_not_written(tmp_path):
+    go = tmp_path / "GO_V44"
+    assert vs.go_problems(go, "draw")
+    go.write_text("draw " + "0" * 40 + "\n")
+    assert vs.go_problems(go, "draw")                      # not an ancestor of HEAD
+    import subprocess
+    head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True,
+                          text=True).stdout.strip()
+    go.write_text(f"draw {head}\n")
+    assert vs.go_problems(go, "draw") == [] and vs.go_problems(go, "chain")

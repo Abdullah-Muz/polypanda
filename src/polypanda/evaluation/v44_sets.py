@@ -1,0 +1,450 @@
+"""v4.4 tooling (NOT pre-registered; docs/v4_4_preregistration.md section 6 is the spec): the
+v4.4 evaluation sets drawn deterministically on **named spawn keys** under each set's seed.
+
+The pre-registration names each set, its size and its set seed (section 6's table); this module
+reads them from the document itself (`prereg_specs`) and refuses to draw a set whose size or seed
+there differs from the code's (`SETS`). Each set's streams are named ("<set>/<stream>", e.g.
+"chain_final_v1/unload") and turned into a spawn key (`spawn_key`): episode i of a stream draws
+from `np.random.SeedSequence(set_seed, spawn_key=(*spawn_key(name), i))`, its own stream, so no
+episode's draws depend on another's (or on a hand-off pool's size). The noise seeds of a set come
+from its own named "noise" streams, one per kind.
+
+Collisions (section 6: "no two streams of any set, the pool or a probe collide"):
+- every (set seed, spawn key) pair of every set is distinct (`stream_table`, `key_collisions`);
+- every set's streams carry a non-empty spawn key, so none is the stream of a bare integer seed
+  (the pool's 790000-799999 and every probe's reset seeds are bare seeds: `env.reset(seed=n)`);
+- every noise seed lies in [1e9, 2**31) (never a reserved reset seed, all < 1e6 or the set seeds
+  2026xxxx), unique within its set and across the sets already drawn (`noise_collisions`).
+
+The drawing (`draw_unload_set`, `draw_place_set`, `draw_chain_set`) is refused while the
+pre-registration carries a DRAFT or CANDIDATE banner or lacks its approval line
+(`prereg_problems`, scripts/launch_place_v2.sh's rule), unless it is a **rehearsal**: then the
+set seed is a throwaway seed the caller gives (refused if v44_seeds reserves it or if it is any
+set seed of section 6), the set's name is prefixed "REHEARSAL_", and the header says so; no
+rehearsal set is ever the set (v44_gates refuses its name).
+
+Not drawable here yet: `place_offcentre_{dev,final}_v1` need pilot 2's roll-outs on a stream
+disjoint from the pool's (the roll-out builder is missing, runbook section 5 item 2); their grid
+quarter's allocation is `grid_cells` (section 6's order, tested)."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+from polypanda.evaluation import v44_seeds
+
+ROOT = Path(__file__).resolve().parents[3]
+PREREG = "docs/v4_4_preregistration.md"
+V44_KEY = 0x4444                     # the first element of every v4.4 set's spawn key
+NOISE_LOW, NOISE_HIGH = 1_000_000_000, 2**31
+REHEARSAL = "REHEARSAL_"
+TESTERS = ("TA", "TB", "TC")         # environments/insertion.TESTERS (checked in the tests)
+
+
+@dataclass(frozen=True)
+class SetSpec:
+    name: str
+    n: int
+    seed: int
+    kind: str                        # "unload", "place", "offcentre", "chain"
+    stretch: bool = False
+
+
+# Section 6's table, as the code reads it (checked against the document by `spec_problems`)
+SETS = {s.name: s for s in (
+    SetSpec("unload_dev_v2", 200, 20261290, "unload"),
+    SetSpec("unload_final_v2", 300, 20261291, "unload"),
+    SetSpec("unload_stretch_v2", 300, 20261292, "unload", stretch=True),
+    SetSpec("place_dev_v2", 312, 20261293, "place"),
+    SetSpec("place_final_v2", 624, 20261294, "place"),
+    SetSpec("place_stretch_v2", 312, 20261295, "place", stretch=True),
+    SetSpec("place_offcentre_dev_v1", 312, 20261296, "offcentre"),
+    SetSpec("place_offcentre_final_v1", 624, 20261297, "offcentre"),
+    SetSpec("chain_final_v1", 1200, 20261298, "chain"),
+)}
+RESERVE_SEED = 20261299              # section 6: "(reserve) ... unused"
+
+# each kind's named streams (the episodes' draws, then one per kind of noise seed)
+STREAMS = {
+    "unload": ("episodes", "noise"),
+    "place": ("episodes", "noise", "handoffs"),
+    "offcentre": ("rollouts", "grid", "noise"),
+    "chain": ("unload", "place", "noise_unload", "noise_present", "noise_place"),
+}
+
+# section 6, the off-centre sets' grid quarter: realized z first, then x (mm, bias corrected)
+GRID_Z_MM = (-6.0, -4.0, -2.0, 0.0, 8.0)
+GRID_X_MM = (-4.0, 0.0, 4.0)
+
+
+# --- names, keys, streams -------------------------------------------------------------------------
+def spawn_key(stream: str) -> tuple[int, int]:
+    """A named stream's spawn key: (V44_KEY, the first 4 bytes of sha256(name), as an int)."""
+    return (V44_KEY, int.from_bytes(hashlib.sha256(stream.encode()).digest()[:4], "big"))
+
+
+def stream_names(spec: SetSpec) -> list[str]:
+    return [f"{spec.name}/{s}" for s in STREAMS[spec.kind]]
+
+
+def stream_table(specs=None) -> list[tuple[str, int, tuple[int, int]]]:
+    """(stream name, set seed, spawn key) of every named stream of `specs` (default: SETS)."""
+    specs = SETS.values() if specs is None else specs
+    return [(name, s.seed, spawn_key(name)) for s in specs for name in stream_names(s)]
+
+
+def key_collisions(table) -> list[str]:
+    """Any two streams on the same (seed, spawn key); any empty key (a bare seed's stream)."""
+    seen: dict = {}
+    out = []
+    for name, seed, key in table:
+        if not key:
+            out.append(f"{name}: an empty spawn key (a bare seed's stream)")
+        if (seed, key) in seen:
+            out.append(f"{name} and {seen[(seed, key)]}: the same seed {seed} and key {key}")
+        seen[(seed, key)] = name
+    return out
+
+
+def episode_rng(seed: int, stream: str, i: int) -> np.random.Generator:
+    """Episode i's own generator on the named stream of the set seeded `seed`."""
+    return np.random.default_rng(np.random.SeedSequence(seed, spawn_key=(*spawn_key(stream), i)))
+
+
+def noise_seeds(seed: int, stream: str, n: int) -> list[int]:
+    """n noise seeds in [1e9, 2**31) from the named stream (one generator), all distinct."""
+    rng = np.random.default_rng(np.random.SeedSequence(seed, spawn_key=spawn_key(stream)))
+    out = [int(x) for x in rng.integers(NOISE_LOW, NOISE_HIGH, size=n)]
+    if len(set(out)) != n:
+        raise RuntimeError(f"{stream}: two episodes drew the same noise seed")
+    return out
+
+
+def derived_seed(seed: int, stream: str) -> int:
+    """A plain integer seed from a named stream (for a tool that takes one, e.g.
+    scripts/make_cell_place_handoffs.py --seed for a place set's hand-off pool), in
+    [1e9, 2**31): outside every reserved range."""
+    rng = np.random.default_rng(np.random.SeedSequence(seed, spawn_key=spawn_key(stream)))
+    return int(rng.integers(NOISE_LOW, NOISE_HIGH))
+
+
+def noise_collisions(new: dict, drawn: list[dict]) -> list[str]:
+    """Noise seeds of the set `new` that another set in `drawn` already uses, or that fall
+    outside [1e9, 2**31)."""
+    def seeds_of(s: dict) -> set[int]:
+        return {int(v) for ep in s["episodes"] for k, v in _walk_noise(ep)}
+    mine = seeds_of(new)
+    out = [f"{new['name']}: noise seed {x} outside [1e9, 2**31)" for x in sorted(mine)
+           if not NOISE_LOW <= x < NOISE_HIGH]
+    for s in drawn:
+        if s.get("name") == new.get("name"):
+            continue
+        both = mine & seeds_of(s)
+        if both:
+            out.append(f"{new['name']} and {s['name']} share noise seeds {sorted(both)[:5]}")
+    return out
+
+
+def _walk_noise(ep: dict):
+    """Every (key, value) of an episode whose key names a noise or present seed, nested."""
+    for k, v in ep.items():
+        if isinstance(v, dict):
+            yield from _walk_noise(v)
+        elif k in ("noise_seed", "present_seed"):
+            yield k, v
+
+
+def digest_of(items: list[dict]) -> str:
+    """As v4.2's set makers: sha256 of the sorted-key JSON, 12 hex."""
+    return hashlib.sha256(json.dumps(items, sort_keys=True).encode()).hexdigest()[:12]
+
+
+def grid_cells(n_grid: int) -> list[tuple[float, float]]:
+    """Section 6: grid episode i goes to cell i mod 15, the cells in order z first, then x:
+    (z, x) mm."""
+    cells = [(z, x) for z in GRID_Z_MM for x in GRID_X_MM]
+    return [cells[i % len(cells)] for i in range(n_grid)]
+
+
+# --- the pre-registration -------------------------------------------------------------------------
+BANNER = re.compile(r"^#.*\b(DRAFT|CANDIDATE)\b|\*\*(DRAFT|CANDIDATE)", re.M)
+APPROVED = re.compile(r"^Approved by the user on \S")
+MARKER = "[[FOR THE USER"
+
+
+def prereg_problems(text: str) -> list[str]:
+    """Why the text is not the approved pre-registration (empty: it is): a DRAFT or CANDIDATE
+    banner or heading (scripts/launch_place_v2.sh's pattern), no first line "Approved by the user
+    on <date>", a marker left for the user."""
+    out = []
+    if BANNER.search(text):
+        out.append("a DRAFT or CANDIDATE banner or heading")
+    first = text.lstrip("﻿").splitlines()[0] if text.strip() else ""
+    if not APPROVED.match(first):
+        out.append("no first line 'Approved by the user on <date>'")
+    if MARKER in text:
+        out.append("a marker for the user is left")
+    return out
+
+
+ROW = re.compile(r"^\|\s*`(?P<name>[a-z0-9_]+)`\s*\|\s*(?P<n>[\d,]+)\s*\|\s*(?P<seed>\d{8})\s*\|",
+                 re.M)
+
+
+def prereg_specs(text: str) -> dict[str, tuple[int, int]]:
+    """Section 6's table as written: {set name: (episodes, set seed)}."""
+    m = re.search(r"^## 6\. .*?$(?P<body>.*?)^## ", text, re.M | re.S)
+    if m is None:
+        raise ValueError("no section 6 in the pre-registration")
+    return {r["name"]: (int(r["n"].replace(",", "")), int(r["seed"]))
+            for r in ROW.finditer(m["body"])}
+
+
+def spec_problems(text: str, name: str) -> list[str]:
+    """Why the code's spec of `name` is not section 6's (empty: it is)."""
+    doc = prereg_specs(text)
+    s = SETS[name]
+    if name not in doc:
+        return [f"{name}: not in section 6's table"]
+    if doc[name] != (s.n, s.seed):
+        return [f"{name}: section 6 says {doc[name][0]} episodes on seed {doc[name][1]}, the code "
+                f"{s.n} on {s.seed}"]
+    return []
+
+
+def go_problems(go_file: Path, key: str, root: Path = ROOT) -> list[str]:
+    """Why the GO file has no line "<key> <40-hex commit>" naming HEAD or an ancestor of it (the
+    user writes GO files; this only reads one)."""
+    if not go_file.exists():
+        return [f"{go_file}: no GO file (the user writes it)"]
+    lines = [ln.split() for ln in go_file.read_text().splitlines()]
+    want = [p[1] for p in lines if len(p) == 2 and p[0] == key]
+    if not want or not re.fullmatch(r"[0-9a-f]{40}", want[-1]):
+        return [f"{go_file}: no line '{key} <full 40-hex commit>'"]
+    r = subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor", want[-1], "HEAD"],
+                       capture_output=True)
+    return [] if r.returncode == 0 else [f"{go_file}: {key} {want[-1][:12]} is not HEAD or an "
+                                         "ancestor of it"]
+
+
+def rehearsal_problems(seed: int) -> list[str]:
+    """Why `seed` cannot be a rehearsal's throwaway set seed (empty: it can)."""
+    out = []
+    try:
+        v44_seeds.check_seeds([seed])
+    except ValueError as e:
+        out.append(str(e))
+    if seed in {s.seed for s in SETS.values()} | {RESERVE_SEED}:
+        out.append(f"seed {seed} is a v4.4 set seed")
+    return out
+
+
+# --- the drawing ----------------------------------------------------------------------------------
+def header(spec: SetSpec, seed: int, n: int, rehearsal: bool) -> dict:
+    name = (REHEARSAL + spec.name) if rehearsal else spec.name
+    h = {"name": name, "set": spec.name, "seed": seed, "n": n, "kind": spec.kind,
+         "stretch": spec.stretch,
+         "streams": {s: list(spawn_key(s)) for s in stream_names(spec)},
+         "spawn": "episode i of stream S: np.random.SeedSequence(seed, spawn_key=(*streams[S], "
+                  "i)); noise seeds: SeedSequence(seed, spawn_key=streams[S]).integers(1e9, 2**31)",
+         "prereg": PREREG}
+    if rehearsal:
+        h["rehearsal"] = True
+        h["not_the_set"] = (f"a REHEARSAL on throwaway seed {seed} (not section 6's "
+                            f"{spec.seed}){'' if n == spec.n else f', {n} of {spec.n} episodes'}"
+                            ": never an evaluation set of the pre-registration")
+    return h
+
+
+def unload_config(stretch: bool):
+    """The env an unload set is drawn with: the cell's distribution, or the stretch's (as
+    scripts/make_cell_unload_sets.config: the insertion's stretch camera on module and nest)."""
+    from dataclasses import replace
+
+    from polypanda.environments.cell_unload import CellUnloadConfig
+    from polypanda.environments.insertion import STRETCH
+    cfg = CellUnloadConfig().for_evaluation()
+    if stretch:
+        v = cfg.variation
+        cfg = replace(cfg, variation=replace(v, insertion=replace(v.insertion, **STRETCH),
+                                             **STRETCH))
+    return cfg
+
+
+PLACE_TARGETS = ([("pass_tray", k) for k in range(8)] + [("rework_tray", k) for k in range(4)]
+                 + [("fail_bin", None)])
+# v4.2's place stretch (scripts/make_cell_place_sets.STRETCH; section 6: "place_stretch_v1's
+# changes")
+PLACE_STRETCH = {"camera_xy": 0.0015, "camera_xy_clip": 0.004, "camera_yaw": 1.0,
+                 "camera_yaw_clip": 3.0, "tray_offset": 0.004, "tray_turn": 2.0,
+                 "fill_cell": 0.0, "fill_each": 1.0}
+
+
+def place_config(stretch: bool, pool: str | None = None):
+    from dataclasses import replace
+
+    from polypanda.environments.cell_place import CellPlaceConfig
+    cfg = CellPlaceConfig()
+    v = cfg.variation
+    if pool is not None:
+        v = replace(v, handoff_pool=pool)
+    if stretch:
+        v = replace(v, **PLACE_STRETCH)
+    return replace(cfg, variation=v)
+
+
+def _variation(cfg) -> dict:
+    from dataclasses import asdict
+    v = asdict(cfg.variation)
+    v.pop("bin_flip_share", None)        # training only (scripts/make_cell_place_sets)
+    v.pop("handoff_pool", None)          # a set records its pool by digest, not by path
+    return json.loads(json.dumps(v))
+
+
+def draw_unload_episodes(env, seed: int, stream: str, n: int, testers=TESTERS) -> list[dict]:
+    """n CellUnloadEnv episodes, episode i on its own generator, testers in turn."""
+    return [env.draw_episode(episode_rng(seed, stream, i), testers[i % len(testers)])
+            for i in range(n)]
+
+
+def draw_place_targets(env, seed: int, stream: str, n: int) -> list[dict]:
+    """n CellPlaceEnv episodes without their hand-off, the 13 targets in turn, episode i on its
+    own generator (the env's hand-off draw, last, is discarded)."""
+    out = []
+    for i in range(n):
+        where, pocket = PLACE_TARGETS[i % len(PLACE_TARGETS)]
+        ep = env.draw_episode(episode_rng(seed, stream, i), where, pocket)
+        ep.pop("handoff")
+        out.append(ep)
+    return out
+
+
+def draw_unload_set(spec: SetSpec, seed: int, n: int, rehearsal: bool) -> dict:
+    from polypanda.environments.cell_unload import CellUnloadEnv
+    cfg = unload_config(spec.stretch)
+    env = CellUnloadEnv(cfg)
+    try:
+        eps = draw_unload_episodes(env, seed, f"{spec.name}/episodes", n)
+    finally:
+        env.close()
+    for ep, ns in zip(eps, noise_seeds(seed, f"{spec.name}/noise", n), strict=True):
+        ep["noise_seed"] = ns
+    return {**header(spec, seed, n, rehearsal), "variation": _variation(cfg),
+            "noise": "each episode's own: env.reset(seed=ep['noise_seed'], "
+                     "options={'episode': ep})",
+            "digest": digest_of(eps), "episodes": eps}
+
+
+def check_handoff_pool(pool: dict, want_seed: int) -> dict:
+    """A place set's own hand-off pool (scripts/make_cell_place_handoffs.py --fast, its seed the
+    set's derived `handoffs` seed): its seed, the speed-matched upstream, an intact digest."""
+    hs = pool["handoffs"]
+    if pool.get("seed") != want_seed:
+        raise ValueError(f"the hand-off pool's seed {pool.get('seed')} is not the set's derived "
+                         f"hand-off seed {want_seed}")
+    if not pool.get("fast"):
+        raise ValueError("the hand-off pool is not from the speed-matched scripts (--fast)")
+    if digest_of(hs) != pool["digest"]:
+        raise ValueError("the hand-off pool's digest does not match its hand-offs")
+    return {"seed": pool["seed"], "n": pool["n"], "kept": len(hs), "digest": pool["digest"]}
+
+
+def draw_place_set(spec: SetSpec, seed: int, n: int, rehearsal: bool, pool: dict,
+                   pool_path: str) -> dict:
+    """A scripted-hand-off place set: the 13 targets in turn, each episode's hand-off drawn from
+    the set's own pool on the episode's own `handoffs` generator."""
+    from polypanda.environments.cell_place import CellPlaceEnv
+    head = check_handoff_pool(pool, derived_seed(seed, f"{spec.name}/handoffs"))
+    cfg = place_config(spec.stretch, pool_path)
+    env = CellPlaceEnv(cfg)
+    try:
+        eps = draw_place_targets(env, seed, f"{spec.name}/episodes", n)
+    finally:
+        env.close()
+    hs = pool["handoffs"]
+    for i, (ep, ns) in enumerate(zip(eps, noise_seeds(seed, f"{spec.name}/noise", n),
+                                     strict=True)):
+        rng = episode_rng(seed, f"{spec.name}/handoffs", i)
+        ep["handoff"] = dict(hs[int(rng.integers(len(hs)))])
+        ep["noise_seed"] = ns
+    return {**header(spec, seed, n, rehearsal),
+            "variation": _variation(cfg), "handoffs": head,
+            "noise": "each episode's own: env.reset(seed=ep['noise_seed'], "
+                     "options={'episode': ep})",
+            "digest": digest_of(eps), "episodes": eps}
+
+
+def draw_chain_set(spec: SetSpec, seed: int, n: int, rehearsal: bool) -> dict:
+    """Section 6's chain set: unload and place episodes drawn together, episode i = (an unload
+    episode, tester i mod 3; a place target, target i mod 13, its tray and neighbours, no
+    hand-off: the chain's own unload and presentation make it), with the unload's, the
+    presentation's and the place's noise seeds, each from its own named stream."""
+    from polypanda.environments.cell_place import CellPlaceEnv
+    from polypanda.environments.cell_unload import CellUnloadEnv
+    ucfg, pcfg = unload_config(False), place_config(False)
+    uenv = CellUnloadEnv(ucfg)
+    try:
+        U = draw_unload_episodes(uenv, seed, f"{spec.name}/unload", n)
+    finally:
+        uenv.close()
+    penv = CellPlaceEnv(pcfg)
+    penv.pool = [{"i": None}]           # (the hand-off is the chain's own: its draw discarded)
+    try:
+        P = draw_place_targets(penv, seed, f"{spec.name}/place", n)
+    finally:
+        penv.close()
+    nu, npr, npl = (noise_seeds(seed, f"{spec.name}/{k}", n)
+                    for k in ("noise_unload", "noise_present", "noise_place"))
+    eps = []
+    for i in range(n):
+        eps.append({"i": i, "unload": {**U[i], "noise_seed": nu[i]}, "present_seed": npr[i],
+                    "place": {**P[i], "noise_seed": npl[i]}})
+    seen = [x for e in eps for _, x in _walk_noise(e)]
+    if len(set(seen)) != len(seen):
+        raise RuntimeError("two of the chain set's noise seeds are the same")
+    return {**header(spec, seed, n, rehearsal),
+            "variation": {"unload": _variation(ucfg), "place": _variation(pcfg)},
+            "noise": "per episode: the unload env.reset(seed=ep['unload']['noise_seed']), the "
+                     "presentation's seed ep['present_seed'], the place "
+                     "env.reset(seed=ep['place']['noise_seed']); the place's hand-off is the "
+                     "chain's own",
+            "digest": digest_of(eps), "episodes": eps}
+
+
+def draw(name: str, *, rehearsal: bool, seed: int | None = None, n: int | None = None,
+         pool: dict | None = None, pool_path: str | None = None) -> dict:
+    """Set `name` drawn: the real one (section 6's seed and size; the caller has checked the
+    pre-registration and the GO), or a rehearsal on the throwaway `seed`, `n` episodes."""
+    spec = SETS[name]
+    if rehearsal:
+        if seed is None:
+            raise ValueError("a rehearsal needs its own throwaway seed")
+        bad = rehearsal_problems(seed)
+        if bad:
+            raise ValueError("; ".join(bad))
+        n = spec.n if n is None else int(n)
+        if not 0 < n <= spec.n:
+            raise ValueError(f"{name}: a rehearsal of 1-{spec.n} episodes, not {n}")
+    else:
+        if (seed is not None and seed != spec.seed) or (n is not None and n != spec.n):
+            raise ValueError(f"{name} is drawn on its own seed {spec.seed}, whole ({spec.n})")
+        seed, n = spec.seed, spec.n
+    if spec.kind == "unload":
+        return draw_unload_set(spec, seed, n, rehearsal)
+    if spec.kind == "chain":
+        return draw_chain_set(spec, seed, n, rehearsal)
+    if spec.kind == "place":
+        if pool is None:
+            raise ValueError(f"{name} needs its own hand-off pool (scripts/"
+                             "make_cell_place_handoffs.py --fast --seed "
+                             f"{derived_seed(seed, f'{name}/handoffs')})")
+        return draw_place_set(spec, seed, n, rehearsal, pool, pool_path or "")
+    raise NotImplementedError(f"{name}: the off-centre sets need pilot 2's roll-outs (the "
+                              "roll-out builder is missing); grid_cells gives the grid's cells")
