@@ -308,6 +308,20 @@ def test_a_tie_at_the_texts_precision_is_left(tree):
     assert left["status"] == "manual" and "61.25" in left["why"]
 
 
+@pytest.mark.parametrize("exact, written", [(61.2468, "61.2"), (61.2531, "61.3")])
+def test_a_tie_is_decided_by_the_reports_unrounded_rate(tree, exact, written):
+    """scripts/v42_cell_report.py gives each C1 rate unrounded too (`v42_exact`, `fair_exact`):
+    a tie at the text's precision is then written from it, as the Wilson bounds are."""
+    rep = cell_report()
+    rep["C1"]["seed1"]["v42"], rep["C1"]["seed1"]["v42_exact"] = 61.25, exact
+    code, _ = run(tree, cell=rep, apply=True)
+    assert code == 0
+    assert f" / {written} / " in texts(tree)["README.md"]
+    rep["C1"]["seed1"]["v42_exact"] = 61.2649                     # (not the report's 61.25)
+    with pytest.raises(fw.Unavailable):
+        fw.rate(rep["C1"]["seed1"], "v42")
+
+
 def test_archive_needs_its_listing_for_the_cards(tree):
     code, _ = run(tree, "--archive-sha256", SHA, "--archive-bytes", "361972051", apply=True,
                   archive=False)

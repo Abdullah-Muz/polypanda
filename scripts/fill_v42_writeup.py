@@ -309,6 +309,19 @@ class Ctx:
 
 
 # --------------------------------------------------------------------------- values
+def rate(row: dict, key: str) -> str:
+    """A C1 pooled rate (the report's 2 decimals) to 1 decimal. On a tie (e.g. 59.85) the
+    report's unrounded `<key>_exact` decides, provided it rounds to the report's value; without
+    it the placeholder stays (Unavailable)."""
+    try:
+        return rnd(row[key], 1)
+    except Unavailable:
+        exact = row.get(f"{key}_exact")
+        if not _num(exact) or round(exact, 2) != row[key]:
+            raise
+        return rnd(round(exact, 6), 1)
+
+
 def cell_values(ctx: Ctx) -> dict:
     if ctx.cell is None:
         raise Unavailable("needs --cell-report")
@@ -320,7 +333,7 @@ def cell_values(ctx: Ctx) -> dict:
     for s in SEEDS:
         if not (isinstance(c2[s]["v42"], int) and isinstance(c2[s]["fair"], int)):
             raise Unavailable(f"C2.{s}: not-tested counts are not whole numbers")
-    return {"rate": [rnd(c1[s]["v42"], 1) for s in SEEDS], "fair": rnd(c1[SEEDS[0]]["fair"], 1),
+    return {"rate": [rate(c1[s], "v42") for s in SEEDS], "fair": rate(c1[SEEDS[0]], "fair"),
             "nt": [c2[s]["v42"] for s in SEEDS], "fair_nt": c2[SEEDS[0]]["fair"],
             "c1": [c1[s]["met"] for s in SEEDS], "c2": [c2[s]["met"] for s in SEEDS],
             "shifts": len(c1[SEEDS[0]]["shifts"])}
