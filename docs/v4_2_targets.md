@@ -442,6 +442,23 @@ Run once with the user's go, 13:10-14:00, at `5c5a7de` (its code that of the loc
 - `configs/cell_locks.yaml` has no `unload` entry, and `unload_final_v1` and `unload_stretch_v1` were never run.
 - The cells as run are recorded in [v4_2_cell.md](v4_2_cell.md) section 16 (from `v42-cell-unload-scripted` `87f65ef`, merged): `loo_unload` removed, leaving 13 cells (`fair`, plus `v42`, `v41style`, `loo_pick` and `loo_place` for seeds 0-2). C5 has pick and place rows only, and C4's difference is now the learned pick's and place's alone.
 
+*Decided by the user on 2026-12-19, before the development rerun and before any lock (a descriptive item of C3, read beside C1 and C5; no target changed, nothing above reworded, the cell unchanged):* **every cell's place into the FAIL bin is reported by how full the bin already was.**
+- **What is reported**, for every cell, so the scripted place too (`fair`, `v41style`, `loo_place`), pooled over the final shifts (per shift in the report's JSON): each place into the FAIL bin, by the modules already in the bin when it started (0, 1, 2 or 3). For each: the places, the successes, the modules that landed in the bin, those the slot had to set down because the place did not let go, and the mean place time (the slot's set-down included).
+- **A success** is the place's own: the module in the bin, let go by the place itself. For a learned place that is its own success; for the scripted place, which always lets go, it is a module landed.
+- **"Already in the bin"** is the controller's own count when the place starts, the count by which it has the bin emptied (`bin_before` in the place's record). A result without that record has the count replayed from its places in time order, and the report says so.
+- `scripts/v42_cell_report.py` gives it as C3's `fail_bin_by_fill`.
+- **It is descriptive:** no bar and no verdict. C1-C5's values and verdicts do not change. It is shown whatever the final shifts give.
+- **Why:** the bug hunt of `d832398` (F4) found that the learned place was trained on an empty bin only (the bin episodes of `environments/cell_place.py` have no other module in the bin), while the cell empties its bin only once it holds 4 modules.
+  - In the void development data (`4a1e48c`; development data, not a result), the learned places' success into the bin was 35/35, 32/32, 24/25 and 11/19 with 0, 1, 2 and 3 modules already in it. That fill was replayed from the places, so it is approximate in the 8 of 52 shifts where a module was knocked out of the bin and the controller emptied the bin later than the replay assumes. Hence the controller's own count from now on.
+  - A probe of the locked places on 12 of their own bin episodes, run once with an empty bin and once with 3 modules dropped in first, gave seed 0 12/12 against 5/12, seed 2 12/12 against 3/12, and seed 1 12/12 against 12/12.
+  - A failed place held the module for its full 15 s, and the slot then set it down (about 16 s more). The cost is about 0.3 % of a learned-place cell's throughput.
+  - **Part of it is the cell's geometry** (the FAIL-bin check of 2026-12-19, throwaway probes, not results): every drop goes to the bin's exact centre, so 3 modules stand as a column whose top, at 180 mm, is the learned place's own release limit over the bin (rim + 10 cm). Over that column seed 2 never asks to let go (the limit plays no part), seed 0's early requests are refused and it pushes the column over, and seed 1 lets go within 1 mm of the limit. The column is a modelling limitation shared with v4.1 (the same bin, drop and capacity), left as it is and reported. A module a later drop knocks out of the bin is now cleared by an operator, not counted as sorted (`63eaaf9`, `docs/v4_2_cell.md` section 21).
+- **The cell stays as it is.** The bin's capacity stays 4 in every cell, as the controller has had it since v4.1.
+  - A filled bin is a true state of the cell, not a wrong hand-off.
+  - Changing the capacity after seeing development data, because the change hides a learned skill's weakness, is the tuning this document exists to prevent (section 5: hand-offs that change are measured in the cell, not retrained for).
+  - It is reported as a training gap of the learned place, partly a geometry artefact of the cell (above).
+- **Training the place with filled bins** is left to v4.3/v4.4.
+
 ## 7. Not targets
 
 - Barcode reading, judging the image (vision code), the rail drive, the electrical test and the operator's tray swap: not robot learning jobs (plan §1).
