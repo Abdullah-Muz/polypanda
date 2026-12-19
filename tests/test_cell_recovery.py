@@ -26,7 +26,7 @@ import pytest
 
 from polypanda.control.cell_actors import check_contract
 from polypanda.control.ik import closing_yaw, top_down_quat
-from polypanda.control.test_cell import EnvDoor, TestCellController
+from polypanda.control.test_cell import EnvDoor, TestCellController, aim
 from polypanda.environments.grasp import GRIPPER_OPEN
 from polypanda.perception.inspection import Inspection
 from polypanda.scheduling.timing import PLACES, Timing
@@ -199,6 +199,17 @@ class TeleInsert:
         return {}
 
 
+class TeleAimInsert(TeleInsert):
+    """TeleInsert after the cell's own aim (control/test_cell.aim, as the learned insertion's
+    start and NestInsertion run it: the believed nest, and ScriptedTending.keyed_turn's wrist
+    turn, its regrasp included)."""
+    name = "tele_aim_insert"
+
+    def insert(self, ctl, part, tester) -> dict:
+        aim(ctl, part, tester)
+        return super().insert(ctl, part, tester)
+
+
 class TelePresent:
     """The presentation slot: no move (the hand stays where it is); a failing call drops the
     module. `front_held`: a finger over the front (Sched: on which calls)."""
@@ -331,10 +342,17 @@ class _Ctl(TestCellController):
     """The controller unchanged but for its cameras (`look`: the module's truth; `unreadable`
     module indices are not read at the scanner), a pneumatic signal that can fail
     (`signal_fail`), and tests aborted from outside (`abort`: tester -> s into its test when its
-    lid is pulled open)."""
+    lid is pulled open), and `cocked` module indices whose rib, while held, reads 45 deg off the
+    fingers' faces (no wrist turn brings it to a slot; a regrasp does not mend it)."""
     unreadable: set = set()
     signal_fail: Sched | None = None
     abort: dict = {}
+    cocked: set = set()
+
+    def rib_yaw(self, cube) -> float:
+        rib = super().rib_yaw(cube)
+        held = self.cell.attached(cube) and self.cell.module_of(cube) in self.cocked
+        return rib + np.pi / 4 if held else rib
 
     def look(self, camera: str) -> Inspection:
         cell = self.cell
@@ -395,7 +413,7 @@ def truths(n: int = N, bad: tuple = ()) -> list[ModuleTruth]:
 def shift(cell, *, pick=None, unload=None, insert=None, present=None, place=None, door=None,
           unreadable=(), signal_fail=None, abort=None, n: int = N, bad=(),
           scheduler: str = "lw", max_time: float | None = None, insert_attempts: int = 2,
-          lost_index: Sched | None = None):
+          lost_index: Sched | None = None, cocked=()):
     """One shift of `n` modules with the stand-ins (each defaulting to one that never fails).
     `lost_index` (Sched): which of the conveyor's index commands are lost (the belt stays put)."""
     kw = {}
@@ -408,6 +426,7 @@ def shift(cell, *, pick=None, unload=None, insert=None, present=None, place=None
                       "present": present or TelePresent(), "place": place or TelePlace()},
                **kw)
     ctl.unreadable, ctl.signal_fail, ctl.abort = set(unreadable), signal_fail, dict(abort or {})
+    ctl.cocked = set(cocked)
     conveyor = cell.conveyor
     if lost_index is not None:
         real = conveyor.index
@@ -566,6 +585,20 @@ def test_a_module_that_never_seats_goes_to_rework(cell):
 def test_no_insertion_ever_works(cell):
     out = assert_recovers(shift(cell, insert=TeleInsert(Sched("always"))))
     assert all(m["end"] == "rework_tray" for m in out["modules"]), out
+
+
+def test_a_module_no_wrist_turn_brings_to_its_slot_goes_to_rework(cell):
+    """The insertion's aim (`aim`: ScriptedTending.keyed_turn) finds no wrist turn that brings
+    the held module's rib to the slot, even after its regrasp (in the a819b22 development stage,
+    v42_seed2 seed 6: a module the unjam left held on its side): a recorded insert failure and
+    the REWORK tray (not seated), not an exception that ends the shift."""
+    ctl = shift(cell, insert=TeleAimInsert(), cocked={1})
+    out = assert_recovers(ctl)
+    assert out["modules"][1]["end"] == "rework_tray", out
+    assert out["modules"][1]["reason"] == "not_seated", out
+    assert out["modules"][1]["failures"] == ["insert"], out
+    assert [e.get("no_key_turn") for e in ctl.events if e["stage"] == "insert"] == [True], out
+    assert set(ends(out)[:1] + ends(out)[2:]) == {"pass_tray"}, out
 
 
 def test_a_module_jammed_in_the_nest_is_cleared(cell):
@@ -790,7 +823,12 @@ def test_f1_a_tester_knocked_empty_by_the_close_reopens_with_a_real_door(cell, t
     assert latched and state == (FAULT if when == "after" else EMPTY), (door.states, out)
     assert out["blocked"] == [], out
     assert "cleared (door would not open)" not in ends(out), out
-    assert sum(m["reason"] == "not_running" for m in out["modules"]) == 1, out
+    knocked = [m for m in out["modules"] if "not_running" in m["failures"]]
+    assert len(knocked) == 1, out
+    # out of TA's lid box it is picked out, not tested; off TB's drawer tray it lies under the
+    # box and an operator clears it (the fresh review of a819b22, finding 1)
+    assert knocked[0]["end"] == ("cleared (knocked out of the nest)" if tester == "TB"
+                                 else "rework_tray"), out
 
 
 class _KnockMidTest(_Ctl):
@@ -870,7 +908,9 @@ class BeliefDoor(TeleDoor):
 def test_f2_every_drawer_opening_starts_from_a_belief_of_the_drawer_as_it_stands(cell):
     door = BeliefDoor(knock_close=Sched(first_on("TB")))
     out = assert_recovers(shift(cell, door=door, n=N3))
-    assert sum(m["reason"] == "not_running" for m in out["modules"]) == 1, out
+    # (off the drawer's tray, the knocked module is cleared by an operator, not reworked: the
+    # fresh review of a819b22, finding 1)
+    assert sum("not_running" in m["failures"] for m in out["modules"]) == 1, out
     assert len(door.errs) >= 2, door.errs
     assert max(door.errs) < 0.005, door.errs
 
@@ -1002,3 +1042,97 @@ def test_f1_a_second_door_attempt_after_a_failed_one_that_relatched(cell, state)
     out = assert_recovers(shift(cell, door=RelatchingDoor(Sched(on)), n=N3))
     assert out["blocked"] == [], out
     assert set(ends(out)) == {"pass_tray"}, out
+
+
+# --- the fresh review of a819b22 (2026-12-19) -----------------------------------------------
+# Finding 1: since F1 (open_tester releases the latch of a tester with no test running) two
+# unloads are reachable with a module knocked off TB's drawer tray: take_back's, and take_out's at
+# FAULT (a faulted tester keeps the module it lost, so take_out's guard, read only when the tester
+# had no module, was skipped). Neither may send the unload slot under the box.
+class FallenWatch(TeleUnload):
+    """TeleUnload, recording every unload the slot is sent on for a module that has fallen off a
+    drawer's tray (`fell_out`: on the bench under the box, out of the hand's reach; the stand-in
+    would teleport it back into the hand)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.sent_for_fallen: list = []
+
+    def unload(self, ctl, part, tester, pull=None, seen=None) -> dict:
+        if ctl.fell_out(part, tester):
+            self.sent_for_fallen.append(ctl.cell.module_of(part))
+        return super().unload(ctl, part, tester, pull, seen)
+
+
+def test_r1_take_back_sends_no_unload_for_a_module_knocked_off_the_drawer(cell):
+    # TB's first close knocks its module off the drawer's tray; the drawer latches on an empty
+    # nest (its test does not start): take_back opens it, and an operator clears the module
+    unload = FallenWatch()
+    ctl = shift(cell, door=TeleDoor(knock_close=Sched(first_on("TB"))), unload=unload, n=N3)
+    out = assert_recovers(ctl)
+    assert unload.sent_for_fallen == [], (unload.sent_for_fallen, out)
+    knocked = [m for m in out["modules"] if "not_running" in m["failures"]]
+    assert [m["end"] for m in knocked] == ["cleared (knocked out of the nest)"], out
+    assert out["blocked"] == [], out
+
+
+def test_r1_take_out_at_fault_sends_no_unload_for_a_module_knocked_off_the_drawer(cell,
+                                                                                 monkeypatch):
+    # TB's module is knocked off the drawer's tray 6 s into its test, the drawer latched: the test
+    # faults, and the tester keeps the module; open_tester releases the latch, and take_out has
+    # an operator clear the module and acknowledges the tester (else it stays at FAULT)
+    monkeypatch.setattr(sys.modules[__name__], "_Ctl", _KnockMidTest)
+    monkeypatch.setattr(_KnockMidTest, "knock_mid", {"TB": 6.0})
+    unload = FallenWatch()
+    ctl = shift(cell, unload=unload, n=N3)
+    out = assert_recovers(ctl)
+    assert unload.sent_for_fallen == [], (unload.sent_for_fallen, out)
+    tb = [r for r in ctl.records if r.tester == "TB"]
+    assert [r.test_result for r in tb] == ["fault"], out
+    assert out["modules"][tb[0].index]["end"] == "cleared (knocked out of the nest)", out
+    assert out["blocked"] == [] and ctl.cell.machines["TB"].state == EMPTY, out
+
+
+# Finding 4: the shift's end judged the FAIL bin without letting it come to rest. `sort` checks
+# 0.2 s after a drop; a module still moving then (out of the bin later) kept its FAIL-bin record
+# when that drop was the shift's last action, as nothing stepped before the end-of-shift check.
+class TeleBouncePlace(TelePlace):
+    """TelePlace, but the FAIL-bin place on `bounce`'s schedule (counting FAIL-bin places only)
+    throws the lowest-numbered other module in the bin up and out over its wall (a drop that
+    sent a module stacked there tumbling out): over the bin's footprint still when `sort` checks
+    0.2 s after the drop, on the bench beside the bin about 0.36 s after it."""
+    name = "tele_bounce_place"
+
+    def __init__(self, bounce: Sched, out: float = 0.45, up: float = 1.5) -> None:
+        super().__init__()
+        self.bounce, self.out, self.up = bounce, out, up
+        self.thrown, self.seen = None, []
+
+    def place(self, ctl, part, target) -> dict:
+        res = super().place(ctl, part, target)
+        cell, d = ctl.cell, ctl.d
+        if target["where"] == "fail_bin" and self.bounce(ctl, part=part):
+            inside = [c for c in cell.cubes if c is not part
+                      and cell.module_of(c) is not None and cell.in_bin(c)]
+            if inside:
+                c = min(inside, key=cell.module_of)
+                u = d.xmat[ctl.m.body("reject_bin").id].reshape(3, 3)[:, 0]  # through a wall
+                _set_pose(cell, c, [*cell.reject_xy, 0.12], 0.0)
+                d.qvel[c.qvel:c.qvel + 3] = [self.out * u[0], self.out * u[1], self.up]
+                self.thrown = cell.module_of(c)
+        return res
+
+
+def test_r4_a_module_still_moving_after_the_shifts_last_drop_is_judged_at_rest(cell):
+    # every module fails its test; the shift's last action, its third place into the FAIL bin,
+    # throws module 0 out over the bin's wall: in the air over the bin's footprint at sort's
+    # check, on the bench after it. The shift's end judges the bin at rest: module 0 is cleared,
+    # and the cell, left alone after the shift, still agrees with the shift's records
+    place = TeleBouncePlace(Sched({2}))
+    ctl = shift(cell, bad=(0, 1, 2), place=place, n=N3)
+    assert place.bounce.failed == 1 and place.thrown == 0, place.thrown
+    last = max(ctl.records, key=lambda r: r.t_sorted)
+    assert last.sorted_to == "fail_bin" and last.places[-1]["ok"], ctl.records
+    ctl.step(40)                  # the cell after the shift, left alone for 2 s
+    out = assert_recovers(ctl)
+    assert ends(out) == ["cleared (knocked out of the fail_bin)", "fail_bin", "fail_bin"], out

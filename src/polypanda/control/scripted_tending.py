@@ -29,6 +29,11 @@ from polypanda.simulation.machine import MachineConfig, rib_geom
 from polypanda.simulation.scenes import CubeIndices, cube_yaw
 
 
+class NoKeyTurn(RuntimeError):
+    """`keyed_turn` found no wrist turn that brings the held part's rib to the slot, even after
+    its regrasp (a RuntimeError, as before: callers that do not handle it still stop)."""
+
+
 @dataclass
 class Belief:
     """What a script believes about one machine, in the world frame."""
@@ -253,7 +258,7 @@ class ScriptedTending(ScriptedCell):
             self.swing_to(self.angle_of(xy))
             turns = self._wrist_turns(slot - self.rib_yaw(cube), self.q_cmd[6], carry, axis)
             if not turns:
-                raise RuntimeError("no wrist turn brings the rib to the slot")
+                raise NoKeyTurn("no wrist turn brings the rib to the slot")
         turn = turns[0]
         seed = self.q_cmd.copy()
         seed[6] -= turn

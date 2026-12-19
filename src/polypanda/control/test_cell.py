@@ -107,7 +107,7 @@ from polypanda.control.cell_actors import (
 from polypanda.control.extraction import PULLS, CompliantPullConfig, NestForceWatch
 from polypanda.control.ik import closing_yaw, top_down_quat
 from polypanda.control.scripted_cell import CUBE_HEIGHT, CellControllerConfig
-from polypanda.control.scripted_tending import Belief, ScriptedTending, true_belief
+from polypanda.control.scripted_tending import Belief, NoKeyTurn, ScriptedTending, true_belief
 from polypanda.control.sensing import (
     SENSING,
     CameraModel,
@@ -612,6 +612,9 @@ class TestCellController(ScriptedTending):
     present_steps: int = 4          # control steps the hand stops at the vision camera (0.2 s:
                                     # the arm settles; the image is taken at the end)
     bin_capacity: int = 4           # modules in the FAIL bin before an operator empties it
+    bin_settle: float = 2.0         # s at most for the FAIL bin's modules to come to rest at the
+    bin_still_speed: float = 0.01   # shift's end (settle_bin), still under these speeds (m/s,
+    bin_still_turn: float = 0.1     # rad/s)
 
     pneumatic_timeout: float = 6.0  # s for a pneumatic lid to open or latch on its signal
     scan_tries: int = 2             # barcode reads before a module is rejected as unreadable
@@ -1012,9 +1015,15 @@ class TestCellController(ScriptedTending):
                 ctx = self.watching(watch.physics)
             else:                   # (v4.1's: at the 50 ms control steps, `_tick`)
                 self._watch, ctx = (geoms, bodies), nullcontext()
+            no_turn = False
             with self.doing("insert", name, rec.index), ctx:
                 try:
                     out = self.insertion.insert(self, part, name) or {}
+                except NoKeyTurn:
+                    # the insertion's aim (`aim`, ScriptedTending.keyed_turn) found no wrist turn
+                    # that brings the rib to the slot, even after its regrasp: e.g. a module the
+                    # unjam left held on its side. Not inserted: a recorded failure, not a crash
+                    out, no_turn = {"no_key_turn": True}, True
                 finally:
                     self._watch = self._insert_watch = None
             seated = bool(m.in_pocket(part)[1])
@@ -1026,7 +1035,14 @@ class TestCellController(ScriptedTending):
                                 **{k: v for k, v in out.items() if k != "seated"}})
             if seated:
                 return True
-            self.fail(rec, "insert", attempt=attempt)
+            self.fail(rec, "insert", attempt=attempt, **({"no_key_turn": True} if no_turn else {}))
+            if no_turn:
+                # no further attempt (it would aim the same way): held, `serve` sorts it to the
+                # REWORK tray (not seated); let go somewhere (the regrasp missed), an operator
+                # takes it away
+                if not self.cell.attached(part):
+                    self.operator_clears(part, rec, "could not be turned to the slot")
+                return False
             if attempt + 1 < self.insert_attempts:
                 if self.fell_out(part, name):
                     return False       # nothing to pick out of the nest
@@ -1615,9 +1631,14 @@ class TestCellController(ScriptedTending):
             return
         rec = self.record_of(part)
         rec.test_result = result
-        if m.part is None and self.fell_out(part, name):
-            # off a drawer's tray it lies on the bench under the box, out of the hand's reach
+        if self.fell_out(part, name):
+            # off a drawer's tray it lies on the bench under the box, out of the hand's reach.
+            # Also at FAULT, whose tester keeps the module it lost (Machine.update): a test that
+            # faulted under a latched drawer is opened since open_tester releases the latch
+            # (fresh review of a819b22, finding 1); the tester is acknowledged, as below
             self.operator_clears(part, rec, "knocked out of the nest")
+            if m.state == FAULT:
+                self.acknowledge(name)
             return
         with self.doing("unload", name, rec.index):
             self.unload(part, name)
@@ -1673,6 +1694,8 @@ class TestCellController(ScriptedTending):
         with self.doing("drive", name, rec.index):
             self.go_to(name)
         if not self.insert(part, name, rec):
+            if cell.module_of(part) is None:
+                return                  # (cleared by an operator in `insert`: no_key_turn)
             # not seated: out again and to the REWORK tray, not tested (a part that cannot be
             # picked out of the nest is cleared by an operator, and so is one that fell out of
             # the nest: off a drawer's tray it lies on the bench under the box, where the hand
@@ -1729,12 +1752,20 @@ class TestCellController(ScriptedTending):
             self.operator_clears(part, rec, "door would not open")     # (as serve's)
             self.blocked.add(name)
             return
-        with self.doing("unload", name, rec.index):
-            self.unload(part, name)
-        if self.regrip(part, rec, "unload", name):
-            self.sort(part, rec, "not_tested", "not_running")
+        if self.fell_out(part, name):
+            # knocked off a drawer's tray by the close (or the opening): it lies on the bench
+            # under the box, out of the hand's reach, as in take_out (no unload: measured, a
+            # pick there drove the arm round over the conveyor; serve's comment). Reachable
+            # since open_tester releases the latch of a tester with no test running (fresh
+            # review of a819b22, finding 1)
+            self.operator_clears(part, rec, "knocked out of the nest")
         else:
-            self.operator_clears(part, rec, "stuck in the tester")
+            with self.doing("unload", name, rec.index):
+                self.unload(part, name)
+            if self.regrip(part, rec, "unload", name):
+                self.sort(part, rec, "not_tested", "not_running")
+            else:
+                self.operator_clears(part, rec, "stuck in the tester")
         if m.state != EMPTY:
             self.acknowledge(name)
 
@@ -1871,9 +1902,32 @@ class TestCellController(ScriptedTending):
                 self.serve(name)
             elif not self.wait_for_testers():
                 break
-        self.clear_knocked_out()        # (one knocked out by the shift's last drop, still rolling)
         self.t_end = self.now
         self.timed_out = self.now >= limit
+        # one knocked out by the shift's last drop, still moving when `sort` checked it 0.2 s
+        # after the drop: the FAIL bin is let come to rest first (after the shift's end, so its
+        # time is not the shift's; no step at all when nothing there moves)
+        self.settle_bin()
+        self.clear_knocked_out()
+
+    def settle_bin(self) -> None:
+        """Step until no module recorded in the FAIL bin moves (linear speed under
+        `bin_still_speed`, turning under `bin_still_turn`), for at most `bin_settle` s; no step
+        when none moves (the fresh review of a819b22, finding 4)."""
+        cell, d = self.cell, self.d
+
+        def still() -> bool:
+            for c in cell.cubes:
+                k = cell.module_of(c)
+                if (k is None or cell.attached(c)
+                        or self.records[k].sorted_to != "fail_bin"):
+                    continue
+                v = d.qvel[c.qvel:c.qvel + 6]
+                if (np.linalg.norm(v[:3]) > self.bin_still_speed
+                        or np.linalg.norm(v[3:]) > self.bin_still_turn):
+                    return False
+            return True
+        self.step_until(still, self.bin_settle)
 
 
 TestCellController.__test__ = False   # (not a pytest test class)
