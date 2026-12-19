@@ -39,7 +39,9 @@ counters of failures, operator interventions and modules not tested, and a ticke
 (from the shift's own record: `events`, the modules' `sorted_to`/`t_sorted`). Then an end card
 with each shift's own KPIs (modules/h, sorted, shift time, not tested, operator interventions,
 failures, sorted correctly). Every number drawn comes from the shift's result, which equals the
-unrendered run's.
+unrendered run's. An event after the shift's end (the FAIL bin's settle and last knock-out check)
+is shown at the end. Every pane counter must end at its end card KPI (modules sorted, modules,
+failures, operator interventions, not tested), or nothing is composed.
 
 Seeds: the throwaway range 551000-556999 (prototypes) or development seeds 4-99. v4.1's final
 shifts (1001-1006) are always refused. The v4.2 final shifts (2001-2006) are refused except in
@@ -582,8 +584,11 @@ def timeline_of(rec: dict, t0: float) -> dict:
     """Each pane's counted events over simulated time since the shift's start."""
     sorted_t = sorted(m["t_sorted"] - t0 for m in rec["modules"] if m["judged"])
     ticker = []
+    end = rec["kpis"]["shift_s"]
     for e in rec["events"]:
-        t = e["t"] - t0
+        # an event after the shift's end (the FAIL bin's settle and last knock-out check after
+        # t_end, 242ca0d c11875b) is shown at the end, so the counters end at the KPIs
+        t = min(e["t"] - t0, end)
         mod = f" (module {e['module'] + 1})" if e.get("module") is not None else ""
         if e["stage"] == "operator":
             # a routine visit (a tray swap, the rework tray collected) is not an intervention:
@@ -601,7 +606,7 @@ def timeline_of(rec: dict, t0: float) -> dict:
                            f"({(m['rework_reason'] or '').replace('_', ' ')}) to rework"))
     ticker.sort(key=lambda x: x[0])
     return {"sorted": sorted_t, "ticker": ticker, "n": len(rec["modules"]),
-            "end": rec["kpis"]["shift_s"], "kpis": rec["kpis"]}
+            "end": end, "kpis": rec["kpis"]}
 
 
 def routine_label(why: str) -> str:
@@ -618,6 +623,28 @@ COUNTER_SIZE = 28          # the counter line's font size (fits a pane with two-
 
 def count(times: list[float], t: float) -> int:
     return bisect.bisect_right(times, t + 1e-9)
+
+
+def counts_at(tl: dict, t: float) -> dict:
+    """What a pane's counters show at simulated time t (compose's, t at most the shift's end)."""
+    seen = [e for e in tl["ticker"] if e[0] <= t]
+    return {"sorted": count(tl["sorted"], t), "modules": tl["n"],
+            **{kd: sum(e[1] == kd for e in seen) for kd in ("failure", "operator", "not_tested")}}
+
+
+COUNTER_NAMES = {"sorted": "modules sorted", "modules": "modules", "failure": "failures",
+                 "operator": "operator interventions", "not_tested": "not tested"}
+
+
+def counter_problems(tl: dict) -> list[str]:
+    """Every counter a pane shows whose value at the shift's end (where the pane stops) is not the
+    end card's KPI (empty: all equal). The clip is refused otherwise."""
+    shown, k = counts_at(tl, tl["end"]), tl["kpis"]
+    kpi = {"sorted": k["sorted"], "modules": k["modules"],
+           "failure": sum(k["failures_by_stage"].values()),
+           "operator": k["operator_interventions"], "not_tested": k["not_tested"]}
+    return [f"{COUNTER_NAMES[c]}: the counter ends at {shown[c]}, the KPI is {kpi[c]}"
+            for c in COUNTER_NAMES if shown[c] != kpi[c]]
 
 
 def font(size: int, bold: bool = False):
@@ -694,13 +721,12 @@ def compose(t: float, panes, tls, labels, head: dict, ticker_s: float, speed: fl
             dr.text((x0 + 24, y - bb[1]), e[2], font=fnt, fill=(255, 255, 255))
         # the counters, under the panel
         yb = TOP + PH + 14
-        n_sorted = count(tl["sorted"], tt)
+        cnt = counts_at(tl, tt)
+        n_sorted = cnt["sorted"]
         dr.text((x0 + 20, yb), f"{n_sorted}", font=font(78, True), fill=(250, 250, 250))
         wn = dr.textbbox((0, 0), f"{n_sorted}", font=font(78, True))[2]
         dr.text((x0 + 32 + wn, yb + 36), f"/ {tl['n']} modules sorted", font=font(34),
                 fill=(200, 205, 215))
-        seen = [e for e in tl["ticker"] if e[0] <= tt]
-        cnt = {kd: sum(e[1] == kd for e in seen) for kd in ("failure", "operator", "not_tested")}
         line = counter_line(cnt["failure"], cnt["operator"], cnt["not_tested"])
         dr.text((x0 + 22, yb + 104), line, font=font(COUNTER_SIZE), fill=(200, 205, 215))
         if done:
@@ -1057,8 +1083,10 @@ def main(argv: list[str] | None = None) -> None:
     # --- the clip (from here on, only the shifts' records and the frames) ---
     tls = [timeline_of(runs[s]["record"], runs[s]["t0"]) for s in ("learned", "scripted")]
     for s, tl in zip(("learned", "scripted"), tls, strict=True):
-        if count(tl["sorted"], tl["end"]) != tl["kpis"]["sorted"]:
-            raise SystemExit(f"{s}: the counter does not end at the KPI's sorted")
+        off = counter_problems(tl)
+        if off:
+            raise SystemExit(f"{s}: the counters do not end at the end card's KPIs: "
+                             + "; ".join(off))
     lc = cells["learned"]
     labels = (f"learned cell ({lc.name}{', NON-BINDING' if not lc.binding else ''})",
               f"scripted cell ({cells['scripted'].name}, all scripted)")

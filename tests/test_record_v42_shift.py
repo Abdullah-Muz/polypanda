@@ -498,6 +498,54 @@ def test_timeline_of():
     assert tl["ticker"][2][2] == "routine: tray swap (not an intervention)"
 
 
+def test_timeline_of_an_event_after_the_shifts_end():
+    """242ca0d (c11875b): the FAIL bin settles after t_end, then a module knocked out of it is
+    cleared, its events after the shift's end. Shown at the end, the counters end at the KPIs."""
+    rec = _record()
+    rec["events"] += [{"t": 200.65, "stage": "sort_fail_bin", "module": 2, "knocked_out": True},
+                      {"t": 200.65, "stage": "operator", "why": "knocked out of the fail_bin",
+                       "module": 2}]
+    tl = rs.timeline_of(rec, t0=100.0)
+    assert [(t, k) for t, k, _ in tl["ticker"]][-2:] == [(100.0, "failure"), (100.0, "operator")]
+    seen = [e for e in tl["ticker"] if e[0] <= tl["end"]]
+    assert sum(e[1] == "operator" for e in seen) == 2 and sum(e[1] == "failure" for e in seen) == 2
+
+
+def _shift_ending_in_a_knock_out():
+    """A synthetic shift whose last events (the FAIL bin's settle, then module 3 knocked out of it
+    and cleared by an operator) come 0.65 s after t_end, with the KPIs evaluation/test_cell.kpis
+    gives it (every event counted, the routine tray swap not an intervention)."""
+    rec = _record()
+    rec["events"] += [{"t": 200.65, "stage": "sort_fail_bin", "module": 2, "knocked_out": True},
+                      {"t": 200.65, "stage": "operator", "why": "knocked out of the fail_bin",
+                       "module": 2}]
+    rec["kpis"] |= {"modules": 4, "not_tested": 1, "operator_interventions": 2,
+                    "failures_by_stage": {"insert": 1, "sort_fail_bin": 1}}
+    return rec
+
+
+def test_counters_end_at_every_kpi():
+    tl = rs.timeline_of(_shift_ending_in_a_knock_out(), t0=100.0)
+    assert rs.counts_at(tl, tl["end"]) == {"sorted": 2, "modules": 4, "failure": 2,
+                                           "operator": 2, "not_tested": 1}
+    assert rs.counter_problems(tl) == []
+
+
+def test_counters_refused_when_they_do_not_end_at_the_kpis():
+    tl = rs.timeline_of(_shift_ending_in_a_knock_out(), t0=100.0)
+    # as before the fix: the knock-out's two events after the shift's end, never on screen
+    before = tl | {"ticker": [(t + 0.65 if t == tl["end"] else t, k, x)
+                              for t, k, x in tl["ticker"]]}
+    assert rs.counter_problems(before) == [
+        "failures: the counter ends at 1, the KPI is 2",
+        "operator interventions: the counter ends at 1, the KPI is 2"]
+    for key, name in [("sorted", "modules sorted"), ("modules", "modules"),
+                      ("not_tested", "not tested")]:
+        off = tl | {"kpis": tl["kpis"] | {key: tl["kpis"][key] + 1}}
+        assert rs.counter_problems(off) == [f"{name}: the counter ends at "
+                                            f"{tl['kpis'][key]}, the KPI is {tl['kpis'][key] + 1}"]
+
+
 def test_differences():
     a = {k: {} for k in rs.RECORD_KEYS} | {"kpis": {"sorted": 5, "shift_s": 300.0}}
     assert rs.differences(a, a) == []
