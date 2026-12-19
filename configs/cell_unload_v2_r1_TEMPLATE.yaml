@@ -1,25 +1,31 @@
-# v4.4 UNLOAD V2, ROUND 1's ENV: a TEMPLATE (NOT pre-registered; NOT a config; nothing may train on
-# it). The pre-registration's revision-2 proposal (2026-12-18), option (a) "the presentable
-# hand-off" in round 1, is NOT decided: every value it would set is marked PENDING_USER_DECISION, and a
-# marker left makes this file refuse to load (polypanda.config.refuse_placeholders, the "[[" and
-# the marker word), so train.py and any launcher reading it refuse. No unload v2 launcher exists.
+# v4.4 UNLOAD V2, ROUND 1's ENV: a TEMPLATE (NOT a config; nothing may train on it). The values
+# are the pre-registration's (docs/v4_4_preregistration.md section 4, revision 2, the CANDIDATE at
+# v44-candidates 229fd43; option (a), the presentable hand-off, decided by the user 2026-12-18;
+# the success bonus 10 -> 13 decided by the user 2026-12-18, option (i)). One marker is left, G,
+# and it makes this file refuse to load (polypanda.config.refuse_placeholders, the "[["), so
+# train.py and any launcher reading it refuse. G is measured by scripts/measure_unload_g.py,
+# which runs its seeds (780500-780599) only with the approved pre-registration at HEAD: so the
+# marker stays until the user has approved the text and G is measured. No unload v2 launcher
+# exists.
 #
 # This file is configs/cell_unload_r3b2.yaml (B2, v4.2 round 3's pilot 2: unload v2's config) with
-# option (a)'s one coupled change, as the proposal's section 4 (configs) words it:
+# section 4's one coupled change:
 # (1) action.grip_high, the grip window's upper edge along the fingers, lowered from +20 mm to G
-#     (measured on training streams 780500-780599 before the pilot; an action-layer bound that
-#     holds in evaluation and in the chain too);
+#     (section 4 item 1: G's sweep on training streams 780500-780599 before the pilot; an
+#     action-layer bound that holds in evaluation and in the chain too);
 # (2) a training-only twist cost, 1.5 per degree of |twist| beyond 1 deg, its own cap 3, outside
-#     the centring cap (twist: the module's true rib in the hand minus the cell's belief at the
-#     grip, at the hand-off), cleared by for_evaluation.
-# The hand-off z term (reward.handoff_z_*) is the cost form's switch (option (a-cost)); the
-# proposal recommends the window form, under which it stays off.
+#     the centring cap (twist: the module's true rib in the hand minus the cell's belief of it from
+#     the grip, wrapped to +-180 deg, at the hand-off), cleared by for_evaluation;
+# (3) the success bonus raised from 10 to 13, so that the centring cost (cap 9) and the twist cost
+#     (cap 3) together stay under it (a successful hand-off nets at least +1).
+# The hand-off z term the code also offers (reward.handoff_z_*, the cost form (a-cost)) stays OFF,
+# its fields at their defaults: the decided bound is the window, which holds in evaluation.
 # Everything else is B2's, byte for byte below (the centring cost 1.5 / 1.5, cap 9; the stretch
 # camera, the curriculum, the turned hover starts; the 15 s budget; the speed limits). Its PPO
-# config would be configs/cell_unload_ppo_r3b2.yaml but the env path (4M steps, 1e-4 decayed to 0,
-# 4 envs; the proposal's configs/cell_unload_v2_ppo.yaml), not written here.
-# When the user decides: copy to configs/cell_unload_v2.yaml, fill or remove every marker, commit
-# before the pilot (and G's measurement with it).
+# config is configs/cell_unload_ppo_r3b2.yaml but the env path (4M steps, 1e-4 decayed to 0,
+# 4 envs; section 4's configs/cell_unload_v2_ppo.yaml), not written here.
+# When G is measured (after the approval): copy to configs/cell_unload_v2.yaml, put G (m) in
+# action.grip_high, and commit it with G's sweep before the pilot.
 variation:
   insertion:
     testers: [TA, TB, TC]
@@ -49,10 +55,11 @@ action:
   grip_above: 0.0                   # "close the gripper"
   open_below: -0.5                  # a regrip, only with the module still on its seat
   grip_low: -0.005
-  grip_high: "[[PENDING_USER_DECISION: G, the grip window's upper edge along the fingers (m over
-    the believed centre). Option (a-window): the value at which >= 99 of 100 speed-matched
-    scripted grips placed at G on training streams (reset seeds 780500-780599) leave a
-    realized z of 0 mm or below, measured before the pilot. B2: 0.02]]"
+  grip_high: "[[AFTER G: G, the grip window's upper edge along the fingers (m over the believed
+    centre), section 4 item 1: the highest candidate at which >= 99 of 100 speed-matched
+    scripted grips placed there on training streams (reset seeds 780500-780599) leave a
+    realized z of 0 mm or below; scripts/measure_unload_g.py's reading, run only after the
+    user's approval of the pre-registration. B2: 0.02]]"
   regrip_rise: 0.002
   grip_speed: 0.015                 # m/s: the grip's stillness rule (round 2)
 compliance:                         # before the hold: the pick's lead limit; while held: the
@@ -89,7 +96,7 @@ reward:                             # proposed (docs/v4_2_unload_env.md section 
   extract: 100.0
   out: 3.0
   lift: 10.0
-  success: 10.0
+  success: 13.0                     # section 4 (3): 10 -> 13 (the user, 2026-12-18, option (i))
   force: 0.05
   force_soft: 10.0
   tilt: 0.05
@@ -111,19 +118,16 @@ reward:                             # proposed (docs/v4_2_unload_env.md section 
   centre_free_x_mm: 0.5             #   0.5 mm, on the cell's belief at the grip
   centre_x_belief: true             #   (not the true offset)
   # v4.4 unload v2's terms (src: CellUnloadEnv.handoff_terms; TRAINING ONLY, for_evaluation
-  # clears them; their defaults are off and B2's env exactly):
-  handoff_z_mode: "[[PENDING_USER_DECISION: off under option (a-window), the proposal's recommendation (the
-    bound is action.grip_high, which holds in evaluation too); terminate | step | linear under
-    (a-cost), whose weight and cap the proposal does not give]]"
-  handoff_z_max_mm: "[[PENDING_USER_DECISION: 0.0, the proposal's z <= 0 mm, if a z term is used]]"
-  handoff_z_penalty: "[[PENDING_USER_DECISION: none proposed (terminate / step only); 0.0 if unused]]"
-  handoff_z: "[[PENDING_USER_DECISION: none proposed (linear only); 0.0 if unused]]"
-  handoff_z_cap: "[[PENDING_USER_DECISION: none proposed (linear only); null if unused]]"
-  twist: "[[PENDING_USER_DECISION: 1.5 per deg of |twist| past twist_free_deg (proposal section 4,
-    configs, option (a))]]"
-  twist_free_deg: "[[PENDING_USER_DECISION: 1.0]]"
-  twist_cap: "[[PENDING_USER_DECISION: 3.0, its own cap outside centre_cap (9): the two together can
-    reach 12, over the success bonus of 10]]"
+  # clears them). Section 4: the hand-off z term off, its fields at their defaults:
+  handoff_z_mode: "off"
+  handoff_z_max_mm: 0.0
+  handoff_z_penalty: 0.0
+  handoff_z: 0.0
+  handoff_z_cap: null
+  # section 4 (2): 1.5 per deg of |twist| past 1 deg, its own cap 3 (outside centre_cap 9):
+  twist: 1.5
+  twist_free_deg: 1.0
+  twist_cap: 3.0
 curriculum:                         # the insertion's reverse curriculum, run backwards (training)
   enabled: true
   low: -0.015                       # held, pulled 15 mm (to the rim)

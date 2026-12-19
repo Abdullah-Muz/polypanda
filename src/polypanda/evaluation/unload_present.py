@@ -1,6 +1,7 @@
-"""v4.4 unload v2 tooling (NOT pre-registered; plumbing for option (a) of the pre-registration's
-revision-2 proposal, the presentable hand-off, PENDING the user's decision): a policy's unload
-hand-offs scored through the chain's scripted presentation.
+"""v4.4 unload v2 tooling (docs/v4_4_preregistration.md section 4, revision 2, the CANDIDATE at
+v44-candidates 229fd43: option (a), the presentable hand-off, decided by the user 2026-12-18; the
+text is not yet approved): a policy's unload hand-offs scored through the chain's scripted
+presentation.
 
 Each episode is the chain evaluator's first two stages (polypanda.evaluation.v44_chain
 .ChainRunner, reused as it is, not copied): the unload (ChainRunner's unload env and actor,
@@ -19,11 +20,13 @@ Episodes come from
   hand-off presented with its own presentation noise seed; or
 - a chain set (`chain_set`, a rehearsal only): its unload episodes and present seeds.
 
-The proposal's pilot item 5 (D2; PENDING): on round 3's probes A (100, reset seeds 730000+) and B
-(30 at the drawer TB, 740000+), the final checkpoint, presentation noise seeds 780300-780429
-(A's 100, then B's 30): at most 1 failed presentation among A's successful hand-offs, none among
-B's. `PILOT_PROBES` names those streams; `summarize` reports the count and the proposal's
-verdict, labelled as a proposal.
+The pilot's item 5 (section 4): on round 3's probes A (100, all testers) and B (30 at the drawer
+TB), drawn as round 3 drew them but on fresh v4.4 reset seeds (A 780600-780699, B 780700-780729,
+v44_seeds.PROBE_A / PROBE_B), the final checkpoint, presentation noise seeds 780300-780429 (A's
+100, then B's 30; v44_seeds.PILOT_PRESENT): at most 1 failed presentation among A's successful
+hand-offs, none among B's; every failure kind counts, `off_front` included; a failed unload is not
+presented (it counts in items 1-4 only). `PILOT_PROBES` names those streams; `summarize` reports
+the count; the gate itself is v44_gates.read_unload_pilot's.
 """
 
 from __future__ import annotations
@@ -34,11 +37,11 @@ import numpy as np
 
 from polypanda.evaluation import v44_chain as vc
 
-# The proposal's pilot probes (D2, PENDING the user's decision): round 3's probe streams, and the
-# presentation noise seeds the proposal names for them (inside v44_seeds' "v4.4 probe streams").
+# Section 4's pilot probes (revision 2): fresh v4.4 reset seeds (v44_seeds.PROBE_A, PROBE_B) and
+# the presentation noise seeds (v44_seeds.PILOT_PRESENT: A's 100, then B's 30).
 PILOT_PROBES = {
-    "A": {"n": 100, "tester": None, "seed0": 730000, "present0": 780300, "max_failed": 1},
-    "B": {"n": 30, "tester": "TB", "seed0": 740000, "present0": 780400, "max_failed": 0},
+    "A": {"n": 100, "tester": None, "seed0": 780600, "present0": 780300, "max_failed": 1},
+    "B": {"n": 30, "tester": "TB", "seed0": 780700, "present0": 780400, "max_failed": 0},
 }
 Z_BANDS = ((-np.inf, -1.0, "<-1"), (-1.0, 0.0, "-1..0"), (0.0, 1.0, "0..1"), (1.0, 2.0, "1..2"),
            (2.0, 3.0, "2..3"), (3.0, np.inf, ">=3"))
@@ -118,7 +121,8 @@ def _q(xs) -> list[float]:
 def summarize(rows: list[dict], max_failed: int | None = None) -> dict:
     """The unload's and the presentation's counts, the presentation's failures by kind, by
     tester, by z band and by |twist| band (ok / n), the hand-offs' z, x and twist (p10/50/90);
-    with `max_failed`, the proposal's pilot item 5 on these rows (a proposal, PENDING)."""
+    with `max_failed`, section 4's pilot item 5 on these rows (a summary; the gate is
+    v44_gates.read_unload_pilot's, which also checks the seeds and the pairing)."""
     pres = [r for r in rows if "present" in r]
     ok = [r for r in pres if r["present"]["success"]]
     failed = len(pres) - len(ok)
@@ -147,8 +151,9 @@ def summarize(rows: list[dict], max_failed: int | None = None) -> dict:
          "twist_deg_p10_50_90": _q(r["twist_deg"] for r in pres),
          "z_over_0mm": sum(r["true_mm"][2] > 0.0 for r in pres)}
     if max_failed is not None:
-        s["proposed_item_5"] = {
-            "what": "PENDING_USER_DECISION (revision-2 proposal D2, not a decided gate): at most "
-                    f"{max_failed} failed presentation(s) among the successful hand-offs",
+        s["item_5"] = {
+            "what": "section 4's pilot item 5 (revision 2): at most "
+                    f"{max_failed} failed presentation(s), of any kind, among the successful "
+                    "hand-offs (a summary; v44_gates.read_unload_pilot is the gate)",
             "failed": failed, "max_failed": max_failed, "would_pass": failed <= max_failed}
     return s

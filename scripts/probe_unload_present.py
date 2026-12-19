@@ -1,15 +1,16 @@
-"""v4.4 unload v2 tooling (NOT pre-registered; plumbing for the revision-2 proposal's option (a),
-PENDING the user's decision): score an unload's hand-offs through the chain's scripted
-presentation (polypanda.evaluation.unload_present: v44_chain.ChainRunner's unload and
-presentation stages, no place). A probe, never an evaluation set.
+"""v4.4 unload v2 tooling (docs/v4_4_preregistration.md section 4, revision 2; the CANDIDATE, not
+yet approved): score an unload's hand-offs through the chain's scripted presentation
+(polypanda.evaluation.unload_present: v44_chain.ChainRunner's unload and presentation stages, no
+place). A probe, never an evaluation set.
 
   # a training stream (the seeds checked against v44_seeds' reserved ranges):
   python scripts/probe_unload_present.py --unload run:runs/<run>@final \\
       --stream 556000 --n 5 [--tester TB] --present0 556100 --out <json> [--with-script]
   # a rehearsal chain set's first n episodes (its unload episodes and present seeds):
   python scripts/probe_unload_present.py --unload script --set <rehearsal.json> --n 5 --out <json>
-  # the proposal's pilot item 5 (PENDING): round 3's probe A or B with the proposal's presentation
-  # seeds, only for unload v2's round-1 pilot run (runs/cell_unload_v2_r1_pilot_seed*):
+  # section 4's pilot item 5: probe A (reset seeds 780600-780699) or B (780700-780729, TB) with
+  # the presentation seeds 780300-780429, only for unload v2's round-1 pilot run
+  # (runs/cell_unload_v2_r1_pilot_seed*); its gate: v44_gates unload-pilot:
   python scripts/probe_unload_present.py --unload run:runs/cell_unload_v2_r1_pilot_seed0@final \\
       --pilot-probe A --out <json>
 
@@ -30,9 +31,15 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from polypanda.evaluation import unload_present as up  # noqa: E402
-from polypanda.evaluation.v44_seeds import check_seeds  # noqa: E402
+from polypanda.evaluation.v44_seeds import (  # noqa: E402
+    PILOT_PRESENT,
+    PROBE_A,
+    PROBE_B,
+    check_seeds,
+)
 
 PILOT_RUN = "cell_unload_v2_r1_pilot_seed"
+PROBE_RESETS = {"A": PROBE_A, "B": PROBE_B}          # v44_seeds' named sub-ranges
 
 
 def git_head() -> str:
@@ -47,14 +54,20 @@ def plan(a) -> tuple[list[dict], dict, int | None]:
         p = up.PILOT_PROBES[a.pilot_probe]
         run = a.unload.removeprefix("run:").partition("@")[0].rstrip("/")
         if not Path(run).name.startswith(PILOT_RUN):
-            raise ValueError(f"--pilot-probe spends the proposal's named seeds: only unload v2's "
+            raise ValueError(f"--pilot-probe spends section 4's named seeds: only unload v2's "
                              f"round-1 pilot ({PILOT_RUN}*), not {a.unload}")
         if a.n or a.stream is not None or a.set:
             raise ValueError("--pilot-probe runs its probe whole: no --n, --stream or --set")
         n = p["n"]
         resets = range(p["seed0"], p["seed0"] + n)
         presents = range(p["present0"], p["present0"] + n)
-        check_seeds(presents, own=(p["present0"], p["present0"] + n - 1))
+        # each range checked against v44_seeds: the resets in the probe's own named sub-range,
+        # the presentation seeds in the pilot's (and inside it, this probe's share)
+        check_seeds(resets, own=PROBE_RESETS[a.pilot_probe])
+        check_seeds(presents, own=PILOT_PRESENT)
+        if (resets[0], resets[-1]) != PROBE_RESETS[a.pilot_probe]:
+            raise ValueError(f"probe {a.pilot_probe}'s resets {resets[0]}-{resets[-1]}, not "
+                             f"v44_seeds' {PROBE_RESETS[a.pilot_probe]}")
         eps = [{"i": k, "seed": s, "tester": p["tester"], "present_seed": ps}
                for k, (s, ps) in enumerate(zip(resets, presents, strict=True))]
         return eps, {"probe": a.pilot_probe, **p}, p["max_failed"]
@@ -126,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
         arms["script"] = "script"
     res: dict = {"what": "an unload's hand-offs through the chain's scripted presentation "
                          "(v44_chain.ChainRunner's first two stages; no place): a probe, not an "
-                         "evaluation (plumbing for the revision-2 proposal's option (a), PENDING)",
+                         "evaluation (section 4's pilot item 5 with --pilot-probe)",
                  "git": git_head(), "judge": a.judge, "episodes": what,
                  "twist": "true rib in the hand minus the grip belief's, deg, wrapped",
                  "arms": {}}
