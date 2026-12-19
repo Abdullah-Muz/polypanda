@@ -302,7 +302,20 @@ def output(rows: list[dict], data: dict, actor: dict, extra: dict | None = None)
     import sys
     sys.path.insert(0, str(ROOT / "scripts"))
     from evaluate_place_v42 import summarize
-    summary = summarize(rows, data)
+
+    from polypanda.evaluation.cell_pick import rate
+    placed = [r for r in rows if r.get("stage") != PRESENT_STAGE]
+    summary = summarize(placed, data)
+    if len(placed) != len(rows):        # (the replay: rows whose presentation failed, section 4)
+        fails: dict = {}
+        for r in rows:
+            if r["failure"]:
+                fails[r["failure"]] = fails.get(r["failure"], 0) + 1
+        summary.update(
+            n=len(rows), success=rate(sum(bool(r["success"]) for r in rows), len(rows)),
+            failures=fails, placed=len(placed),
+            present_failed=len(rows) - len(placed),
+            present_failed_episodes=[r["i"] for r in rows if r.get("stage") == PRESENT_STAGE])
     bp = by_part(rows)
     if bp is not None:
         summary["by_part"] = bp
@@ -316,8 +329,9 @@ def output(rows: list[dict], data: dict, actor: dict, extra: dict | None = None)
 # --- the C2 replay (section 4 (b)) ---------------------------------------------------------------
 REPLAY_SET = "place_dev_v2"
 UNLOAD_SET = "unload_dev_v2"
-U_FRAMES = ("set-belief", "tcp")
+U_FRAMES = ("tcp",)                      # section 4 (b): the TCP frame, literal (the user)
 REPLAY_MODEL = "C2"
+PRESENT_STAGE = "present"
 
 
 def unload_set_name(data: dict) -> str | None:
@@ -331,11 +345,19 @@ def unload_set_name(data: dict) -> str | None:
 
 
 def unload_handoffs(data: dict, rehearsal: bool) -> list[dict]:
-    """The successful unloads of an `unload_dev_v2` evaluation, in order, each with its
-    `in_hand_mm` (the module's centre in the TCP frame at the hand-off) and its `grip_belief_mm`
-    (the cell's belief left by the grip that held: section 2's recorded belief, which C2 clips).
-    The real replay takes only `unload_dev_v2`'s 200 rows; a rehearsal any unload rows (a stand-in,
-    recorded). A success without either value is refused (the replay would have to invent it)."""
+    """The successful unloads of an `unload_dev_v2` evaluation, in episode order (section 4 (b):
+    the permutation's rows, each keeping its place whatever its presentation did), each with
+    - `present_ok` / `present_failure`: its presentation's outcome (section 4: `unload_dev_v2` is
+      evaluated through the chain evaluator's first two stages, so every successful row carries
+      `present`, `v44_chain.PRESENT_KEYS` with at least `success` and `failure`);
+    - `realized_mm`: for a presented row, the module's true centre in the TCP frame at the end of
+      its presentation (section 2's realized place for a rolled-out hand-off; the row's
+      `present.realized_mm`);
+    - `grip_belief_mm`: the cell's belief left by the grip that held (section 2's recorded
+      belief, which C2 clips).
+    The real replay takes only `unload_dev_v2`'s 200 rows; a rehearsal any unload rows (a
+    stand-in, recorded). A success without its presentation, or a presented one without its
+    realized place or belief, is refused (the replay would have to invent it)."""
     name = unload_set_name(data)
     rows = data.get("rows") or []
     if not rehearsal:
@@ -347,41 +369,60 @@ def unload_handoffs(data: dict, rehearsal: bool) -> list[dict]:
     for r in rows:
         if not r.get("success"):
             continue
-        if r.get("in_hand_mm") is None or r.get("grip_belief_mm") is None:
-            raise ValueError(f"unload row {r.get('i')}: a success without in_hand_mm and "
-                             "grip_belief_mm")
-        out.append({"unload_i": r.get("i"), "in_hand_mm": [float(x) for x in r["in_hand_mm"]],
-                    "grip_belief_mm": [float(x) for x in r["grip_belief_mm"]],
-                    **({"grip_rib": float(r["grip_rib"])} if r.get("grip_rib") is not None
-                       else {})})
+        p = r.get("present")
+        if not isinstance(p, dict) or not isinstance(p.get("success"), bool):
+            raise ValueError(f"unload row {r.get('i')}: a success without its presentation "
+                             "(`present`: the chain evaluator's first two stages, section 4)")
+        if r.get("grip_belief_mm") is None:
+            raise ValueError(f"unload row {r.get('i')}: a success without grip_belief_mm")
+        real = p.get("realized_mm")
+        if p["success"] and (real is None or len(real) != 3):
+            raise ValueError(f"unload row {r.get('i')}: a presented hand-off without its realized "
+                             "place at the end of its presentation (present.realized_mm)")
+        out.append({"unload_i": r.get("i"), "present_ok": p["success"],
+                    "present_failure": None if p["success"] else p.get("failure"),
+                    "realized_mm": [float(x) for x in real] if p["success"] else None,
+                    "grip_belief_mm": [float(x) for x in r["grip_belief_mm"]]})
     if not out:
-        raise ValueError("no successful unload with its in-hand place and grip belief")
+        raise ValueError("no successful unload with its presentation and grip belief")
     return out
 
 
-def replay_handoff(h: dict, off: dict, u_frame: str,
-                   pad_correction_mm: float = PAD_CORRECTION_MM) -> dict:
-    """The set's hand-off `h` with the module moved as the unload `off` left it (the corrected
-    replay: probes/place_gap_replay.moved_handoff, x put at u less the pad correction so it
-    settles at u), and the cell's belief its recorded grip belief (C2's input before the clamp;
-    the rib the unload's if it recorded one, else the hand-off's).
-    `u_frame` (section 4 does not say; recorded): "set-belief", v4.2's replay, the module's centre
-    at the set's belief plus `in_hand_mm`; "tcp", at `in_hand_mm` itself (the module's place in the
-    TCP frame, as the chain leaves it)."""
+def replay_handoff(h: dict, off: dict, *, pad_correction_mm: float = PAD_CORRECTION_MM) -> dict:
+    """Section 4 (b)'s hand-off, in the TCP frame, literal (the user, 2026-12-18): the set's
+    hand-off `h` (its target, neighbours, tray, arm, noise seed, the module's orientation and the
+    belief's rib all the set's) with
+    - the module's true centre put at the row's realized place `off["realized_mm"]` (the end of
+      its presentation) along x and z, x put at it less the pad correction (section 2:
+      probes/place_gap_replay.moved_handoff, so that it settles there), y as the set's hand-off
+      has it;
+    - the cell's belief the row's recorded grip belief itself, y 0 (C2 clips it for place v2, the
+      script gets it unclipped; the rib unchanged, the set's, as v4.2's Cb).
+    The cell's error, realized place minus grip belief, is the row's exactly. Tilt and twist are
+    not replayed."""
     import sys
     sys.path.insert(0, str(ROOT / "probes"))
     import place_gap_replay as pgr
-    if u_frame not in U_FRAMES:
-        raise ValueError(f"u frame {u_frame!r}: one of {U_FRAMES}")
-    u = np.asarray(off["in_hand_mm"], dtype=float)
-    if u_frame == "tcp":
-        b = 1000.0 * np.asarray(h["belief_offset"], dtype=float)
-        u = np.array([u[0] - b[0], 0.0, u[2] - b[2]])
-    m = pgr.moved_handoff(h, [float(x) for x in u], "E", pad_correction_mm)
-    m["belief_offset"] = [float(x) / 1000.0 for x in off["grip_belief_mm"]]
-    if "grip_rib" in off:
-        m["belief_rib"] = float(off["grip_rib"])
+    real = off.get("realized_mm")
+    if real is None:
+        raise ValueError(f"unload row {off.get('unload_i')}: no realized place (its presentation "
+                         "failed: the episode is a failure for both arms, not replayed)")
+    r = np.asarray(real, dtype=float)
+    b = 1000.0 * np.asarray(h["belief_offset"], dtype=float)
+    u = [float(r[0] - b[0]), 0.0, float(r[2] - b[2])]
+    m = pgr.moved_handoff(h, u, "E", pad_correction_mm)
+    g = [float(x) for x in off["grip_belief_mm"]]
+    m["belief_offset"] = [g[0] / 1000.0, 0.0, g[2] / 1000.0]
+    m["belief_rib"] = h["belief_rib"]
     return m
+
+
+def present_failed_row(off: dict) -> dict:
+    """Section 4 (b): episode i whose row's presentation failed is a failure for both place arms
+    (the same presentation precedes both); no place is run."""
+    return {"success": False, "failure": f"{PRESENT_STAGE}:{off.get('present_failure')}",
+            "stage": PRESENT_STAGE, "seated": None, "camera": None, "released": None,
+            "hand_up": None, "time_s": None, "steps": None, "peak_force": None, "knocked": None}
 
 
 def check_mismatches(got: list[dict], committed: list[dict]) -> list[dict]:

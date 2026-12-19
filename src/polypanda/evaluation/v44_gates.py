@@ -10,7 +10,8 @@ user's go, never the go.
   pilot         3         the pilot's eval/cells.jsonl, the flipped-bin and the low-z records
   place-lock    3         each seed's place_dev_v2 / place_offcentre_dev_v1 rows, paired
   place-oneshot 3, 5      each seed's place_final_v2 / place_offcentre_final_v1 rows, paired
-  unload-lock   4         each seed's unload_dev_v2 rows, its C2 replay through place v2, check
+  unload-pilot  4         unload v2 round 1's pilot: validations, probes A and B, presentations
+  unload-lock   4         each seed's unload_dev_v2 rows (presented), its C2 replay, check
   unload-oneshot 4, 5     each seed's unload_final_v2 rows, paired with the script's
   chain         5         each seed's chain_final_v1 rows, the scripted chain's, the one-shots
   baseline      5         the baseline arm's chain rows: reported, no bar, never the learned result
@@ -40,7 +41,7 @@ from pathlib import Path
 import numpy as np
 
 PREREG = "docs/v4_4_preregistration.md"
-PREREG_AT = "7a55ac1"                    # the candidate these rules are read from
+PREREG_AT = "229fd43"                    # the candidate these rules are read from (revision 2)
 SEEDS = (0, 1, 2)
 ALPHA = 0.05                             # section 0: exact McNemar, p < 0.05
 BOOT_SEED = 20261204                     # section 0: scripts/place_v42_report.py's
@@ -78,6 +79,23 @@ UNLOAD_DEV_MAX_FAIL = 2
 UNLOAD_FINAL_MIN_SUCCESS = 297
 T1_LOSS_MIN = 4                          # 4 of 312
 CHECK_N = 40
+ASSIGN_SEED = 20261209                   # section 4 (b): v4.2's permutation (place_gap_replay)
+REPLAY_FRAME = "tcp"                     # section 4 (b): the TCP frame, literal (the user)
+PRESENT_STAGE = "present"
+
+# section 4: unload v2 round 1's pilot (revision 2): round 3's items 1-4 (v4_2_unload_r3.md
+# section 4) on fresh v4.4 probe seeds, and item 5, the presentation
+UNLOAD_PILOT_RUN = "cell_unload_v2_r1_pilot_seed0"
+UNLOAD_VAL_AT = (3_900_000, 4_000_000)   # item 1: the last two validations of the 4M run
+UNLOAD_VAL_N, UNLOAD_VAL_MIN = 60, 58
+FORCE_LIMIT_N = 50.0                     # items 1 and 3
+UNLOAD_TIME_MAX_S = -0.5                 # item 4
+UNLOAD_PROBES = {                        # seeds: v44_seeds.PROBE_A / PROBE_B / PILOT_PRESENT
+    "A": {"n": 100, "seed0": 780600, "tester": None, "min_success": 99,
+          "present0": 780300, "max_present_failed": 1},
+    "B": {"n": 30, "seed0": 780700, "tester": "TB", "min_success": 29,
+          "present0": 780400, "max_present_failed": 0},
+}
 
 # section 5: the chain
 CHAIN = ("chain_final_v1", 1200)
@@ -481,13 +499,78 @@ def replay_fires(ref_policy: list[dict], ref_script: list[dict], policy: list[di
             "script_net_loss": s_lost - s_won, "fires": bool(t1 or t2)}
 
 
+def assign(n_offsets: int, n_episodes: int, seed: int) -> list[int]:
+    """Section 4 (b): place episode i's unload row, v4.2's fixed permutation of the seed's
+    successful rows, repeated (probes/place_gap_replay.assign's)."""
+    perm = np.random.default_rng([ASSIGN_SEED, seed]).permutation(n_offsets)
+    return [int(perm[i % n_offsets]) for i in range(n_episodes)]
+
+
+def _presented(rows: list[dict], who: str) -> tuple[list[dict], list[str]]:
+    """The successful rows of an unload evaluation through the chain's first two stages, in
+    episode order, and why not (a success without its presentation's outcome)."""
+    ok = [r for r in rows if r["success"]]
+    bad = [r["i"] for r in ok if not isinstance((r.get("present") or {}).get("success"), bool)]
+    return ok, ([f"{who}: successful rows without their presentation (`present`), e.g. "
+                 f"{bad[:5]}: not evaluated through the chain's first two stages (section 4)"]
+                if bad else [])
+
+
+def _present_failures(ok: list[dict]) -> dict:
+    out: dict = {}
+    for r in ok:
+        if not r["present"]["success"]:
+            k = str(r["present"].get("failure"))
+            out[k] = out.get(k, 0) + 1
+    return {"presented": len(ok), "failed": sum(out.values()), "by_kind": dict(sorted(out.items()))}
+
+
+def replay_presentation_problems(s: int, dev_ok: list[dict], replay: dict, who: str
+                                 ) -> list[str]:
+    """Section 4 (b), revision 2: the replay presents each row first (`presented`), in the TCP
+    frame (`u_frame` "tcp"); episode i takes the successful dev row assign(n, 312, s)[i], and
+    is a failure at the presentation (`stage` "present") exactly where that row's presentation
+    failed (for both arms); every other episode is placed."""
+    out = []
+    if replay.get("u_frame") != REPLAY_FRAME:
+        out.append(f"seed {s}: {who} in the frame {replay.get('u_frame')!r}, not the TCP frame "
+                   "(section 4 (b))")
+    if replay.get("presented") is not True:
+        out.append(f"seed {s}: {who} does not present each row first (section 4 (b))")
+    rows = replay.get("rows") or []
+    if not dev_ok or len(rows) != PLACE_DEV[1]:
+        return out
+    which = assign(len(dev_ok), PLACE_DEV[1], int(s))
+    want = {i for i in range(PLACE_DEV[1]) if not dev_ok[which[i]]["present"]["success"]}
+    got = {r["i"] for r in rows if r.get("stage") == PRESENT_STAGE}
+    if got != want:
+        out.append(f"seed {s}: {who}'s presentation failures at episodes {sorted(got)[:8]}, not "
+                   f"where the assigned rows' presentations failed {sorted(want)[:8]}")
+    if any(r["success"] for r in rows if r["i"] in want):
+        out.append(f"seed {s}: {who} succeeds on an episode whose presentation failed")
+    if any("unload_i" in r for r in rows):
+        mism = [r["i"] for r in rows if r.get("unload_i") != dev_ok[which[r["i"]]]["i"]]
+        if mism:
+            out.append(f"seed {s}: {who}'s episodes {mism[:5]} replay other unload rows than "
+                       "assign(n, 312, s) gives")
+    return out
+
+
 def read_unload_lock(per_seed: dict, place_locked: bool) -> dict:
     """Section 4's lock rule: all three `@final` or none, only if
     (a) every seed meets U1 on `unload_dev_v2`: at most 2 failures in 200, not significantly more
-        than the script's (McNemar); and
-    (b) the corrected replay of the seed's successful dev rows through place v2's same seed,
-        under C2, on all 312 of `place_dev_v2`, does not fire (T1, T2; `replay_fires`), after
-        `check --n 40` reproduced the committed rows (no mismatch).
+        than the script's (McNemar), judged on the unload alone; and
+    (b) the corrected replay of the seed's successful dev rows, each presented first by section
+        5's scripted presentation, through place v2's same seed, under C2, on all 312 of
+        `place_dev_v2`, does not fire (T1, T2; `replay_fires`), after `check --n 40` reproduced
+        the committed rows (no mismatch). Episode i takes the successful row assign(n, 312, s)[i];
+        if that row's presentation failed, episode i is a failure for both place arms (the row
+        keeps its place in the permutation), so T1 counts presentation failures and T2 is
+        unchanged by them (revision 2). The hand-off in the TCP frame, literal.
+    `unload_dev_v2` is evaluated through the chain evaluator's first two stages: every successful
+    row carries its presentation (`present`); the dev rows' and the scripted unload's
+    presentation outcomes are reported (section 8). The replays' presentation failures are
+    checked against the dev rows' (`replay_presentation_problems`).
     Unload v2 cannot lock before place v2 (section 4: "cannot lock before it").
     `per_seed[s]`: {"dev", "dev_script", "check", "replay_policy", "replay_script",
     "place_dev", "place_dev_script"} (the last two: place v2 seed s's and the script's committed
@@ -503,6 +586,10 @@ def read_unload_lock(per_seed: dict, place_locked: bool) -> dict:
         vs = not_worse(U, US)
         a = {"failures": f, "max": UNLOAD_DEV_MAX_FAIL, "vs_script": vs,
              "holds": f <= UNLOAD_DEV_MAX_FAIL and vs["holds"]}
+        dev_ok, bad = _presented(U, f"seed {s} dev")
+        problems += bad
+        script_ok, bad_s = _presented(US, f"seed {s} dev_script")
+        problems += bad_s
         chk = r["check"]
         if chk.get("n") != CHECK_N or chk.get("mismatches") is None:
             problems.append(f"seed {s}: the check is not `check --n {CHECK_N}`")
@@ -514,15 +601,232 @@ def read_unload_lock(per_seed: dict, place_locked: bool) -> dict:
             if r[k].get("model") != "C2":
                 problems.append(f"seed {s}: {k} under {r[k].get('model')!r}, not C2 (section 2: "
                                 "only C2 decides)")
+            if not bad:
+                problems += replay_presentation_problems(s, dev_ok, r[k], k)
         b = replay_fires(*(rows_of(r[k], PLACE_DEV) for k in
                            ("place_dev", "place_dev_script", "replay_policy", "replay_script")))
         b["check_reproduced"] = chk.get("mismatches") == []
+        b["present_failed_episodes"] = sum(x.get("stage") == PRESENT_STAGE
+                                           for x in rows_of(r["replay_policy"]))
         seeds[str(s)] = {"a_U1_dev": a, "b_replay": b,
+                         "dev_presentations_reported": (None if bad
+                                                        else _present_failures(dev_ok)),
+                         "script_dev_presentations_reported": (None if bad_s else
+                                                               _present_failures(script_ok)),
                          "meets": a["holds"] and not b["fires"] and b["check_reproduced"]}
     lock = not problems and all(v["meets"] for v in seeds.values())
     return {"rule": f"{PREREG} section 4 (unload v2's lock rule)",
             "verdict": "INCOMPLETE" if problems else ("LOCK" if lock else "NO_LOCK"),
             "problems": problems, "seeds": seeds}
+
+
+# --- section 4: unload v2 round 1's pilot -------------------------------------------------------
+def _validation_at(cells: list[dict], t: int) -> dict | None:
+    hit = [c for c in cells if int(round(int(c["timesteps"]) / 100_000) * 100_000) == t]
+    return hit[-1] if hit else None
+
+
+def _run_name(spec) -> str:
+    return Path(str(spec or "").removeprefix("run:").partition("@")[0].rstrip("/")).name
+
+
+def _probe_problems(k: str, p: dict) -> list[str]:
+    """probes/ur2_pilot_reading.py's output for probe k: the pilot's final checkpoint, section
+    4's n, reset seeds and tester, the script's rows paired."""
+    want, s = UNLOAD_PROBES[k], p.get("summary") or {}
+    bad = []
+    spec = str(s.get("spec", ""))
+    if _run_name(spec) != UNLOAD_PILOT_RUN or not spec.endswith("@final"):
+        bad.append(f"probe {k}: spec {s.get('spec')!r}, not {UNLOAD_PILOT_RUN}@final")
+    P, S = p.get("policy_rows") or [], p.get("script_rows") or []
+    if s.get("n") != want["n"] or len(P) != want["n"]:
+        bad.append(f"probe {k}: n {s.get('n')} (rows {len(P)}), not {want['n']}")
+    if s.get("seed0") != want["seed0"]:
+        bad.append(f"probe {k}: seed0 {s.get('seed0')}, not {want['seed0']} (section 4's fresh "
+                   "v4.4 seeds)")
+    if s.get("tester") != want["tester"]:
+        bad.append(f"probe {k}: tester {s.get('tester')!r}, not {want['tester']!r}")
+    if len(S) != len(P):
+        bad.append(f"probe {k}: the script's rows do not pair with the policy's")
+    if [r.get("i") for r in P] != list(range(len(P))):
+        bad.append(f"probe {k}: the policy's rows are not episodes 0-{len(P) - 1} in order")
+    if any(r.get("peak_force") is None for r in P):
+        bad.append(f"probe {k}: a row without its peak nest force")
+    return bad
+
+
+def _present_problems(k: str, p: dict, probe: dict | None) -> list[str]:
+    """scripts/probe_unload_present.py --pilot-probe k's output: the pilot's final checkpoint,
+    probe k's reset seeds and its presentation seeds one an episode, the rendered judge, every
+    successful hand-off presented; its unloads the probe's own (the same draws, deterministic)."""
+    want = UNLOAD_PROBES[k]
+    bad = []
+    e = p.get("episodes") or {}
+    if (e.get("probe"), e.get("n"), e.get("seed0"), e.get("present0"), e.get("tester")) != (
+            k, want["n"], want["seed0"], want["present0"], want["tester"]):
+        bad.append(f"presentation {k}: episodes {e}, not probe {k}'s (n {want['n']}, reset "
+                   f"seeds from {want['seed0']}, presentation seeds from {want['present0']})")
+    if p.get("judge") != "render":
+        bad.append(f"presentation {k}: judge {p.get('judge')!r}, not the rendered rule")
+    arm = (p.get("arms") or {}).get("policy") or {}
+    spec = str(arm.get("unload", ""))
+    if _run_name(spec) != UNLOAD_PILOT_RUN or not spec.endswith("@final"):
+        bad.append(f"presentation {k}: unload {spec!r}, not {UNLOAD_PILOT_RUN}@final")
+    rows = arm.get("rows") or []
+    if [r.get("i") for r in rows] != list(range(want["n"])):
+        bad.append(f"presentation {k}: {len(rows)} rows, not episodes 0-{want['n'] - 1}")
+        return bad
+    if any((r.get("reset_seed"), r.get("present_seed")) != (want["seed0"] + r["i"],
+                                                           want["present0"] + r["i"])
+           for r in rows):
+        bad.append(f"presentation {k}: a row's reset or presentation seed is not its own")
+    unpresented = [r["i"] for r in rows if (r.get("unload") or {}).get("success")
+                   and not isinstance((r.get("present") or {}).get("success"), bool)]
+    if unpresented:
+        bad.append(f"presentation {k}: successful hand-offs not presented: {unpresented[:5]}")
+    if probe is not None and len(probe.get("policy_rows") or []) == len(rows):
+        diff = [r["i"] for r, q in zip(rows, probe["policy_rows"], strict=True)
+                if bool((r.get("unload") or {}).get("success")) != bool(q.get("success"))]
+        if diff:
+            bad.append(f"presentation {k}: its unloads differ from probe {k}'s at episodes "
+                       f"{diff[:5]} (not the probe's hand-offs)")
+    return bad
+
+
+def _by_tester(rows: list[dict]) -> dict:
+    """Reported, not gating: the realized z (mm) and the twist (deg) at the hand-off by tester,
+    over the presented hand-offs (median, and the count with z over 0 mm)."""
+    out: dict = {}
+    for r in rows:
+        if "present" in r and r.get("true_mm") is not None:
+            out.setdefault(str(r.get("tester")), []).append(r)
+    res = {}
+    for t, rs in sorted(out.items()):
+        z = np.array([r["true_mm"][2] for r in rs], float)
+        tw = np.array([r["twist_deg"] for r in rs if r.get("twist_deg") is not None], float)
+        res[t] = {"n": len(rs), "z_median_mm": round(float(np.median(z)), 3),
+                  "z_over_0mm": int((z > 0).sum()),
+                  "twist_median_deg": round(float(np.median(tw)), 3) if len(tw) else None,
+                  "abs_twist_over_1deg": int((np.abs(tw) > 1.0).sum()) if len(tw) else None,
+                  "present_ok": sum(bool(r["present"]["success"]) for r in rs)}
+    return res
+
+
+def read_unload_pilot(cells: list[dict] | None, probe_a: dict | None, probe_b: dict | None,
+                      present_a: dict | None, present_b: dict | None,
+                      g_sweep: dict | None = None) -> dict:
+    """Section 4, unload v2 round 1's pilot (`cell_unload_v2_r1_pilot_seed0`, 4M steps, training
+    stream only). GO if round 3's items 1-4 (docs/v4_2_unload_r3.md section 4) hold on round 3's
+    probes A and B drawn on fresh v4.4 reset seeds, and item 5:
+    1. validation at least 58/60 at each of 3.9M and 4M, none over 50 N (`damage_episodes` 0);
+    2. probe B (30 at the drawer TB, reset seeds 780700-780729) at least 29/30;
+    3. no 2 ms spike over 50 N in probe A or B (the policy's 130 episodes);
+    4. probe A (100, all testers, 780600-780699): at least 99/100, not significantly more
+       failures than the script (exact McNemar), and the paired median time (policy - script,
+       both successful) at most -0.5 s, its 95 % bootstrap CI below 0 (the probe's own
+       `summary.paired.U2_time.all`, as round 3 read it);
+    5. the presentation: section 5's scripted presentation, stitched as the chain evaluator
+       does, from every successful hand-off of probes A and B at the final checkpoint
+       (presentation noise seeds 780300-780429, probe A's 100 then B's 30): at most 1 failed
+       presentation among probe A's and none among probe B's; any failure kind counts,
+       `off_front` included. A failed unload is not presented: it counts in items 1-4 only.
+    Missing or malformed data makes the verdict INCOMPLETE, never NO-GO. Reported, not gating:
+    the realized z and twist at the hand-off by tester, and G's sweep (`g_sweep`,
+    scripts/measure_unload_g.py's reading). A NO-GO pilot ends round 1 (section 0)."""
+    missing = [k for k, v in (("cells", cells), ("probe_A", probe_a), ("probe_B", probe_b),
+                              ("present_A", present_a), ("present_B", present_b)) if v is None]
+    problems = [f"{k} missing" for k in missing]
+    items: dict = {}
+    if cells is not None:
+        got, ok = {}, True
+        for t in UNLOAD_VAL_AT:
+            v = _validation_at(cells, t)
+            if v is None or v.get("n") != UNLOAD_VAL_N or v.get("damage_episodes") is None \
+                    or v.get("success") is None:
+                problems.append(f"the validation at {t}: {'missing' if v is None else v}")
+                ok = False
+                continue
+            got[t] = f"{v['success']}/{v['n']}, over 50 N: {v['damage_episodes']}"
+            ok = ok and v["success"] >= UNLOAD_VAL_MIN and v["damage_episodes"] == 0
+        items["1_validation"] = {"holds": ok, "value": got,
+                                 "bar": f">= {UNLOAD_VAL_MIN}/{UNLOAD_VAL_N} at 3.9M and 4M, "
+                                        "none over 50 N"}
+    probes = {"A": probe_a, "B": probe_b}
+    good = {}
+    for k, p in probes.items():
+        if p is not None:
+            bad = _probe_problems(k, p)
+            problems += bad
+            good[k] = not bad
+    if good.get("B"):
+        P = probe_b["policy_rows"]
+        ok = sum(bool(r["success"]) for r in P)
+        items["2_probe_B"] = {"holds": ok >= UNLOAD_PROBES["B"]["min_success"],
+                              "value": f"{ok}/{len(P)}", "bar": ">= 29/30"}
+    if good.get("A") and good.get("B"):
+        sp = {k: sum(r["peak_force"] > FORCE_LIMIT_N for r in probes[k]["policy_rows"])
+              for k in ("A", "B")}
+        items["3_no_spike"] = {"holds": sum(sp.values()) == 0, "value": sp,
+                               "bar": "none over 50 N in 130"}
+    if good.get("A"):
+        P, S = probe_a["policy_rows"], probe_a["script_rows"]
+        ok = sum(bool(r["success"]) for r in P)
+        b = sum(not x["success"] and y["success"] for x, y in zip(P, S, strict=True))
+        c = sum(x["success"] and not y["success"] for x, y in zip(P, S, strict=True))
+        pv = mcnemar_exact(b, c)
+        t = (((probe_a.get("summary") or {}).get("paired") or {}).get("U2_time") or {}).get("all")
+        if not isinstance(t, dict) or t.get("median_s") is None or not t.get("ci95_s"):
+            problems.append("probe A: no paired time (summary.paired.U2_time.all)")
+            t = {}
+        med, ci = t.get("median_s"), t.get("ci95_s")
+        faster = med is not None and med <= UNLOAD_TIME_MAX_S and ci[1] < 0
+        items["4_probe_A"] = {
+            "holds": ok >= UNLOAD_PROBES["A"]["min_success"] and not (b > c and pv < ALPHA)
+            and faster,
+            "value": {"policy": f"{ok}/{len(P)}", "only_policy": b, "only_script": c,
+                      "mcnemar_p": round(pv, 4), "median_s": med, "ci95_s": ci},
+            "bar": ">= 99/100, McNemar; paired median <= -0.5 s, 95 % CI below 0"}
+    pres = {"A": present_a, "B": present_b}
+    five, by_t = {}, {}
+    for k, p in pres.items():
+        if p is None:
+            continue
+        bad = _present_problems(k, p, probes[k] if good.get(k) else None)
+        problems += bad
+        if bad:
+            continue
+        rows = p["arms"]["policy"]["rows"]
+        shown = [r for r in rows if r["unload"]["success"]]
+        failed = [r for r in shown if not r["present"]["success"]]
+        kinds: dict = {}
+        for r in failed:
+            kinds[str(r["present"].get("failure"))] = kinds.get(
+                str(r["present"].get("failure")), 0) + 1
+        five[k] = {"presented": len(shown), "failed": len(failed),
+                   "max": UNLOAD_PROBES[k]["max_present_failed"],
+                   "failed_by_kind": dict(sorted(kinds.items())),
+                   "failed_episodes": [r["i"] for r in failed],
+                   "holds": len(failed) <= UNLOAD_PROBES[k]["max_present_failed"]}
+        by_t[k] = _by_tester(rows)
+    if set(five) == {"A", "B"}:
+        items["5_presentation"] = {"holds": all(v["holds"] for v in five.values()),
+                                   "value": five,
+                                   "bar": "at most 1 failed presentation among probe A's "
+                                          "successful hand-offs, none among probe B's"}
+    complete = not problems and len(items) == 5
+    if not complete and not problems:
+        problems.append(f"items read: {sorted(items)}, not all five")
+    verdict = ("INCOMPLETE" if problems
+               else "GO" if all(v["holds"] for v in items.values()) else "NO-GO")
+    return {"rule": f"{PREREG} section 4 (unload v2 round 1's pilot)", "verdict": verdict,
+            "problems": problems, "items": dict(sorted(items.items())),
+            "failed": sorted(k for k, v in items.items() if not v["holds"]),
+            "reported": {"realized_z_and_twist_by_tester": by_t,
+                         "g_sweep": None if g_sweep is None else
+                         (g_sweep.get("reading") or g_sweep)},
+            "on_no_go": "section 0: a NO-GO pilot ends round 1 (no seed of the round trains; "
+                        "the round counts as one of the three); round 2's one change gets its "
+                        "own single pilot"}
 
 
 def read_unload_oneshot(per_seed: dict) -> dict:
@@ -623,16 +927,20 @@ def _sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()[:16]
 
 
-def _load_tree(spec, root: Path, seen: dict):
+def _load_tree(spec, root: Path, seen: dict, missing_ok: bool = False):
     """Every string in the spec ending in .json/.jsonl is a file: read it (recorded with its
-    sha256); everything else passes through."""
+    sha256); everything else passes through. `missing_ok`: a file that does not exist is None
+    (recorded "MISSING"), for a reader whose missing data is INCOMPLETE."""
     if isinstance(spec, dict):
-        return {k: _load_tree(v, root, seen) for k, v in spec.items()}
+        return {k: _load_tree(v, root, seen, missing_ok) for k, v in spec.items()}
     if isinstance(spec, list):
-        return [_load_tree(v, root, seen) for v in spec]
+        return [_load_tree(v, root, seen, missing_ok) for v in spec]
     if isinstance(spec, str) and spec.endswith((".json", ".jsonl")):
         p = Path(spec).expanduser()
         p = p if p.is_absolute() else root / p
+        if missing_ok and not p.exists():
+            seen[str(p)] = "MISSING"
+            return None
         seen[str(p)] = _sha(p)
         if spec.endswith(".jsonl"):
             return [json.loads(ln) for ln in p.read_text().splitlines() if ln.strip()]
@@ -645,11 +953,17 @@ GATES = {
     "pilot": lambda d: read_pilot(d["cells"], d["flipped"], d["low_z"]),
     "place-lock": lambda d: read_place_lock(d["seeds"]),
     "place-oneshot": lambda d: read_place_oneshot(d["seeds"]),
+    "unload-pilot": lambda d: read_unload_pilot(d.get("cells"), d.get("probe_A"),
+                                                d.get("probe_B"), d.get("present_A"),
+                                                d.get("present_B"), d.get("g_sweep")),
     "unload-lock": lambda d: read_unload_lock(d["seeds"], bool(d["place_locked"])),
     "unload-oneshot": lambda d: read_unload_oneshot(d["seeds"]),
     "chain": lambda d: read_chain(d["seeds"]),
     "baseline": lambda d: read_baseline(d["seeds"]),
 }
+
+
+MISSING_OK = ("unload-pilot",)           # its missing data reads INCOMPLETE, never a miss
 
 
 def _meta_value(v: str):
@@ -688,7 +1002,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     spec_path = Path(a.spec)
     seen: dict = {}
-    data = _load_tree(json.loads(spec_path.read_text()), spec_path.parent, seen)
+    data = _load_tree(json.loads(spec_path.read_text()), spec_path.parent, seen,
+                      missing_ok=a.cmd in MISSING_OK)
     try:
         res = GATES[a.cmd](data)
     except (ValueError, KeyError) as e:

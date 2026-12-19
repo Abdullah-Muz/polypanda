@@ -1,22 +1,28 @@
 """v4.4 tooling (NOT pre-registered; docs/v4_4_preregistration.md section 4 (b) is the rule, and
-section 2's C2): the corrected replay of an unload v2 seed's successful `unload_dev_v2` rows
-through place v2's same seed, under C2, on all 312 of `place_dev_v2`. It writes what
-v44_gates.read_unload_lock reads per seed: `check` (the plumbing check, `check --n 40`) and the
-policy's and the script's replays (`replay_policy`, `replay_script`: `model` "C2", the same
-`unload_digest`, rows i = 0..311 with `success`, `summary.set` place_dev_v2). The rule (T1, T2)
-is the reader's (v44_gates.replay_fires, probes/place_gap_replay.judge_seed's arithmetic).
+section 2's C2): the corrected replay of an unload v2 seed's successful `unload_dev_v2` rows, each
+presented first by section 5's scripted presentation, through place v2's same seed, under C2, on
+all 312 of `place_dev_v2`. It writes what v44_gates.read_unload_lock reads per seed: `check` (the
+plumbing check, `check --n 40`) and the policy's and the script's replays (`replay_policy`,
+`replay_script`: `model` "C2", `u_frame` "tcp", `presented` true, the same `unload_digest`, rows
+i = 0..311 with `success`, `stage`, `unload_i`, `summary.set` place_dev_v2). The rule (T1, T2) is
+the reader's (v44_gates.replay_fires, probes/place_gap_replay.judge_seed's arithmetic).
 
 v4.2's probes/place_gap_replay.py, re-pointed (that file is v4.2's sets, runs and models, and
 stays as it ran):
 - the set: `place_dev_v2` (v44_place.load_set), not place_dev_v1;
-- the unload rows: an `unload_dev_v2` evaluation (v44_place.unload_handoffs), each success's
-  `in_hand_mm` and `grip_belief_mm`;
+- the unload rows: an `unload_dev_v2` evaluation through the chain evaluator's first two stages
+  (v44_place.unload_handoffs): each success's presentation outcome, its realized place at the end
+  of its presentation (`present.realized_mm`) and its `grip_belief_mm`;
 - episode i takes the success `assign(n, 312, s)[i]` (place_gap_replay.assign: v4.2's fixed
-  permutation, its seed 20261209 with s);
-- the hand-off: the set's, the module moved as that unload left it, x put at u less the pad
-  correction (-0.8 mm, section 2), the cell's belief the recorded grip belief
-  (v44_place.replay_handoff; `--u-frame`: section 4 does not say whether u is put from the set's
-  belief, as v4.2's replay, or in the TCP frame);
+  permutation, its seed 20261209 with s) of the n successful rows in episode order;
+- **a row whose presentation failed: episode i is a failure for both place arms** (`stage`
+  "present", `failure` "present:<kind>"; no place is run; the row keeps its place in the
+  permutation), so T1 counts it and T2 is unchanged by it;
+- the hand-off (v44_place.replay_handoff), **the TCP frame, literal** (the user, 2026-12-18; the
+  only frame, `--u-frame tcp`; v4.2's "set-belief" frame, the module put relative to the set's
+  own belief, is neither v4.2's Cb nor the chain's case and is gone): the set's hand-off, the
+  module's true centre put at the row's realized place (x less the pad correction, -0.8 mm,
+  section 2; y the set's), the cell's belief the row's grip belief (y 0), the rib the set's;
 - C2: place v2 (`--place-run`, its run's env, the trained-in Zo) is handed the belief with x
   clipped to its pool's range, z clipped in its observation only, the interlock reading the
   unclipped z; the script (FAIR, fast_scripts, the set's env) is handed it unclipped
@@ -28,15 +34,15 @@ stays as it ran):
   python probes/place_v2_replay.py check --seed 0 --n 40 --set eval_sets/place_dev_v2.json \\
       --place-run run:runs/cell_place_v2_r1_seed0@final --policy-rows <dev.json> \\
       --script-rows <dev_script.json> --out <check_seed0.json>
-  python probes/place_v2_replay.py run --actor policy|script --seed 0 --u-frame <frame> \\
+  python probes/place_v2_replay.py run --actor policy|script --seed 0 [--u-frame tcp] \\
       --set eval_sets/place_dev_v2.json --place-run run:runs/cell_place_v2_r1_seed0@final \\
-      --unload <unload v2 seed 0's unload_dev_v2 rows> --out <replay_policy_seed0.json>
+      --unload <unload v2 seed 0's unload_dev_v2 rows, presented> --out <replay_policy_seed0.json>
 
 The real replay (a set that is not a rehearsal) needs the approved pre-registration at HEAD, the
 place run's name ending in _seed<s> (the pairing) and the unload rows of `unload_dev_v2` itself.
 A rehearsal (a REHEARSAL_place_dev_v2 set, scripts/draw_v44_sets.py --rehearsal) takes any
-stand-in place run and any unload rows with in_hand_mm and grip_belief_mm; its output carries the
-rehearsal's set name, which the reader refuses.
+stand-in place run and any presented unload rows; its output carries the rehearsal's set name,
+which the reader refuses.
 """
 
 from __future__ import annotations
@@ -139,11 +145,16 @@ def run(a) -> int:
     try:
         for i, ep in enumerate(eps):
             off = offs[which[i]]
-            e = {**ep, "handoff": vp.replay_handoff(ep["handoff"], off, a.u_frame,
-                                                    a.pad_correction_mm)}
-            rows.append({**vp.row_head(i, ep), "offset": which[i], "unload_i": off["unload_i"],
-                         "u_mm": off["in_hand_mm"], "grip_belief_mm": off["grip_belief_mm"],
-                         **vp.run_episode(env, act, actor, e)})
+            head = {**vp.row_head(i, ep), "offset": which[i], "unload_i": off["unload_i"],
+                    "unload_realized_mm": off["realized_mm"],
+                    "grip_belief_mm": off["grip_belief_mm"]}
+            if not off["present_ok"]:       # section 4 (b): a failure for both arms, not placed
+                rows.append({**head, **vp.present_failed_row(off)})
+                continue
+            e = {**ep, "handoff": vp.replay_handoff(ep["handoff"], off,
+                                                    pad_correction_mm=a.pad_correction_mm)}
+            out = vp.run_episode(env, act, actor, e)
+            rows.append({**head, "stage": None if out["success"] else "place", **out})
             if (i + 1) % 25 == 0:
                 Path(a.out + ".part").write_text(json.dumps({"rows": rows}))
                 print(i + 1, sum(bool(r["success"]) for r in rows), f"{time.time() - t0:.0f}s",
@@ -154,7 +165,8 @@ def run(a) -> int:
         "what": f"place v2 replay: {a.actor} seed {a.seed}, model C2, on {data['name']} "
                 f"({data['digest']}) (probes/place_v2_replay.py)",
         "git": git_head(), "actor_kind": a.actor, "seed": a.seed, "model": vp.REPLAY_MODEL,
-        "pad_correction_mm": a.pad_correction_mm, "u_frame": a.u_frame,
+        "pad_correction_mm": a.pad_correction_mm, "u_frame": a.u_frame, "presented": True,
+        "n_present_failed": sum(not o["present_ok"] for o in offs),
         "place_run": a.place_run, "unload": str(a.unload),
         "unload_digest": hashlib.sha256(raw).hexdigest()[:16], "n_offsets": len(offs),
         "assign_seed": [pgr.ASSIGN_SEED, a.seed], "wall_s": round(time.time() - t0)})
@@ -176,8 +188,8 @@ def main(argv=None) -> int:
     r = sub.add_parser("run")
     r.add_argument("--actor", choices=("policy", "script"), required=True)
     r.add_argument("--unload", required=True, help="unload v2 seed s's unload_dev_v2 rows")
-    r.add_argument("--u-frame", choices=vp.U_FRAMES, required=True,
-                   help="set-belief (v4.2's replay) or tcp (section 4 does not say)")
+    r.add_argument("--u-frame", choices=vp.U_FRAMES, default="tcp",
+                   help="the TCP frame, literal (section 4 (b); the only frame)")
     r.add_argument("--pad-correction-mm", type=float, default=vp.PAD_CORRECTION_MM)
     for q in (c, r):
         q.add_argument("--seed", type=int, choices=SEEDS, required=True)

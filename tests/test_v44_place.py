@@ -130,30 +130,54 @@ def test_a_grid_handoff_is_put_at_its_cell_with_model_is_belief(pool):
                            atol=1e-3)
 
 
-def test_the_replay_handoff_moves_the_module_and_tells_the_grip_belief(pool):
+def test_the_replay_handoff_is_the_tcp_frame_literal_and_keeps_the_sets_rib(pool):
+    """Section 4 (b): the module's true centre put at the row's realized place (the end of its
+    presentation) in the TCP frame, x less the pad correction, y the set's; the belief the row's
+    grip belief (y 0); the rib, the orientation, the arm the set's hand-off's."""
     sys.path.insert(0, str(ROOT / "scripts"))
     import make_place_v2_offcentre as mo
-    h = pool[5]
-    b = 1000 * np.asarray(h["belief_offset"])
-    off = {"unload_i": 7, "in_hand_mm": [2.0, 0.1, -3.0], "grip_belief_mm": [0.3, 0.0, -0.5]}
-    m = vp.replay_handoff(h, off, "set-belief")
-    assert m["belief_offset"] == [0.0003, 0.0, -0.0005]
-    assert m["belief_rib"] == h["belief_rib"]
-    real = mo.realized_mm(m)                    # where the module is put (x less the correction)
-    assert np.allclose([real[0], real[2]], [b[0] + 2.0 - 0.8, b[2] - 3.0], atol=1e-3)
-    t = mo.realized_mm(vp.replay_handoff(h, {**off, "grip_rib": 0.25}, "tcp"))
-    assert np.allclose([t[0], t[2]], [2.0 - 0.8, -3.0], atol=1e-3)
-    assert vp.replay_handoff(h, {**off, "grip_rib": 0.25}, "tcp")["belief_rib"] == 0.25
-    with pytest.raises(ValueError):
-        vp.replay_handoff(h, off, "belief")
+    assert vp.U_FRAMES == ("tcp",)
+    for k in (5, 17):
+        h = pool[k]
+        off = {"unload_i": 7, "present_ok": True, "realized_mm": [2.0, 0.1, -3.0],
+               "grip_belief_mm": [0.3, 0.02, -0.5], "grip_rib": 0.25}
+        m = vp.replay_handoff(h, off)
+        assert m["belief_offset"] == [0.0003, 0.0, -0.0005]
+        assert m["belief_rib"] == h["belief_rib"]                     # the set's rib, not 0.25
+        real = mo.realized_mm(m)                    # where the module is put (x less 0.8 mm)
+        assert np.allclose([real[0], real[2]], [2.0 - 0.8, -3.0], atol=1e-3)
+        assert np.isclose(real[1], mo.realized_mm(h)[1], atol=1e-6)    # y as the set's
+        assert m["arm_q"] == h["arm_q"] and m["rel_quat"] == h["rel_quat"]
+        # the cell's error is the row's: realized place minus grip belief (x before settling)
+        assert np.isclose(real[2] - 1000 * m["belief_offset"][2], -3.0 + 0.5, atol=1e-3)
+    with pytest.raises(ValueError, match="presentation failed"):
+        vp.replay_handoff(pool[5], {**off, "present_ok": False, "realized_mm": None})
+    with pytest.raises(TypeError):
+        vp.replay_handoff(pool[5], off, "set-belief")                 # no other frame
+
+
+def _unload_rows(n=200, present_fail=(), drop_real=()):
+    rows = []
+    for i in range(n):
+        r = {"i": i, "success": i % 10 != 3, "in_hand_mm": [0.1 * i, 0.0, -1.0],
+             "grip_belief_mm": [0.01, 0.0, -0.2]}
+        if r["success"]:
+            ok = i not in present_fail
+            r["present"] = {"success": ok, "failure": None if ok else "off_front",
+                            "realized_mm": None if (not ok or i in drop_real)
+                            else [0.1 * i, 0.0, -0.8]}
+        rows.append(r)
+    return rows
 
 
 def test_the_unload_rows_the_replay_takes():
-    rows = [{"i": i, "success": i % 10 != 3, "in_hand_mm": [0.1 * i, 0.0, -1.0],
-             "grip_belief_mm": [0.01, 0.0, -0.2]} for i in range(200)]
+    rows = _unload_rows(present_fail={4})
     run = {"what": "unload v2 seed 0 on unload_dev_v2", "rows": rows}
     offs = vp.unload_handoffs(run, rehearsal=False)
     assert len(offs) == 180 and offs[0]["unload_i"] == 0 and offs[3]["unload_i"] == 4
+    assert offs[3]["present_ok"] is False and offs[3]["present_failure"] == "off_front"
+    assert offs[3]["realized_mm"] is None                  # (keeps its place in the order)
+    assert offs[0]["realized_mm"] == [0.0, 0.0, -0.8]      # the presentation's end, not in_hand
     with pytest.raises(ValueError, match="unload_dev_v1"):
         vp.unload_handoffs({**run, "what": "on unload_dev_v1"}, rehearsal=False)
     with pytest.raises(ValueError, match="episodes 0-199"):
@@ -162,11 +186,76 @@ def test_the_unload_rows_the_replay_takes():
     gap[0]["grip_belief_mm"] = None
     with pytest.raises(ValueError, match="grip_belief_mm"):
         vp.unload_handoffs({**run, "rows": gap}, rehearsal=False)
+    bare = copy.deepcopy(rows)
+    bare[1].pop("present")
+    with pytest.raises(ValueError, match="presentation"):
+        vp.unload_handoffs({**run, "rows": bare}, rehearsal=False)
+    with pytest.raises(ValueError, match="realized"):
+        vp.unload_handoffs({**run, "rows": _unload_rows(drop_real={5})}, rehearsal=False)
     assert len(vp.unload_handoffs({"summary": {"set": "REHEARSAL_unload_dev_v2"},
                                    "rows": rows[:5]}, rehearsal=True)) == 4
     with pytest.raises(ValueError):
         vp.unload_handoffs({"summary": {"set": "REHEARSAL_unload_dev_v2"}, "rows": rows},
                            rehearsal=False)
+
+
+def test_the_replay_fails_both_arms_where_the_presentation_failed(pool, tmp_path, monkeypatch):
+    """probes/place_v2_replay.py run on a rehearsal set with the place stubbed out (no physics):
+    episode i takes assign(n, 312, s)[i]; where that row's presentation failed, the episode is a
+    failure at the presentation and no place runs, for the policy and the script alike; the
+    output carries the TCP frame and `presented`, and the unload-lock reader accepts it."""
+    sys.path.insert(0, str(ROOT / "probes"))
+    import place_gap_replay as pgr
+    import place_v2_replay as rp
+    eps = [_ep(pool[k % len(pool)], k) for k in range(312)]
+    set_path = tmp_path / "set.json"
+    set_path.write_text(json.dumps(_set("place_dev_v2", eps, rehearsal=True)))
+    unload = tmp_path / "unload.json"
+    unload.write_text(json.dumps({"summary": {"set": "REHEARSAL_unload_dev_v2"},
+                                  "rows": _unload_rows(present_fail={4, 11})}))
+    placed = []
+
+    def fake_episode(env, act, actor, ep):
+        placed.append(ep["handoff"])
+        return {"success": True, "failure": None, "seated": True, "camera": True,
+                "released": True, "hand_up": True, "time_s": 5.0, "steps": 100,
+                "peak_force": 10.0, "knocked": False, "seat": {}, "belief_mm": [0, 0, 0],
+                "handed_mm": [0, 0, 0], "realized_mm": [0, 0, 0]}
+
+    class Env:
+        def close(self):
+            pass
+
+    monkeypatch.setattr(vp, "make_env", lambda *a, **k: (Env(), None, None, {"stub": True}))
+    monkeypatch.setattr(vp, "run_episode", fake_episode)
+    outs = {}
+    for actor in ("policy", "script"):
+        out = tmp_path / f"{actor}.json"
+        assert rp.main(["run", "--actor", actor, "--seed", "1", "--set", str(set_path),
+                        "--place-run", "runs/stand_in_seed1@final", "--unload", str(unload),
+                        "--out", str(out)]) == 0
+        outs[actor] = json.loads(out.read_text())
+    offs = vp.unload_handoffs(json.loads(unload.read_text()), rehearsal=True)
+    which = pgr.assign(len(offs), 312, 1)
+    want = {i for i in range(312) if offs[which[i]]["unload_i"] in (4, 11)}
+    assert want
+    for res in outs.values():
+        assert res["u_frame"] == "tcp" and res["presented"] is True and res["n_present_failed"] == 2
+        rows = res["rows"]
+        assert {r["i"] for r in rows if r["stage"] == "present"} == want
+        assert all(r["failure"] == "present:off_front" and not r["success"]
+                   for r in rows if r["i"] in want)
+        assert [r["unload_i"] for r in rows] == [offs[which[i]]["unload_i"] for i in range(312)]
+        assert res["summary"]["n"] == 312 and res["summary"]["present_failed"] == len(want)
+        assert res["summary"]["placed"] == 312 - len(want)
+    assert len(placed) == 2 * (312 - len(want))
+    # the set's rib kept in every replayed hand-off
+    ribs = [eps[i]["handoff"]["belief_rib"] for i in range(312) if i not in want]
+    assert [h["belief_rib"] for h in placed] == ribs * 2
+    # what the unload-lock reader checks of a replay (the rehearsal's name aside)
+    dev_ok = [r for r in _unload_rows(present_fail={4, 11}) if r["success"]]
+    for k in ("policy", "script"):
+        assert vg.replay_presentation_problems(1, dev_ok, outs[k], k) == []
 
 
 # --- the output, read by the gates ---------------------------------------------------------------
@@ -242,15 +331,19 @@ def test_the_oneshot_rows_feed_the_place_oneshot_reader():
 
 def test_the_replay_and_check_feed_the_unload_lock_reader():
     def replay(fail, model="C2", digest="u" * 16):
-        return _run("place_dev_v2", _rows(312, fail=fail), model=model, unload_digest=digest)
+        return _run("place_dev_v2", _rows(312, fail=fail), model=model, unload_digest=digest,
+                    u_frame="tcp", presented=True)
+
+    shown = {"success": True, "failure": None}
 
     def seed(s, fail=()):
         return {"dev": {"summary": {"set": "unload_dev_v2"},
-                        "rows": [{"i": i, "success": True, "time_s": 9.0, "failure": None}
-                                 for i in range(200)]},
+                        "rows": [{"i": i, "success": True, "time_s": 9.0, "failure": None,
+                                  "present": shown} for i in range(200)]},
                 "dev_script": {"summary": {"set": "unload_dev_v2"},
                                "rows": [{"i": i, "success": True, "time_s": 9.5,
-                                         "failure": None} for i in range(200)]},
+                                         "failure": None, "present": shown}
+                                        for i in range(200)]},
                 "check": {"n": 40, "seed": s, "model": "C2", "mismatches": []},
                 "replay_policy": replay(fail), "replay_script": replay(()),
                 "place_dev": _run("place_dev_v2", _rows(312)),

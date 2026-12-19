@@ -232,14 +232,33 @@ def test_place_oneshot():
 
 
 # --- section 4: unload v2 -----------------------------------------------------------------------
-def unload_seed(s, dev_fail=(), lost=(), won=(), mism=(), model="C2"):
+def unload_seed(s, dev_fail=(), lost=(), won=(), mism=(), model="C2", present_fail=(),
+                frame="tcp", presented=True):
+    """Seed s's unload-lock inputs: the dev rows presented (`present_fail`: the dev episodes
+    whose presentation failed), the replays failing at the presentation exactly where the
+    assigned row's presentation failed (both arms), plus the place's `lost` / `won`."""
     p = g.PLACE_DEV[0]
     place_fail = {100, 101}
-    rp = ev(p, 312, (place_fail | set(lost)) - set(won))
-    rp.update({"model": model, "unload_digest": "u"})
-    rs = ev(p, 312)
-    rs.update({"model": model, "unload_digest": "u"})
-    return {"dev": ev(g.UNLOAD_DEV[0], 200, dev_fail), "dev_script": ev(g.UNLOAD_DEV[0], 200),
+    dev = ev(g.UNLOAD_DEV[0], 200, dev_fail)
+    for r in dev["rows"]:
+        if r["success"]:
+            r["present"] = {"success": r["i"] not in present_fail,
+                            "failure": "off_front" if r["i"] in present_fail else None}
+    dev_s = ev(g.UNLOAD_DEV[0], 200)
+    for r in dev_s["rows"]:
+        r["present"] = {"success": True, "failure": None}
+    ok = [r for r in dev["rows"] if r["success"]]
+    which = g.assign(len(ok), 312, s)
+    pf = {i for i in range(312) if not ok[which[i]]["present"]["success"]}
+    rp = ev(p, 312, (place_fail | set(lost) | pf) - set(won))
+    rs = ev(p, 312, pf)
+    for run in (rp, rs):
+        for r in run["rows"]:
+            r["unload_i"] = ok[which[r["i"]]]["i"]
+            r["stage"] = "present" if r["i"] in pf else (None if r["success"] else "place")
+        run.update({"model": model, "unload_digest": "u", "u_frame": frame,
+                    "presented": presented})
+    return {"dev": dev, "dev_script": dev_s,
             "check": {"n": 40, "seed": s, "mismatches": list(mism)},
             "replay_policy": rp, "replay_script": rs,
             "place_dev": ev(p, 312, place_fail), "place_dev_script": ev(p, 312)}
@@ -259,6 +278,67 @@ def test_unload_lock():
         assert r["verdict"] == "NO_LOCK", kw
     r = g.read_unload_lock({s: unload_seed(s, model="I") for s in (0, 1, 2)}, True)
     assert r["verdict"] == "INCOMPLETE"
+
+
+def test_assign_is_place_gap_replays():
+    sys.path.insert(0, str(ROOT / "probes"))
+    try:
+        gap = importlib.import_module("place_gap_replay")
+    finally:
+        sys.path.remove(str(ROOT / "probes"))
+    assert g.ASSIGN_SEED == gap.ASSIGN_SEED == 20261209
+    for n, s in ((200, 0), (197, 1), (150, 2), (7, 0)):
+        assert g.assign(n, 312, s) == gap.assign(n, 312, s)
+
+
+def test_unload_lock_a_failed_presentation_fails_both_arms():
+    """Revision 2: episode i whose assigned row's presentation failed is a failure for both
+    place arms (T1 counts it; T2 is unchanged by it: concordant); the row keeps its place."""
+    for pf_rows in ({5}, {5, 6, 7, 8}):
+        seeds = {s: unload_seed(s, present_fail=pf_rows) for s in (0, 1, 2)}
+        r = g.read_unload_lock(seeds, True)
+        assert r["problems"] == []
+        for s in ("0", "1", "2"):
+            b = r["seeds"][s]["b_replay"]
+            ok = [x for x in seeds[int(s)]["dev"]["rows"] if x["success"]]
+            which = g.assign(len(ok), 312, int(s))
+            pf = {i for i in range(312) if ok[which[i]]["i"] in pf_rows}
+            assert b["present_failed_episodes"] == len(pf) > 0
+            assert b["net_loss"] == len(pf - {100, 101})
+            assert b["T1"] == (len(pf - {100, 101}) >= 4)
+            assert b["vs_script"]["only_policy"] == len({100, 101} - pf)
+            assert b["vs_script"]["only_script"] == 0
+            assert r["seeds"][s]["dev_presentations_reported"]["failed"] == len(pf_rows)
+            assert r["seeds"][s]["a_U1_dev"]["failures"] == 0          # (a): the unload alone
+    four = g.read_unload_lock({s: unload_seed(s, present_fail={5, 6, 7, 8}) for s in (0, 1, 2)},
+                              True)
+    assert four["verdict"] == "NO_LOCK"
+
+
+def test_unload_lock_refuses_a_replay_without_the_presentation_or_in_another_frame():
+    base = {s: unload_seed(s, present_fail={5}) for s in (0, 1, 2)}
+    for kw, why in ((dict(frame="set-belief"), "TCP frame"), (dict(presented=False), "present"),
+                    (dict(frame=None), "TCP frame")):
+        r = g.read_unload_lock({**base, 1: unload_seed(1, present_fail={5}, **kw)}, True)
+        assert r["verdict"] == "INCOMPLETE" and any(why in p for p in r["problems"]), kw
+    # the presentation failures elsewhere than the assigned rows': refused
+    bad = unload_seed(1, present_fail={5})
+    for row in bad["replay_policy"]["rows"]:
+        row["stage"] = "present" if row["i"] == 0 else row["stage"]
+    r = g.read_unload_lock({**base, 1: bad}, True)
+    assert r["verdict"] == "INCOMPLETE" and any("presentation failures" in p
+                                                for p in r["problems"])
+    # another row replayed at an episode
+    bad = unload_seed(1)
+    bad["replay_script"]["rows"][3]["unload_i"] = 199 - bad["replay_script"]["rows"][3]["unload_i"]
+    assert any("other unload rows" in p for p in g.read_unload_lock({**base, 1: bad},
+                                                                     True)["problems"])
+    # dev rows not evaluated through the presentation
+    bare = unload_seed(2)
+    for row in bare["dev"]["rows"]:
+        row.pop("present", None)
+    r = g.read_unload_lock({**base, 2: bare}, True)
+    assert r["verdict"] == "INCOMPLETE" and any("first two stages" in p for p in r["problems"])
 
 
 def test_replay_fires_is_place_gap_replays_judge_seed():
