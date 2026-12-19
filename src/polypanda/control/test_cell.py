@@ -941,9 +941,18 @@ class TestCellController(ScriptedTending):
         """Open tester `name` (at its stop, facing it) unless it is open already; an open
         drawer is then held at its open stop by its index pin (Machine.index_open), so that
         loading or unloading its nest does not push it."""
+        m = self.cell.machines[name]
         for _ in range(self.door_attempts):
             if self.opened(name):
                 break
+            if m.latched and m.state != RUNNING:
+                # a tester with no test running releases its latch when the cell opens it, as a
+                # pneumatic tester's open signal does (Machine.request_open), before every
+                # attempt (the door's own contract and training start: shut, unlatched).
+                # Machine.update unlatches only at DONE, so a lid or drawer whose test faulted
+                # after it latched, or a springy lid let go part-way open by a failed attempt
+                # that snapped shut and latched again, could never be opened by any door actor
+                m.unlatch()
             with self.doing("open", name):
                 self.door_move(name, "open")
         ok = self.opened(name)
@@ -1199,6 +1208,10 @@ class TestCellController(ScriptedTending):
             # the pick slot's second try, for the tester the first try was for (None only for
             # an unreadable module): the keyed grasp's rule and, for a learned pick, the cell's
             # belief of that tester, as on the first try
+            # ... from the pick's own start (its contract's before; the learned pick's training
+            # start): facing the infeed. to_carry above points the base at wherever the first
+            # try left the hand
+            self.go_station(self.cell.cell_config.infeed)
             first = rec.picks[-1]["for"] if rec.picks else None
             self.pick_job(part, rec, first, again=True)
         else:
@@ -1633,6 +1646,13 @@ class TestCellController(ScriptedTending):
             fell = not cell.attached(part) and self.fell_out(part, name)
             if not cell.attached(part) and not fell:
                 self.unload(part, name)
+                # the unload slot's contract: not held, one more try, then an operator (as
+                # take_out's and take_back's regrip). After an unjam that did not hold, this
+                # unload already was that try; after a second insertion it was the first. Not
+                # for a module this unload knocked off a drawer's tray: out of the hand's reach
+                retried = len(rec.unloads) >= 2 and not rec.unloads[-2]["held"]
+                if not (cell.attached(part) or retried or self.fell_out(part, name)):
+                    self.regrip(part, rec, "unload", name)
             if cell.attached(part):
                 self.sort(part, rec, "not_tested", "not_seated")
             else:
@@ -1665,6 +1685,11 @@ class TestCellController(ScriptedTending):
         later), or have an operator clear it."""
         m = self.cell.machines[name]
         self.in_tester.pop(name, None)
+        # measured again before the door is re-opened, as serve measures before every opening:
+        # the belief here is the insertion's, taken with the door open, and a drawer's nest has
+        # since slid shut with it, so the door's hand-over (lower_to_door_start, over the
+        # believed nest) would start in front of the shut drawer, at its handle's height
+        self.measure(name)
         if not self.open_tester(name):
             self.fail(rec, "door_open", tester=name)
             self.operator_clears(part, rec, "door would not open")     # (as serve's)

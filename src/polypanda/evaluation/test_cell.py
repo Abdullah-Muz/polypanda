@@ -326,6 +326,15 @@ def kpis(ctl: TestCellController) -> dict:
         "not_tested_by_reason": dict(Counter(r.rework_reason for r in rework)),
         "not_tested_truth": dict(Counter("good" if r.good else "bad" for r in rework)),
         "not_tested_rate": round(len(rework) / len(taken), 4) if taken else None,
+        # (bug hunt d832398, for the user's decision; C2 itself unchanged) beside C2: every
+        # module the robot judged "not tested", wherever it ended (a REWORK place that fell
+        # out of its pocket is cleared by an operator, and drops out of `not_tested`), and every
+        # readable module taken that was never tested nor judged (operator clears: jammed in
+        # the nest, a door that would not open, a failed pick)
+        "not_tested_verdict": sum(r.verdict == "not_tested" for r in recs),
+        "never_tested": sum(r.t_taken is not None and not r.judged
+                            and r.test_result not in ("pass", "fail")
+                            and (r.scan or {}).get("read", True) for r in recs),
         "not_sorted": sum(r.sorted_to is None and r.t_taken is not None for r in recs),
         "shift_s": round(span, 1), "timed_out": bool(ctl.timed_out),
         "modules_per_hour": round(len(sorted_) / span * 3600.0, 1),
