@@ -68,15 +68,31 @@ def preflight(a, data: dict) -> list[str]:
     bad += (vs.prereg_problems(r.stdout) if r.returncode == 0
             else [f"no {vs.PREREG} at HEAD"])
     bad += vs.go_problems(a.go, "chain", ROOT)
+    bad += v42_problems(a)
     bad += ledger_problems(a)
     return bad
+
+
+def v42_problems(a) -> list[str]:
+    """The real set: a place that runs the locked v4.2 place (the baseline arm, section 5; or a
+    v4.2 place given as run:) must be, byte for byte, configs/cell_locks.yaml's for the pairing
+    seed --seed (v44_place.v42_lock_problems; tools6, the open questions' A8)."""
+    place, seed = getattr(a, "place", None), getattr(a, "seed", None)
+    if not place or vc.place_kind(place) not in ("baseline", "v42"):
+        return []
+    from polypanda.evaluation import v44_place as vp
+    if seed is None:
+        return [f"{place}: --seed s, the seed whose locked v4.2 place it is (section 5: the "
+                "locked v4.2 place seed s)"]
+    return vp.v42_lock_problems(place, seed=seed)
 
 
 def ledger_problems(a) -> list[str]:
     """The real set: section 5's order from the ledger (both skills locked, both one-shots read;
     v44_ledger.refusal for a `chain` line), and each learned skill's run the final checkpoint
     its lock recorded for training seed --seed (v44_ledger.verify_locked, file by file; the
-    baseline arm's place is the v4.2 lock's, configs/cell_locks.yaml, not checked here)."""
+    baseline arm's place is the v4.2 lock's, configs/cell_locks.yaml, checked by
+    `v42_problems`)."""
     try:
         st = vl.replay(vl.read_ledger(Path(getattr(a, "ledger", None) or vl.LEDGER)))
     except ValueError as e:

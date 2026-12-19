@@ -74,6 +74,11 @@ PLACE_FINAL, PLACE_OFF_FINAL = ("place_final_v2", 624), ("place_offcentre_final_
 DEV_MAX_FAIL, DEV_V42_MARGIN = 3, 2
 FINAL_MAX_FAIL, FINAL_V42_MARGIN = 5, 3
 TIME_BAR_S = 0.2
+# section 0 / 3: the comparator is the LOCKED v4.2 place (lock dbf9f6d, untouched), told the
+# belief x-clipped (--v42-clamp x); its bytes are configs/cell_locks.yaml's (the open questions'
+# A8: "check its bytes against configs/cell_locks.yaml's prefixes before step 9")
+V42_LOCKS = REPO / "configs" / "cell_locks.yaml"
+V42_CLAMP = "x"
 
 # section 4: unload v2
 UNLOAD_DEV, UNLOAD_FINAL = ("unload_dev_v2", 200), ("unload_final_v2", 300)
@@ -184,6 +189,76 @@ def same_set(*runs: dict) -> None:
     ds = {(r.get("summary") or {}).get("set_digest") for r in runs if isinstance(r, dict)} - {None}
     if len(ds) > 1:
         raise ValueError(f"paired runs on different set digests: {sorted(ds)}")
+
+
+def v42_place_lock(seed: int, locks: Path | None = None) -> dict:
+    """The v4.2 place lock's entry for training seed `seed` (configs/cell_locks.yaml's `place`):
+    {"run": <run dir>, "which": "final", "sha256": (model, normalization) 16-hex prefixes}, or
+    ValueError when the lock has no such seed."""
+    import yaml
+    data = yaml.safe_load(Path(locks or V42_LOCKS).read_text())["place"]
+    seeds = {int(s): (str(h[0]), str(h[1])) for s, h in data["seeds"].items()}
+    if int(seed) not in seeds:
+        raise ValueError(f"the v4.2 place lock has no seed {seed} (seeds {sorted(seeds)})")
+    run, _, which = str(data["run"]).format(seed=int(seed)).partition("@")
+    return {"run": run, "which": which or "final", "sha256": seeds[int(seed)]}
+
+
+def comparator_problems(run, seed, what: str, locks: Path | None = None) -> list[str]:
+    """Why an evaluation `run` (scripts/evaluate_place_v44.py's output) is not the locked v4.2
+    place of training seed `seed` as section 3's comparator (empty: it is): its recorded actor
+    kind "v42", the final checkpoint, that training seed, --v42-clamp x, and the model's and
+    normalization's sha256 prefixes equal to configs/cell_locks.yaml's for that seed. An
+    evaluation that records no actor (a caller's bare rows) is not checked, as `same_set`."""
+    if not isinstance(run, dict) or not isinstance(run.get("actor"), dict):
+        return []
+    a = run["actor"]
+    try:
+        lock = v42_place_lock(seed, locks)
+    except ValueError as e:
+        return [f"{what}: {e}"]
+    out = []
+    if a.get("kind") != "v42":
+        out.append(f"{what}: actor kind {a.get('kind')!r}, not the locked v4.2 place ('v42')")
+    if a.get("which") != lock["which"]:
+        out.append(f"{what}: checkpoint {a.get('which')!r}, not the lock's {lock['which']!r}")
+    if a.get("training_seed") is not None and int(a["training_seed"]) != int(seed):
+        out.append(f"{what}: the v4.2 place of training seed {a['training_seed']}, not the "
+                   f"same seed {seed} (section 3)")
+    if a.get("v42_clamp") != V42_CLAMP:
+        out.append(f"{what}: --v42-clamp {a.get('v42_clamp')!r}, not {V42_CLAMP!r} (section 3)")
+    got = (a.get("model_sha256"), a.get("vecnormalize_sha256"))
+    if got != lock["sha256"]:
+        out.append(f"{what}: sha256 (model, normalization) {got}, not the v4.2 lock's "
+                   f"{lock['sha256']} for seed {seed} (configs/cell_locks.yaml)")
+    return out
+
+
+def baseline_problems(run, seed, locks: Path | None = None) -> list[str]:
+    """Why a chain output `run` (scripts/evaluate_chain_v44.py's) is not section 5's baseline arm
+    for seed `seed` (empty: it is): its actor's place kind "baseline", its pairing seed `seed`,
+    and its place's recorded checkpoint (`envs.place`) the locked v4.2 place seed `seed`'s, by
+    configs/cell_locks.yaml's sha256 prefixes. An output that records no actor is not checked."""
+    if not isinstance(run, dict) or not isinstance(run.get("actor"), dict):
+        return []
+    a, out = run["actor"], []
+    if a.get("place_kind") != "baseline":
+        out.append(f"seed {seed}: the arm's place kind {a.get('place_kind')!r}, not 'baseline'")
+    if a.get("seed") is not None and int(a["seed"]) != int(seed):
+        out.append(f"seed {seed}: the arm was run for seed {a['seed']}")
+    try:
+        lock = v42_place_lock(seed, locks)
+    except ValueError as e:
+        return out + [f"seed {seed}: {e}"]
+    p = (run.get("envs") or {}).get("place") or {}
+    got = (p.get("model_sha256"), p.get("vecnormalize_sha256"))
+    if got != lock["sha256"]:
+        out.append(f"seed {seed}: the arm's place sha256 (model, normalization) {got}, not the "
+                   f"v4.2 lock's {lock['sha256']} (configs/cell_locks.yaml)")
+    if p.get("which") not in (None, lock["which"]):
+        out.append(f"seed {seed}: the arm's place checkpoint {p.get('which')!r}, not "
+                   f"{lock['which']!r}")
+    return out
 
 
 def by_stage(rows: list[dict]) -> dict:
@@ -435,6 +510,9 @@ def probe_reading(what: str, rec: dict, spec: dict, meta_want: dict) -> dict:
     for k, v in meta_want.items():
         if meta.get(k) != v:
             problems.append(f"{what}: {k} {meta.get(k)!r}, not {v!r}")
+    if meta.get("reported_not_gating"):
+        problems.append(f"{what}: a reported probe's record ({meta.get('probe')!r}), not the "
+                        "gate's")
     ok = sum(bool(r["success"]) for r in rows)
     wh = sorted({r["where"] for r in rows if "where" in r}) or None
     return {"success": f"{ok}/{len(rows)}", "min_success": spec["min_success"],
@@ -460,10 +538,13 @@ def read_place_lock(per_seed: dict) -> dict:
       reported);
     - place_offcentre_dev_v1 (312): at most 3 failures, not significantly more than the script
       told the same belief (McNemar).
-    `per_seed[s]`: {"dev", "dev_script", "dev_v42", "off", "off_script"}, each an evaluation."""
+    `per_seed[s]`: {"dev", "dev_script", "dev_v42", "off", "off_script"}, each an evaluation.
+    The v4.2 comparator's recorded checkpoint must be its lock's (`comparator_problems`), else
+    the reading is INCOMPLETE."""
     problems = _need_seeds(per_seed)
     seeds = {}
     for s, r in sorted(per_seed.items()):
+        problems += comparator_problems(r["dev_v42"], s, f"seed {s}'s dev_v42")
         same_set(r["dev"], r["dev_script"], r["dev_v42"])
         same_set(r["off"], r["off_script"])
         P, S, V = (rows_of(r[k], PLACE_DEV) for k in ("dev", "dev_script", "dev_v42"))
@@ -510,10 +591,15 @@ def read_place_oneshot(per_seed: dict) -> dict:
       +0.2 s on the point estimate; its 95 % CI reported, not gated;
     - PV3: paired median time against the script, reported, no bar.
     `per_seed[s]`: {"final", "final_script", "final_v42", "off", "off_script"} (and optionally
-    "off_v42": the v4.2 place on the off-centre final set, reported, no bar)."""
+    "off_v42": the v4.2 place on the off-centre final set, reported, no bar). The v4.2
+    comparator's recorded checkpoint must be its lock's (`comparator_problems`), else the reading
+    is INCOMPLETE."""
     problems = _need_seeds(per_seed)
     seeds = {}
     for s, r in sorted(per_seed.items()):
+        problems += comparator_problems(r["final_v42"], s, f"seed {s}'s final_v42")
+        if r.get("off_v42"):
+            problems += comparator_problems(r["off_v42"], s, f"seed {s}'s off_v42")
         same_set(r["final"], r["final_script"], r["final_v42"])
         same_set(r["off"], r["off_script"])
         P, S, V = (rows_of(r[k], PLACE_FINAL) for k in ("final", "final_script", "final_v42"))
@@ -1168,13 +1254,17 @@ def read_baseline(per_seed: dict) -> dict:
     seed s with the z input-only clamp and x as v4.2, on the same 1,200 episodes. Reported, no
     bar, never the learned result: this reading has no verdict and no headline.
     `per_seed[s]`: {"arm", "scripted"} (and optionally "chain", the learned chain, for the
-    paired comparison, reported)."""
+    paired comparison, reported). The arm's place must be the locked v4.2 place seed s by its
+    recorded bytes (`baseline_problems`), else ValueError."""
     out = {}
     for s, r in sorted(per_seed.items()):
         A, SC = rows_of(r["arm"], CHAIN), rows_of(r["scripted"], CHAIN)
         meta = r["arm"].get("actor") or {} if isinstance(r["arm"], dict) else {}
         if meta.get("learned") is True:
             raise ValueError(f"seed {s}: the baseline arm's place is recorded as learned")
+        bad = baseline_problems(r["arm"], s)
+        if bad:
+            raise ValueError("; ".join(bad))
         out[str(s)] = {"failures": failures(A), "n": len(A),
                        "failures_by_stage": by_stage(A),
                        "paired_time_vs_scripted": paired_time(A, SC),

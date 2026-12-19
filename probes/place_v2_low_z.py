@@ -35,8 +35,26 @@ record marked "rehearsal": true, so the gate refuses it (its seed0 is not 782000
 configs"), v44_seeds.place_pilot_seeds(round)["low_z"] (round 2: 782400-782499, round 3:
 782700-782799), for that round's pilot run only.
 
+**The reported probes of the same kind** (--probe; tools6; section 3: "Reported, not gating ...:
+the corner x -4 / z -3 mm, 50 episodes (782100-782149); the locked place under Zo on item 2's 100
+episodes"; section 8 reports both). Each record carries `"probe"` and `"reported_not_gating":
+true`, which v44_gates' pilot gate refuses as item 2's record:
+- `--probe corner`: the same probe on the round's corner seeds (round 1: 782100-782149, 50), the
+  module moved to u = (x -4, z -3) mm, place v2 under C2;
+- `--probe locked_zo --locked run:runs/cell_place_r2_seed<s>@final`: item 2's 100 episodes (the
+  same reset seeds, the same draw by the pilot run's env, the same moved hand-off), run by the
+  LOCKED v4.2 place seed s with the Zo input clamp and x as v4.2 (control/cell_actors.
+  ZoBaselinePlace: z clipped in its observation only, to its own pool's range; the release
+  interlock unclipped), in its own env for evaluation. On a real run its bytes must be
+  configs/cell_locks.yaml's (v44_place.v42_lock_problems). Which locked seeds run is the
+  caller's (scripts/run_place_v2_reported_probes.py runs all three by default: the text says
+  "the locked place"; R2 read all three).
+
   python probes/place_v2_low_z.py runs/cell_place_v2_r1_pilot_seed0 --out <low_z.json>
   python probes/place_v2_low_z.py runs/cell_place_v2_r2_pilot_seed0 --round 2 --out <low_z.json>
+  python probes/place_v2_low_z.py runs/cell_place_v2_r1_pilot_seed0 --probe corner --out <json>
+  python probes/place_v2_low_z.py runs/cell_place_v2_r1_pilot_seed0 --probe locked_zo \\
+      --locked run:runs/cell_place_r2_seed0@final --out <json>
   python probes/place_v2_low_z.py runs/cell_place_r2_seed0 --rehearsal --seed0 <s> --n 5 \\
       --out <json>
 """
@@ -70,26 +88,38 @@ CLAMP = "x+zo"                           # C2
 BELIEF_MODEL = "I"
 KEEP = ("success", "failure", "seated", "released", "hand_up", "time_s", "steps", "peak_force",
         "knocked")
+# the probes of this kind (section 3): item 2 (gating) and two reported ones (tools6). `seeds`:
+# the round's v44_seeds.place_pilot_seeds key; locked_zo reruns item 2's own episodes.
+PROBES = {
+    "low_z": {"x_mm": X_MM, "z_mm": Z_MM, "seeds": "low_z", "n": N, "gating": True},
+    "corner": {"x_mm": -4.0, "z_mm": -3.0, "seeds": "corner", "n": 50, "gating": False},
+    "locked_zo": {"x_mm": X_MM, "z_mm": Z_MM, "seeds": "low_z", "n": N, "gating": False},
+}
 
 
 # --- no simulation (tests/test_place_v2_low_z.py) -----------------------------------------------
-def round_seed0(rnd: int = 1) -> int:
+def round_seed0(rnd: int = 1, probe: str = "low_z") -> int:
     """The real probe's first reset seed in place v2's round `rnd` (round 1: section 3's 782000;
-    a later round: its fresh seeds, v44_seeds.place_pilot_seeds)."""
-    lo, hi = v44_seeds.place_pilot_seeds(rnd)["low_z"]
-    assert hi - lo + 1 == N
+    a later round: its fresh seeds, v44_seeds.place_pilot_seeds); the corner's on its own seeds
+    (round 1: 782100), the locked place under Zo on item 2's."""
+    p = PROBES[probe]
+    lo, hi = v44_seeds.place_pilot_seeds(rnd)[p["seeds"]]
+    assert hi - lo + 1 == p["n"]
     return lo
 
 
-def seed_problems(seed0: int, n: int, rehearsal: bool, rnd: int = 1) -> list[str]:
-    if not 0 < n <= N:
-        return [f"n {n}: 1-{N}"]
+def seed_problems(seed0: int, n: int, rehearsal: bool, rnd: int = 1,
+                  probe: str = "low_z") -> list[str]:
+    full = PROBES[probe]["n"]
+    if not 0 < n <= full:
+        return [f"n {n}: 1-{full}"]
     seeds = range(seed0, seed0 + n)
     if not rehearsal:
-        want = round_seed0(rnd)
-        if (seed0, n) != (want, N):
-            return [f"round {rnd}'s real probe runs reset seeds {want}-{want + N - 1} (section 3), "
-                    f"not {seed0}-{seed0 + n - 1}"]
+        want = round_seed0(rnd, probe)
+        if (seed0, n) != (want, full):
+            what = "probe" if probe == "low_z" else f"{probe} probe"
+            return [f"round {rnd}'s real {what} runs reset seeds {want}-{want + full - 1} "
+                    f"(section 3), not {seed0}-{seed0 + n - 1}"]
         return []
     try:
         v44_seeds.check_seeds(seeds)
@@ -98,25 +128,32 @@ def seed_problems(seed0: int, n: int, rehearsal: bool, rnd: int = 1) -> list[str
     return []
 
 
-def meta(seed0: int, n: int, rehearsal: bool, run: str, extra: dict | None = None) -> dict:
-    """The record's parameters, as v44_gates.read_pilot checks them for the low-z probe."""
-    m = {"seed0": seed0, "n": n, "which": WHICH, "deterministic": True, "z_mm": Z_MM,
-         "x_mm": X_MM, "pad_correction_mm": PAD_CORRECTION_MM, "belief_model": BELIEF_MODEL,
-         "clamp": CLAMP, "run": run}
+def meta(seed0: int, n: int, rehearsal: bool, run: str, extra: dict | None = None,
+         probe: str = "low_z") -> dict:
+    """The record's parameters, as v44_gates.read_pilot checks them for the low-z probe (a
+    reported probe adds `probe` and `reported_not_gating`, which the gate refuses as item 2)."""
+    p = PROBES[probe]
+    m = {"seed0": seed0, "n": n, "which": WHICH, "deterministic": True, "z_mm": p["z_mm"],
+         "x_mm": p["x_mm"], "pad_correction_mm": PAD_CORRECTION_MM,
+         "belief_model": BELIEF_MODEL, "clamp": CLAMP, "run": run}
+    if not p["gating"]:
+        m |= {"probe": probe, "reported_not_gating": True}
     if rehearsal:
         m |= {"rehearsal": True, "not_the_probe": f"a REHEARSAL on throwaway reset seeds "
                                                   f"{seed0}-{seed0 + n - 1}: never the pilot's "
-                                                  "item 2"}
+                                                  + ("item 2" if p["gating"] else probe)}
     return {**m, **(extra or {})}
 
 
-def handed_handoff(h: dict, clamp_belief) -> tuple[dict, dict]:
+def handed_handoff(h: dict, clamp_belief, u_mm=(X_MM, Z_MM)) -> tuple[dict, dict]:
     """(the moved hand-off with model I's belief, the same as the place is handed it: C2's x
-    clip by `clamp_belief`, an InHand -> InHand function)."""
+    clip by `clamp_belief`, an InHand -> InHand function). `u_mm`: (x, z) of the move (item 2's
+    by default)."""
     import place_gap_replay as pgr
 
     from polypanda.control.sensing import InHand
-    moved = pgr.moved_handoff(h, [X_MM, 0.0, Z_MM], BELIEF_MODEL, PAD_CORRECTION_MM)
+    moved = pgr.moved_handoff(h, [float(u_mm[0]), 0.0, float(u_mm[1])], BELIEF_MODEL,
+                              PAD_CORRECTION_MM)
     b = clamp_belief(InHand(np.asarray(moved["belief_offset"], float),
                             float(moved["belief_rib"])))
     return moved, {**moved, "belief_offset": [float(x) for x in b.offset]}
@@ -150,14 +187,22 @@ def approval_problems(prereg: str | None) -> list[str]:
 
 
 # --- the simulation -------------------------------------------------------------------------------
-def run(run_dir: str, seed0: int, n: int, rehearsal: bool) -> dict:
+def run(run_dir: str, seed0: int, n: int, rehearsal: bool, probe: str = "low_z",
+        locked: str | None = None) -> dict:
+    """The probe's episodes. Each is drawn by `run_dir`'s env for evaluation at its reset seed
+    (the pilot run's own draw, as item 2's); the place that runs it is `run_dir`'s policy under
+    C2, or for locked_zo the locked v4.2 place `locked` with the Zo input clamp
+    (ZoBaselinePlace), in its own env for evaluation, reset on the same seed with that
+    episode."""
     import torch
 
-    from polypanda.control.cell_actors import PlaceClamp, PolicyPlace
+    from polypanda.control.cell_actors import BASELINE_ZO, PlaceClamp, PolicyPlace, make_slot
     from polypanda.control.sensing import in_hand_truth
     from polypanda.environments.cell_place import CellPlaceEnv
     from polypanda.evaluation.cell_place import run_policy
     torch.set_num_threads(1)
+    p = PROBES[probe]
+    u_mm = (p["x_mm"], p["z_mm"])
     spec = f"{run_dir}@{WHICH}"
     actor = PolicyPlace(spec, clamp=PlaceClamp.parse(CLAMP))
     cfg = actor.env_config()
@@ -166,17 +211,23 @@ def run(run_dir: str, seed0: int, n: int, rehearsal: bool) -> dict:
         raise SystemExit(f"REFUSE: {run_dir} was not trained with the Zo input clamp "
                          "(obs_z_clamp_pool): not place v2")
     env = CellPlaceEnv(cfg)
-    actor.input_clamp(env)
-    act = actor.load_policy()
-    run_p = Path(run_dir)
+    draw = env                                    # the env whose draw makes the episodes
+    if probe == "locked_zo":
+        place = make_slot("place", BASELINE_ZO + locked)     # ZoBaselinePlace (refuses non-locks)
+        env = CellPlaceEnv(place.env_config())
+    else:
+        place = actor
+    place.input_clamp(env)
+    act = place.load_policy()
+    run_p, place_p = Path(run_dir), Path(place.run_dir)
     rows, t0 = [], time.time()
     try:
         for i in range(n):
             rs = seed0 + i
-            env.reset(seed=rs)                       # the env's own draw at this reset seed
-            ep = dict(env.episode)
+            draw.reset(seed=rs)                      # the env's own draw at this reset seed
+            ep = dict(draw.episode)
             own = np.asarray(ep["handoff"]["belief_offset"], dtype=float)
-            moved, handed = handed_handoff(ep["handoff"], actor.clamp_belief)
+            moved, handed = handed_handoff(ep["handoff"], place.clamp_belief, u_mm)
             env.reset(seed=rs, options={"episode": {**ep, "handoff": handed}})
             truth = np.asarray(in_hand_truth(env.ctl, env.part).offset, dtype=float)
             out = run_policy(env, act)
@@ -193,18 +244,33 @@ def run(run_dir: str, seed0: int, n: int, rehearsal: bool) -> dict:
                   f"{time.time() - t0:.0f}s", flush=True)
     finally:
         env.close()
+        if draw is not env:
+            draw.close()
     extra = {"model_sha256": sha16(run_p / f"{WHICH}_model.zip"),
              "vecnormalize_sha256": sha16(run_p / f"{WHICH}_vecnormalize.pkl"),
              "env_config_sha256": sha16(run_p / "env_config.yaml"),
              "obs_z_clamp_pool": trained_zo,
              "obs_z_range_m": None if env.obs_z_range is None else list(env.obs_z_range),
-             "clamp_pool": actor.clamp.pool or actor.training_pool()}
-    return {"what": "v4.4 place v2 pilot, item 2: the low-z probe (probes/place_v2_low_z.py; "
-                    "section 3)" + (" -- REHEARSAL" if rehearsal else ""),
-            "meta": meta(seed0, n, rehearsal, spec, extra),
-            "episode": "the env's own draw at reset seed seed0 + i, its hand-off moved "
-                       "(moved_handoff, model I, u = (x 0, z -4) mm, pad correction -0.8 mm), "
-                       "handed under C2, reset again on the same seed",
+             "clamp_pool": place.clamp.pool or place.training_pool()}
+    if probe == "locked_zo":
+        # the place that ran is the locked v4.2 place; `run` stays the pilot whose draw it reran
+        extra |= {"place": place.name, "place_label": place.label,
+                  "place_model_sha256": sha16(place_p / f"{WHICH}_model.zip"),
+                  "place_vecnormalize_sha256": sha16(place_p / f"{WHICH}_vecnormalize.pkl"),
+                  "place_env_config_sha256": sha16(place_p / "env_config.yaml"),
+                  "clamp_x_pool_and_zo_pool": "the locked place's own training pool (v4.2's)"}
+    what = {"low_z": "item 2: the low-z probe",
+            "corner": "the corner (x -4 / z -3 mm; reported, not gating)",
+            "locked_zo": "the locked v4.2 place under Zo on item 2's episodes (reported, not "
+                         "gating)"}[probe]
+    who = ("the locked v4.2 place with the Zo input clamp (ZoBaselinePlace)"
+           if probe == "locked_zo" else "under C2")
+    return {"what": f"v4.4 place v2 pilot, {what} (probes/place_v2_low_z.py; section 3)"
+                    + (" -- REHEARSAL" if rehearsal else ""),
+            "meta": meta(seed0, n, rehearsal, spec, extra, probe),
+            "episode": f"the pilot run's env's own draw at reset seed seed0 + i, its hand-off "
+                       f"moved (moved_handoff, model I, u = (x {u_mm[0]:g}, z {u_mm[1]:g}) mm, "
+                       f"pad correction -0.8 mm), handed {who}, reset again on the same seed",
             "wall_s": round(time.time() - t0), "summary": summary(rows), "rows": rows}
 
 
@@ -219,31 +285,42 @@ def main(argv=None) -> int:
     ap.add_argument("--round", type=int, choices=(1, 2, 3), default=1,
                     help="place v2's round: its pilot's own reset seeds (a later round's fresh "
                          "ones from 782400-782999)")
+    ap.add_argument("--probe", choices=sorted(PROBES), default="low_z",
+                    help="low_z (item 2, gating; the default), corner or locked_zo (reported)")
+    ap.add_argument("--locked", help="locked_zo: the locked v4.2 place, "
+                                     "run:runs/cell_place_r2_seed<s>@final")
     a = ap.parse_args(argv)
+    full = PROBES[a.probe]["n"]
     if a.out.exists():
         print(f"REFUSE: {a.out} exists (a probe record is written once)")
+        return 2
+    if (a.probe == "locked_zo") != (a.locked is not None):
+        print("REFUSE: --locked is locked_zo's, and locked_zo needs it")
         return 2
     if a.rehearsal:
         if a.seed0 is None:
             print("REFUSE: a rehearsal needs its own throwaway --seed0")
             return 2
-        seed0, n = a.seed0, (a.n or N)
-        bad = seed_problems(seed0, n, True)
+        seed0, n = a.seed0, (a.n or full)
+        bad = seed_problems(seed0, n, True, probe=a.probe)
     else:
         if a.seed0 is not None or a.n is not None:
             print("REFUSE: --seed0 and --n are a rehearsal's only (section 3: round 1's "
                   "782000-782099, a later round's from v44_seeds.place_pilot_seeds)")
             return 2
-        seed0, n = round_seed0(a.round), N
-        bad = seed_problems(seed0, n, False, a.round) + approval_problems(a.prereg)
+        seed0, n = round_seed0(a.round, a.probe), full
+        bad = seed_problems(seed0, n, False, a.round, a.probe) + approval_problems(a.prereg)
         want = f"cell_place_v2_r{a.round}_pilot_seed0"
-        if a.round > 1 and Path(a.run).name != want:
-            bad.append(f"round {a.round}'s probe spends its seeds for {want} only, not "
-                       f"{Path(a.run).name}")
+        if (a.round > 1 or a.probe != "low_z") and Path(a.run).name != want:
+            bad.append(f"round {a.round}'s {a.probe} probe spends its seeds for {want} only, "
+                       f"not {Path(a.run).name}")
+        if a.probe == "locked_zo":
+            from polypanda.evaluation import v44_place as vp
+            bad += vp.v42_lock_problems(a.locked)     # A8: the lock's bytes (configs/cell_locks)
     if bad:
         print("REFUSE:\n  " + "\n  ".join(bad))
         return 2
-    res = run(a.run, seed0, n, a.rehearsal)
+    res = run(a.run, seed0, n, a.rehearsal, a.probe, a.locked)
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(res, indent=1))
     print(json.dumps(res["summary"]), f"-> {a.out}")

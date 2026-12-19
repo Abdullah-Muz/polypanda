@@ -37,6 +37,10 @@ gate needs seeds section 6 does not assign (refused until it does).
       sheet implies, printed as YAML; written by hand into configs/cell_unload_v2_r2.yaml)
   python -m polypanda.training.unload_v2_later rows <rows.json> ...    (the source rows'
       distributions and sha256, for round 2's sheet)
+  python -m polypanda.training.unload_v2_later propose <rows.json> ... --low-q Q --pad-q Q \\
+      [--grid 0.5] [--low-min -5] [--presented-only]   (tools6: a HOOK for the user's open
+      choice B2. It prints the values a quantile rule with the user's parameters would give,
+      and that rule's text. It writes nothing, and the sheet's markers stay the user's.)
 """
 
 from __future__ import annotations
@@ -370,6 +374,64 @@ def rows_report(paths: list[str]) -> dict:
     return out
 
 
+def _floor_to(v: float, grid: float) -> float:
+    return round(float(np.floor(v / grid + 1e-9) * grid), 6)
+
+
+def _ceil_to(v: float, grid: float) -> float:
+    return round(float(np.ceil(v / grid - 1e-9) * grid), 6)
+
+
+def propose_window(paths: list[str], *, low_q: float, pad_q: float, grid: float = 0.5,
+                   low_min: float = GRIP_LOW_MIN_MM, presented_only: bool = False) -> dict:
+    """A HOOK for the user's open choice B2 (round 2's window values; section 4 gives no rule):
+    the values a quantile rule of the given parameters would put in round 2's sheet, from the
+    source rows' successful rows. Every parameter is the caller's (the user's rule); nothing is
+    written, and the sheet's `change.source.rule` stays the user's to write.
+    - grip_low_mm: the `low_q` percentile of the grip's height over the believed centre
+      (`height_mm`), rounded DOWN (toward -inf) to `grid`, and never below `low_min`;
+    - grip_pad_mm: the `pad_q` percentile of |the grip's offset along the pads| (`offset_mm`),
+      rounded UP to `grid`.
+    Rounding is in the safe direction, as G's (section 4 item 1, section 15): a lower edge
+    floored and a half-width ceiled leave the window no narrower than the quantiles.
+    `presented_only`: only rows whose presentation succeeded (`present.success`); refused when
+    no row carries a presentation."""
+    if not (0 <= low_q <= 100 and 0 <= pad_q <= 100) or not grid > 0:
+        raise ValueError("quantiles in [0, 100] and a grid over 0")
+    heights, offsets, files = [], [], []
+    for p in paths:
+        data = json.loads(Path(p).read_text())
+        ok = [r for r in rows_of(data) if r.get("success")]
+        if presented_only:
+            if not any(isinstance(r.get("present"), dict) for r in ok):
+                raise ValueError(f"{p}: no row carries a presentation (present.success)")
+            ok = [r for r in ok if (r.get("present") or {}).get("success")]
+        files.append({"path": str(p), "sha256": sha256_of(p), "rows_used": len(ok)})
+        heights += [float(r["height_mm"]) for r in ok
+                    if isinstance(r.get("height_mm"), (int, float))]
+        offsets += [abs(float(r["offset_mm"])) for r in ok
+                    if isinstance(r.get("offset_mm"), (int, float))]
+    if not heights or not offsets:
+        raise ValueError("no successful row carries height_mm and offset_mm")
+    qh = float(np.percentile(heights, low_q))
+    qo = float(np.percentile(offsets, pad_q))
+    low = max(_floor_to(qh, grid), float(low_min))
+    pad = _ceil_to(qo, grid)
+    rule = (f"grip_low_mm = the p{low_q:g} of the grip's height over the believed centre "
+            f"(height_mm) over the {'successful and presented' if presented_only else 'successful'}"
+            f" source rows, floored to {grid:g} mm, never below {low_min:g} mm; grip_pad_mm = the "
+            f"p{pad_q:g} of |offset_mm| over the same rows, ceiled to {grid:g} mm")
+    return {"PROPOSED": "a hook for the user's choice B2: nothing is written to any sheet",
+            "parameters": {"low_q": low_q, "pad_q": pad_q, "grid_mm": grid, "low_min_mm": low_min,
+                           "presented_only": presented_only},
+            "grip_low_mm": low, "grip_pad_mm": pad,
+            "quantiles_mm": {"height": round(qh, 3), "abs_offset": round(qo, 3)},
+            "n": {"height": len(heights), "offset": len(offsets)},
+            "rule_text": rule, "files": files,
+            "note": "round 1's G bounds grip_low_mm from above (unload_v2_later check refuses a "
+                    "grip_low_mm at or above G)"}
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -382,9 +444,26 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument("--round", type=int, choices=(2,), default=2)
     rw = sub.add_parser("rows", help="the source rows' distributions and sha256 (round 2)")
     rw.add_argument("paths", nargs="+")
+    pr = sub.add_parser("propose", help="B2's hook: the window a quantile rule of YOUR "
+                                        "parameters gives (prints; writes nothing)")
+    pr.add_argument("paths", nargs="+")
+    pr.add_argument("--low-q", type=float, required=True, help="height_mm's percentile")
+    pr.add_argument("--pad-q", type=float, required=True, help="|offset_mm|'s percentile")
+    pr.add_argument("--grid", type=float, default=0.5)
+    pr.add_argument("--low-min", type=float, default=GRIP_LOW_MIN_MM)
+    pr.add_argument("--presented-only", action="store_true")
     a = ap.parse_args(argv)
     if a.cmd == "rows":
         print(json.dumps(rows_report(a.paths), indent=1))
+        return 0
+    if a.cmd == "propose":
+        try:
+            res = propose_window(a.paths, low_q=a.low_q, pad_q=a.pad_q, grid=a.grid,
+                                 low_min=a.low_min, presented_only=a.presented_only)
+        except (OSError, ValueError) as e:
+            print(f"REFUSE: {e}")
+            return 1
+        print(json.dumps(res, indent=1))
         return 0
     if a.cmd == "env":
         from polypanda.environments.cell_unload import CellUnloadConfig

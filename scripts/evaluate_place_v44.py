@@ -24,7 +24,9 @@ unload_final_v2's reading, or after unload v2 failed its rounds; place_stretch_v
 actor's place_final_v2 and before the chain), or place v2 with a checkpoint other than the one the
 ledger's place v2 lock recorded for its seed (v44_ledger.verify_locked, file by file); the v4.2
 place on place_offcentre_dev_v1 or with a clamp other than x (section 3 fixes the comparator at
---v42-clamp x, its default); place v2 not trained with the Zo input clamp. A
+--v42-clamp x, its default), or on a real set a v4.2 place (or the baseline arm's) whose
+final checkpoint's bytes are not configs/cell_locks.yaml's for its seed (v44_place.
+v42_lock_problems; tools6, the open questions' A8); place v2 not trained with the Zo input clamp. A
 rehearsal set (REHEARSAL_<set>, scripts/draw_v44_sets.py --rehearsal) runs at any banner, with
 any stand-in place run; its rows carry its rehearsal name, which the readers refuse.
 """
@@ -128,6 +130,8 @@ def problems(data: dict, a) -> list[str]:
         bad.append("--one-shot names a real one-shot set only")
     if not reh:
         bad += vp.real_problems(s, a.go)
+        if vp.actor_kind(a.actor) in ("v42", "baseline"):
+            bad += vp.v42_lock_problems(a.actor)      # A8: the lock's bytes, before any physics
     return bad
 
 

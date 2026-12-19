@@ -287,16 +287,28 @@ def _run(name, rows, spec="script", **kw):
                                            {"spec": spec, "script": "FAIR"}, kw)))
 
 
+def _run_v42(name, rows, s):
+    """The locked v4.2 place seed s's rows, its actor recorded as make_env records it (the
+    lock's sha256 prefixes: v44_gates.comparator_problems reads them; tools6)."""
+    m, n = vg.v42_place_lock(s)["sha256"]
+    actor = {"spec": f"run:runs/cell_place_r2_seed{s}@final", "kind": "v42", "which": "final",
+             "training_seed": s, "v42_clamp": "x", "model_sha256": m, "vecnormalize_sha256": n}
+    return json.loads(json.dumps(vp.output(rows, _data(name, len(rows)), actor)))
+
+
 def test_the_dev_rows_feed_the_place_lock_reader():
     per = {}
     for s in vg.SEEDS:
         per[str(s)] = {"dev": _run("place_dev_v2", _rows(312, fail=(1, 2), t=5.1)),
                        "dev_script": _run("place_dev_v2", _rows(312)),
-                       "dev_v42": _run("place_dev_v2", _rows(312, fail=(4,))),
+                       "dev_v42": _run_v42("place_dev_v2", _rows(312, fail=(4,)), s),
                        "off": _run("place_offcentre_dev_v1", _rows(312, fail=(300,), part=True)),
                        "off_script": _run("place_offcentre_dev_v1", _rows(312, part=True))}
     res = vg.read_place_lock(per)
     assert res["verdict"] == "LOCK" and res["problems"] == []
+    # the script's rows given as the comparator's (tools6: its recorded actor is read)
+    wrong = {**per, "1": {**per["1"], "dev_v42": _run("place_dev_v2", _rows(312, fail=(4,)))}}
+    assert vg.read_place_lock(wrong)["verdict"] == "INCOMPLETE"
     assert per["0"]["off"]["summary"]["by_part"]["grid z-4 x0"] == "77/78"
     per["2"]["dev"] = _run("place_dev_v2", _rows(312, fail=(1, 2, 3, 4)))
     assert vg.read_place_lock(per)["verdict"] == "NO_LOCK"
@@ -321,11 +333,11 @@ def test_a_rehearsal_or_a_short_run_is_never_a_reading(pool):
 def test_the_oneshot_rows_feed_the_place_oneshot_reader():
     per = {str(s): {"final": _run("place_final_v2", _rows(624, fail=(1,))),
                     "final_script": _run("place_final_v2", _rows(624)),
-                    "final_v42": _run("place_final_v2", _rows(624)),
+                    "final_v42": _run_v42("place_final_v2", _rows(624), s),
                     "off": _run("place_offcentre_final_v1", _rows(624, part=True)),
                     "off_script": _run("place_offcentre_final_v1", _rows(624, part=True)),
-                    "off_v42": _run("place_offcentre_final_v1", _rows(624, fail=(9,),
-                                                                     part=True))}
+                    "off_v42": _run_v42("place_offcentre_final_v1", _rows(624, fail=(9,),
+                                                                         part=True), s)}
            for s in vg.SEEDS}
     res = vg.read_place_oneshot(per)
     assert res["verdict"] == "READ"

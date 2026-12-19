@@ -454,19 +454,48 @@ def _seed_runs(tmp_path, skill, rnd):
             (d / f).write_bytes(f"{d.name}/{f}".encode())
 
 
-def test_the_lock_reads_refuse_out_of_turn(lr, tmp_path):
+def _v42_stand_ins(tmp_path, monkeypatch):
+    """Stand-in v4.2 place runs in tmp runs/, and a lock table (tmp) holding their prefixes
+    (tools6: the lock reads check the comparator's bytes, A8)."""
+    import hashlib
+
+    from polypanda.evaluation import v44_gates as vg
+    seeds = {}
+    for s in vl.SEEDS:
+        d = tmp_path / "runs" / f"cell_place_r2_seed{s}"
+        d.mkdir(parents=True, exist_ok=True)
+        hs = []
+        for f in ("final_model.zip", "final_vecnormalize.pkl"):
+            (d / f).write_bytes(f"v42 {s} {f}".encode())
+            hs.append(hashlib.sha256((d / f).read_bytes()).hexdigest()[:16])
+        seeds[s] = hs
+    locks = tmp_path / "cell_locks.yaml"
+    locks.write_text(json.dumps({"place": {"run": "runs/cell_place_r2_seed{seed}@final",
+                                           "seeds": seeds}}))
+    monkeypatch.setattr(vg, "V42_LOCKS", locks)
+
+
+def test_the_lock_reads_refuse_out_of_turn(lr, tmp_path, monkeypatch):
     repo = _lr_repo(tmp_path)
     led = tmp_path / "ledger.jsonl"
     led.write_text("".join(json.dumps(e) + "\n" for e in (BIAS, DRAWN)))
     st, bad = lr.preflight(_lr_ns(tmp_path), root=repo)
     assert any("pilot has no reading" in b for b in bad), bad
     assert any("the seed has not finished" in b for b in bad), bad
+    assert any("the v4.2 comparator seed 0" in b for b in bad), bad
     with open(led, "a") as f:
         f.write(json.dumps({"kind": "pilot", "skill": "place_v2", "round": 1,
                             "verdict": "GO"}) + "\n")
     _seed_runs(tmp_path, "place_v2", 1)
+    _v42_stand_ins(tmp_path, monkeypatch)
     st, bad = lr.preflight(_lr_ns(tmp_path), root=repo)
     assert bad == []
+    v42 = tmp_path / "runs" / "cell_place_r2_seed1" / "final_vecnormalize.pkl"
+    keep = v42.read_bytes()
+    v42.write_bytes(b"not the lock's")
+    _, bad = lr.preflight(_lr_ns(tmp_path), root=repo)
+    assert len(bad) == 1 and "the v4.2 comparator seed 1" in bad[0], bad
+    v42.write_bytes(keep)
     (tmp_path / "o").mkdir()
     (tmp_path / "o" / "dev_script.json").write_text("{}")
     st, bad = lr.preflight(_lr_ns(tmp_path), root=repo)
