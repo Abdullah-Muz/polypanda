@@ -553,6 +553,70 @@ def test_a_short_shift_tests_and_sorts_every_module():
                                                       "stand_in": True}.items()
 
 
+class _MissOne:
+    """A pick slot that misses one module (both tries: it is left standing at the pick point,
+    as a learned pick that refuses its second try leaves it) and runs the script otherwise."""
+    name = "miss_one"
+
+    def __init__(self, module: int):
+        from polypanda.control.cell_actors import ScriptedPick
+        self.inner, self.module, self.missed = ScriptedPick(), module, []
+
+    def pick(self, ctl, part, tester, again=False):
+        if ctl.cell.module_of(part) == self.module:
+            self.missed.append(bool(again))
+            return {"success": False, "failure": "missed"}
+        return self.inner.pick(ctl, part, tester, again)
+
+
+def test_the_belt_brings_the_next_module_after_an_operator_clears_a_failed_pick():
+    """A module whose pick fails twice stays on the belt at the pick point while the controller
+    indexes the conveyor; the operator then takes it away. The belt must index again, or no
+    module ever reaches the pick point again and every later fetch is a 'conveyor' failure
+    until the shift's time cap (the v4.2 dev-stage jam, 2026-12-12)."""
+    truths = [ModuleTruth("m0", True), ModuleTruth("m1", True), ModuleTruth("m2", True)]
+    pick = _MissOne(1)
+    out = _shift(3, seed=0, truths=truths, cycle_s=5.0, nest_belief="true", dressing=False,
+                 slots={"pick": pick}, max_time=900.0)
+    k = out["kpis"]
+    assert pick.missed == [False, True]                    # both tries missed module 1
+    assert k["operator"].get("pick failed") == 1
+    assert "conveyor" not in k["failures_by_stage"], k["failures_by_stage"]
+    assert k["taken"] == 3 and k["sorted"] == 2 and not k["timed_out"]
+
+
+class _MissFirstTry:
+    """A pick slot that misses the first try of one module and records what each try of it was
+    told (the second try, `again`, runs the script)."""
+    name = "miss_first_try"
+
+    def __init__(self, module: int):
+        from polypanda.control.cell_actors import ScriptedPick
+        self.inner, self.module, self.told = ScriptedPick(), module, []
+
+    def pick(self, ctl, part, tester, again=False):
+        if ctl.cell.module_of(part) == self.module:
+            self.told.append((bool(again), tester, tester in ctl.beliefs))
+            if not again:
+                return {"success": False, "failure": "missed"}
+        return self.inner.pick(ctl, part, tester, again)
+
+
+def test_the_pick_slots_second_try_is_for_the_tester_the_first_try_was_for():
+    """A first pick that does not hold is tried once more through the slot for the same tester
+    (the keyed grasp's rule, and the cell's belief of that tester, a learned pick reads), not as
+    an unreadable module's pick (tester None)."""
+    truths = [ModuleTruth("m0", True), ModuleTruth("m1", True), ModuleTruth("m2", True)]
+    pick = _MissFirstTry(1)
+    out = _shift(3, seed=0, truths=truths, cycle_s=5.0, nest_belief="true", dressing=False,
+                 slots={"pick": pick}, max_time=900.0)
+    (again1, first, _), (again2, second, believed) = pick.told
+    assert (again1, again2) == (False, True)
+    assert first is not None and second == first and believed
+    rec = next(r for r in out["modules"] if len(r["picks"]) == 2)
+    assert [p["for"] for p in rec["picks"]] == [first, first] and rec["picks"][1]["held"]
+
+
 class _Descend:
     """A PoseInsertion: straight down to `xy` at `yaw` (ScriptedTending.load's second half),
     recording what it was told."""
