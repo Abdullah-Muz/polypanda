@@ -8,6 +8,15 @@ log, the robot's activities, the testers' timeline and the KPIs; not its `config
 the scheduler). tests/test_cell_scheduler.py runs the same arguments with today's code and
 expects the same fingerprints: the existing schedulers' shifts are unchanged, bit for bit.
 
+(2026-12-19) The fingerprint leaves out the KPIs in DESCRIPTIVE_KPIS: KPIs added to
+evaluation/test_cell.kpis after the reference was run, which only count what the shift's own
+records already hold (no course of a shift depends on them). Without this, adding them changed
+every fingerprint with nothing in a shift changed: the v4.2 cell bug hunt's F3 (03b(i),
+`not_tested_verdict` and `never_tested`, beside C2; docs/v4_2_cell.md section 21). With them left
+out, the 3b4d2db fingerprints stand (checked on the landing's trial merge: both shifts' raw
+fingerprints changed, e28a72d7902eae96 -> 8151bc0ac1aaea59 and 439b0b23930090e2 -> 9aa238ca654717c2,
+and without the two KPIs both are the 3b4d2db ones again; both new KPIs are 0 in both shifts).
+
 The shortest shifts that make the point (3 modules: every tester is served, and svf waits at a
 running tester), at development seed 4 (docs/v4_2_cell.md: development seeds 4-99; never a
 final shift's):
@@ -33,13 +42,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TIMING = "results/v4/v43_headroom/timing_scripted.json"
 LOGGED = ("modules", "events", "doors", "activities", "timeline", "kpis")
+DESCRIPTIVE_KPIS = ("not_tested_verdict", "never_tested")     # F3 (2026-12-19): see above
 
 
 def fingerprint(result: dict) -> str:
     """sha256 prefix (16 hex digits) of everything a shift logged but its config."""
     h = hashlib.sha256()
     for k in LOGGED:
-        h.update(json.dumps(result[k], sort_keys=True, default=str).encode())
+        v = result[k]
+        if k == "kpis":
+            v = {x: y for x, y in v.items() if x not in DESCRIPTIVE_KPIS}
+        h.update(json.dumps(v, sort_keys=True, default=str).encode())
     return h.hexdigest()[:16]
 
 
