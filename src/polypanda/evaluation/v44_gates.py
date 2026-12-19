@@ -286,11 +286,28 @@ def _realized_by_sign(rows: list[dict]) -> dict | None:
 
 
 # --- section 2: the bias check ------------------------------------------------------------------
+def bias_episode_problems(rows) -> list[str]:
+    """Section 2: "the same 20 training-stream episodes in every cell and in both envs": every
+    row of episode i (each env and cell) is the same episode, its target, tester and base hand-off
+    (`where`, `tester`, `handoff_i`, as probes/replay_bias_check.py records them). Without rows
+    there is nothing to compare here (the summary's residuals are judged as before)."""
+    seen: dict = {}
+    for r in rows or []:
+        seen.setdefault(r.get("i"), set()).add((r.get("where"), r.get("tester"),
+                                                r.get("handoff_i")))
+    diff = sorted((i for i, s in seen.items() if len(s) > 1), key=str)
+    if not diff:
+        return []
+    return [f"episodes {diff[:10]} differ between cells or envs (section 2: the same 20 "
+            "episodes in every cell and in both envs)"]
+
+
 def read_bias_check(checks: list[dict]) -> dict:
     """Section 2, the bias check (binding before any replay, top-up or grid hand-off): every
     check in the order run. Each must be probes/replay_bias_check.py's output with section 2's
     parameters: the six cells (x -5, 0, +5 at z 0; z -4 at x 0; x -5 and +5 at z -4), 20
-    episodes per cell, both envs (`place`, `script`), the pad correction -0.8 mm, the tolerances
+    episodes per cell, the same episodes in every cell and in both envs (`place`, `script`;
+    `bias_episode_problems`), not a rehearsal, the pad correction -0.8 mm, the tolerances
     0.3 (median) and 0.75 mm (p10 and p90) of the residual, the first check on 780000-780019 and
     each recheck on the next unused 20 (at most 9 rechecks, all within 780000-780199). Every cell
     and axis is re-judged here from the summary's residuals (not from its `pass`). PASS at the
@@ -315,6 +332,9 @@ def read_bias_check(checks: list[dict]) -> dict:
         if (s.get("median_tol_mm"), s.get("spread_tol_mm")) != (BIAS_MEDIAN_TOL_MM,
                                                                  BIAS_SPREAD_TOL_MM):
             bad.append("tolerances not 0.3 / 0.75 mm")
+        if c.get("rehearsal"):
+            bad.append("a rehearsal's output (throwaway seeds), not a check")
+        bad += bias_episode_problems(c.get("rows"))
         ok = not bad
         fails = []
         envs = s.get("envs") or {}
