@@ -17,9 +17,11 @@ The rules (cited by section):
   780000-780199, the spread goes to the user before anything is drawn.
 - section 3: place v2 locks first; its round 2's change is the interlock (e2); round 3's is
   committed before it trains.
-- section 4: unload v2's round 1 pilot is pilot 2 (disclosed post hoc, GO); its seeds may train
-  beside place v2 but cannot lock before it; round 2 (the narrower window) only if round 1 fails;
-  round 3 only after place v2 locks and with the user's approval.
+- section 4 (revision 2): unload v2's round 1 has its own pilot (`cell_unload_v2_r1_pilot_seed0`,
+  read by v44_gates `unload-pilot`); pilot 2 (`cell_unload_r3b2_pilot_seed0`) is disclosed
+  development evidence, not a pilot of unload v2. Its seeds may train beside place v2 but cannot
+  lock before it; round 2 (the narrower window) only if round 1 fails; round 3 only after place
+  v2 locks and with the user's approval.
 - section 5: the one-shots and the chain after both locks, in order: unload_final_v2 (then
   unload_stretch_v2); place_final_v2 and place_offcentre_final_v1 (then place_stretch_v2); then
   chain_final_v1 (and the baseline arm on the same 1,200).
@@ -31,6 +33,8 @@ The rules (cited by section):
   python -m polypanda.evaluation.v44_ledger status [--ledger L] [--go-dir D]
   python -m polypanda.evaluation.v44_ledger record --kind K [--skill S --round R] \\
       [--reading <json>] [--ref <commit>] [--ledger L]
+  python -m polypanda.evaluation.v44_ledger may --skill S --round R --step pilot|seeds \\
+      [--ledger L]        (a launcher's check: exit 0 if the rules let that step start now)
 """
 
 from __future__ import annotations
@@ -99,8 +103,8 @@ def replay(events: list[dict]) -> dict:
     st = {"bias": None, "bias_checks": 0, "drawn": False,
           "place_v2": _skill_state(), "unload_v2": _skill_state(),
           "oneshots": [], "stopped": None}
-    # section 4: unload v2's round 1 pilot is pilot 2, disclosed post hoc, its gate met (GO)
-    st["unload_v2"]["pilot"][1] = "GO (pilot 2, post hoc)"
+    # section 4, revision 2: unload v2's round 1 has its own pilot; pilot 2 is not one (it was
+    # read here as round 1's pilot, GO post hoc, before revision 2)
     for n, e in enumerate(events, 1):
         why = refusal(st, e)
         if why:
@@ -248,9 +252,12 @@ def next_steps(st: dict, have_go=lambda token: False) -> list[dict]:
         if r not in s["pilot"]:
             what = f"{name} round {r}: its pilot"
             if name == "unload_v2":
-                what += (" (round 2: the narrower window, set from round 1's dev rows; its pilot "
-                         "gate written before it runs)" if r == 2 else
-                         " (round 3: place v2's critic at the hand-off; the user's approval)")
+                what += {1: " (round 1: the presentable hand-off, G committed with the configs; "
+                            "its gate v44_gates unload-pilot, items 1-5)",
+                         2: " (round 2: the narrower window, set from round 1's dev rows or its "
+                            "pilot's probe rows; its pilot gate written before it runs)",
+                         3: " (round 3: place v2's critic at the hand-off; the user's "
+                            "approval)"}[r]
             elif r == 2:
                 what += " (round 2's change: the release interlock (e2))"
             elif r == 3:
@@ -299,7 +306,9 @@ def event_from_reading(kind: str, reading: dict, skill=None, rnd=None, ref=None)
     if kind == "lock":
         gate = {"place_v2": "place-lock", "unload_v2": "unload-lock"}.get(skill)
     if kind == "pilot" and skill == "unload_v2":
-        gate = None               # its gate is written before its round runs (section 4)
+        # round 1's gate is section 4's (revision 2: v44_gates unload-pilot); a later round's is
+        # written before that round runs (section 4)
+        gate = "unload-pilot" if rnd is not None and int(rnd) == 1 else None
     if gate and reading.get("gate") != gate:
         raise ValueError(f"a {reading.get('gate')!r} reading, not {gate!r}")
     v = reading.get("verdict")
@@ -313,6 +322,37 @@ def event_from_reading(kind: str, reading: dict, skill=None, rnd=None, ref=None)
     if ref is not None:
         e["ref"] = ref
     return e
+
+
+def may_start(st: dict, skill: str, rnd: int, step: str) -> str | None:
+    """Why the rules forbid starting `step` ("pilot" or "seeds") of `skill`'s round `rnd` now
+    (None: they allow it). A launcher's check, before it trains anything:
+    - the pilot: the line the pilot's reading will become must be one the ledger accepts now
+      (the bias check passed, the sets and the pool drawn, `rnd` the skill's current open round,
+      no pilot yet in it; unload v2's round 3 after place v2's lock);
+    - the seeds: `rnd` the skill's current open round, its pilot recorded GO, not yet locked or
+      ended (section 0: a NO-GO pilot ends its round; no seed of it trains)."""
+    if skill not in SKILLS:
+        return f"skill {skill!r}"
+    if step == "pilot":
+        return refusal(st, {"kind": "pilot", "verdict": "GO", "skill": skill, "round": int(rnd)})
+    if step != "seeds":
+        return f"step {step!r}: pilot or seeds"
+    if st["stopped"]:
+        return f"v4.4 stopped: {st['stopped']}"
+    s = st[skill]
+    if s["status"] != "open":
+        return f"{skill} is {s['status']}"
+    if int(rnd) != s["round"]:
+        return f"round {rnd}, but {skill}'s current round is {s['round']} (section 0)"
+    v = s["pilot"].get(int(rnd))
+    if v is None:
+        return f"{skill} round {rnd}'s pilot has no reading in the ledger (record it first)"
+    if v.split(" ")[0] != "GO":
+        return f"{skill} round {rnd}'s pilot is {v}: no seed of the round trains (section 0)"
+    if int(rnd) in s["lock"]:
+        return f"{skill} round {rnd} already has its lock reading"
+    return None
 
 
 def read_ledger(path: Path) -> list[dict]:
@@ -334,6 +374,11 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--round", type=int, choices=(1, 2, 3))
     r.add_argument("--reading", type=Path, help="the reading (a v44_gates output)")
     r.add_argument("--ref", help="a commit or file the line points at (e.g. the drawing commit)")
+    m = sub.add_parser("may", help="whether the rules let a skill's pilot or seeds start now")
+    m.add_argument("--ledger", type=Path, default=LEDGER)
+    m.add_argument("--skill", choices=SKILLS, required=True)
+    m.add_argument("--round", type=int, choices=(1, 2, 3), required=True)
+    m.add_argument("--step", choices=("pilot", "seeds"), required=True)
     a = ap.parse_args(argv)
     events = read_ledger(a.ledger)
     try:
@@ -341,6 +386,14 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as e:
         print(f"REFUSE: the ledger itself breaks the rules: {e}")
         return 2
+    if a.cmd == "may":
+        why = may_start(st, a.skill, a.round, a.step)
+        if why:
+            print(f"REFUSE: {a.skill} round {a.round} {a.step}: {why} (ledger {a.ledger})")
+            return 1
+        print(f"ok: the ledger lets {a.skill} round {a.round}'s {a.step} start ({a.ledger}, "
+              f"{len(events)} lines)")
+        return 0
     if a.cmd == "status":
         print(json.dumps({k: st[k] for k in ("bias", "bias_checks", "drawn", "stopped",
                                              "oneshots")}, indent=1))
