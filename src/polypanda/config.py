@@ -36,8 +36,10 @@ def from_dict[T](cls: type[T], data: dict) -> T:
 # An unfilled template value (v4.4's templates, e.g. configs/cell_place_v2_r1_TEMPLATE.yaml): a
 # string with "[[" in it, or a string or key starting with a marker word (an unquoted
 # [[MARKER: ...]] in YAML is a nested list of a mapping with the marker as its key). No v4.2 or
-# earlier config has one.
-_PLACEHOLDER = re.compile(r"\[\[|^\s*(AFTER READINGS|AFTER POOL|TO DECIDE|FOR THE USER)\b")
+# earlier config has one. PENDING_USER_DECISION: a value a design option proposes, not yet decided
+# by the user (configs/cell_unload_v2_r1_TEMPLATE.yaml).
+_PLACEHOLDER = re.compile(r"\[\[|^\s*(AFTER READINGS|AFTER POOL|TO DECIDE|FOR THE USER"
+                          r"|PENDING_USER_DECISION)\b")
 
 
 def placeholders(data, where: str = "") -> list[str]:

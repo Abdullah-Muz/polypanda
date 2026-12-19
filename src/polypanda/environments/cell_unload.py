@@ -87,7 +87,10 @@ extraction potential (the held module's rise out of its seat), an out bonus, the
 (to the carry height), success; the nest force above `force_soft` (2 ms, per step), the module's
 tilt in the hand above `tilt_soft`, the arm's push on the tester above 20 N, time, action;
 damage, jam, knock and drop end the episode with a penalty; a cocked or unfinished hand-over at
-the end pays `failure`.
+the end pays `failure`. Training-only terms at the hand-off, each off by default: round 3's
+centring cost (`centre`, `centre_x`) and v4.4 unload v2's plumbing (PENDING the user's decision):
+a bound on the hand-off's z along the fingers (`handoff_z_mode`: a termination, a one-off cost or
+a capped cost per mm) and a capped twist-against-the-belief cost (`twist`).
 
 **Curriculum** (training only, `curriculum`, InsertionCurriculumConfig mode "reverse": the
 insertion's reverse curriculum, docs/v4_1_insertion_r1_rca.md, run backwards): a start height h
@@ -300,6 +303,50 @@ class UnloadRewardConfig:
     centre_x: float | None = None           # per mm along the pads over its band (None: centre)
     centre_free_x_mm: float | None = None   # mm along the pads (None: centre_free_mm)
     centre_x_belief: bool = False           # x: the belief at the grip, not the true offset
+    # v4.4 unload v2: PLUMBING ONLY, nothing decided (option (a) of the pre-registration's
+    # revision-2 proposal, the presentable hand-off, PENDING the user's decision). Every default
+    # is off: the reward, the observation and the episode's end exactly as before. TRAINING ONLY:
+    # for_evaluation sets every field below back to its default.
+    # (i) The hand-off's place along the fingers: z, the module's centre in the TCP frame at the
+    # hand-off (in_hand()[2] in mm, the evaluator's height_mm, the chain's realized z: positive is
+    # B2's pilot 2's high hand-off the scripted presentation drops), read on the step the finish
+    # move would run, before it; over `handoff_z_max_mm` it is "over the bound". handoff_z_mode:
+    #   "off"       no term (the default);
+    #   "terminate" a hard bound as a termination: a hand-off over it ends the episode there, a
+    #               failure ("z_high", TRAINING_FAILURES): no finish move, no success bonus,
+    #               `failure` paid, plus handoff_z_penalty; the curriculum sees no success;
+    #   "step"      a hard bound as a cost: handoff_z_penalty once at a hand-off over it, the
+    #               episode and its outcome unchanged;
+    #   "linear"    a soft cost: handoff_z per mm over it, at most handoff_z_cap (its own cap,
+    #               outside centre_cap; None: none), the episode and its outcome unchanged.
+    handoff_z_mode: str = "off"
+    handoff_z_max_mm: float = 0.0           # mm along the fingers (the bound)
+    handoff_z_penalty: float = 0.0          # "terminate" / "step": once, over the bound
+    handoff_z: float = 0.0                  # "linear": per mm over the bound
+    handoff_z_cap: float | None = None      # "linear": its own cap (None: uncapped)
+    # (ii) The twist against the belief: the module's true rib in the hand minus the cell's belief
+    # of it left by the grip that holds (sensing.in_hand_truth's rib minus in_hand_from_grasp's,
+    # wrapped to +-180 deg: the chain evaluator's twist), read with z: `twist` per deg of |twist|
+    # past twist_free_deg, at most twist_cap (its own cap, outside centre_cap; None: none).
+    # 0 (the default): no term.
+    twist: float = 0.0                      # per deg of |twist| over the free band
+    twist_free_deg: float = 0.0
+    twist_cap: float | None = None
+
+    def __post_init__(self) -> None:
+        if self.handoff_z_mode not in HANDOFF_Z_MODES:
+            raise ValueError(f"reward.handoff_z_mode {self.handoff_z_mode!r}: one of "
+                             f"{HANDOFF_Z_MODES}")
+
+
+HANDOFF_Z_MODES = ("off", "terminate", "step", "linear")
+# the v4.4 plumbing's training-only failure (reward.handoff_z_mode "terminate"); never an
+# evaluated env's (for_evaluation turns the term off), so not in FAILURES
+TRAINING_FAILURES = ("z_high",)
+# UnloadRewardConfig's v4.4 unload v2 fields at their defaults (off): what for_evaluation sets
+V2_TERMS_OFF = dict(handoff_z_mode="off", handoff_z_max_mm=0.0, handoff_z_penalty=0.0,
+                    handoff_z=0.0, handoff_z_cap=None, twist=0.0, twist_free_deg=0.0,
+                    twist_cap=None)
 
 
 def _curriculum_default() -> InsertionCurriculumConfig:
@@ -361,12 +408,14 @@ class CellUnloadConfig:
     def for_evaluation(self) -> CellUnloadConfig:
         """The task as evaluated: no training curriculum (every episode starts at the carry
         posture, the hand open), the camera as written (no training-only stretch), no
-        training-only turned hover starts, no training-only centring cost (round 3's variant B);
+        training-only turned hover starts, no training-only centring cost (round 3's variant B),
+        no training-only hand-off z or twist term (v4.4's plumbing: every field at its default);
         everything else kept."""
         return replace(self, curriculum=replace(self.curriculum, enabled=False),
                        train_stretch_camera=False, train_hover_turn=False,
                        reward=replace(self.reward, centre=0.0, centre_x=None,
-                                      centre_free_x_mm=None, centre_x_belief=False))
+                                      centre_free_x_mm=None, centre_x_belief=False,
+                                      **V2_TERMS_OFF))
 
     def stretched(self) -> CellUnloadConfig:
         """This config with the module's and the nest's cameras at the stretch level
@@ -616,6 +665,7 @@ class CellUnloadEnv(InsertionEnv):
         ctl.beliefs[tester] = belief
         self.seen = (np.asarray(seen[0], dtype=float).copy(), float(seen[1]))
         self.grip_belief: np.ndarray | None = None    # (the cell's in-hand belief: _note_grip)
+        self.grip_belief_rib: float | None = None     # (its rib, rad in the hand: _note_grip)
         self.yaw_cmd = self.commanded_grasp(self.seen)
         self.origin = self.seen[0].copy()
         self.G = _rz(self.yaw_cmd)
@@ -759,8 +809,11 @@ class CellUnloadEnv(InsertionEnv):
         grip leaves, as TestCellController records a learned grip's (sensing.in_hand_from_grasp
         with the camera estimate the grip was aimed by, `seen`, at the TCP as the fingers have
         closed). Its x is what the place takes in as the module's place along the pads. A read
-        only: nothing in the simulation changes."""
-        self.grip_belief = in_hand_from_grasp(self.ctl, self.seen[0], self.seen[1]).offset.copy()
+        only: nothing in the simulation changes. Its rib is kept beside it (`grip_belief_rib`,
+        v4.4's twist term reads it)."""
+        b = in_hand_from_grasp(self.ctl, self.seen[0], self.seen[1])
+        self.grip_belief = b.offset.copy()
+        self.grip_belief_rib = float(b.rib)
 
     def centre_cost(self) -> float:
         """Round 3's variant B (UnloadRewardConfig.centre, centre_x): the module's offset along
@@ -779,6 +832,49 @@ class CellUnloadEnv(InsertionEnv):
         cost = (wx * max(0.0, abs(float(x)) - fx)
                 + r.centre * max(0.0, abs(float(z)) - r.centre_free_mm))
         return float(min(r.centre_cap, cost))
+
+    # --- v4.4 unload v2's hand-off terms (plumbing; off by default) ----------------------------
+    def handoff_z_mm(self) -> float:
+        """The module's centre along the fingers in the TCP frame now (mm; in_hand()[2])."""
+        return float(self.in_hand()[2] * 1000.0)
+
+    def twist_deg(self) -> float | None:
+        """The held module's true rib in the hand minus the cell's belief of it left by the grip
+        (deg, wrapped to +-180; sensing.in_hand_truth's rib minus in_hand_from_grasp's, the chain
+        evaluator's twist); None if not held or no grip was noted. A read only."""
+        rib = getattr(self, "grip_belief_rib", None)
+        if rib is None or not self.line.attached(self.part):
+            return None
+        from polypanda.control.sensing import in_hand_truth
+        return float(np.degrees(_wrap(in_hand_truth(self.ctl, self.part).rib - rib)))
+
+    def handoff_reading(self) -> dict | None:
+        """At the hand-off (the step the finish move would run, before it): z along the fingers
+        (mm), the twist (deg) and whether z is over the bound; None while both v4.4 terms are off
+        (nothing is read then)."""
+        r = self.config.reward
+        if r.handoff_z_mode == "off" and not r.twist:
+            return None
+        z = self.handoff_z_mm()
+        return {"z_mm": z, "twist_deg": self.twist_deg(), "z_high": z > r.handoff_z_max_mm}
+
+    def handoff_terms(self, h: dict) -> dict:
+        """The v4.4 terms (UnloadRewardConfig.handoff_z_*, twist) of a hand-off reading `h`:
+        a "handoff_z" term while its mode is on, a "twist" term while its weight is."""
+        r = self.config.reward
+        terms = {}
+        over = max(0.0, h["z_mm"] - r.handoff_z_max_mm)
+        if r.handoff_z_mode in ("terminate", "step"):
+            terms["handoff_z"] = -r.handoff_z_penalty if h["z_high"] else 0.0
+        elif r.handoff_z_mode == "linear":
+            cost = r.handoff_z * over
+            terms["handoff_z"] = -(cost if r.handoff_z_cap is None
+                                   else min(r.handoff_z_cap, cost))
+        if r.twist:
+            tw = h["twist_deg"]
+            cost = 0.0 if tw is None else r.twist * max(0.0, abs(tw) - r.twist_free_deg)
+            terms["twist"] = -(cost if r.twist_cap is None else min(r.twist_cap, cost))
+        return terms
 
     def rise(self) -> float:
         """The module's bottom over its seat (m)."""
@@ -994,17 +1090,28 @@ class CellUnloadEnv(InsertionEnv):
                     False, info)
         terminated, terms = self.judge(a)
         out = None
+        handoff = None
         if not terminated and self.ready_to_finish():
-            self.finish()
-            terms["time"] = -r.time * (self.steps - steps_before)
-            terminated = True
-            out = self.outcome()
-            if out["success"]:
-                terms["success"] = r.success
-            else:
+            handoff = self.handoff_reading()    # (v4.4's plumbing: None while its terms are off)
+            if (handoff is not None and handoff["z_high"]
+                    and r.handoff_z_mode == "terminate"):
+                self._failure = "z_high"        # (the hard bound: ends here, no finish move)
+                terminated = True
+                out = self.outcome()
                 terms["failure"] = -r.failure
+            else:
+                self.finish()
+                terms["time"] = -r.time * (self.steps - steps_before)
+                terminated = True
+                out = self.outcome()
+                if out["success"]:
+                    terms["success"] = r.success
+                else:
+                    terms["failure"] = -r.failure
             if r.centre or r.centre_x:          # (round 3, variant B: training only)
                 terms["centre"] = -self.centre_cost()
+            if handoff is not None:             # (v4.4 unload v2's terms: training only)
+                terms.update(self.handoff_terms(handoff))
         truncated = not terminated and self.steps >= self.config.horizon
         if out is None and (terminated or truncated):
             out = self.outcome()
@@ -1012,6 +1119,8 @@ class CellUnloadEnv(InsertionEnv):
                 "failure": None if out is None else out["failure"], "outcome": out,
                 "held": self.held, "nest_force": self._step_peak, "stats": dict(self.stats),
                 "reward_terms": terms}
+        if handoff is not None:
+            info["handoff"] = handoff
         if self.config.curriculum.enabled:      # (for the curriculum's callback: None = carry)
             info["start_height"] = self.start_height
         return self.observation(), float(sum(terms.values())), terminated, truncated, info
@@ -1100,7 +1209,8 @@ class CellUnloadEnv(InsertionEnv):
         if not success:
             failure = ("non_finite" if not finite else "damage" if damaged
                        else "jammed" if jammed
-                       else self._failure if self._failure in ("knocked", "dropped")
+                       else self._failure if self._failure in ("knocked", "dropped",
+                                                               *TRAINING_FAILURES)
                        else "not_held" if not held else "not_out" if not out
                        else "not_lifted" if not self.finished else "cocked")
         rel = self.in_hand() if finite and held else None
