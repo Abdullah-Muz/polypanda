@@ -25,15 +25,25 @@ it; the presentation finding of section 13 (development, pilot 2)."
 read>}; a "ref" is {"doc": <path>, "commit": <commit>} (a text read from git, its blob's id
 recorded) or {"path": <file or directory>}. Relative paths are taken from the manifest's
 directory, as v44_gates takes a spec's. An item the manifest leaves out is listed as NOT PROVIDED,
-never filled in.
+never filled in. A cited item (a "refs" key) whose source is not found is NOT PROVIDED too; where
+there really is none (e.g. no pilot was NO-GO, so no diagnosis), the manifest says so with
+{"none": "<why>"}, and the write-up shows that statement ("none, stated"), never a bare "none".
 
-**Choices made here, not in the text** (tooling, stated in the output): U3 is v4.2's (docs/
-v4_2_targets.md: "the nest force's p90", the unload's `peak_force`, against the script's); P3 is
-section 3's "tray-force p90" (scripts/evaluate_place_v42.summarize's `tray_force_n_p50_p90_max`);
-"time and force p90 and max" are taken over every row that carries the value, from each
-evaluation the manifest names; the realized offsets are read from each row's own key (a place
-evaluation's `realized_mm`, a replay's `unload_realized_mm`, a presented row's
-`present.realized_mm`), by sign as v44_gates counts them.
+**The readings of section 17** (A1-A8: draft, pending approval; nothing in section 17 binds until
+the user approves the text whole), each cited where the code applies it:
+- §17 A3: U3 is v4.2's (v44_report.u3): the nest force's p90 over every row (`peak_force`)
+  against U1's comparator (the speed-matched script) on the same episodes, on every unload dev
+  read (`unload-lock`'s dev / dev_script) and on `unload_final_v2`; no bar.
+- §17 A4: P3 is v4.2's (v44_report.p3): the tray force's p90 over the tray rows (pass and rework,
+  not the bin) of `place_final_v2`, against the script and the v4.2 place's same seed; no bar.
+- §17 A5: "time and force p90 and max", per evaluation and actor: time over every row that
+  carries it (a failure at its recorded time) and over the successes beside it; force
+  (`peak_force`: the unload's nest force, the place's force) over every row and over the
+  successes beside it; a place evaluation's tray force over its tray rows.
+- §17 A8: the cited items, NOT PROVIDED for a missing source (above).
+The realized offsets are read from each row's own key (a place evaluation's `realized_mm`, a
+replay's `unload_realized_mm`, a presented row's `present.realized_mm`), by sign as v44_gates
+counts them.
 
   python -m polypanda.evaluation.v44_writeup template > manifest.json
   python -m polypanda.evaluation.v44_writeup collect --manifest manifest.json --out writeup.json \\
@@ -116,6 +126,9 @@ TEMPLATE = {
     "presentation_finding": [{"path": "~/scratch/claude/chainpres/"}],
 }
 DEV_KEYS = ("dev", "dev_script", "dev_v42", "off", "off_script")
+NOT_PROVIDED = "NOT PROVIDED"
+NONE_STATED = "none, stated"
+S17 = "§17 {} (draft, pending approval)"
 
 
 # --- sources ------------------------------------------------------------------------------------
@@ -216,11 +229,31 @@ def set_label(run) -> str | None:
 
 
 def q_p90_max(xs) -> dict | None:
-    v = np.asarray([float(x) for x in xs if isinstance(x, (int, float))], float)
+    v = np.asarray([float(x) for x in xs if isinstance(x, (int, float))
+                    and not isinstance(x, bool)], float)
     if not len(v):
         return None
     return {"n": int(len(v)), "p90": round(float(np.percentile(v, 90)), 3),
             "max": round(float(v.max()), 3)}
+
+
+def time_force(rows: list[dict]) -> dict:
+    """§17 A5 (draft, pending approval), one evaluation's "time and force p90 and max", as v4.2's
+    evaluators summarize them: time over every row that carries it (a failure at its recorded
+    time) and over the successes beside it (evaluate_unload_policy_dev.py's "all" and
+    "successes"); force (`peak_force`: an unload's nest force, a place's force) over every row and
+    over the successes beside it; and, for a place evaluation (rows carrying `where`), the tray
+    force over the tray rows (pass and rework, not the bin: evaluate_place_v42.summarize's
+    `tray_force_n_p50_p90_max`). None where no row carries the value."""
+    ok = [r for r in rows if r.get("success")]
+    out = {"time_s_all": q_p90_max(r.get("time_s") for r in rows),
+           "time_s_successes": q_p90_max(r.get("time_s") for r in ok),
+           "force_n_all": q_p90_max(r.get("peak_force") for r in rows),
+           "force_n_successes": q_p90_max(r.get("peak_force") for r in ok)}
+    if rows and all("where" in r for r in rows):
+        out["tray_force_n_tray_rows"] = q_p90_max(r.get("peak_force") for r in rows
+                                                  if r["where"] != vr.TRAY_EXCLUDED)
+    return out
 
 
 def realized_keys(rows: list[dict]) -> dict:
@@ -246,8 +279,10 @@ class Writeup:
         self.problems: list[str] = []
 
     def section(self, key: str, tables: dict | None, notes: list[str] | None = None,
-                quoted: dict | None = None, sources: list[str] | None = None) -> None:
-        s = {"section8": WORDS[key], "status": "reported" if tables else "NOT PROVIDED",
+                quoted: dict | None = None, sources: list[str] | None = None,
+                status: str | None = None) -> None:
+        s = {"section8": WORDS[key],
+             "status": status or ("reported" if tables else NOT_PROVIDED),
              "tables": tables or {}}
         if notes:
             s["notes"] = notes
@@ -273,13 +308,29 @@ class Writeup:
 
     # refs ----------------------------------------------------------------------------------------
     def refs(self, key: str) -> None:
-        rows = []
-        for r in self.m[key]:
+        """A cited item (§17 A8, draft, pending approval): each source a doc at a commit (its blob
+        recorded) or a path, not re-read for numbers. A source not found is NOT PROVIDED, never
+        "none" (the tool cannot tell "none" from "not given"); {"none": "<why>"} is the manifest's
+        statement that there is none, shown as such with its reason."""
+        entries = self.m[key] if isinstance(self.m[key], list) else [self.m[key]]
+        rows, none, missing = [], [], []
+        for r in entries:
+            if not isinstance(r, dict):
+                raise TypeError(f"a ref is {{'doc', 'commit'}}, {{'path'}} or {{'none'}}: {r!r}")
+            if "none" in r:
+                why = str(r["none"] or "").strip()
+                if not why or why.startswith("<"):
+                    self.problems.append(f"{key}: 'none' without its reason (a placeholder or "
+                                         "empty): not taken as a statement")
+                    missing.append({"none": r["none"], "status": NOT_PROVIDED})
+                else:
+                    none.append({"none": why})
+                continue
             if "doc" in r:
                 blob = _git("rev-parse", f"{r['commit']}:{r['doc']}", root=self.root)
                 commit = _git("rev-parse", f"{r['commit']}^{{commit}}", root=self.root)
-                rows.append({"doc": r["doc"], "commit": commit or r["commit"],
-                             "blob": blob, "found": blob is not None})
+                row = {"doc": r["doc"], "commit": commit or r["commit"],
+                       "blob": blob, "found": blob is not None}
             else:
                 p = self.src.path(r["path"])
                 row = {"path": str(p), "found": p.exists()}
@@ -287,8 +338,30 @@ class Writeup:
                     row["sha256"] = sha16(p)
                 elif p.is_dir():
                     row["files"] = sum(1 for x in p.rglob("*") if x.is_file())
+            if not row["found"]:
+                row["status"] = NOT_PROVIDED
+                missing.append(row)
+            else:
                 rows.append(row)
-        self.section(key, {"refs": rows}, ["cited, not re-read: the numbers are the source's"])
+        notes = ["cited, not re-read: the numbers are the source's"]
+        if missing:
+            self.problems.append(f"{key}: {len(missing)} cited source(s) not found: "
+                                 f"{NOT_PROVIDED}")
+            notes.append(f"{S17.format('A8')}: {len(missing)} cited source(s) not found, shown "
+                         f"as {NOT_PROVIDED} (never as none)")
+        if none and (rows or missing):
+            self.problems.append(f"{key}: a 'none' statement beside cited sources")
+        tables = {}
+        if rows:
+            tables["refs"] = rows
+        if missing:
+            tables["not_provided"] = missing
+        if none:
+            tables["none_stated"] = none
+            notes.append(f"{S17.format('A8')}: there is none, as the manifest states (its reason "
+                         "beside it)")
+        status = ("reported" if rows else NONE_STATED if none and not missing else NOT_PROVIDED)
+        self.section(key, tables, notes, status=status)
 
     # readings ------------------------------------------------------------------------------------
     def bias(self) -> None:
@@ -318,7 +391,7 @@ class Writeup:
         self.section("pilots", {"items": rows}, quoted=quoted)
 
     def dev_reads(self) -> None:
-        rows, pres, comp, quoted = [], [], [], {}
+        rows, pres, comp, quoted, u3s = [], [], [], {}, []
         for e in self.m["dev_reads"]:
             r = read_of(e, self.src)
             rd = r["reading"]
@@ -341,7 +414,16 @@ class Writeup:
                         comp.append(self._comparator(r["label"], s, k, run, path))
                 if rd.get("gate") == "unload-lock" and "dev" in runs:
                     pres += self._presentations(r["label"], s, runs)
-        self.section("dev_reads", {"dev_reads": rows}, quoted=quoted)
+                    u3s.append(self._u3(r["label"], s, runs.get("dev"), runs.get("dev_script"),
+                                        "unload_dev_v2"))
+        tables = {"dev_reads": rows}
+        notes = None
+        if u3s:
+            tables["U3"] = u3s
+            notes = [f"U3 ({S17.format('A3')}): v4.2's nest-force p90 over every row against "
+                     "U1's comparator on the same episodes, on every unload dev read; reported, "
+                     "no bar"]
+        self.section("dev_reads", tables, notes, quoted=quoted)
         self._v42_rows += comp
         if pres:
             self.section("unload_dev_presentations",
@@ -349,6 +431,40 @@ class Writeup:
                          ["every successful dev row's presentation (section 4: the chain "
                           "evaluator's first two stages), place v2's unload and the scripted "
                           "unload on the same episodes; a failed unload is not presented"])
+
+    def _u3(self, label, s, pol, scr, where: str) -> dict:
+        """One U3 row (§17 A3, draft, pending approval; v44_report.u3); a pair that cannot be
+        read is stated, and listed in the problems, never filled in."""
+        row = {"read": label, "seed": int(s), "set": where,
+               "policy_actor": actor_label(pol) if pol is not None else None,
+               "comparator_actor": actor_label(scr) if scr is not None else None}
+        if pol is None or scr is None:
+            row["U3"] = f"{NOT_PROVIDED}: no {'policy' if pol is None else 'script'} rows"
+            return row
+        try:
+            row.update(vr.u3(rows_of(pol), rows_of(scr)))
+        except ValueError as e:
+            self.problems.append(f"U3 {label} seed {s}: {e}")
+            row["U3"] = f"not computed: {e}"
+        return row
+
+    def _p3(self, s, runs: dict) -> dict:
+        """One P3 row (§17 A4, draft, pending approval; v44_report.p3), from the rows: place v2's
+        seed s on place_final_v2 against the script and the v4.2 place's same seed."""
+        row = {"seed": int(s), "set": "place_final_v2",
+               **{f"{k}_actor": actor_label(runs[k]) if k in runs else None
+                  for k in ("final", "final_script", "final_v42")}}
+        if "final" not in runs:
+            row["P3"] = f"{NOT_PROVIDED}: no place v2 rows on place_final_v2"
+            return row
+        try:
+            row.update(vr.p3(rows_of(runs["final"]),
+                             rows_of(runs["final_script"]) if "final_script" in runs else None,
+                             rows_of(runs["final_v42"]) if "final_v42" in runs else None))
+        except ValueError as e:
+            self.problems.append(f"P3 seed {s}: {e}")
+            row["P3"] = f"not computed: {e}"
+        return row
 
     def _comparator(self, label, s, k, run, path) -> dict:
         a = run.get("actor") or {}
@@ -412,6 +528,10 @@ class Writeup:
                                      "net_loss": a["net_loss"],
                                      "failure_kinds": a["failure_kinds"]})
                         b = a["by_offset_band"]
+                        bands.append({"round": d.get("round"), "seed": int(s), "model": m,
+                                      "actor": who, "axis": "-",
+                                      "band": vr.PRESENT_FAILED + " (counted apart)",
+                                      "ok_n": b.get(vr.PRESENT_FAILED)})
                         for ax in vr.AXES:
                             for kind in ("abs", "sign"):
                                 for band, v in b[ax][kind].items():
@@ -427,8 +547,13 @@ class Writeup:
                                  "mcnemar_p": pv["mcnemar_p"],
                                  "present_failed": t.get("present_failed")})
         notes = ["only C2 decides (v44_gates unload-lock, T1/T2); every model here is reported",
-                 "the offset band: v4_2_cell.md section 13.4's |offset| bins on the unload row's "
-                 "realized place (v44_report)"]
+                 f"the offset band ({S17.format('A1')}): v4_2_cell.md section 13.4's |offset| "
+                 "bins (lo <= |offset| < hi, as probes/place_gap_describe.py) along x and z "
+                 "separately, on the unload row's realized place at the end of its presentation "
+                 "(the same episodes in every model); by sign beside; a failed presentation "
+                 "counted apart, its number per seed and model",
+                 f"the net loss ({S17.format('A2')}): v4_2_cell.md sections 10.3 and 12.3's, "
+                 "every model; T1 and T2 under C2 only"]
         if missing:
             notes.append(f"files missing from the replay summaries: {missing}")
         self.section("replays", {"replays": rows, "success_by_offset_band": bands}, notes,
@@ -498,9 +623,12 @@ class Writeup:
 
     def oneshots(self) -> None:
         tables: dict = {}
-        notes = ["U3: v4.2's 'the nest force's p90' (docs/v4_2_targets.md), the unload rows' "
-                 "peak_force; P3: section 3's 'tray-force p90' (evaluate_place_v42.summarize's "
-                 "tray_force_n_p50_p90_max); both reported, no bar"]
+        notes = [f"U3 ({S17.format('A3')}): v4.2's nest-force p90 (the rows' peak_force) over "
+                 "every row of unload_final_v2, against U1's comparator (the speed-matched "
+                 "script) on the same episodes; reported, no bar",
+                 f"P3 ({S17.format('A4')}): v4.2's tray-force p90 over the tray rows (pass and "
+                 "rework, not the bin) of place_final_v2, against the script and the v4.2 "
+                 "place's same seed on the same episodes; reported, no bar"]
         quoted = {}
         if self.m.get("place_oneshot"):
             r = read_of(self.m["place_oneshot"], self.src)
@@ -511,17 +639,16 @@ class Writeup:
                              for s, x in sorted((rd.get("seeds") or {}).items())]
             p3 = []
             for s in sorted((r.get("spec") or {}).get("seeds") or {}):
+                runs = {}
                 for k in ("final", "final_script", "final_v42", "off", "off_script", "off_v42"):
                     run, path = spec_file(r, ["seeds", s, k], self.src)
                     if run is None:
                         continue
+                    runs[k] = run
                     self._eval(f"place one-shot seed {s} {k}", run)
                     if k.endswith("v42"):
                         self._v42_rows.append(self._comparator("place one-shot", s, k, run, path))
-                    if k.startswith("final"):
-                        p3.append({"seed": int(s), "input": k, "actor": actor_label(run),
-                                   "tray_force_n_p50_p90_max": (run.get("summary") or {}).get(
-                                       "tray_force_n_p50_p90_max")})
+                p3.append(self._p3(s, runs))
             tables["P3"] = p3
         if self.m.get("unload_oneshot"):
             r = read_of(self.m["unload_oneshot"], self.src)
@@ -537,14 +664,10 @@ class Writeup:
                     run, _ = spec_file(r, ["seeds", s, k], self.src)
                     if run is not None:
                         self._eval(f"unload one-shot seed {s} {k}", run)
-                        pair[k] = q_p90_max(x.get("peak_force") for x in rows_of(run))
+                        pair[k] = run
                 if pair:
-                    pol, scr = pair.get("final"), pair.get("final_script")
-                    u3.append({"seed": int(s), "nest_force_p90_n": pol and pol["p90"],
-                               "script_nest_force_p90_n": scr and scr["p90"],
-                               "lower_than_script_pct": (
-                                   round(100 * (1 - pol["p90"] / scr["p90"]), 1)
-                                   if pol and scr and scr["p90"] else None)})
+                    u3.append(self._u3("unload one-shot", s, pair.get("final"),
+                                       pair.get("final_script"), "unload_final_v2"))
             tables["U3"] = u3
         self.section("oneshots", tables or None, notes, quoted=quoted)
 
@@ -609,6 +732,8 @@ class Writeup:
             return out
         self.files_section("pv2_by_capture", one)
         self.sections["pv2_by_capture"]["notes"] = [
+            f"{S17.format('A6')}: four parts (roll-outs captured, not captured, with no "
+            "recorded verdict: none expected, the number stated; the grid, its own part)",
             "PV2's bar is v44_gates place-oneshot's on the whole set; not applied to a part"]
 
     # derived ------------------------------------------------------------------------------------
@@ -625,17 +750,18 @@ class Writeup:
             for key, by in realized_keys(rs).items():
                 for ax, v in (by or {}).items():
                     real.append({"evaluation": label, "key": key, "axis": ax, **v})
-            t = q_p90_max(r.get("time_s") for r in rs)
-            f = q_p90_max(r.get("peak_force") for r in rs)
-            if t or f:
-                tf.append({"evaluation": label, "set": set_label(run), "time_s": t,
-                           "force_n": f})
+            m = time_force(rs)
+            if any(v is not None for v in m.values()):
+                tf.append({"evaluation": label, "set": set_label(run), **m})
         self.section("realized", {"by_sign": real} if real else None,
                      ["each row's own realized key (place evaluations: realized_mm; replays: "
                       "unload_realized_mm; presented rows: present.realized_mm), by sign as "
                       "v44_gates counts it"])
         self.section("time_force", {"p90_max": tf} if tf else None,
-                     ["over every row that carries the value (time_s, peak_force)"])
+                     [f"{S17.format('A5')}: over every row that carries the value (time_s, "
+                      "peak_force; a failure at its recorded time), the successes-only beside "
+                      "it; a place evaluation's tray force over its tray rows (pass and rework, "
+                      "not the bin)"])
 
     def collect(self) -> dict:
         self._v42_rows: list[dict] = []
@@ -681,7 +807,8 @@ class Writeup:
                 "readings_prereg_commits": stamps,
                 **({"warning": "the readings applied different pre-registration commits"}
                    if len(stamps) > 1 else {}),
-                "not_provided": [k for k, v in sections.items() if v["status"] != "reported"],
+                "not_provided": [k for k, v in sections.items() if v["status"] == NOT_PROVIDED],
+                "none_stated": [k for k, v in sections.items() if v["status"] == NONE_STATED],
                 "problems": self.problems, "sections": sections,
                 "sources": dict(sorted(self.src.seen.items()))}
 
@@ -720,6 +847,9 @@ def markdown(res: dict) -> str:
            f"from its reading. Pre-registration at HEAD: {res['prereg_at_head']}.*", ""]
     if res.get("not_provided"):
         out += [f"**Not provided:** {', '.join(res['not_provided'])}", ""]
+    if res.get("none_stated"):
+        out += [f"**None, as stated in the manifest (with its reason):** "
+                f"{', '.join(res['none_stated'])}", ""]
     if res.get("problems"):
         out += ["**Problems:**", *[f"- {p}" for p in res["problems"]], ""]
     for key, s in res["sections"].items():

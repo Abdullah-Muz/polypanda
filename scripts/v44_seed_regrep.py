@@ -29,14 +29,34 @@ any `--own-pattern`), a tooling list of v4.4's file names (`v44_`, `place_v2`, `
 v4.4 sets' files, `unload_present`, ...); every hit elsewhere is listed whole (branch, path, line,
 number, text) for the user to read. The list is a parameter, not a rule.
 
+**§17 A7 (draft, pending approval).** The output states the tool's limits (`limits`: what is
+searched, computed seeds found only by their literal base, "own files" a path-pattern list,
+recorded with any pattern added, what is not grepped) and prints them. Every hit listed elsewhere
+carries an `id` (its path, blob, line and number) and `"reading": null`: the tool decides
+nothing and has **no default reading**. The user's reading of each hit is recorded with
+`--record <the listing> --readings <the user's file>` (below), with the drawing commit, before
+the set it concerns is drawn: each hit "use" or "not a use", by its id or for every hit at a
+path; a hit left unread stays `null` (unread, counted and stated). **A hit read as a use stops
+that set's drawing until the user decides**: the record is still written, and the tool exits 3
+with a STOP message naming the hits and their ranges. Which shift seeds are grepped (B1) is the
+user's open choice: `--include-shifts` stays off by default here.
+
+The readings file (JSON, the user's):
+  {"drawing_commit": "<the listing's>", "read_by": "<who>",
+   "hits": {"<hit id>": {"reading": "use" | "not a use", "note": "..."}},
+   "paths": {"<path>": {"reading": "not a use", "note": "every hit at this path"}}}
+
   python scripts/v44_seed_regrep.py --drawing <the drawing commit> --out <regrep.json> \\
       [--repo ~/projects/polypanda] [--include-shifts] [--own-pattern REGEX ...]
+  python scripts/v44_seed_regrep.py --record <regrep.json> --readings <readings.json> \\
+      --out <regrep_read.json>
 """
 
 from __future__ import annotations
 
 import argparse
 import bisect
+import hashlib
 import json
 import re
 import subprocess
@@ -70,6 +90,32 @@ TOKEN = re.compile(rb"(?<![0-9A-Za-z.])(\d{1,3}(?:_\d{3})+|\d+)(?![0-9A-Za-z]|\.
 KEY = re.compile(rb"""["']?([A-Za-z_][\w-]*)["']?\s*(?::|=|\s)\s*[\[(]?\s*$""")
 BINARY_PROBE = 8000
 TEXT_MAX = 200
+S17_A7 = "§17 A7 (draft, pending approval)"
+READINGS = ("use", "not a use")            # the user's; no default (an unread hit stays None)
+STOP_EXIT = 3
+
+
+def limits(own_added=()) -> list[str]:
+    """§17 A7 (draft, pending approval): the tool's limits, stated in its output."""
+    return [
+        "searched: every blob of every local branch's tip (refs/heads) and of the drawing "
+        "commit's tree; not remote branches, tags, stashes, older commits than the tips, "
+        "uncommitted or untracked files, other clones, nor binary blobs (counted)",
+        "a seed a tool computes (seed0 + i) is found only by its literal base, as section 6's "
+        "greps found it",
+        "a hit is a literal integer token in a grepped range: a number written another way "
+        "(hex, an expression, split across tokens) is not found",
+        "'own files' is a list of path patterns (own_patterns, a tooling list): a hit in an own "
+        "file is counted, not listed" + ("; patterns added for this run: " + ", ".join(own_added)
+                                         if own_added else "; no pattern added for this run"),
+        "not grepped: " + "; ".join(f"{k} ({v})" for k, v in NOT_GREPPED.items()),
+        "the tool decides nothing: whether a hit is a use is the user's reading (no default)",
+    ]
+
+
+def hit_id(path: str, obj: str, line: int, n: int) -> str:
+    """A hit's id: the same text at the same path on several branches is one id."""
+    return hashlib.sha1(f"{path}\0{obj}\0{line}\0{n}".encode()).hexdigest()[:12]
 
 
 def ranges(include_shifts: bool = False) -> list[tuple[int, int, str]]:
@@ -207,8 +253,10 @@ def regrep(repo: Path, drawing: str, include_shifts: bool = False, own=OWN, log=
                 if mine:
                     r["own_files"][path] = r["own_files"].get(path, 0) + 1
                 else:
-                    r["elsewhere"].append({"branch": ref, "path": path, "line": line,
-                                           "number": n, "written_under": key, "text": text})
+                    r["elsewhere"].append({"id": hit_id(path, obj, line, n), "branch": ref,
+                                           "path": path, "line": line, "number": n,
+                                           "written_under": key, "text": text,
+                                           "reading": None})
     for r in by_range.values():
         r["own_files"] = dict(sorted(r["own_files"].items()))
         r["elsewhere"].sort(key=lambda h: (h["path"], h["branch"], h["line"]))
@@ -234,7 +282,16 @@ def regrep(repo: Path, drawing: str, include_shifts: bool = False, own=OWN, log=
             "refs": [{"ref": n, "commit": s} for n, s in tips], "n_refs": len(tips),
             "n_blobs": len(where), "n_binary_skipped": binary,
             "ranges": [{"first": lo, "last": hi, "what": w} for lo, hi, w in rs],
+            "include_shifts": bool(include_shifts),
+            "limits": limits([p for p in own if p not in OWN]),
+            "limits_rule": S17_A7,
             "not_grepped": NOT_GREPPED, "own_patterns": list(own),
+            "own_patterns_added": [p for p in own if p not in OWN],
+            "readings": None,
+            "how_to_record": "each hit elsewhere carries `reading`: null (no default). The user's "
+                             "reading is recorded with --record <this file> --readings <file> "
+                             "(module docstring); a hit read as a use stops that set's drawing "
+                             "until the user decides (" + S17_A7 + ")",
             "token": "a literal integer (digits, or 780_000 grouping), not inside a longer "
                      "number, a word or a decimal fraction",
             "by_range": by_range,
@@ -243,9 +300,86 @@ def regrep(repo: Path, drawing: str, include_shifts: bool = False, own=OWN, log=
                         for k, v in by_range.items()}}
 
 
+def _sha16(p: Path) -> str:
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()[:16]
+
+
+def record(listing: dict, readings: dict) -> dict:
+    """§17 A7 (draft, pending approval): the user's reading of each hit, recorded on the listing
+    (a copy; the listing itself is not changed). Each reading is "use" or "not a use", given by
+    the hit's id or for every hit at a path (a reading by id wins over its path's); a hit with
+    no reading stays None (unread: stated, never filled in). Refused (ValueError): a listing that
+    is not this tool's, a drawing commit other than the listing's, a reading other than READINGS,
+    an id or path not in the listing. The result names every hit read as a use (`stops`)."""
+    if not str(listing.get("what", "")).startswith("v4.4: the seed regrep"):
+        raise ValueError("--record: not a seed regrep listing (scripts/v44_seed_regrep.py's)")
+    if listing.get("readings") is not None:
+        raise ValueError("--record: the listing already holds readings (record on the listing "
+                         "itself)")
+    d = listing["drawing_commit"]
+    rd = readings.get("drawing_commit")
+    if not rd or not str(d).startswith(str(rd)) or len(str(rd)) < 7:
+        raise ValueError(f"the readings' drawing_commit {rd!r} is not the listing's {d} (at least "
+                         "7 hex)")
+    by_id = readings.get("hits") or {}
+    by_path = readings.get("paths") or {}
+    for where, got in (("hits", by_id), ("paths", by_path)):
+        for k, v in got.items():
+            if not isinstance(v, dict) or v.get("reading") not in READINGS:
+                raise ValueError(f"readings {where}[{k!r}]: the reading must be one of "
+                                 f"{list(READINGS)}, not {v!r} (no default)")
+    out = json.loads(json.dumps(listing))
+    ids, paths = set(), set()
+    counts = dict.fromkeys(READINGS, 0) | {"unread": 0}
+    stops = []
+    for rng, r in out["by_range"].items():
+        for h in r["elsewhere"]:
+            ids.add(h["id"])
+            paths.add(h["path"])
+            got, src = by_id.get(h["id"]), "hit"
+            if got is None:
+                got, src = by_path.get(h["path"]), "path"
+            if got is None:
+                counts["unread"] += 1
+                continue
+            h["reading"] = got["reading"]
+            h["reading_by"] = src
+            if got.get("note"):
+                h["reading_note"] = str(got["note"])
+            counts[got["reading"]] += 1
+            if got["reading"] == "use":
+                stops.append({"range": rng, "what": r["what"], "id": h["id"], "branch": h["branch"],
+                              "path": h["path"], "line": h["line"], "number": h["number"]})
+        r["readings_count"] = {k: sum(h.get("reading") == k for h in r["elsewhere"])
+                               for k in READINGS} | {
+            "unread": sum(h.get("reading") is None for h in r["elsewhere"])}
+    unknown = sorted(set(by_id) - ids) + sorted(set(by_path) - paths)
+    if unknown:
+        raise ValueError(f"readings for hits or paths not in the listing: {unknown[:5]}"
+                         f"{' ...' if len(unknown) > 5 else ''}")
+    out["readings"] = {"rule": S17_A7, "read_by": readings.get("read_by"),
+                       "drawing_commit": d, "counts": counts,
+                       "complete": counts["unread"] == 0,
+                       "stops": stops,
+                       "stop": (f"{len(stops)} hit(s) read as a use: the drawing of the set(s) "
+                                f"they concern stops until the user decides ({S17_A7})"
+                                if stops else None)}
+    out["verdict"] = None
+    return out
+
+
+def print_limits(res: dict) -> None:
+    print(f"limits ({S17_A7}):")
+    for x in res.get("limits") or []:
+        print(f"  - {x}")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--drawing", required=True, help="the drawing commit (section 11)")
+    ap.add_argument("--drawing", help="the drawing commit (section 11); required to grep")
+    ap.add_argument("--record", help="a listing this tool wrote: record the user's readings on "
+                                     "it (with --readings; no grep)")
+    ap.add_argument("--readings", help="the user's readings of the listing's hits (JSON)")
     ap.add_argument("--repo", default=str(ROOT), help="the repository whose local branches are "
                                                      "grepped (default: this checkout's)")
     ap.add_argument("--include-shifts", action="store_true", help="also 4001-4006")
@@ -256,6 +390,12 @@ def main(argv: list[str] | None = None) -> int:
     out = Path(a.out)
     if out.exists():
         print(f"REFUSE: {out} exists (written once)")
+        return 2
+    if a.record or a.readings:
+        return main_record(a, out)
+    if not a.drawing:
+        print("REFUSE: --drawing <the drawing commit> is required to grep (or --record with "
+              "--readings to record the user's readings)")
         return 2
     try:
         res = regrep(Path(a.repo).expanduser(), a.drawing, a.include_shifts,
@@ -268,7 +408,49 @@ def main(argv: list[str] | None = None) -> int:
     for k, v in res["summary"].items():
         print(f"{k}: {v['own_files']} own file(s); {v['elsewhere']} hit(s) elsewhere in "
               f"{v['elsewhere_paths']} path(s)")
-    print(f"-> {out} (reported, not gating: the reading is the user's)")
+    print_limits(res)
+    print(f"-> {out} (reported, not gating: the reading is the user's; every hit's reading is "
+          "null until the user records it with --record)")
+    return 0
+
+
+def main_record(a, out: Path) -> int:
+    """--record <listing> --readings <file>: the user's readings recorded (§17 A7, draft, pending
+    approval). Exit 0: recorded, no hit read as a use; 2: refused (nothing written); 3: recorded,
+    and at least one hit read as a use: STOP."""
+    if not (a.record and a.readings):
+        print("REFUSE: --record and --readings go together")
+        return 2
+    if a.include_shifts or a.own_pattern:
+        print("REFUSE: --include-shifts / --own-pattern are the grep's: --record reads the "
+              "listing as it was written")
+        return 2
+    try:
+        listing = json.loads(Path(a.record).read_text())
+        readings = json.loads(Path(a.readings).read_text())
+        if a.drawing and not str(listing.get("drawing_commit", "")).startswith(a.drawing):
+            raise ValueError(f"--drawing {a.drawing}: not the listing's "
+                             f"{listing.get('drawing_commit')}")
+        res = record(listing, readings)
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print(f"REFUSE: {type(e).__name__}: {e}")
+        return 2
+    res["readings"]["listing"] = {"path": str(a.record), "sha256": _sha16(Path(a.record))}
+    res["readings"]["file"] = {"path": str(a.readings), "sha256": _sha16(Path(a.readings))}
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(res, indent=1))
+    c = res["readings"]["counts"]
+    print(f"readings recorded at the drawing commit {res['drawing_commit']}: {c['use']} use, "
+          f"{c['not a use']} not a use, {c['unread']} unread (no default: an unread hit is "
+          "read as nothing)")
+    print_limits(res)
+    print(f"-> {out}")
+    if res["readings"]["stops"]:
+        print(f"STOP: {res['readings']['stop']}:")
+        for s in res["readings"]["stops"]:
+            print(f"  {s['range']} ({s['what']}): {s['path']}:{s['line']} on {s['branch']}: "
+                  f"{s['number']} [{s['id']}]")
+        return STOP_EXIT
     return 0
 
 

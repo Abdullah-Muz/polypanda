@@ -9,6 +9,10 @@ Section 8, "Reported regardless of outcome", names (among others):
 - "the capture verdict of every rolled-out pool and off-centre hand-off, and PV2 split by it"
   (`capture_verdicts`, `pv2_by_capture`).
 
+**The readings of section 17** (A1-A6: draft, pending approval; nothing in section 17 binds until
+the user approves the text whole): A1 the offset band, A2 the net loss, A3 U3 (`u3`), A4 P3
+(`p3`), A6 PV2's four parts. Each place in the code they touch cites its item.
+
 **The offset band** (the text names no bands for v4.4). v4.2 pre-registered its replay's
 reported bands in `docs/v4_2_cell.md` section 13.4 ("success, policy against script, by |offset|
 along the fingers (z) and along the pads (x), in the bins at most 1, 1-2, 2-3, 3-5 and over 5
@@ -52,6 +56,8 @@ import sys
 from math import inf
 from pathlib import Path
 
+import numpy as np
+
 from polypanda.evaluation import v44_gates as vg
 
 PREREG = vg.PREREG
@@ -91,12 +97,28 @@ def offset_of(row: dict, key: str = OFFSET_KEY):
     return None if v is None else [float(x) for x in v]
 
 
+def present_failed(row: dict, key: str = OFFSET_KEY) -> bool:
+    """A row whose presentation failed (section 4 (b): `stage` "present"), or one without the
+    realized place: it never reached the place, so it has no offset to bin.
+    §17 A1 (draft, pending approval): counted apart, never in a band."""
+    return row.get("stage") == vg.PRESENT_STAGE or offset_of(row, key) is None
+
+
 def by_offset_band(rows: list[dict], key: str = OFFSET_KEY) -> dict:
     """Success (ok/n) by |offset| band and by sign, per axis (x along the pads, z along the
-    fingers), the offset `row[key]` (mm, [x, y, z]); rows without one counted apart."""
-    placed = [r for r in rows if offset_of(r, key) is not None]
+    fingers), the offset `row[key]` (mm, [x, y, z]); rows whose presentation failed counted apart.
+
+    §17 A1 (draft, pending approval): the offset is the unload row's realized place at the end of
+    its presentation (`unload_realized_mm`, the same under every model); the bands are
+    v4_2_cell.md section 13.4's |offset| bins, each holding its lower edge and not its upper
+    (`lo <= |offset| < hi`, as probes/place_gap_describe.py's ABS_BINS binned v4.2's tables), along
+    x and along z separately; by sign beside them; a failed presentation is counted apart, its
+    number stated (`present_failed_n`)."""
+    placed = [r for r in rows if not present_failed(r, key)]
+    apart = [r for r in rows if present_failed(r, key)]
     out: dict = {"offset": key, "bands_mm": [band_name(*b) for b in ABS_BANDS_MM],
-                 PRESENT_FAILED: ok_n([r for r in rows if offset_of(r, key) is None])}
+                 "edges": "lo <= |offset| < hi (the lower edge in, the upper out)",
+                 PRESENT_FAILED: ok_n(apart), "present_failed_n": len(apart)}
     for ax, k in AXES.items():
         absb, sign = {}, {}
         for lo, hi in ABS_BANDS_MM:
@@ -113,6 +135,87 @@ def realized_by_sign(rows: list[dict], key: str = OFFSET_KEY) -> dict | None:
     """Section 2 / 8's realized offsets, by sign, on both axes (v44_gates' count), of `key`."""
     return vg._realized_by_sign([{"realized_mm": offset_of(r, key)} for r in rows
                                  if offset_of(r, key) is not None])
+
+
+# --- U3 and P3, reported, no bar (section 8) -----------------------------------------------------
+U3_COMPARATOR = ("U1's comparator: the speed-matched ScriptedUnloadPolicy (section 4), the read's "
+                 "script rows on the same episodes")
+P3_COMPARATORS = ("the script told the same belief", "the v4.2 place's same seed (the lock's)")
+TRAY_EXCLUDED = "fail_bin"
+
+
+def _p90(xs) -> float:
+    return float(np.percentile(np.asarray(xs, dtype=float), 90))
+
+
+def _values(rows: list[dict], key: str, what: str) -> list[float]:
+    """`key` of every row; a row without it is refused (the measure is over every row)."""
+    bad = [r.get("i") for r in rows if not isinstance(r.get(key), (int, float))
+           or isinstance(r.get(key), bool)]
+    if bad:
+        raise ValueError(f"{what}: {len(bad)} row(s) without {key} (e.g. i {bad[:3]}): the "
+                         "measure is over every row")
+    return [float(r[key]) for r in rows]
+
+
+def _same_episodes(a: list[dict], b: list[dict], what: str) -> None:
+    if [r.get("i") for r in a] != [r.get("i") for r in b] or \
+            [r.get("tester") for r in a] != [r.get("tester") for r in b]:
+        raise ValueError(f"{what}: not the same episodes (i / tester differ)")
+
+
+def _below_pct(x: float, ref: float) -> float | None:
+    return round(100 * (1 - x / ref), 1) if ref else None
+
+
+def u3(policy_rows: list[dict], script_rows: list[dict]) -> dict:
+    """§17 A3 (draft, pending approval): U3 as v4.2's (docs/v4_2_targets.md section 4.3, as
+    scripts/evaluate_unload_policy_dev.py's `compare` computes it): the nest force's p90 (the 2 ms
+    watch, the whole unload: the rows' `peak_force`), over every row, of the policy against U1's
+    comparator on the same episodes; both p90s and the policy's percentage below the script's.
+    v4.2's 20 % is not applied: no bar, no `met`."""
+    _same_episodes(policy_rows, script_rows, "U3")
+    pf = _p90(_values(policy_rows, "peak_force", "U3 policy"))
+    sf = _p90(_values(script_rows, "peak_force", "U3 script"))
+    return {"n": len(policy_rows), "nest_force_p90_n": round(pf, 2),
+            "script_nest_force_p90_n": round(sf, 2), "below_script_pct": _below_pct(pf, sf),
+            "comparator": U3_COMPARATOR, "rows": "every row (successes and failures)",
+            "bar": None}
+
+
+def tray_rows(rows: list[dict], what: str) -> list[dict]:
+    """The tray rows of a place evaluation: pass and rework, not the bin
+    (scripts/evaluate_place_v42.summarize's `where != "fail_bin"`)."""
+    if any("where" not in r for r in rows):
+        raise ValueError(f"{what}: rows without `where` (the tray rows cannot be told)")
+    return [r for r in rows if r["where"] != TRAY_EXCLUDED]
+
+
+def p3(place_rows: list[dict], script_rows: list[dict] | None = None,
+       v42_rows: list[dict] | None = None) -> dict:
+    """§17 A4 (draft, pending approval): P3 as v4.2's (docs/v4_2_targets.md;
+    scripts/place_v42_report.py): the tray force's p90 (`peak_force`) over the tray rows (pass and
+    rework, not the bin), every tray row, of a place v2 seed against the script's and the v4.2
+    place's same seed on the same episodes of `place_final_v2`. v4.2's 20 % is not applied: no
+    bar."""
+    out: dict = {"rows": "every tray row (pass and rework, not the bin)", "bar": None}
+    P = tray_rows(place_rows, "P3 place v2")
+    pf = _p90(_values(P, "peak_force", "P3 place v2")) if P else None
+    out.update(n_tray=len(P), tray_force_p90_n=None if pf is None else round(pf, 2))
+    for name, rows, label in (("script", script_rows, P3_COMPARATORS[0]),
+                              ("v42", v42_rows, P3_COMPARATORS[1])):
+        if rows is None:
+            out[f"{name}_tray_force_p90_n"] = None
+            out[f"{name}_comparator"] = f"{label}: NOT PROVIDED"
+            continue
+        _same_episodes(place_rows, rows, f"P3 against {name}")
+        R = tray_rows(rows, f"P3 {name}")
+        rf = _p90(_values(R, "peak_force", f"P3 {name}")) if R else None
+        out[f"{name}_tray_force_p90_n"] = None if rf is None else round(rf, 2)
+        out[f"{name}_comparator"] = label
+        out[f"below_{name}_pct"] = (_below_pct(pf, rf) if pf is not None and rf is not None
+                                    else None)
+    return out
 
 
 # --- the replays under every model (section 8) ---------------------------------------------------
@@ -141,7 +244,12 @@ def replay_table(policy: dict, script: dict, ref_policy: dict, ref_script: dict)
     """One seed and model: each actor's places, its net loss against its own committed rows on
     `place_dev_v2` as it is (lost, won, net), its failure kinds and its success by offset band;
     place v2 against the script under the same offsets (discordant pairs, exact McNemar p).
-    Reported: no T1, no T2 (only C2 decides, in v44_gates `unload-lock`)."""
+    Reported: no T1, no T2 (only C2 decides, in v44_gates `unload-lock`).
+
+    §17 A2 (draft, pending approval): the script's own net loss is v4_2_cell.md sections 10.3 and
+    12.3's: its failures in the replay on episodes its committed `place_dev_v2` rows placed, minus
+    the reverse (same episodes, same noise seeds), of the set's n; reported for every model beside
+    place v2's own net loss and its McNemar against the script."""
     P, S = vg.rows_of(policy, vg.PLACE_DEV), vg.rows_of(script, vg.PLACE_DEV)
     RP, RS = vg.rows_of(ref_policy, vg.PLACE_DEV), vg.rows_of(ref_script, vg.PLACE_DEV)
     vg.same_set(policy, script, ref_policy, ref_script)
@@ -149,12 +257,12 @@ def replay_table(policy: dict, script: dict, ref_policy: dict, ref_script: dict)
     for who, rows, ref in (("policy", P, RP), ("script", S, RS)):
         lost, won = vg.discordant(rows, ref)
         out[who] = {"success": ok_n(rows), "reference_success": ok_n(ref),
-                    "lost": lost, "won": won, "net_loss": lost - won,
+                    "lost": lost, "won": won, "net_loss": lost - won, "of": len(rows),
                     "failure_kinds": kinds(rows), "by_offset_band": by_offset_band(rows)}
     b, c = vg.discordant(P, S)
     out["policy_vs_script"] = {"only_policy": b, "only_script": c,
                                "mcnemar_p": round(vg.mcnemar_exact(b, c), 4)}
-    out["present_failed"] = sum(r.get("stage") == vg.PRESENT_STAGE for r in P)
+    out["present_failed"] = sum(present_failed(r) for r in P)     # §17 A1: stated per seed, model
     out["realized_by_sign"] = realized_by_sign(P)
     return out
 
@@ -281,7 +389,14 @@ def _set_rows(run: dict, data: dict, what: str) -> list[dict]:
 def pv2_by_capture(data: dict, per_seed: dict) -> dict:
     """PV2 split by the capture verdict (module docstring). `data`: the off-centre set (its
     episodes' `offcentre`); `per_seed[s]`: {"off", "off_script"[, "off_v42"]}, evaluations of
-    that set (scripts/evaluate_place_v44.py's), paired on the set's name and digest."""
+    that set (scripts/evaluate_place_v44.py's), paired on the set's name and digest.
+
+    §17 A6 (draft, pending approval): four parts, every one always listed (an empty part with
+    n 0): the roll-outs captured, not captured, with no recorded verdict (none expected, sections
+    3 and 6; their number stated), and the grid (moved hand-offs, never presented: no verdict).
+    Per part and actor (place v2's seed, the script told the same belief, the v4.2 place): places,
+    failures and their kinds, and McNemar of place v2 against the script, reported. PV2's bar
+    applies to the whole set only, never to a part."""
     if not str(data.get("set", "")).startswith("place_offcentre"):
         raise ValueError(f"set {data.get('set')!r}: not an off-centre place set")
     part = [capture_part(ep) for ep in data["episodes"]]
@@ -297,7 +412,7 @@ def pv2_by_capture(data: dict, per_seed: dict) -> dict:
             for k, v in sub.items():
                 cell[k] = {"success": ok_n(v), "failures": vg.failures(v),
                            "failure_kinds": kinds(v)}
-            if idx:
+            if idx and "off" in sub and "off_script" in sub:
                 b, c = vg.discordant(sub["off"], sub["off_script"])
                 cell["v2_vs_script_same_belief"] = {"only_v2": b, "only_script": c,
                                                     "mcnemar_p": round(vg.mcnemar_exact(b, c), 4)}
@@ -306,6 +421,10 @@ def pv2_by_capture(data: dict, per_seed: dict) -> dict:
     return {"what": f"PV2 split by the capture verdict, on {data['name']} ({data['digest']})",
             "rule": SECTION8, "reported": REPORTED, "verdict": None,
             "parts": {p: sum(x == p for x in part) for p in CAPTURE_PARTS},
+            "parts_rule": "§17 A6 (draft, pending approval): roll-outs captured / not captured / "
+                          "with no recorded verdict (none expected; the number stated: "
+                          f"{sum(x == 'rollout_no_verdict' for x in part)}), and the grid "
+                          "(moved, never presented: no verdict) as its own part",
             "capture_verdicts": capture_verdicts(data["episodes"], data["name"]),
             "note": "PV2's bar (at most 5 failures, McNemar) is v44_gates place-oneshot's, on the "
                     "whole set; it is not applied to a part",

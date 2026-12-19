@@ -25,7 +25,10 @@ as v44_place.model_handoff's table does.
 (C2 included, read from the unload lock reads' own replays), each actor's places, its net loss
 against its committed `place_dev_v2` rows (the place lock reads'), the failure kinds, success by
 offset band (v4_2_cell.md section 13.4's |offset| bins, and by sign) and place v2 against the
-script (exact McNemar p). No T1, no T2, no verdict.
+script (exact McNemar p). No T1, no T2, no verdict. The band and the net loss are read as §17 A1
+(draft, pending approval: lo <= |offset| < hi on the unload row's realized place, by sign beside,
+a failed presentation counted apart, its number per seed and model) and §17 A2 (draft, pending
+approval: v4_2_cell.md sections 10.3 and 12.3's net loss, every model), in v44_report.
 
 Refused (nothing run): the ledger does not hold place v2's lock (the replay runs through its
 locked seeds: section 4 (b)), a locked seed's checkpoint is not, file by file, the one the lock

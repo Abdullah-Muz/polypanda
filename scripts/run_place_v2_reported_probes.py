@@ -13,8 +13,10 @@ place under Zo.
 In order, one process at a time (each niced, OMP_NUM_THREADS=1, PYTHONPATH this checkout's src):
 1. `corner`: probes/place_v2_low_z.py <run> --probe corner (the round's corner seeds; round 1
    782100-782149; the module moved to x -4 / z -3 mm, model I under C2, deterministic);
-2. `locked_zo_seed<s>`, for each locked seed s (--locked-seeds, default 0 1 2: the text says "the
-   locked place", R2 read all three; a tooling default, the caller's choice): probes/
+2. `locked_zo_seed<s>`, for each locked seed s (--locked-seeds, default 0 1 2: §17 A9 (draft,
+   pending approval) defines section 3's "the locked place under Zo on item 2's 100 episodes" as
+   each of the three locked v4.2 place seeds, deterministic, reported, not gating, as R2 read all
+   three; a subset is still accepted, and recorded, but is not that definition): probes/
    place_v2_low_z.py <run> --probe locked_zo --locked run:runs/cell_place_r2_seed<s>@final
    (item 2's 100 episodes, the locked v4.2 place with the Zo input clamp, its bytes the lock's);
 3. `flipped_stochastic_rows`: probes/pr1_probe_ckpt.py <run> final --n 24 --seed0 F
@@ -210,6 +212,19 @@ def describe(rec) -> dict | None:
     return out
 
 
+def locked_zo_note(locked_seeds) -> dict:
+    """The locked-under-Zo seeds run, against §17 A9 (draft, pending approval): section 3's "the
+    locked place under Zo on item 2's 100 episodes" is each of the three locked v4.2 place seeds,
+    deterministic, reported, not gating. A subset is recorded as not that definition."""
+    got = sorted(int(s) for s in locked_seeds)
+    whole = got == sorted(LOCKED_SEEDS)
+    return {"locked_seeds": got, "deterministic": True, "reported": "reported, not gating",
+            "rule": "§17 A9 (draft, pending approval): all three locked v4.2 place seeds",
+            "as_defined": whole,
+            **({} if whole else {"note": f"seeds {got} only: not §17 A9's all three "
+                                         f"{list(LOCKED_SEEDS)}"})}
+
+
 def run_all(a, runner=rpp.subprocess_runner, python: str = sys.executable, root: Path = ROOT
             ) -> dict:
     """Steps 1-7 (after `preflight`). `runner(cmd, log, env) -> exit code` runs one probe."""
@@ -244,6 +259,7 @@ def run_all(a, runner=rpp.subprocess_runner, python: str = sys.executable, root:
     summary = {"what": "v4.4 place v2 pilot: the reported probes (section 3: reported, not "
                        "gating; section 8). No verdict: nothing here gates or is recorded.",
                "round": rnd, "run": f"{run}@final", "consistency": cons,
+               "locked_zo": locked_zo_note(a.locked_seeds),
                "probes": {p: describe(_load(out / f"{p}.json")) for p in probes}}
     if not cons["checkpoint_unchanged"]:
         summary["warning"] = "the checkpoint changed while the probes ran: they did not all " \
@@ -252,21 +268,27 @@ def run_all(a, runner=rpp.subprocess_runner, python: str = sys.executable, root:
     return {"steps": status, "consistency": cons, "summary": summary, "problems": []}
 
 
-def main(argv: list[str] | None = None) -> int:
+def parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--run", required=True, help="the pilot's run dir (.../cell_place_v2_r<R>_"
                                                  "pilot_seed0)")
     ap.add_argument("--round", type=int, choices=(1, 2, 3), default=1)
     ap.add_argument("--out-dir", required=True)
+    # §17 A9 (draft, pending approval): the default is all three locked v4.2 place seeds
     ap.add_argument("--locked-seeds", type=int, nargs="+", default=list(LOCKED_SEEDS),
                     help="the locked v4.2 place seeds run under Zo on item 2's episodes "
-                         "(default all three; the text says 'the locked place')")
+                         "(default all three: §17 A9, draft, pending approval)")
     ap.add_argument("--nice", type=int, default=10)
     ap.add_argument("--go", help="the GO file (default: the round's, as the gating runner's)")
     ap.add_argument("--resume", action="store_true",
                     help="keep the finished steps' outputs (a crashed step only is rerun)")
     ap.add_argument("--dry-run", action="store_true", help="the checks and the commands only")
-    a = ap.parse_args(argv)
+    return ap
+
+
+def main(argv: list[str] | None = None) -> int:
+    a = parser().parse_args(argv)
+    print("locked place under Zo:", json.dumps(locked_zo_note(a.locked_seeds)))
     if a.go is None:
         a.go = str(rpp.round_names(a.round)["go"])
     bad = preflight(a)
