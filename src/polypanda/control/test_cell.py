@@ -612,6 +612,9 @@ class TestCellController(ScriptedTending):
     present_steps: int = 4          # control steps the hand stops at the vision camera (0.2 s:
                                     # the arm settles; the image is taken at the end)
     bin_capacity: int = 4           # modules in the FAIL bin before an operator empties it
+    bin_settle: float = 2.0         # s at most for the FAIL bin's modules to come to rest at the
+    bin_still_speed: float = 0.01   # shift's end (settle_bin), still under these speeds (m/s,
+    bin_still_turn: float = 0.1     # rad/s)
 
     pneumatic_timeout: float = 6.0  # s for a pneumatic lid to open or latch on its signal
     scan_tries: int = 2             # barcode reads before a module is rejected as unreadable
@@ -1884,9 +1887,32 @@ class TestCellController(ScriptedTending):
                 self.serve(name)
             elif not self.wait_for_testers():
                 break
-        self.clear_knocked_out()        # (one knocked out by the shift's last drop, still rolling)
         self.t_end = self.now
         self.timed_out = self.now >= limit
+        # one knocked out by the shift's last drop, still moving when `sort` checked it 0.2 s
+        # after the drop: the FAIL bin is let come to rest first (after the shift's end, so its
+        # time is not the shift's; no step at all when nothing there moves)
+        self.settle_bin()
+        self.clear_knocked_out()
+
+    def settle_bin(self) -> None:
+        """Step until no module recorded in the FAIL bin moves (linear speed under
+        `bin_still_speed`, turning under `bin_still_turn`), for at most `bin_settle` s; no step
+        when none moves (the fresh review of a819b22, finding 4)."""
+        cell, d = self.cell, self.d
+
+        def still() -> bool:
+            for c in cell.cubes:
+                k = cell.module_of(c)
+                if (k is None or cell.attached(c)
+                        or self.records[k].sorted_to != "fail_bin"):
+                    continue
+                v = d.qvel[c.qvel:c.qvel + 6]
+                if (np.linalg.norm(v[:3]) > self.bin_still_speed
+                        or np.linalg.norm(v[3:]) > self.bin_still_turn):
+                    return False
+            return True
+        self.step_until(still, self.bin_settle)
 
 
 TestCellController.__test__ = False   # (not a pytest test class)
