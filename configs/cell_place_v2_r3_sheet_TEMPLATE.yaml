@@ -1,0 +1,46 @@
+# v4.4 PLACE V2, ROUND 3's SHEET: a PLACEHOLDER TEMPLATE (refused while a marker is left).
+# docs/v4_4_preregistration.md section 3: "round 3's change is committed before it trains"; "a
+# longer run is a later round's one change"; "a later round's pilot takes fresh reset seeds from
+# 782400-782999, committed with its configs". The text names no round-3 change: this sheet is
+# refused (polypanda.training.place_v2_later) until the change's fields exist (its code committed
+# at change.code_commit, an ancestor of HEAD), the configs are round 2's with only those fields
+# changed, the user's approval is written, and the ledger's round counter is at round 3.
+skill: cell_place_v2
+round: 3
+preregistration: docs/v4_4_preregistration.md
+base:                               # round 2's committed configs (one change per round)
+  env: configs/cell_place_v2_r2.yaml
+  ppo: configs/cell_place_v2_r2_ppo.yaml
+  pilot: configs/cell_place_v2_r2_ppo_pilot.yaml
+  env_sha256: "[[AFTER ROUND 2: sha256 of configs/cell_place_v2_r2.yaml as committed]]"
+  ppo_sha256: "[[AFTER ROUND 2: sha256 of configs/cell_place_v2_r2_ppo.yaml as committed]]"
+  pilot_sha256: "[[AFTER ROUND 2: sha256 of configs/cell_place_v2_r2_ppo_pilot.yaml as committed]]"
+configs:
+  env: configs/cell_place_v2_r3.yaml
+  ppo: configs/cell_place_v2_r3_ppo.yaml
+  pilot: configs/cell_place_v2_r3_ppo_pilot.yaml
+change:
+  what: "[[FOR THE USER: round 3's one change (the text names none)]]"
+  fields: "[[TO DECIDE: the dotted fields it sets, each env.<CellPlaceConfig field> or
+    ppo.<TrainConfig field> (ppo fields apply to the PPO and the pilot's config alike), e.g.
+    ppo.total_timesteps for a longer run]]"
+  code_commit: "[[TO DECIDE: the full commit holding the change's code and tests]]"
+approval: "[[FOR THE USER: 'approved by the user on <date>']]"
+pilot:
+  run: cell_place_v2_r3_pilot_seed0
+  seed: 0
+  steps: "[[TO DECIDE: 1000000, or the change's own length if it is a longer run]]"
+  gate: section 3
+  seeds:                            # v44_seeds.place_pilot_seeds(3): 782700-782999, fresh
+    low_z: [782700, 782799]
+    corner: [782800, 782849]
+    flipped: [782850, 782873]
+    fresh: [782900, 782999]
+seeds:
+  seeds: [0, 1, 2]
+  runs: [cell_place_v2_r3_seed0, cell_place_v2_r3_seed1, cell_place_v2_r3_seed2]
+  steps: "[[TO DECIDE: the pilot's length]]"
+resources:
+  per_run_gb: 3.5
+  reserve_gb: 3
+  max_trainings: 2

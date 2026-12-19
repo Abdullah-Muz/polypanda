@@ -30,7 +30,13 @@ rehearsal** (--rehearsal; at any banner): a THROWAWAY seed0 (none of its reset s
 v44_seeds), n at most 100, any place run (a v4.2 place stands in: its own pool's ranges), the
 record marked "rehearsal": true, so the gate refuses it (its seed0 is not 782000).
 
+**A later round** (--round 2|3; tools5): the same probe on that round's fresh reset seeds
+(section 3: "a later round's pilot takes fresh reset seeds from 782400-782999, committed with its
+configs"), v44_seeds.place_pilot_seeds(round)["low_z"] (round 2: 782400-782499, round 3:
+782700-782799), for that round's pilot run only.
+
   python probes/place_v2_low_z.py runs/cell_place_v2_r1_pilot_seed0 --out <low_z.json>
+  python probes/place_v2_low_z.py runs/cell_place_v2_r2_pilot_seed0 --round 2 --out <low_z.json>
   python probes/place_v2_low_z.py runs/cell_place_r2_seed0 --rehearsal --seed0 <s> --n 5 \\
       --out <json>
 """
@@ -67,13 +73,22 @@ KEEP = ("success", "failure", "seated", "released", "hand_up", "time_s", "steps"
 
 
 # --- no simulation (tests/test_place_v2_low_z.py) -----------------------------------------------
-def seed_problems(seed0: int, n: int, rehearsal: bool) -> list[str]:
+def round_seed0(rnd: int = 1) -> int:
+    """The real probe's first reset seed in place v2's round `rnd` (round 1: section 3's 782000;
+    a later round: its fresh seeds, v44_seeds.place_pilot_seeds)."""
+    lo, hi = v44_seeds.place_pilot_seeds(rnd)["low_z"]
+    assert hi - lo + 1 == N
+    return lo
+
+
+def seed_problems(seed0: int, n: int, rehearsal: bool, rnd: int = 1) -> list[str]:
     if not 0 < n <= N:
         return [f"n {n}: 1-{N}"]
     seeds = range(seed0, seed0 + n)
     if not rehearsal:
-        if (seed0, n) != (SEED0, N):
-            return [f"the real probe runs reset seeds {SEED0}-{SEED0 + N - 1} (section 3), "
+        want = round_seed0(rnd)
+        if (seed0, n) != (want, N):
+            return [f"round {rnd}'s real probe runs reset seeds {want}-{want + N - 1} (section 3), "
                     f"not {seed0}-{seed0 + n - 1}"]
         return []
     try:
@@ -201,6 +216,9 @@ def main(argv=None) -> int:
     ap.add_argument("--seed0", type=int, help="a rehearsal's throwaway first reset seed")
     ap.add_argument("--n", type=int, help="a rehearsal's episode count (at most 100)")
     ap.add_argument("--prereg", help="(tests) the pre-registration's text file; default HEAD's")
+    ap.add_argument("--round", type=int, choices=(1, 2, 3), default=1,
+                    help="place v2's round: its pilot's own reset seeds (a later round's fresh "
+                         "ones from 782400-782999)")
     a = ap.parse_args(argv)
     if a.out.exists():
         print(f"REFUSE: {a.out} exists (a probe record is written once)")
@@ -213,10 +231,15 @@ def main(argv=None) -> int:
         bad = seed_problems(seed0, n, True)
     else:
         if a.seed0 is not None or a.n is not None:
-            print("REFUSE: --seed0 and --n are a rehearsal's only (section 3: 782000-782099)")
+            print("REFUSE: --seed0 and --n are a rehearsal's only (section 3: round 1's "
+                  "782000-782099, a later round's from v44_seeds.place_pilot_seeds)")
             return 2
-        seed0, n = SEED0, N
-        bad = seed_problems(seed0, n, False) + approval_problems(a.prereg)
+        seed0, n = round_seed0(a.round), N
+        bad = seed_problems(seed0, n, False, a.round) + approval_problems(a.prereg)
+        want = f"cell_place_v2_r{a.round}_pilot_seed0"
+        if a.round > 1 and Path(a.run).name != want:
+            bad.append(f"round {a.round}'s probe spends its seeds for {want} only, not "
+                       f"{Path(a.run).name}")
     if bad:
         print("REFUSE:\n  " + "\n  ".join(bad))
         return 2

@@ -76,14 +76,34 @@ def _commit(repo: Path, msg: str) -> str:
     return _git(repo, "rev-parse", "HEAD")
 
 
+# the ledger the launcher asks (v44_ledger may; tools5): the bias check passed, the sets drawn
+LEDGER_OPEN = ({"kind": "bias", "verdict": "PASS"},
+               {"kind": "drawn", "verdict": None, "ref": "rehearsal"})
+# the pilot's probes the launcher runs after the pilot's training (tools5), committed
+PROBE_FILES = ("scripts/run_place_v2_pilot_probes.py", "probes/place_v2_low_z.py",
+               "probes/pr1_probe_ckpt.py")
+
+
+def write_ledger(path: Path, *events) -> Path:
+    path.write_text("".join(json.dumps(e) + "\n" for e in (*LEDGER_OPEN, *events)))
+    return path
+
+
 @pytest.fixture
 def rig(tmp_path):
-    """A throwaway repo on the branch with every file the launcher wants, the GO marker, empty
-    runs and logs dirs."""
+    return make_rig(tmp_path)
+
+
+def make_rig(tmp_path):
+    """A throwaway repo on the branch with every file the launcher wants, the GO marker, the
+    ledger, empty runs and logs dirs."""
     repo, logs, runs = tmp_path / "repo", tmp_path / "logs", tmp_path / "runs"
-    for d in (repo / "configs", repo / "docs", repo / "data" / "handoff", logs, runs):
+    for d in (repo / "configs", repo / "docs", repo / "data" / "handoff", repo / "scripts",
+              repo / "probes", logs, runs):
         d.mkdir(parents=True)
     (repo / "src").symlink_to(ROOT / "src")
+    for rel in PROBE_FILES:
+        shutil.copy(ROOT / rel, repo / rel)
     for f in ("cell_place_r2.yaml", "cell_place_ppo_r2.yaml", "cell_place_ppo_r2_pilot.yaml"):
         shutil.copy(ROOT / "configs" / f, repo / "configs" / f)
     shutil.copy(ROOT / "configs" / "cell_place_v2_TEMPLATE.yaml", repo / pv.ENV)
@@ -102,14 +122,15 @@ def rig(tmp_path):
     _git(repo, "config", "user.name", "rehearsal")
     head = _commit(repo, "rehearsal")
     (logs / "GO_PLACE_V2_R1").write_text(f"prereg {head}\npilot {head}\nseeds {head}\n")
-    return {"repo": repo, "logs": logs, "runs": runs, "head": head}
+    ledger = write_ledger(tmp_path / "ledger.jsonl")
+    return {"repo": repo, "logs": logs, "runs": runs, "head": head, "ledger": ledger}
 
 
 def dry(rig, mode="pilot", *extra, mem="100", trainings="0"):
     cmd = ["bash", str(LAUNCHER), mode, "--dry-run", "--repo", str(rig["repo"]),
            "--logs", str(rig["logs"]), "--runs", str(rig["runs"]), "--python", sys.executable,
            "--mem-gb", mem, *(["--trainings", trainings] if trainings is not None else []),
-           *extra]
+           "--ledger", str(rig["ledger"]), *extra]
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=600,
                        env=dict(os.environ, MUJOCO_GL=os.environ.get("MUJOCO_GL", "egl")))
     return p.returncode, p.stdout + p.stderr
@@ -279,7 +300,10 @@ def test_the_candidate_preregistration_and_the_code_agree(tmp_path):
     assert p["corner"]["reset_seeds"] == [782100, 782149]
     assert pv.PILOT_RESETS == (782000, 782149) and v44_seeds.BIAS_CHECK == (780000, 780199)
     # resources: two at once at most, 3.5 GB each plus 3 GB free
-    assert "At most two processes at once, budgeted at **3.5 GB each plus 3 GB free**" in flat
+    # (effdc3c, the final review: "processes" became "jobs ... as v44_jobs counts them")
+    assert ("At most two processes at once, budgeted at **3.5 GB each plus 3 GB free**" in flat
+            or ("At most two jobs at once on the machine" in flat
+                and "budgeted at **3.5 GB each plus 3 GB free**" in flat))
     assert t["resources"] == {"per_run_gb": 3.5, "reserve_gb": 3, "max_trainings": 2}
     assert "PER_RUN_MB=3584; RESERVE_MB=3072; MAX_TRAININGS=2" in LAUNCHER.read_text()
     # the decisions the template still leaves as placeholders load as the candidate gives them
@@ -305,6 +329,36 @@ def test_the_rehearsal_passes_and_prints_the_commands(rig):
             f"configs/cell_place_v2_ppo_pilot.yaml --seed 0 --name cell_place_v2_r1_pilot_seed0 "
             f"--runs-dir {rig['runs']}") in out
     assert sorted(p.name for p in rig["logs"].iterdir()) == ["GO_PLACE_V2_R1"]   # nothing written
+
+
+def test_the_rehearsal_runs_the_pilots_probes_after_its_training(rig):
+    """tools5: the pilot's chain trains, then runs the probes' runner with the round; the ledger
+    is asked (v44_ledger may) and polypanda imports from the checkout's src."""
+    rc, out = dry(rig)
+    assert rc == 0, out
+    assert (f"then: PYTHONPATH={rig['repo']}/src .venv/bin/python "
+            "scripts/run_place_v2_pilot_probes.py --run "
+            f"{rig['runs']}/cell_place_v2_r1_pilot_seed0 --round 1 --out-dir "
+            f"{rig['logs']}/pilot_probes") in out
+    assert "ok: the ledger lets place_v2 round 1's pilot start" in out
+    assert "ok: polypanda from" in out
+    assert "committed: scripts/run_place_v2_pilot_probes.py" in out
+
+
+def test_refuses_what_the_ledger_does_not_allow(rig):
+    rig["ledger"].write_text("")
+    refused(rig, "the bias check has not passed")
+    write_ledger(rig["ledger"], {"kind": "pilot", "skill": "place_v2", "round": 1,
+                                 "verdict": "NO-GO"})
+    refused(rig, "round 1, but place_v2's current round is 2")
+    out = refused(rig, "REFUSE: place_v2 round 1 seeds: round 1, but place_v2's current round "
+                       "is 2", mode="seeds")
+    assert "the pilot was never launched" in out
+
+
+def test_refuses_a_pilot_probes_dir_before_the_pilot(rig):
+    (rig["logs"] / "pilot_probes").mkdir()
+    refused(rig, "pilot_probes exists before the pilot")
 
 
 def test_refuses_without_the_go(rig):

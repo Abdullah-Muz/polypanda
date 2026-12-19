@@ -1,20 +1,27 @@
 #!/bin/bash
-# v4.4 place v2, round 1: guarded launcher of the pilot and the three seeds (NOT ARMED: the
-# pre-registration is a CANDIDATE for the user's approval, docs/v4_4_preregistration.md on
-# v44-candidates; nothing may run against it until the user approves it and a GO marker names its
-# commit). Modelled on v4.2's (~/scratch/logs/v42_cell_final/launch_cell.sh and the round
-# launchers ~/scratch/logs/v42_unload_r3/launch_r3b*_{pilot,seeds}.sh). It trains only: the pilot's
-# gate probes and the seeds' dev reads are launched on their own, after.
+# v4.4 place v2, round 1 (and, with --round 2|3, rounds 2 and 3): guarded launcher of the pilot
+# (and its probes and gate reading) and the three seeds (NOT ARMED: the pre-registration is a
+# CANDIDATE for the user's approval, docs/v4_4_preregistration.md on v44-candidates; nothing may run
+# against it until the user approves it and a GO marker names its commit). Modelled on v4.2's
+# (~/scratch/logs/v42_cell_final/launch_cell.sh and the round launchers
+# ~/scratch/logs/v42_unload_r3/launch_r3b*_{pilot,seeds}.sh) and on scripts/launch_unload_v2.sh.
+# The seeds' dev reads are launched on their own, after (scripts/v44_lock_reads.py).
 #
-#   scripts/launch_place_v2.sh pilot [--dry-run] [--nice N]
-#   scripts/launch_place_v2.sh seeds [--dry-run] [--nice N] [--at-once 1|2]
+#   scripts/launch_place_v2.sh pilot [--round 1|2|3] [--dry-run] [--nice N]
+#   scripts/launch_place_v2.sh seeds [--round 1|2|3] [--dry-run] [--nice N] [--at-once 1|2]
 #   [--job-pattern RE ...]  the jobs the cap counts (default: polypanda.training.v44_jobs's, or
 #                           $V44_JOB_PATTERNS): trainings, evaluations, probes, cell shifts
 #   (--dry-run only: --repo DIR --branch NAME --logs DIR --runs DIR --python PY --mem-gb G
-#    --trainings N (or --jobs N: the jobs running), to rehearse the checks on another tree or
-#    machine state)
+#    --trainings N (or --jobs N: the jobs running) --go FILE --ledger FILE, to rehearse the checks
+#    on another tree or machine state)
 #
-# pilot: configs/cell_place_v2_ppo_pilot.yaml, seed 0, run cell_place_v2_r1_pilot_seed0.
+# pilot: configs/cell_place_v2_ppo_pilot.yaml, seed 0, run cell_place_v2_r1_pilot_seed0; then,
+#        once it has its final checkpoint, the pilot's probes and its gate reading
+#        (scripts/run_place_v2_pilot_probes.py: the low-z probe, the flipped-bin probe, v44_gates
+#        wrap, the consistency checks, v44_gates pilot) into $HERE/pilot_probes/ (tools5; before,
+#        the probes were run by hand). The reading is not recorded here: the user records it
+#        (v44_ledger record --kind pilot --skill place_v2 --round R) and writes the seeds' GO line
+#        only after a GO.
 # seeds: configs/cell_place_v2_ppo.yaml, seeds 0, 1, 2, runs cell_place_v2_r1_seed{0,1,2}; with
 #        --at-once 2 (default) seeds 0 and 1 together, then 2, as v4.2's rounds; --at-once 1 one by
 #        one. Before each run the detached launcher waits for a slot (fewer than 2 jobs on the
@@ -38,16 +45,31 @@
 # round sheet configs/cell_place_v2_r1.yaml and the configs it names committed and loading (no
 # placeholder left; polypanda.training.place_v2_round); the pool committed with the sheet's digest;
 # no run dir or log of this round's runs; at most 2 jobs on the machine with this launch's;
-# 3.5 GB a run plus 3 GB available. --dry-run prints every check and the exact training commands,
-# and writes nothing.
+# 3.5 GB a run plus 3 GB available; the ledger (~/scratch/logs/v44/ledger.jsonl) lets this step
+# start (v44_ledger may: the bias check passed, the sets and the pool drawn, the round the skill's
+# current open one, no pilot yet / its pilot recorded GO; tools5, every round). --dry-run prints
+# every check and the exact commands, and writes nothing.
+#
+# Rounds 2 and 3 (--round 2|3; section 0: one change per round, committed before it trains; the
+# ledger's round counter decides what may start; section 3: round 2's change is the release
+# interlock (e2), round 3's committed before it trains, a later round's pilot on fresh reset seeds
+# from 782400-782999 committed with its configs): the same launcher on that round's files
+# (polypanda.training.place_v2_later): the sheet configs/cell_place_v2_r<R>_sheet.yaml, the env
+# configs/cell_place_v2_r<R>.yaml, the PPO configs/cell_place_v2_r<R>_ppo.yaml and the pilot's
+# configs/cell_place_v2_r<R>_ppo_pilot.yaml (the previous round's but the round's one change, their
+# sha256 recorded), all committed; round 3 refused until its change's code and the user's
+# approval are in. Runs cell_place_v2_r<R>_{pilot_seed0,seed<s>}; GO marker
+# ~/scratch/logs/v44/GO_PLACE_V2_R<R> (v44_ledger.go_point); logs ~/scratch/logs/v44_place_v2_r<R>/.
 set -u
 SELF=$(readlink -f "$0")
 REPO=$HOME/projects/polypanda_v44code
 BRANCH=v44-place-v2-code
-HERE=$HOME/scratch/logs/v44_place_v2_r1
+HERE=""
 RUNS=$HOME/projects/polypanda/runs
+GO=""
+LEDGER=$HOME/scratch/logs/v44/ledger.jsonl
 PY_OVERRIDE=""; MEM_OVERRIDE=""; TRAIN_OVERRIDE=""
-MODE=""; DRY=0; NICE=10; ATONCE=2; OVERRIDE=0; JOBPAT=()
+MODE=""; DRY=0; NICE=10; ATONCE=2; OVERRIDE=0; JOBPAT=(); RND=1
 # Memory, in MiB (MemAvailable): 3.5 GB a run, the top of v4.2's measured place runs (2.8-3.5 GB
 # for the learner, its validation env and 4 env processes of about 0.55 GB: docs/v4_2_place_r1.md
 # sections on pilot 1 and the round (v42-integration), the note in configs/cell_place_ppo_r2.yaml,
@@ -55,14 +77,16 @@ MODE=""; DRY=0; NICE=10; ATONCE=2; OVERRIDE=0; JOBPAT=()
 # kept free, two trainings at once at most, as v4.2's launchers.
 PER_RUN_MB=3584; RESERVE_MB=3072; MAX_TRAININGS=2
 gb() { awk -v m="$1" 'BEGIN {printf "%.1f", m / 1024}'; }
-PILOT_RUN=cell_place_v2_r1_pilot_seed0; PILOT_SEED=0; PILOT_CFG=configs/cell_place_v2_ppo_pilot.yaml
-SEED_CFG=configs/cell_place_v2_ppo.yaml; SEEDS="0 1 2"
-SHEET=configs/cell_place_v2_r1.yaml
-TRACKED="$SHEET configs/cell_place_v2.yaml $SEED_CFG $PILOT_CFG data/handoff/cell_place_v2_handoffs_train_v1.json"
+PILOT_SEED=0; SEEDS="0 1 2"
 PREREG=docs/v4_4_preregistration.md; PREREG_DRAFT=docs/v4_4_preregistration_DRAFT.md
+PROBES=scripts/run_place_v2_pilot_probes.py
+POOL=data/handoff/cell_place_v2_handoffs_train_v1.json
 while [ $# -gt 0 ]; do
   case "$1" in
     pilot|seeds) MODE=$1; shift ;;
+    --round) RND=$2; shift 2 ;;
+    --go) GO=$2; OVERRIDE=1; shift 2 ;;
+    --ledger) LEDGER=$2; OVERRIDE=1; shift 2 ;;
     --dry-run) DRY=1; shift ;;
     --nice) NICE=$2; shift 2 ;;
     --at-once) ATONCE=$2; shift 2 ;;
@@ -77,11 +101,29 @@ while [ $# -gt 0 ]; do
     *) echo "unknown option $1"; exit 2 ;;
   esac
 done
-[ -n "$MODE" ] || { echo "usage: launch_place_v2.sh pilot|seeds [--dry-run] [--nice N] [--at-once 1|2]"; exit 2; }
+[ -n "$MODE" ] || { echo "usage: launch_place_v2.sh pilot|seeds [--round 1|2|3] [--dry-run] [--nice N] [--at-once 1|2]"; exit 2; }
+case "$RND" in 1|2|3) ;; *) echo "--round is 1, 2 or 3"; exit 2 ;; esac
+[ -n "$HERE" ] || HERE=$HOME/scratch/logs/v44_place_v2_r$RND
+if [ -z "$GO" ]; then   # v44_ledger.go_point: round 1's marker is this launcher's own
+  if [ "$RND" = 1 ]; then GO=$HERE/GO_PLACE_V2_R1; else GO=$HOME/scratch/logs/v44/GO_PLACE_V2_R$RND; fi
+fi
+PILOT_RUN=cell_place_v2_r${RND}_pilot_seed0; SEEDRUN=cell_place_v2_r${RND}_seed
+if [ "$RND" = 1 ]; then
+  PILOT_CFG=configs/cell_place_v2_ppo_pilot.yaml; SEED_CFG=configs/cell_place_v2_ppo.yaml
+  SHEET=configs/cell_place_v2_r1.yaml; ENVF=configs/cell_place_v2.yaml
+  TRACKED="$SHEET $ENVF $SEED_CFG $PILOT_CFG $POOL"
+else
+  PILOT_CFG=configs/cell_place_v2_r${RND}_ppo_pilot.yaml; SEED_CFG=configs/cell_place_v2_r${RND}_ppo.yaml
+  SHEET=configs/cell_place_v2_r${RND}_sheet.yaml; ENVF=configs/cell_place_v2_r$RND.yaml
+  if [ "$RND" = 2 ]; then BASE="configs/cell_place_v2.yaml configs/cell_place_v2_ppo.yaml configs/cell_place_v2_ppo_pilot.yaml"
+  else BASE="configs/cell_place_v2_r2.yaml configs/cell_place_v2_r2_ppo.yaml configs/cell_place_v2_r2_ppo_pilot.yaml"; fi
+  TRACKED="$SHEET $ENVF $SEED_CFG $PILOT_CFG $BASE configs/cell_place_v2_r1.yaml $POOL"
+fi
+TRACKED="$TRACKED $PROBES probes/place_v2_low_z.py probes/pr1_probe_ckpt.py"
 CHILD=${V44_PLACE_CHILD:-0}
-STARTED="$HERE/$MODE.started"; CHAIN="$HERE/chain.log"; GO="$HERE/GO_PLACE_V2_R1"
+STARTED="$HERE/$MODE.started"; CHAIN="$HERE/chain.log"
 if [ "$MODE" = pilot ]; then RUNNAMES=$PILOT_RUN; ATONCE=1
-else RUNNAMES=""; for s in $SEEDS; do RUNNAMES="$RUNNAMES cell_place_v2_r1_seed$s"; done; fi
+else RUNNAMES=""; for s in $SEEDS; do RUNNAMES="$RUNNAMES ${SEEDRUN}$s"; done; fi
 
 # --- the detached part (after every check and the run-once marker) --------------------------------
 export PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
@@ -109,26 +151,39 @@ train() {       # $1 config, $2 seed, $3 run name
     || { log "$3 NOT STARTED: HEAD moved since the launch"; return 1; }
   [ -e "$RUNS/$3" ] && { log "$3 NOT STARTED: run dir exists"; return 1; }
   log "$3 train start"
-  ( cd "$REPO" && nice -n "$NICE" /usr/bin/time -v .venv/bin/python scripts/train.py --config "$1" \
-      --seed "$2" --name "$3" --runs-dir "$RUNS" > "$HERE/$3.log" 2>&1 < /dev/null )
+  ( cd "$REPO" && PYTHONPATH="$REPO/src" nice -n "$NICE" /usr/bin/time -v .venv/bin/python \
+      scripts/train.py --config "$1" --seed "$2" --name "$3" --runs-dir "$RUNS" \
+      > "$HERE/$3.log" 2>&1 < /dev/null )
   rc=$?
   log "$3 train ended exit $rc"
   [ -e "$RUNS/$3/final_model.zip" ] || { log "$3 NO final_model"; return 1; }
 }
+probes() {      # the pilot's probes, the consistency checks and its gate reading
+  local rc
+  wait_slot
+  [ "$(git -C "$REPO" rev-parse HEAD)" = "$(awk '{for (i = 1; i < NF; i++) if ($i == "at") print $(i + 1)}' "$STARTED" | head -1)" ] \
+    || { log "pilot probes NOT STARTED: HEAD moved since the launch"; return 1; }
+  log "pilot probes start"
+  ( cd "$REPO" && PYTHONPATH="$REPO/src" .venv/bin/python $PROBES --run "$RUNS/$PILOT_RUN" \
+      --round "$RND" --out-dir "$HERE/pilot_probes" --nice "$NICE" \
+      > "$HERE/pilot_probes.log" 2>&1 < /dev/null )
+  rc=$?
+  log "pilot probes ended exit $rc (reading: $HERE/pilot_probes/reading.json)"
+}
 if [ "$CHILD" = 1 ]; then
   [ $DRY = 0 ] && [ $OVERRIDE = 0 ] && [ -e "$STARTED" ] || { echo "child without its launch"; exit 1; }
   if [ "$MODE" = pilot ]; then
-    train $PILOT_CFG $PILOT_SEED $PILOT_RUN
+    train $PILOT_CFG $PILOT_SEED $PILOT_RUN && probes
     log "PILOT DONE"
   elif [ "$ATONCE" = 2 ]; then
-    train $SEED_CFG 0 cell_place_v2_r1_seed0 &
+    train $SEED_CFG 0 ${SEEDRUN}0 &
     sleep 60
-    train $SEED_CFG 1 cell_place_v2_r1_seed1 &
+    train $SEED_CFG 1 ${SEEDRUN}1 &
     wait
-    train $SEED_CFG 2 cell_place_v2_r1_seed2
+    train $SEED_CFG 2 ${SEEDRUN}2
     log "SEEDS DONE"
   else
-    for s in $SEEDS; do train $SEED_CFG $s cell_place_v2_r1_seed$s; done
+    for s in $SEEDS; do train $SEED_CFG $s ${SEEDRUN}$s; done
     log "SEEDS DONE"
   fi
   exit 0
@@ -140,8 +195,8 @@ CHECKLOG=$(mktemp); trap 'rm -f "$CHECKLOG"' EXIT   # kept in $HERE only on a la
 say() { echo "$(date '+%F %T') $*" | tee -a "$CHECKLOG"; }
 bad() { say "  REFUSE: $*"; FAIL=1; }
 ok() { say "  ok: $*"; }
-say "place v2 round 1, $MODE$([ $DRY = 1 ] && echo ' (DRY RUN: nothing will be launched or written)'), repo $REPO, branch $BRANCH, logs $HERE, runs $RUNS"
-[ $OVERRIDE = 1 ] && [ $DRY = 0 ] && { say "REFUSED: --repo/--branch/--logs/--runs/--python/--mem-gb/--trainings are for --dry-run only"; exit 3; }
+say "place v2 round $RND, $MODE$([ $DRY = 1 ] && echo ' (DRY RUN: nothing will be launched or written)'), repo $REPO, branch $BRANCH, logs $HERE, runs $RUNS, GO $GO, ledger $LEDGER"
+[ $OVERRIDE = 1 ] && [ $DRY = 0 ] && { say "REFUSED: --repo/--branch/--logs/--runs/--python/--mem-gb/--trainings/--go/--ledger are for --dry-run only"; exit 3; }
 [ "$ATONCE" = 1 ] || [ "$ATONCE" = 2 ] || { say "REFUSED: --at-once is 1 or 2"; exit 3; }
 [[ "$NICE" =~ ^[0-9]+$ ]] || { say "REFUSED: --nice is 0-19"; exit 3; }
 case "$HERE" in */v42_*|*/v43_*) say "REFUSED: the logs dir $HERE is an earlier release's"; exit 3 ;; esac
@@ -187,6 +242,11 @@ if [ $OVERRIDE = 0 ]; then
 fi
 [ -x /usr/bin/time ] && ok "/usr/bin/time" || bad "no /usr/bin/time"
 [ -d "$RUNS" ] && ok "runs dir $RUNS" || bad "no runs dir $RUNS"
+if [ -n "$PY" ]; then   # the shared .venv may be installed from another checkout's src
+  src=$(PYTHONPATH="$REPO/src" "$PY" -c 'import os, polypanda; print(os.path.realpath(os.path.dirname(polypanda.__file__)))' 2>&1)
+  [ "$src" = "$(readlink -f "$REPO/src/polypanda")" ] && ok "polypanda from $src" \
+    || bad "polypanda imports from $src, not $REPO/src (PYTHONPATH)"
+fi
 
 # the pre-registration
 if git cat-file -e "HEAD:$PREREG" 2>/dev/null; then
@@ -224,22 +284,36 @@ else ok "no $PREREG_DRAFT in the tree"; fi
 for f in $TRACKED; do
   git ls-files --error-unmatch "$f" > /dev/null 2>&1 && ok "committed: $f" || bad "not committed: $f"
 done
-if [ -n "$PY" ]; then
+if [ -n "$PY" ] && [ "$RND" = 1 ]; then
   out=$(PYTHONPATH="$REPO/src" nice -n 19 "$PY" -m polypanda.training.place_v2_round check --repo . --mode "$MODE" 2>&1)
+  echo "$out" | sed 's/^/  /' | while IFS= read -r l; do say "$l"; done
+  echo "$out" | grep -q '^ok: ' || FAIL=1
+elif [ -n "$PY" ]; then
+  out=$(PYTHONPATH="$REPO/src" nice -n 19 "$PY" -m polypanda.training.place_v2_later check --repo . --round "$RND" --ledger "$LEDGER" 2>&1)
   echo "$out" | sed 's/^/  /' | while IFS= read -r l; do say "$l"; done
   echo "$out" | grep -q '^ok: ' || FAIL=1
 else
   bad "the round's content checks need python"
 fi
 
+# the ledger: the round counter's rules (section 0: one pilot per round; a NO-GO pilot ends its
+# round; the seeds only after the pilot's GO; the sets and the pool drawn before a pilot)
+if [ -n "$PY" ]; then
+  out=$(PYTHONPATH="$REPO/src" nice -n 19 "$PY" -m polypanda.evaluation.v44_ledger may --ledger "$LEDGER" \
+        --skill place_v2 --round "$RND" --step "$MODE" 2>&1)
+  echo "$out" | sed 's/^/  /' | while IFS= read -r l; do say "$l"; done
+  echo "$out" | grep -q '^ok: ' || FAIL=1
+fi
+
 # run dirs and logs (this round's names only: nothing of v4.2's can match)
 for n in $RUNNAMES; do
-  case "$n" in cell_place_v2_r1_*) ;; *) bad "run name $n"; continue ;; esac
+  case "$n" in cell_place_v2_r${RND}_*) ;; *) bad "run name $n"; continue ;; esac
   [ -e "$RUNS/$n" ] && bad "run dir $RUNS/$n exists" || ok "no run dir $n yet"
   [ -e "$HERE/$n.log" ] && bad "log $HERE/$n.log exists" || ok "no log $n.log yet"
 done
 if [ "$MODE" = pilot ]; then
-  for s in $SEEDS; do [ -e "$RUNS/cell_place_v2_r1_seed$s" ] && bad "a seed's run dir exists before the pilot: cell_place_v2_r1_seed$s"; done
+  for s in $SEEDS; do [ -e "$RUNS/${SEEDRUN}$s" ] && bad "a seed's run dir exists before the pilot: ${SEEDRUN}$s"; done
+  [ -e "$HERE/pilot_probes" ] && bad "$HERE/pilot_probes exists before the pilot"
 fi
 
 # resources: at most 2 jobs on the machine with this launch's (trainings, evaluations, probes,
@@ -259,18 +333,21 @@ what="$(gb $PER_RUN_MB) a run x $ATONCE + $(gb $RESERVE_MB) free"
 pgrep -af "run_v42_cell.py|dev_cell_v42.sh|final_cell_v42.sh" | head -2 | cut -c1-160 | sed 's/^/  note: running: /' | tee -a "$CHECKLOG"
 
 # the exact commands
-say "the training commands (from $REPO, nice $NICE; each after a slot: < $MAX_TRAININGS jobs, $(gb $((PER_RUN_MB + RESERVE_MB))) GB available):"
-cmd() { echo "    nice -n $NICE /usr/bin/time -v .venv/bin/python scripts/train.py --config $1 --seed $2 --name $3 --runs-dir $RUNS > $HERE/$3.log 2>&1 < /dev/null"; }
-if [ "$MODE" = pilot ]; then cmd $PILOT_CFG $PILOT_SEED $PILOT_RUN
+say "the commands (from $REPO, PYTHONPATH=$REPO/src, nice $NICE; each after a slot: < $MAX_TRAININGS jobs, $(gb $((PER_RUN_MB + RESERVE_MB))) GB available):"
+cmd() { echo "    PYTHONPATH=$REPO/src nice -n $NICE /usr/bin/time -v .venv/bin/python scripts/train.py --config $1 --seed $2 --name $3 --runs-dir $RUNS > $HERE/$3.log 2>&1 < /dev/null"; }
+if [ "$MODE" = pilot ]; then
+  cmd $PILOT_CFG $PILOT_SEED $PILOT_RUN
+  echo "  then: PYTHONPATH=$REPO/src .venv/bin/python $PROBES --run $RUNS/$PILOT_RUN --round $RND --out-dir $HERE/pilot_probes --nice $NICE > $HERE/pilot_probes.log 2>&1"
 elif [ "$ATONCE" = 2 ]; then
-  echo "  together:"; cmd $SEED_CFG 0 cell_place_v2_r1_seed0; cmd $SEED_CFG 1 cell_place_v2_r1_seed1
-  echo "  then:"; cmd $SEED_CFG 2 cell_place_v2_r1_seed2
-else for s in $SEEDS; do cmd $SEED_CFG $s cell_place_v2_r1_seed$s; done; fi
+  echo "  together:"; cmd $SEED_CFG 0 ${SEEDRUN}0; cmd $SEED_CFG 1 ${SEEDRUN}1
+  echo "  then:"; cmd $SEED_CFG 2 ${SEEDRUN}2
+else for s in $SEEDS; do cmd $SEED_CFG $s ${SEEDRUN}$s; done; fi
 
 if [ $FAIL = 1 ]; then say "REFUSED: nothing launched"; exit 3; fi
 if [ $DRY = 1 ]; then say "DRY RUN: every check passed; nothing launched"; exit 0; fi
 
 # --- launch (once) --------------------------------------------------------------------------------
+mkdir -p "$HERE"
 exec 9> "$HERE/.launch.lock"
 flock -n 9 || { say "REFUSED: another launch holds $HERE/.launch.lock"; exit 3; }
 ( set -o noclobber; echo "$(date '+%F %T') $MODE at $HEAD ($BRANCH, $REPO) prereg $PR nice $NICE at-once $ATONCE" > "$STARTED" ) 2>/dev/null \
@@ -278,6 +355,6 @@ flock -n 9 || { say "REFUSED: another launch holds $HERE/.launch.lock"; exit 3; 
 cp "$CHECKLOG" "$HERE/${MODE}_check_$(date +%Y%m%d_%H%M%S).log"
 log "$MODE launched at $HEAD prereg $PR"
 PASS=(); for ((k = 1; k < ${#JOBPAT[@]}; k += 2)); do PASS+=(--job-pattern "${JOBPAT[$k]}"); done
-setsid -f env V44_PLACE_CHILD=1 bash "$SELF" "$MODE" --nice "$NICE" --at-once "$ATONCE" "${PASS[@]}" \
+setsid -f env V44_PLACE_CHILD=1 bash "$SELF" "$MODE" --round "$RND" --nice "$NICE" --at-once "$ATONCE" "${PASS[@]}" \
   > "$HERE/$MODE.out" 2>&1 < /dev/null 9>&-
 say "LAUNCHED $MODE detached: progress $CHAIN, output $HERE/$MODE.out, logs $HERE/<run>.log"

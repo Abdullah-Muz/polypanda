@@ -271,6 +271,17 @@ class CellPlaceConfig:
     # Training and evaluation alike (for_evaluation keeps it), so a run trained with it is
     # observed the same way live in the cell. None (the default): off, v4.2's observation
     obs_z_clamp_pool: str | None = None
+    # v4.4 plumbing (docs/v4_4_code_notes_tools5.md; NOT pre-registered): place v2 round 2's
+    # pre-named change (e2), the release interlock "over the pocket" (docs/v4_4_preregistration.md
+    # section 3; docs/v4_2_place_r2.md section 9 item 1; docs/future_place_tolerance.md (e2) on
+    # future-place-tolerance): over a tray, a release also needs the module believed within this
+    # half-width (m) of the believed pocket's centre along each of the believed tray's axes, as the
+    # bin's already needs the module over its mouth, so a release on a wall's top is refused. The
+    # module is where the cell believes it (the TCP and the env's own in-hand belief, the unclipped
+    # z, as the height check reads it); the pocket is the camera's estimate. The bin's rule is
+    # unchanged. Training and evaluation alike (an action-layer rule: for_evaluation keeps it).
+    # None (the default): off, round 1's interlock exactly.
+    release_over_pocket: float | None = None
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> CellPlaceConfig:
@@ -340,6 +351,12 @@ class CellPlaceEnv(InsertionEnv):
         as the env's own episodes."""
         gym.Env.__init__(self)
         self.config = config or CellPlaceConfig()
+        rop = self.config.release_over_pocket
+        if rop is not None and not (np.isfinite(rop) and rop > 0):
+            raise ValueError(f"release_over_pocket {rop!r}: a half-width over 0 m, or None (off)")
+        if rop is not None and self.config.action.release_window is None:
+            raise ValueError("release_over_pocket needs the release interlock on "
+                             "(action.release_window)")
         v = self.config.variation
         for t in v.targets:
             if t not in TARGETS:
@@ -889,7 +906,9 @@ class CellPlaceEnv(InsertionEnv):
         module's bottom believed within the window of the floor (the cell knows the floor's
         height and, from its own kinematics and belief, the module's); over the bin, the module
         believed over its mouth (inside the walls, with its own half-width to spare) and its
-        bottom less than 10 cm over the walls."""
+        bottom less than 10 cm over the walls. v4.4 (e2, `release_over_pocket`, off by default):
+        over a pocket, also the module believed within that half-width of the believed pocket's
+        centre along both of the believed tray's axes."""
         c = self.config.action
         if c.release_window is None:
             return True
@@ -899,7 +918,12 @@ class CellPlaceEnv(InsertionEnv):
             rel = self.nest_R.T @ (b - self.nest_origin)
             room = self.line.config.bin_size / 2 - 0.006 - MODULE_HALF - 0.005
             return bool(np.abs(rel[:2]).max() < room and b[2] - hz < self.rim_height() + 0.1)
-        return bool(b[2] - hz - self.cell_cfg.tray_floor_top < c.release_window)
+        low = bool(b[2] - hz - self.cell_cfg.tray_floor_top < c.release_window)
+        over = self.config.release_over_pocket
+        if over is None or not low:
+            return low
+        rel = self.nest_R.T @ (b - self.nest_origin)
+        return bool(np.abs(rel[:2]).max() <= over)
 
     def command(self, action) -> None:
         """Apply one action to the hand target and the grip (no physics): the insertion's, with

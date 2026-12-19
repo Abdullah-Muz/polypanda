@@ -407,7 +407,10 @@ def event_from_reading(kind: str, reading: dict, skill=None, rnd=None, ref=None)
         gate = "unload-pilot"
     if gate and reading.get("gate") != gate:
         raise ValueError(f"a {reading.get('gate')!r} reading, not {gate!r}")
-    if gate == "unload-pilot" and rnd is not None and int(reading.get("round", 1)) != int(rnd):
+    if gate in ("unload-pilot", "pilot") and rnd is not None \
+            and int(reading.get("round", 1)) != int(rnd):
+        # a later place v2 round's reading names its round (v44_gates read_pilot with the round
+        # sheet's gate, tools5), as unload v2's does
         raise ValueError(f"round {reading.get('round', 1)}'s pilot reading, not round {rnd}'s")
     v = reading.get("verdict")
     if v in ("INCOMPLETE", "REFUSED", "NOT_RUN"):

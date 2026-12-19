@@ -286,8 +286,46 @@ def _frac(s: str) -> tuple[int, int]:
     return int(k), int(n)
 
 
+PLACE_PILOT_RUN = "cell_place_v2_r{rnd}_pilot_seed0"
+
+
+def place_pilot_gate_problems(gate: dict) -> list[str]:
+    """Why `gate` (a later place v2 round's pilot block, from its committed round sheet:
+    {"round", "run", "steps", "seeds": {probe: [first, last]}}) cannot be read (empty: it can).
+    Section 3: "a later round's pilot takes fresh reset seeds from 782400-782999, committed with
+    its configs"; the gate is section 3's own (items 1 and 2), on the round's seeds, which must be
+    v44_seeds.place_pilot_seeds(round) (tools5's split of 782400-782999)."""
+    from polypanda.evaluation import v44_seeds as vss
+    if not isinstance(gate, dict):
+        return [f"the place pilot gate is {type(gate).__name__}, not a mapping"]
+    try:
+        rnd = int(gate.get("round"))
+    except (TypeError, ValueError):
+        return [f"the place pilot gate's round {gate.get('round')!r}"]
+    if rnd not in (2, 3):
+        return [f"the place pilot gate's round {rnd}: a later round's (2 or 3); round 1's is "
+                "section 3's own"]
+    out = []
+    if gate.get("run") != PLACE_PILOT_RUN.format(rnd=rnd):
+        out.append(f"the place pilot gate's run {gate.get('run')!r}, not "
+                   f"{PLACE_PILOT_RUN.format(rnd=rnd)}")
+    steps = gate.get("steps")
+    if not isinstance(steps, int) or isinstance(steps, bool) or steps < KEPT_FROM \
+            or steps % PILOT_EVERY:
+        out.append(f"the place pilot gate's steps {steps!r}: a whole number of validations "
+                   f"({PILOT_EVERY}), at least {KEPT_FROM}")
+    want = vss.place_pilot_seeds(rnd)
+    got = gate.get("seeds") or {}
+    for k, (lo, hi) in want.items():
+        g = got.get(k)
+        if not isinstance(g, (list, tuple)) or [int(x) for x in g] != [lo, hi]:
+            out.append(f"the place pilot gate's {k} seeds {g!r}, not round {rnd}'s {lo}-{hi} "
+                       "(v44_seeds.place_pilot_seeds)")
+    return out
+
+
 def read_pilot(cells: list[dict], flipped: dict, low_z: dict,
-               steps: int = PILOT_STEPS) -> dict:
+               steps: int = PILOT_STEPS, gate: dict | None = None) -> dict:
     """Section 3, the place v2 pilot's gate (GO if items 1 and 2 hold):
 
     1. round 2's pilot gate, each count explicit, on the 60 fixed training-stream episodes of
@@ -305,8 +343,24 @@ def read_pilot(cells: list[dict], flipped: dict, low_z: dict,
     The split is read from the first validation and stated (round 2's: bin 19, pass 30, rework
     11). A validation missing, repeated, or with another split is refused (INCOMPLETE), as is a
     probe record with other parameters. Reported, not gating (the corner, the stochastic and
-    other-bin probes, the 100 fresh): not read here."""
+    other-bin probes, the 100 fresh): not read here.
+
+    `gate`: a later round's pilot (section 3: fresh reset seeds from 782400-782999, committed with
+    its configs; `place_pilot_gate_problems`): the same two items, on that round's seeds and its
+    pilot's length, each probe's `run` (if recorded) that round's pilot. None: round 1's."""
     problems = []
+    rnd, run, fl_spec, lz_spec = 1, PLACE_PILOT_RUN.format(rnd=1), FLIPPED, LOW_Z
+    if gate is not None:
+        gp = place_pilot_gate_problems(gate)
+        problems += gp
+        if not gp:
+            rnd, run, steps = int(gate["round"]), gate["run"], int(gate["steps"])
+            fl_spec = {**FLIPPED, "seed0": int(gate["seeds"]["flipped"][0])}
+            lz_spec = {**LOW_Z, "seed0": int(gate["seeds"]["low_z"][0])}
+            for what, rec in (("flipped bin", flipped), ("low z", low_z)):
+                r = str(((rec or {}).get("meta") or {}).get("run") or "")
+                if r and Path(r.split("@")[0]).name != run:
+                    problems.append(f"{what}: run {r}, not round {rnd}'s pilot {run}")
     want_t = list(range(PILOT_EVERY, steps + 1, PILOT_EVERY))
     got_t = [int(c["timesteps"]) for c in cells]
     if got_t != want_t:
@@ -334,10 +388,10 @@ def read_pilot(cells: list[dict], flipped: dict, low_z: dict,
         problems.append(f"{len(late)} validations from {KEPT_FROM}, not "
                         f"{(steps - KEPT_FROM) // PILOT_EVERY + 1}")
 
-    fl = probe_reading("flipped bin", flipped, FLIPPED,
+    fl = probe_reading("flipped bin", flipped, fl_spec,
                        {"which": "final", "deterministic": True, "where": "fail_bin",
                         "flipped": True})
-    lz = probe_reading("low z", low_z, LOW_Z,
+    lz = probe_reading("low z", low_z, lz_spec,
                        {"which": "final", "deterministic": True, "z_mm": LOW_Z["z_mm"],
                         "x_mm": LOW_Z["x_mm"], "pad_correction_mm": PAD_CORRECTION_MM,
                         "belief_model": "I", "clamp": "x+zo"})
@@ -348,6 +402,7 @@ def read_pilot(cells: list[dict], flipped: dict, low_z: dict,
     item2 = lz["holds"]
     verdict = "INCOMPLETE" if problems else ("GO" if item1 and item2 else "NO-GO")
     return {"rule": f"{PREREG} section 3 (the pilot's gate)", "verdict": verdict,
+            "round": rnd, "run": run,
             "problems": problems, "split_first_validation": split,
             "round2_split": {"fail_bin": 19, "pass_tray": 30, "rework_tray": 11},
             "item1": {"trays_reached_at_or_before_500k": trays_reached,
@@ -1069,7 +1124,7 @@ def _load_tree(spec, root: Path, seen: dict, missing_ok: bool = False):
 
 GATES = {
     "bias": lambda d: read_bias_check(d["checks"]),
-    "pilot": lambda d: read_pilot(d["cells"], d["flipped"], d["low_z"]),
+    "pilot": lambda d: read_pilot(d["cells"], d["flipped"], d["low_z"], gate=d.get("gate")),
     "place-lock": lambda d: read_place_lock(d["seeds"]),
     "place-oneshot": lambda d: read_place_oneshot(d["seeds"]),
     "unload-pilot": lambda d: read_unload_pilot(d.get("cells"), d.get("probe_A"),
