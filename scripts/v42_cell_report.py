@@ -154,6 +154,9 @@ def throughput(res: dict, seeds: list[int]) -> dict:
     return {"shifts": sorted(seeds), "judged": judged, "shift_s": round(span, 1),
             "per_hour": round(judged / span * 3600.0, 2) if span else None,
             "not_tested": sum(s["kpis"]["not_tested"] for s in sh),
+            # beside C2, descriptive (kpis since the d832398 bug hunt; None in older results)
+            **{k: sum(s["kpis"][k] for s in sh) if all(k in s["kpis"] for s in sh) else None
+               for k in ("not_tested_verdict", "never_tested")},
             "per_shift": {s["config"]["seed"]: s["kpis"]["modules_per_hour"] for s in sh}}
 
 
@@ -284,7 +287,9 @@ def report(cells: dict[str, dict], dev: bool = False, defs: dict | None = None) 
                               "met": a["per_hour"] > b["per_hour"],
                               "shifts_above": f"{above} of {len(common)}"}
             out["C2"][key] = {"shifts": common, "v42": a["not_tested"], "fair": b["not_tested"],
-                              "met": a["not_tested"] <= b["not_tested"]}
+                              "met": a["not_tested"] <= b["not_tested"],
+                              "beside": {k: {"v42": a[k], "fair": b[k]}
+                                         for k in ("not_tested_verdict", "never_tested")}}
         v41 = cells.get(f"v41style_seed{seed}")
         if v41 is None:
             out["C4"][key] = "PENDING"
@@ -338,6 +343,17 @@ def markdown(rep: dict, dev: bool) -> str:
         L.append(f"| {key} | {c1['v42']} | {c1['fair']} | {c1['change_pct']:+.1f} % | "
                  f"{c1['shifts_above']} | **{'MET' if c1['met'] else 'MISSED'}** | "
                  f"{c2['v42']} / {c2['fair']} | **{'MET' if c2['met'] else 'MISSED'}** |")
+    L += ["", "Beside C2 (descriptive, no bar; v4.2 / fair): every \"not tested\" verdict, "
+          "wherever the module ended; every readable module taken with no test result that was "
+          "not judged (operator clears included)."]
+    for key, c2 in rep["C2"].items():
+        if c2 != "PENDING":
+            bs = c2.get("beside", {})
+            L.append(f"- {key}: not-tested verdicts "
+                     f"{bs.get('not_tested_verdict', {}).get('v42')} / "
+                     f"{bs.get('not_tested_verdict', {}).get('fair')}; never tested "
+                     f"{bs.get('never_tested', {}).get('v42')} / "
+                     f"{bs.get('never_tested', {}).get('fair')}")
     L += ["", "## C3 quality (reported, no bar)", "",
           "| cell | judged | escapes | false rejects | sort correct | not tested | not sorted |"
           " operator | insertion 2 ms med/p90/max (>50) | unload 2 ms med/p90/max (>50) | tray"
