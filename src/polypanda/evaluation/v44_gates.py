@@ -1,6 +1,7 @@
 """v4.4 orchestration (NOT pre-registered; reads only): the gate readers of the v4.4
-pre-registration (`docs/v4_4_preregistration.md`, the CANDIDATE at v44-candidates 7a55ac1, with
-the user's decisions of 2026-12-18). Each reader applies one of its rules, exactly as written
+pre-registration (`docs/v4_4_preregistration.md`, the text at HEAD: each reading records the
+commit that last changed it and its sha256, `prereg_stamp`; the code was written against the
+CANDIDATEs 7a55ac1 to c0a39e8). Each reader applies one of its rules, exactly as written
 there, to files other tools wrote, and returns its reading (a dict). Nothing is trained,
 evaluated, drawn or launched here, and no GO file is ever written: a reading is the input to the
 user's go, never the go.
@@ -34,6 +35,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import subprocess
 import sys
 from math import comb, sqrt
 from pathlib import Path
@@ -41,7 +43,7 @@ from pathlib import Path
 import numpy as np
 
 PREREG = "docs/v4_4_preregistration.md"
-PREREG_AT = "229fd43"                    # the candidate these rules are read from (revision 2)
+REPO = Path(__file__).resolve().parents[3]   # the checkout whose HEAD holds the text read
 SEEDS = (0, 1, 2)
 ALPHA = 0.05                             # section 0: exact McNemar, p < 0.05
 BOOT_SEED = 20261204                     # section 0: scripts/place_v42_report.py's
@@ -90,6 +92,11 @@ UNLOAD_VAL_AT = (3_900_000, 4_000_000)   # item 1: the last two validations of t
 UNLOAD_VAL_N, UNLOAD_VAL_MIN = 60, 58
 FORCE_LIMIT_N = 50.0                     # items 1 and 3
 UNLOAD_TIME_MAX_S = -0.5                 # item 4
+# items 2-4's script arm (the final review of 2026-12-19, B1): U1's comparator, the speed-matched
+# ScriptedUnloadPolicy in B2's env for evaluation (the window's upper edge +20 mm), never the
+# pilot's own env (window G); probes/ur2_pilot_reading.py --script-env records it in its summary
+UNLOAD_SCRIPT_ENV = "configs/cell_unload_r3b2.yaml"
+UNLOAD_SCRIPT_GRIP_HIGH_M = 0.02
 UNLOAD_PROBES = {                        # seeds: v44_seeds.PROBE_A / PROBE_B / PILOT_PRESENT
     "A": {"n": 100, "seed0": 780600, "tester": None, "min_success": 99,
           "present0": 780300, "max_present_failed": 1},
@@ -709,6 +716,33 @@ def _probe_problems(k: str, p: dict, probes: dict | None = None, run: str = UNLO
         bad.append(f"probe {k}: the policy's rows are not episodes 0-{len(P) - 1} in order")
     if any(r.get("peak_force") is None for r in P):
         bad.append(f"probe {k}: a row without its peak nest force")
+    bad += _script_env_problems(k, s)
+    return bad
+
+
+def _script_env_problems(k: str, s: dict) -> list[str]:
+    """Probe k's script arm ran as U1's comparator (section 4's pilot, the final review of
+    2026-12-19): `summary.script_env` names B2's env for evaluation (UNLOAD_SCRIPT_ENV, its sha256
+    B2's) and its `grip_high` is +20 mm. A probe run without `--script-env` (the script in the
+    pilot's own env, window G) is refused."""
+    se = s.get("script_env")
+    if not isinstance(se, dict):
+        return [f"probe {k}: no summary.script_env: the script arm's env is not recorded (run "
+                f"probes/ur2_pilot_reading.py with --script-env {UNLOAD_SCRIPT_ENV})"]
+    bad = []
+    gh = se.get("grip_high_m")
+    if not isinstance(gh, (int, float)) or abs(float(gh) - UNLOAD_SCRIPT_GRIP_HIGH_M) > 1e-9:
+        bad.append(f"probe {k}: the script arm's grip_high {gh!r} m, not "
+                   f"{UNLOAD_SCRIPT_GRIP_HIGH_M} (U1's comparator: B2's window, +20 mm)")
+    cfg = str(se.get("config") or "")
+    if Path(cfg).name != Path(UNLOAD_SCRIPT_ENV).name:
+        bad.append(f"probe {k}: the script arm ran in {cfg!r}, not {UNLOAD_SCRIPT_ENV} (U1's "
+                   "comparator)")
+    else:
+        from polypanda.training.unload_v2_round import B2_ENV, B2_SHA256
+        if se.get("sha256") != B2_SHA256[B2_ENV][:16]:
+            bad.append(f"probe {k}: the script arm's {cfg} has sha256 {se.get('sha256')!r}, not "
+                       "B2's")
     return bad
 
 
@@ -814,7 +848,9 @@ def read_unload_pilot(cells: list[dict] | None, probe_a: dict | None, probe_b: d
     4. probe A (100, all testers, 780600-780699): at least 99/100, not significantly more
        failures than the script (exact McNemar), and the paired median time (policy - script,
        both successful) at most -0.5 s, its 95 % bootstrap CI below 0 (the probe's own
-       `summary.paired.U2_time.all`, as round 3 read it);
+       `summary.paired.U2_time.all`, as round 3 read it); in probes A and B the script arm is
+       U1's comparator, B2's env for evaluation (+20 mm), the policy arm in its own run's env
+       (window G) (the final review of 2026-12-19; `_script_env_problems`);
     5. the presentation: section 5's scripted presentation, stitched as the chain evaluator
        does, from every successful hand-off of probes A and B at the final checkpoint
        (presentation noise seeds 780300-780429, probe A's 100 then B's 30): at most 1 failed
@@ -1101,6 +1137,19 @@ def _sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()[:16]
 
 
+def prereg_stamp(root: Path = REPO) -> dict:
+    """The pre-registration a reading applies, read from git at `root`'s HEAD, never a constant
+    (the final review of 2026-12-19, S9): the commit that last changed PREREG, and the sha256
+    (16 hex) of its text at HEAD. Outside a git checkout, or with no PREREG at HEAD: None each."""
+    def git(*args):
+        r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+        return r.stdout if r.returncode == 0 else None
+    commit = (git("log", "-1", "--format=%H", "HEAD", "--", PREREG) or "").strip() or None
+    text = git("show", f"HEAD:{PREREG}")
+    return {"commit": commit,
+            "sha256": hashlib.sha256(text.encode()).hexdigest()[:16] if text else None}
+
+
 def _load_tree(spec, root: Path, seen: dict, missing_ok: bool = False):
     """Every string in the spec ending in .json/.jsonl is a file: read it (recorded with its
     sha256); everything else passes through. `missing_ok`: a file that does not exist is None
@@ -1184,7 +1233,10 @@ def main(argv: list[str] | None = None) -> int:
     except (ValueError, KeyError) as e:
         print(f"REFUSE: {e}")
         return 2
-    res = {"gate": a.cmd, "prereg": f"{PREREG} at {PREREG_AT}", "inputs_sha256": seen, **res}
+    st = prereg_stamp()
+    res = {"gate": a.cmd, "prereg": f"{PREREG} at {(st['commit'] or 'no commit')[:7]}",
+           "prereg_commit": st["commit"], "prereg_sha256": st["sha256"], "inputs_sha256": seen,
+           **res}
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, indent=1))
     print(json.dumps({k: res[k] for k in ("gate", "verdict", "problems") if k in res}, indent=1))

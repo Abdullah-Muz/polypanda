@@ -1,6 +1,6 @@
-"""v4.4 unload v2 tooling (docs/v4_4_preregistration.md section 4, revision 2, the CANDIDATE at
-v44-candidates 229fd43: option (a), the presentable hand-off, decided by the user 2026-12-18; the
-text is not yet approved): a policy's unload hand-offs scored through the chain's scripted
+"""v4.4 unload v2 tooling (docs/v4_4_preregistration.md section 4, the text at HEAD; written
+against the CANDIDATE at v44-candidates 229fd43: option (a), the presentable hand-off, decided by
+the user 2026-12-18): a policy's unload hand-offs scored through the chain's scripted
 presentation.
 
 Each episode is the chain evaluator's first two stages (polypanda.evaluation.v44_chain

@@ -1,6 +1,6 @@
 """v4.4 orchestration (NOT pre-registered; reads, and appends only to its own ledger): the round
 counter and the stop rules of the v4.4 pre-registration (`docs/v4_4_preregistration.md`, the
-CANDIDATE at v44-candidates 7a55ac1, with the user's decisions of 2026-12-18).
+text at HEAD; written against the CANDIDATE at v44-candidates 7a55ac1).
 
 The ledger (`~/scratch/logs/v44/ledger.jsonl`) holds one line per reading (a file written by
 `polypanda.evaluation.v44_gates`, or a pilot gate written before its round runs) or milestone,

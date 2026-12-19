@@ -1,6 +1,6 @@
 # v4.4 UNLOAD V2, ROUND 1's ENV: a TEMPLATE (NOT a config; nothing may train on it). The values
-# are the pre-registration's (docs/v4_4_preregistration.md section 4, revision 2, the CANDIDATE at
-# v44-candidates 229fd43; option (a), the presentable hand-off, decided by the user 2026-12-18;
+# are the pre-registration's (docs/v4_4_preregistration.md section 4, the text at HEAD; written against
+# the CANDIDATE at 229fd43; option (a), the presentable hand-off, decided by the user 2026-12-18;
 # the success bonus 10 -> 13 decided by the user 2026-12-18, option (i)). One marker is left, G,
 # and it makes this file refuse to load (polypanda.config.refuse_placeholders, the "[["), so
 # train.py and any launcher reading it refuse. G is measured by scripts/measure_unload_g.py,
@@ -56,10 +56,12 @@ action:
   open_below: -0.5                  # a regrip, only with the module still on its seat
   grip_low: -0.005
   grip_high: "[[AFTER G: G, the grip window's upper edge along the fingers (m over the believed
-    centre), section 4 item 1: the highest candidate at which >= 99 of 100 speed-matched
-    scripted grips placed there on training streams (reset seeds 780500-780599) leave a
-    realized z of 0 mm or below; scripts/measure_unload_g.py's reading, run only after the
-    user's approval of the pre-registration. B2: 0.02]]"
+    centre), section 4 item 1 and section 15: G = min(g*, the median TCP height over the
+    believed centre at the held grip's close over g*'s 100 episodes, rounded down (toward -inf)
+    to the 0.5 mm grid), g* the highest candidate at which >= 99 of 100 speed-matched scripted
+    grips placed there on training streams (reset seeds 780500-780599) leave a realized z of 0 mm
+    or below; scripts/measure_unload_g.py's reading (G_mm), run only after the user's approval
+    of the pre-registration. B2: 0.02]]"
   regrip_rise: 0.002
   grip_speed: 0.015                 # m/s: the grip's stillness rule (round 2)
 compliance:                         # before the hold: the pick's lead limit; while held: the

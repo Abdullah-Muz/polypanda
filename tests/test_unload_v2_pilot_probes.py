@@ -54,6 +54,7 @@ def rig(tmp_path):
     repo = tmp_path / "repo"
     (repo / "configs").mkdir(parents=True)
     (repo / uv.ENV).write_text(_env_yaml())
+    (repo / uv.B2_ENV).write_bytes((ROOT / uv.B2_ENV).read_bytes())   # the script arm's env
     _git(tmp_path, "init", "-q", str(repo))
     _git(repo, "config", "user.email", "rehearsal@example.invalid")
     _git(repo, "config", "user.name", "rehearsal")
@@ -86,6 +87,9 @@ def probe_out(k, run, fail=()):
     S = [{"i": i, "success": True, "time_s": 9.5, "peak_force": 20.0} for i in range(w["n"])]
     return {"summary": {"spec": f"{run}@final", "n": w["n"], "seed0": w["seed0"],
                         "tester": w["tester"],
+                        "script_env": {"config": vg.UNLOAD_SCRIPT_ENV,
+                                       "sha256": uv.B2_SHA256[uv.B2_ENV][:16],
+                                       "grip_high_m": 0.02},
                         "paired": {"U2_time": {"all": {"median_s": -1.5, "ci95_s": [-1.6, -1.4],
                                                        "n": w["n"]}}}},
             "policy_rows": P, "script_rows": S}
@@ -136,10 +140,13 @@ def test_the_plan_is_section_4s(pp, tmp_path):
     run = tmp_path / vg.UNLOAD_PILOT_RUN
     p = {s["name"]: s["args"] for s in pp.plan(run)}
     assert list(p) == ["probe_A", "probe_B", "present_A", "present_B"]
+    # the script arm in B2's env (U1's comparator, +20 mm): the final review of 2026-12-19, B1
     assert p["probe_A"] == ["probes/ur2_pilot_reading.py", f"{run}@final", "--n", "100",
-                            "--seed0", "780600"]
+                            "--seed0", "780600", "--script-env", "configs/cell_unload_r3b2.yaml"]
     assert p["probe_B"] == ["probes/ur2_pilot_reading.py", f"{run}@final", "--n", "30",
-                            "--tester", "TB", "--seed0", "780700"]
+                            "--tester", "TB", "--seed0", "780700", "--script-env",
+                            "configs/cell_unload_r3b2.yaml"]
+    assert pp.SCRIPT_ENV == uv.B2_ENV and pp.script_env_problems(ROOT) == []
     assert p["present_A"] == ["scripts/probe_unload_present.py", "--unload", f"run:{run}@final",
                               "--pilot-probe", "A"]
     assert pp.seed_problems() == []
@@ -161,6 +168,8 @@ def test_the_rehearsal_passes_its_preflight(pp, rig):
     ("no_cells", "eval/cells.jsonl"),
     ("outputs", "written once"),
     ("env", "is not configs/cell_unload_v2.yaml"),
+    ("script_env", "is not B2's"),
+    ("no_script_env", "the script arm's env"),
 ])
 def test_refusals(pp, rig, breaks, why):
     a, text = rig["a"], APPROVED
@@ -188,6 +197,11 @@ def test_refusals(pp, rig, breaks, why):
     elif breaks == "env":
         (rig["run"] / "env_config.yaml").write_text(_env_yaml().replace("success: 13.0",
                                                                         "success: 10.0"))
+    elif breaks == "script_env":
+        p = rig["repo"] / uv.B2_ENV
+        p.write_text(p.read_text() + "\n# changed\n")
+    elif breaks == "no_script_env":
+        (rig["repo"] / uv.B2_ENV).unlink()
     bad = pp.preflight(a, text=text, root=rig["repo"])
     assert any(why in b for b in bad), bad
 
