@@ -495,6 +495,19 @@ def test_an_unreadable_module_goes_to_the_fail_bin(cell):
     assert out["modules"][1]["end"] == "fail_bin" and out["modules"][1]["reason"] == "no_read"
 
 
+def test_each_place_into_the_fail_bin_records_the_modules_already_in_it(cell):
+    """`bin_before` (2026-12-19, descriptive; the bug hunt's F4): the controller's own count of
+    the modules in the FAIL bin when each place into it starts (not the one in the hand), the
+    count by which `sort` has it emptied at `bin_capacity`; a place that misses adds none."""
+    ctl = shift(cell, bad=(0, 1, 2, 3, 4), place=TelePlace(Sched(module_is(1))))
+    assert_recovers(ctl)
+    places = sorted((p for r in ctl.records for p in r.places), key=lambda p: p["t"])
+    assert [p["where"] for p in places] == ["fail_bin"] * 5
+    assert [p["bin_before"] for p in places] == [0, 1, 1, 2, 3]
+    assert [bool(p["ok"]) for p in places] == [True, False, True, True, True]
+    assert ctl.bin_emptied == 1 and ctl.in_bin_now() == []
+
+
 def test_an_unload_that_fails_once_is_regripped(cell):
     out = assert_recovers(shift(cell, unload=TeleUnload(Sched({0}))))
     assert set(ends(out)) == {"pass_tray"}, out

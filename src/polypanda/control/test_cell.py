@@ -1416,12 +1416,18 @@ class TestCellController(ScriptedTending):
         for which in ("pass", "rework"):
             if cell.free_pocket(which) is None:
                 self.collect(which)
-        in_bin = [k for k, c in enumerate(cell.cubes) if cell.module_of(c) is not None
-                  and cell.in_bin(c)]
+        in_bin = self.in_bin_now()
         if len(in_bin) >= self.bin_capacity:
             for k in in_bin:
                 cell.release(k)
             self.bin_emptied += 1
+
+    def in_bin_now(self, but=None) -> list[int]:
+        """The bodies whose modules are in the FAIL bin now (as `sort` counts them to have it
+        emptied), but `but`'s (the module in the hand). Only reads."""
+        cell = self.cell
+        return [k for k, c in enumerate(cell.cubes) if c is not but
+                and cell.module_of(c) is not None and cell.in_bin(c)]
 
     def place_job(self, part, rec: ModuleRecord, where: str, pocket: int | None) -> None:
         """Set the held part into `where` ("pass_tray", "rework_tray" or "fail_bin"; a tray's
@@ -1429,7 +1435,9 @@ class TestCellController(ScriptedTending):
         the default `put`), from the station's rail stop; recorded (ModuleRecord.places: where,
         when, how long; `sort` adds whether it landed there, "ok"; with `force_watch` "2ms",
         into a tray, the cell's tray force over the whole job, "tray_force", and for every
-        place the hand-off's in-hand belief error, `handoff_error`)."""
+        place the hand-off's in-hand belief error, `handoff_error`; into the FAIL bin, the
+        modules already in it as `sort` counts them to have it emptied, "bin_before":
+        descriptive, the bug hunt's F4, 2026-12-19)."""
         cell, cfg = self.cell, self.cell.cell_config
         if where == "fail_bin":
             xy, floor = np.asarray(cell.reject_xy, dtype=float), 0.0
@@ -1440,6 +1448,8 @@ class TestCellController(ScriptedTending):
         t0 = self.now
         n = len(rec.places)
         err = self.handoff_error(part) if self.force_watch == "2ms" else None
+        # (only read: the hand holds `part`, perhaps over the bin's mouth already)
+        before = len(self.in_bin_now(but=part)) if where == "fail_bin" else None
         watch = None
         if self.force_watch == "2ms" and where != "fail_bin":
             # (v4.2 cell: the module against the tray every 2 ms through the whole job, one
@@ -1451,6 +1461,8 @@ class TestCellController(ScriptedTending):
                  "s": round(self.now - t0, 2), **out}
         if watch is not None:
             entry["tray_force"] = round(watch.peak, 1)
+        if before is not None:
+            entry["bin_before"] = before
         if err is not None:
             entry["handoff_error_mm"] = [round(1000 * float(x), 2) for x in err]
             entry["handoff_error_xy_mm"] = round(1000 * float(np.hypot(err[0], err[1])), 2)
