@@ -1,0 +1,22 @@
+# v4.4 UNLOAD V2, ROUND 3's PILOT GATE: a PLACEHOLDER TEMPLATE (refused while a marker is left;
+# and v44_gates.pilot_gate_problems refuses round 3 until section 6 assigns its seeds).
+skill: cell_unload_v2
+round: 3
+run: cell_unload_v2_r3_pilot_seed0
+approved: "[[FOR THE USER: round 3's pilot gate, written and approved before it runs]]"
+items: "[[FOR THE USER: the gate's items]]"
+probes:
+  A:
+    n: 100
+    seed0: "[[FOR THE USER: section 6 assigns no seeds to round 3's pilot]]"
+    tester: null
+    min_success: 99
+    present0: "[[FOR THE USER: presentation seeds]]"
+    max_present_failed: 1
+  B:
+    n: 30
+    seed0: "[[FOR THE USER: reset seeds]]"
+    tester: TB
+    min_success: 29
+    present0: "[[FOR THE USER: presentation seeds]]"
+    max_present_failed: 0

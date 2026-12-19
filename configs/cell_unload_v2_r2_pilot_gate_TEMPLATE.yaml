@@ -1,0 +1,28 @@
+# v4.4 UNLOAD V2, ROUND 2's PILOT GATE: a TEMPLATE, a PROPOSAL for the user (section 4: round 2's
+# "pilot gate written before it runs; probes on 783000-789999"). Refused while a marker is left.
+# Proposed: round 1's five items (v44_gates read_unload_pilot, section 4: validation >= 58/60 at
+# 3.9M and 4M none over 50 N; probe B >= 29/30; no spike over 50 N; probe A >= 99/100, McNemar,
+# paired median <= -0.5 s CI below 0; the presentation: at most 1 failed among probe A's, none
+# among probe B's), the same bars, on fresh seeds inside 783000-789999. The user may change any
+# value before approving; the reader takes them from this file once committed. Copy to
+# configs/cell_unload_v2_r2_pilot_gate.yaml and commit it before round 2's pilot.
+skill: cell_unload_v2
+round: 2
+run: cell_unload_v2_r2_pilot_seed0
+approved: "[[FOR THE USER: 'approved by the user on <date>' once this gate is approved]]"
+items: "round 1's items 1-5 (docs/v4_4_preregistration.md section 4), with the probes below"
+probes:
+  A:                     # all testers (the env's own draw)
+    n: 100
+    seed0: 783000        # reset seeds 783000-783099
+    tester: null
+    min_success: 99
+    present0: 783200     # presentation noise seeds 783200-783299
+    max_present_failed: 1
+  B:                     # the drawer TB
+    n: 30
+    seed0: 783100        # reset seeds 783100-783129
+    tester: TB
+    min_success: 29
+    present0: 783300     # presentation noise seeds 783300-783329
+    max_present_failed: 0

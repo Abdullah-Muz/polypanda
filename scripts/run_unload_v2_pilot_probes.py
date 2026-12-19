@@ -57,11 +57,30 @@ STEPS = ("probe_A", "probe_B", "present_A", "present_B")
 PROBE_RESETS = {"A": vss.PROBE_A, "B": vss.PROBE_B}
 
 
-def plan(run: Path) -> list[dict]:
-    """The four steps: name, the command (after the interpreter), its output, its log."""
+def round_names(rnd: int) -> tuple[str, Path, str]:
+    """(the pilot's run, its GO file, the round's committed env) of unload v2's round `rnd`."""
+    if int(rnd) == 1:
+        return RUN, GO_FILE, ENV
+    return (f"cell_unload_v2_r{rnd}_pilot_seed0", vl.LOGS / "v44" / f"GO_UNLOAD_V2_R{rnd}",
+            f"configs/cell_unload_v2_r{rnd}.yaml")
+
+
+def load_gate(path) -> dict | None:
+    """A later round's committed pilot gate (YAML), or None (round 1)."""
+    if not path:
+        return None
+    import yaml
+    return yaml.safe_load(Path(path).read_text())
+
+
+def plan(run: Path, gate_path: str | None = None) -> list[dict]:
+    """The four steps: name, the command (after the interpreter), its output, its log. A later
+    round: its committed gate's probes (`gate_path`)."""
+    gate = load_gate(gate_path)
+    probes = gate["probes"] if gate else vg.UNLOAD_PROBES
     out = []
     for k in ("A", "B"):
-        p = vg.UNLOAD_PROBES[k]
+        p = probes[k]
         args = ["probes/ur2_pilot_reading.py", f"{run}@final", "--n", str(p["n"])]
         if p["tester"]:
             args += ["--tester", p["tester"]]
@@ -70,8 +89,25 @@ def plan(run: Path) -> list[dict]:
     for k in ("A", "B"):
         out.append({"name": f"present_{k}",
                     "args": ["scripts/probe_unload_present.py", "--unload", f"run:{run}@final",
-                             "--pilot-probe", k]})
+                             "--pilot-probe", k, *(["--gate", str(gate_path)] if gate else [])]})
     return out
+
+
+def gate_seed_problems(gate: dict) -> list[str]:
+    """A later round's probes: its gate readable (v44_gates.pilot_gate_problems) and every seed
+    inside the round's section 6 range (v44_seeds)."""
+    bad = vg.pilot_gate_problems(gate)
+    if bad:
+        return bad
+    rng = vg.LATER_PILOT_SEEDS[int(gate["round"])]
+    for k, p in gate["probes"].items():
+        n = int(p["n"])
+        try:
+            vss.check_seeds(list(range(int(p["seed0"]), int(p["seed0"]) + n))
+                            + list(range(int(p["present0"]), int(p["present0"]) + n)), own=rng)
+        except ValueError as e:
+            bad.append(f"probe {k}: {e}")
+    return bad
 
 
 def seed_problems() -> list[str]:
@@ -103,31 +139,46 @@ def checkpoint_sha(run: Path) -> dict:
     return {f: (sha16(run / f) if (run / f).exists() else None) for f in CHECKPOINT}
 
 
-def env_problems(run: Path, root: Path = ROOT) -> list[str]:
-    """The run trained on round 1's committed env (its env_config.yaml loads equal to
-    configs/cell_unload_v2.yaml)."""
+def env_problems(run: Path, root: Path = ROOT, env: str = ENV) -> list[str]:
+    """The run trained on its round's committed env (its env_config.yaml loads equal to
+    configs/cell_unload_v2.yaml, or a later round's configs/cell_unload_v2_r<r>.yaml)."""
     import yaml
 
     from polypanda.config import from_dict
     from polypanda.environments.cell_unload import CellUnloadConfig
-    if not (root / ENV).exists():
-        return [f"no {ENV} in {root} (round 1's env, committed with G)"]
+    if not (root / env).exists():
+        return [f"no {env} in {root} (the round's env, committed before its pilot)"]
     try:
         got = from_dict(CellUnloadConfig, yaml.safe_load((run / "env_config.yaml").read_text()))
-        want = CellUnloadConfig.from_yaml(root / ENV)
+        want = CellUnloadConfig.from_yaml(root / env)
     except (OSError, ValueError, TypeError) as e:
-        return [f"the run's env or {ENV} does not load: {e}"]
-    return [] if got == want else [f"{run}/env_config.yaml is not {ENV} (the pilot trained on "
+        return [f"the run's env or {env} does not load: {e}"]
+    return [] if got == want else [f"{run}/env_config.yaml is not {env} (the pilot trained on "
                                    "another env)"]
 
 
 def preflight(a, text: str | None = None, root: Path = ROOT) -> list[str]:
     """Every refusal before any physics (empty: run). `text`: the pre-registration at HEAD
-    (default: read from git)."""
+    (default: read from git). A later round (--round 2|3) needs its committed pilot gate
+    (--gate, the file the round sheet names) and spends that gate's seeds for its pilot only."""
     run = Path(a.run)
+    rnd = int(getattr(a, "round", 1) or 1)
+    want_run, _, env = round_names(rnd)
     bad = []
-    if run.name != RUN:
-        bad.append(f"--run {run}: section 4's probes spend their named seeds for {RUN} only")
+    gate_path = getattr(a, "gate", None)
+    if rnd == 1 and gate_path:
+        bad.append("--gate is a later round's (round 1's gate is section 4's)")
+    if rnd > 1:
+        if not gate_path or not Path(gate_path).exists():
+            bad.append(f"round {rnd}: no committed pilot gate (--gate; section 4: written before "
+                       "it runs)")
+        else:
+            gate = load_gate(gate_path)
+            bad += gate_seed_problems(gate)
+            if not bad and int(gate["round"]) != rnd:
+                bad.append(f"--gate is round {gate['round']}'s, not round {rnd}'s")
+    if run.name != want_run:
+        bad.append(f"--run {run}: section 4's probes spend their named seeds for {want_run} only")
     for f in (*CHECKPOINT, CELLS):
         if not (run / f).exists():
             bad.append(f"no {run / f}")
@@ -138,7 +189,8 @@ def preflight(a, text: str | None = None, root: Path = ROOT) -> list[str]:
                    "finished steps and runs the rest)")
     if (out / "reading.json").exists():
         bad.append(f"{out / 'reading.json'} exists: the reading is written once")
-    bad += seed_problems()
+    if rnd == 1:
+        bad += seed_problems()
     if a.g_sweep and not Path(a.g_sweep).exists():
         bad.append(f"no G reading {a.g_sweep}")
     if text is None:
@@ -148,13 +200,13 @@ def preflight(a, text: str | None = None, root: Path = ROOT) -> list[str]:
     bad += vs.go_problems(Path(a.go), GO_KEY, root)
     try:
         st = vl.replay(vl.read_ledger(Path(a.ledger)))
-        why = vl.may_start(st, "unload_v2", 1, "pilot")
+        why = vl.may_start(st, "unload_v2", rnd, "pilot")
         if why:
             bad.append(f"the ledger: {why}")
     except ValueError as e:
         bad.append(f"the ledger breaks the rules: {e}")
     if not bad:
-        bad += env_problems(run, root)
+        bad += env_problems(run, root, env)
     return bad
 
 
@@ -207,7 +259,8 @@ def run_all(a, runner=subprocess_runner, python: str = sys.executable, root: Pat
     before = checkpoint_sha(run)
     env = child_env(root)
     status = {}
-    for st in plan(run):
+    gate_path = getattr(a, "gate", None)
+    for st in plan(run, gate_path):
         dest = out / f"{st['name']}.json"
         if dest.exists():
             status[st["name"]] = "kept (finished before)"
@@ -223,7 +276,8 @@ def run_all(a, runner=subprocess_runner, python: str = sys.executable, root: Pat
         files[s] = json.loads(p.read_text()) if p.exists() else None
     cons = consistency(run, before, files)
     spec = {"cells": str(run / CELLS), **{s: str(out / f"{s}.json") for s in STEPS},
-            **({"g_sweep": str(Path(a.g_sweep).resolve())} if a.g_sweep else {})}
+            **({"g_sweep": str(Path(a.g_sweep).resolve())} if a.g_sweep else {}),
+            **({"gate": load_gate(gate_path)} if gate_path else {})}
     (out / "spec.json").write_text(json.dumps(spec, indent=1))
     (out / "consistency.json").write_text(json.dumps(cons, indent=1))
     rc = vg.main(["unload-pilot", "--in", str(out / "spec.json"), "--out",
@@ -243,17 +297,26 @@ def run_all(a, runner=subprocess_runner, python: str = sys.executable, root: Pat
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--run", required=True, help=f"the pilot's run dir (.../{RUN})")
+    ap.add_argument("--round", type=int, choices=(1, 2, 3), default=1,
+                    help="unload v2's round (2, 3: the pilot gate --gate, committed before it ran)")
+    ap.add_argument("--gate", help="a later round's committed pilot gate "
+                                   "(configs/cell_unload_v2_r<r>_pilot_gate.yaml)")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--g-sweep", help="G's sweep reading (scripts/measure_unload_g.py), reported")
     ap.add_argument("--nice", type=int, default=10)
-    ap.add_argument("--go", default=str(GO_FILE))
+    ap.add_argument("--go", help="the GO file (default ~/scratch/logs/v44/GO_UNLOAD_V2_R<r>)")
     ap.add_argument("--ledger", default=str(vl.LEDGER))
     ap.add_argument("--resume", action="store_true",
                     help="keep the finished steps' outputs (a crashed step only is rerun)")
     ap.add_argument("--dry-run", action="store_true", help="the checks and the commands only")
     a = ap.parse_args(argv)
+    if a.go is None:
+        a.go = str(round_names(a.round)[1])
     bad = preflight(a)
-    for st in plan(Path(a.run)):
+    if a.round > 1 and (not a.gate or not Path(a.gate).exists()):
+        print("REFUSE:\n  " + "\n  ".join(bad))
+        return 2
+    for st in plan(Path(a.run), a.gate if a.round > 1 else None):
         print("step:", st["name"], "nice -n", a.nice, sys.executable, *st["args"], "--out",
               str(Path(a.out_dir) / f"{st['name']}.json"))
     print("then: the consistency checks, and v44_gates unload-pilot ->",
@@ -271,7 +334,7 @@ def main(argv: list[str] | None = None) -> int:
                       "problems": r.get("problems")}, indent=1))
     if r.get("verdict") in ("GO", "NO-GO"):
         print("to record it (the user's step): python -m polypanda.evaluation.v44_ledger record "
-              "--kind pilot --skill unload_v2 --round 1 --reading "
+              f"--kind pilot --skill unload_v2 --round {a.round} --reading "
               f"{Path(a.out_dir) / 'reading.json'}")
     return 0 if res["reading"] is not None else 2
 

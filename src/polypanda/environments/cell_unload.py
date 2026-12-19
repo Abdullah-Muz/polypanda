@@ -211,6 +211,12 @@ class UnloadActionConfig:
     # policy started at 43-98 mm/s, and every one of its 2 ms nest-force spikes over 50 N came
     # in such a moving grip. None: no rule (round 1, the env as built).
     grip_speed: float | None = None
+    # v4.4 unload v2 round 2 (docs/v4_4_preregistration.md section 4: "the rest of the narrower
+    # grip window ... aimed along the pads at the camera estimate"): a grasp cycle starts only
+    # with the TCP within this of the believed module's centre (the camera's estimate, `origin`)
+    # along the pads (the TCP frame's x, `pad_offset`), else "grip_blocked" as the window along
+    # the fingers. None: no rule (B2, round 1, every earlier env).
+    grip_pad: float | None = None
 
 
 @dataclass(frozen=True)
@@ -897,6 +903,13 @@ class CellUnloadEnv(InsertionEnv):
                                  self.arm.tcp_site, v, 0)
         return float(np.linalg.norm(v[3:]))
 
+    def pad_offset(self) -> float:
+        """The TCP's offset (m) from the believed module's centre (the camera's estimate,
+        `origin`) along the pads: the TCP frame's x axis, as in_hand's x (a read only)."""
+        d = self.data
+        R = d.site_xmat[self.arm.tcp_site].reshape(3, 3)
+        return float(R[:, 0] @ (d.site_xpos[self.arm.tcp_site] - self.origin))
+
     def hand_yaw(self) -> float:
         meas = closing_yaw(self.data.site_xmat[self.arm.tcp_site].reshape(3, 3))
         return self.target_yaw + _wrap(meas - self.target_yaw)
@@ -1013,6 +1026,8 @@ class CellUnloadEnv(InsertionEnv):
                 dz = float(self.data.site_xpos[self.arm.tcp_site][2] - self.origin[2])
                 if not c.grip_low <= dz <= c.grip_high:
                     self.stats["grip_blocked"] += 1
+                elif c.grip_pad is not None and abs(self.pad_offset()) > c.grip_pad:
+                    self.stats["grip_blocked"] += 1          # (v4.4 round 2's pad window)
                 elif c.grip_speed is not None and self.tcp_speed() > c.grip_speed:
                     self.stats["grip_moving"] += 1          # (round 2's stillness rule)
                 else:

@@ -47,29 +47,38 @@
 # the machine with this launch's (trainings, evaluations, probes, cell shifts:
 # polypanda.training.v44_jobs); 3.5 GB a run plus 3 GB available (section 9). --dry-run prints
 # every check and the exact commands, and writes nothing.
+#
+# Rounds 2 and 3 (--round 2|3; section 0: one change per round, committed before it trains; the
+# ledger's round counter decides what may start): the same launcher on that round's files
+# (polypanda.training.unload_v2_later): the sheet configs/cell_unload_v2_r<R>_sheet.yaml, the env
+# configs/cell_unload_v2_r<R>.yaml and PPO configs/cell_unload_v2_r<R>_ppo.yaml (the previous
+# round's but the round's one change, its sha256 recorded), the pilot gate
+# configs/cell_unload_v2_r<R>_pilot_gate.yaml (written and approved before the round runs), all
+# committed; round 2's source rows committed; round 3 refused until its change's code and the
+# user's approval are in. Runs cell_unload_v2_r<R>_{pilot_seed0,seed<s>}; GO marker
+# ~/scratch/logs/v44/GO_UNLOAD_V2_R<R>; logs ~/scratch/logs/v44_unload_v2_r<R>/. The pilot's
+# probes run with its committed gate (run_unload_v2_pilot_probes.py --round R --gate ...).
 set -u
 SELF=$(readlink -f "$0")
 REPO=$HOME/projects/polypanda_v44code
 BRANCH=v44-place-v2-code
-HERE=$HOME/scratch/logs/v44_unload_v2_r1
+HERE=""
 RUNS=$HOME/projects/polypanda/runs
-GO=$HOME/scratch/logs/v44/GO_UNLOAD_V2_R1
+GO=""
 LEDGER=$HOME/scratch/logs/v44/ledger.jsonl
 PY_OVERRIDE=""; MEM_OVERRIDE=""; JOBS_OVERRIDE=""
-MODE=""; DRY=0; NICE=10; ATONCE=2; OVERRIDE=0; JOBPAT=()
+MODE=""; DRY=0; NICE=10; ATONCE=2; OVERRIDE=0; JOBPAT=(); RND=1
 # Memory, in MiB (MemAvailable): section 9, 3.5 GB a process plus 3 GB free, two at once at most
 # (v4.2's unload runs: 4 envs and the learner, as the place's).
 PER_RUN_MB=3584; RESERVE_MB=3072; MAX_JOBS=2
 gb() { awk -v m="$1" 'BEGIN {printf "%.1f", m / 1024}'; }
-PILOT_RUN=cell_unload_v2_r1_pilot_seed0; PILOT_SEED=0
-CFG=configs/cell_unload_v2_ppo.yaml; SEEDS="0 1 2"
-SHEET=configs/cell_unload_v2_r1_sheet.yaml
-TRACKED="$SHEET configs/cell_unload_v2.yaml $CFG configs/cell_unload_r3b2.yaml configs/cell_unload_ppo_r3b2.yaml"
+PILOT_SEED=0; SEEDS="0 1 2"
 PREREG=docs/v4_4_preregistration.md; PREREG_DRAFT=docs/v4_4_preregistration_DRAFT.md
 PROBES=scripts/run_unload_v2_pilot_probes.py
 while [ $# -gt 0 ]; do
   case "$1" in
     pilot|seeds) MODE=$1; shift ;;
+    --round) RND=$2; shift 2 ;;
     --dry-run) DRY=1; shift ;;
     --nice) NICE=$2; shift 2 ;;
     --at-once) ATONCE=$2; shift 2 ;;
@@ -86,11 +95,26 @@ while [ $# -gt 0 ]; do
     *) echo "unknown option $1"; exit 2 ;;
   esac
 done
-[ -n "$MODE" ] || { echo "usage: launch_unload_v2.sh pilot|seeds [--dry-run] [--nice N] [--at-once 1|2]"; exit 2; }
+[ -n "$MODE" ] || { echo "usage: launch_unload_v2.sh pilot|seeds [--round 1|2|3] [--dry-run] [--nice N] [--at-once 1|2]"; exit 2; }
+case "$RND" in 1|2|3) ;; *) echo "--round is 1, 2 or 3"; exit 2 ;; esac
+[ -n "$HERE" ] || HERE=$HOME/scratch/logs/v44_unload_v2_r$RND
+[ -n "$GO" ] || GO=$HOME/scratch/logs/v44/GO_UNLOAD_V2_R$RND
+PILOT_RUN=cell_unload_v2_r${RND}_pilot_seed0; SEEDRUN=cell_unload_v2_r${RND}_seed
+if [ "$RND" = 1 ]; then
+  CFG=configs/cell_unload_v2_ppo.yaml; ENVF=configs/cell_unload_v2.yaml
+  SHEET=configs/cell_unload_v2_r1_sheet.yaml; GATE=""
+  TRACKED="$SHEET $ENVF $CFG configs/cell_unload_r3b2.yaml configs/cell_unload_ppo_r3b2.yaml"
+else
+  CFG=configs/cell_unload_v2_r${RND}_ppo.yaml; ENVF=configs/cell_unload_v2_r$RND.yaml
+  SHEET=configs/cell_unload_v2_r${RND}_sheet.yaml; GATE=configs/cell_unload_v2_r${RND}_pilot_gate.yaml
+  if [ "$RND" = 2 ]; then BASE="configs/cell_unload_v2.yaml configs/cell_unload_v2_ppo.yaml"
+  else BASE="configs/cell_unload_v2_r2.yaml configs/cell_unload_v2_r2_ppo.yaml"; fi
+  TRACKED="$SHEET $ENVF $CFG $GATE $BASE"
+fi
 CHILD=${V44_UNLOAD_CHILD:-0}
 STARTED="$HERE/$MODE.started"; CHAIN="$HERE/chain.log"
 if [ "$MODE" = pilot ]; then RUNNAMES=$PILOT_RUN; ATONCE=1
-else RUNNAMES=""; for s in $SEEDS; do RUNNAMES="$RUNNAMES cell_unload_v2_r1_seed$s"; done; fi
+else RUNNAMES=""; for s in $SEEDS; do RUNNAMES="$RUNNAMES ${SEEDRUN}$s"; done; fi
 
 # --- the detached part (after every check and the run-once marker) --------------------------------
 export PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
@@ -133,7 +157,8 @@ probes() {      # the pilot's probes, the consistency checks and its gate readin
     || { log "pilot probes NOT STARTED: HEAD moved since the launch"; return 1; }
   log "pilot probes start"
   ( cd "$REPO" && PYTHONPATH="$REPO/src" MUJOCO_GL="${MUJOCO_GL:-egl}" .venv/bin/python $PROBES \
-      --run "$RUNS/$PILOT_RUN" --out-dir "$HERE/pilot_probes" --nice "$NICE" \
+      --run "$RUNS/$PILOT_RUN" --round "$RND" ${GATE:+--gate "$GATE"} \
+      --out-dir "$HERE/pilot_probes" --nice "$NICE" \
       > "$HERE/pilot_probes.log" 2>&1 < /dev/null )
   rc=$?
   log "pilot probes ended exit $rc (reading: $HERE/pilot_probes/reading.json)"
@@ -144,14 +169,14 @@ if [ "$CHILD" = 1 ]; then
     train $CFG $PILOT_SEED $PILOT_RUN && probes
     log "PILOT DONE"
   elif [ "$ATONCE" = 2 ]; then
-    train $CFG 0 cell_unload_v2_r1_seed0 &
+    train $CFG 0 ${SEEDRUN}0 &
     sleep 60
-    train $CFG 1 cell_unload_v2_r1_seed1 &
+    train $CFG 1 ${SEEDRUN}1 &
     wait
-    train $CFG 2 cell_unload_v2_r1_seed2
+    train $CFG 2 ${SEEDRUN}2
     log "SEEDS DONE"
   else
-    for s in $SEEDS; do train $CFG $s cell_unload_v2_r1_seed$s; done
+    for s in $SEEDS; do train $CFG $s ${SEEDRUN}$s; done
     log "SEEDS DONE"
   fi
   exit 0
@@ -163,7 +188,7 @@ CHECKLOG=$(mktemp); trap 'rm -f "$CHECKLOG"' EXIT   # kept in $HERE only on a la
 say() { echo "$(date '+%F %T') $*" | tee -a "$CHECKLOG"; }
 bad() { say "  REFUSE: $*"; FAIL=1; }
 ok() { say "  ok: $*"; }
-say "unload v2 round 1, $MODE$([ $DRY = 1 ] && echo ' (DRY RUN: nothing will be launched or written)'), repo $REPO, branch $BRANCH, logs $HERE, runs $RUNS, GO $GO, ledger $LEDGER"
+say "unload v2 round $RND, $MODE$([ $DRY = 1 ] && echo ' (DRY RUN: nothing will be launched or written)'), repo $REPO, branch $BRANCH, logs $HERE, runs $RUNS, GO $GO, ledger $LEDGER"
 [ $OVERRIDE = 1 ] && [ $DRY = 0 ] && { say "REFUSED: --repo/--branch/--logs/--runs/--python/--mem-gb/--jobs/--go/--ledger are for --dry-run only"; exit 3; }
 [ "$ATONCE" = 1 ] || [ "$ATONCE" = 2 ] || { say "REFUSED: --at-once is 1 or 2"; exit 3; }
 [[ "$NICE" =~ ^[0-9]+$ ]] || { say "REFUSED: --nice is 0-19"; exit 3; }
@@ -250,7 +275,7 @@ else ok "no $PREREG_DRAFT in the tree"; fi
 for f in $TRACKED $PROBES; do
   git ls-files --error-unmatch "$f" > /dev/null 2>&1 && ok "committed: $f" || bad "not committed: $f"
 done
-if [ -n "$PY" ]; then
+if [ -n "$PY" ] && [ "$RND" = 1 ]; then
   out=$(PYTHONPATH="$REPO/src" nice -n 19 "$PY" -m polypanda.training.unload_v2_round check --repo . --mode "$MODE" 2>&1)
   echo "$out" | sed 's/^/  /' | while IFS= read -r l; do say "$l"; done
   echo "$out" | grep -q '^ok: ' || FAIL=1
@@ -258,6 +283,17 @@ if [ -n "$PY" ]; then
   if [ -n "$g_reading" ]; then
     git ls-files --error-unmatch "$g_reading" > /dev/null 2>&1 && ok "committed: G's reading $g_reading" \
       || bad "not committed: G's reading $g_reading"
+  fi
+elif [ -n "$PY" ]; then
+  out=$(PYTHONPATH="$REPO/src" nice -n 19 "$PY" -m polypanda.training.unload_v2_later check --repo . --round "$RND" --ledger "$LEDGER" 2>&1)
+  echo "$out" | sed 's/^/  /' | while IFS= read -r l; do say "$l"; done
+  echo "$out" | grep -q '^ok: ' || FAIL=1
+  if [ "$RND" = 2 ]; then   # the rows round 2's values were read from, committed
+    srcs=$(PYTHONPATH="$REPO/src" "$PY" -c 'import sys, yaml; [print(f["path"]) for f in yaml.safe_load(open(sys.argv[1]))["change"]["source"]["files"]]' "$SHEET" 2>/dev/null)
+    for s in $srcs; do
+      git ls-files --error-unmatch "$s" > /dev/null 2>&1 && ok "committed: round 2's source rows $s" \
+        || bad "not committed: round 2's source rows $s"
+    done
   fi
 else
   bad "the round's content checks need python"
@@ -267,19 +303,19 @@ fi
 # round; the seeds only after the pilot's GO; the sets and the pool drawn before a pilot)
 if [ -n "$PY" ]; then
   out=$(PYTHONPATH="$REPO/src" nice -n 19 "$PY" -m polypanda.evaluation.v44_ledger may --ledger "$LEDGER" \
-        --skill unload_v2 --round 1 --step "$MODE" 2>&1)
+        --skill unload_v2 --round "$RND" --step "$MODE" 2>&1)
   echo "$out" | sed 's/^/  /' | while IFS= read -r l; do say "$l"; done
   echo "$out" | grep -q '^ok: ' || FAIL=1
 fi
 
 # run dirs and logs (this round's names only: nothing of v4.2's can match)
 for n in $RUNNAMES; do
-  case "$n" in cell_unload_v2_r1_*) ;; *) bad "run name $n"; continue ;; esac
+  case "$n" in cell_unload_v2_r${RND}_*) ;; *) bad "run name $n"; continue ;; esac
   [ -e "$RUNS/$n" ] && bad "run dir $RUNS/$n exists" || ok "no run dir $n yet"
   [ -e "$HERE/$n.log" ] && bad "log $HERE/$n.log exists" || ok "no log $n.log yet"
 done
 if [ "$MODE" = pilot ]; then
-  for s in $SEEDS; do [ -e "$RUNS/cell_unload_v2_r1_seed$s" ] && bad "a seed's run dir exists before the pilot: cell_unload_v2_r1_seed$s"; done
+  for s in $SEEDS; do [ -e "$RUNS/${SEEDRUN}$s" ] && bad "a seed's run dir exists before the pilot: ${SEEDRUN}$s"; done
   [ -e "$HERE/pilot_probes" ] && bad "$HERE/pilot_probes exists before the pilot"
 fi
 
@@ -303,11 +339,11 @@ say "the commands (from $REPO, PYTHONPATH=$REPO/src, nice $NICE; each after a sl
 cmd() { echo "    PYTHONPATH=$REPO/src nice -n $NICE /usr/bin/time -v .venv/bin/python scripts/train.py --config $1 --seed $2 --name $3 --runs-dir $RUNS > $HERE/$3.log 2>&1 < /dev/null"; }
 if [ "$MODE" = pilot ]; then
   cmd $CFG $PILOT_SEED $PILOT_RUN
-  echo "  then: PYTHONPATH=$REPO/src MUJOCO_GL=${MUJOCO_GL:-egl} .venv/bin/python $PROBES --run $RUNS/$PILOT_RUN --out-dir $HERE/pilot_probes --nice $NICE > $HERE/pilot_probes.log 2>&1"
+  echo "  then: PYTHONPATH=$REPO/src MUJOCO_GL=${MUJOCO_GL:-egl} .venv/bin/python $PROBES --run $RUNS/$PILOT_RUN --round $RND${GATE:+ --gate $GATE} --out-dir $HERE/pilot_probes --nice $NICE > $HERE/pilot_probes.log 2>&1"
 elif [ "$ATONCE" = 2 ]; then
-  echo "  together:"; cmd $CFG 0 cell_unload_v2_r1_seed0; cmd $CFG 1 cell_unload_v2_r1_seed1
-  echo "  then:"; cmd $CFG 2 cell_unload_v2_r1_seed2
-else for s in $SEEDS; do cmd $CFG $s cell_unload_v2_r1_seed$s; done; fi
+  echo "  together:"; cmd $CFG 0 ${SEEDRUN}0; cmd $CFG 1 ${SEEDRUN}1
+  echo "  then:"; cmd $CFG 2 ${SEEDRUN}2
+else for s in $SEEDS; do cmd $CFG $s ${SEEDRUN}$s; done; fi
 
 if [ $FAIL = 1 ]; then say "REFUSED: nothing launched"; exit 3; fi
 if [ $DRY = 1 ]; then say "DRY RUN: every check passed; nothing launched"; exit 0; fi
@@ -321,6 +357,6 @@ flock -n 9 || { say "REFUSED: another launch holds $HERE/.launch.lock"; exit 3; 
 cp "$CHECKLOG" "$HERE/${MODE}_check_$(date +%Y%m%d_%H%M%S).log"
 log "$MODE launched at $HEAD prereg $PR"
 PASS=(); for ((k = 1; k < ${#JOBPAT[@]}; k += 2)); do PASS+=(--job-pattern "${JOBPAT[$k]}"); done
-setsid -f env V44_UNLOAD_CHILD=1 bash "$SELF" "$MODE" --nice "$NICE" --at-once "$ATONCE" "${PASS[@]}" \
+setsid -f env V44_UNLOAD_CHILD=1 bash "$SELF" "$MODE" --round "$RND" --nice "$NICE" --at-once "$ATONCE" "${PASS[@]}" \
   > "$HERE/$MODE.out" 2>&1 < /dev/null 9>&-
 say "LAUNCHED $MODE detached: progress $CHAIN, output $HERE/$MODE.out, logs $HERE/<run>.log"

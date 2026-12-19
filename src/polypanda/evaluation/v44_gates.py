@@ -630,14 +630,16 @@ def _run_name(spec) -> str:
     return Path(str(spec or "").removeprefix("run:").partition("@")[0].rstrip("/")).name
 
 
-def _probe_problems(k: str, p: dict) -> list[str]:
+def _probe_problems(k: str, p: dict, probes: dict | None = None, run: str = UNLOAD_PILOT_RUN
+                    ) -> list[str]:
     """probes/ur2_pilot_reading.py's output for probe k: the pilot's final checkpoint, section
-    4's n, reset seeds and tester, the script's rows paired."""
-    want, s = UNLOAD_PROBES[k], p.get("summary") or {}
+    4's n, reset seeds and tester (a later round: its committed gate's), the script's rows
+    paired."""
+    want, s = (probes or UNLOAD_PROBES)[k], p.get("summary") or {}
     bad = []
     spec = str(s.get("spec", ""))
-    if _run_name(spec) != UNLOAD_PILOT_RUN or not spec.endswith("@final"):
-        bad.append(f"probe {k}: spec {s.get('spec')!r}, not {UNLOAD_PILOT_RUN}@final")
+    if _run_name(spec) != run or not spec.endswith("@final"):
+        bad.append(f"probe {k}: spec {s.get('spec')!r}, not {run}@final")
     P, S = p.get("policy_rows") or [], p.get("script_rows") or []
     if s.get("n") != want["n"] or len(P) != want["n"]:
         bad.append(f"probe {k}: n {s.get('n')} (rows {len(P)}), not {want['n']}")
@@ -684,13 +686,14 @@ def _unload_differs(u: dict, q: dict, tol: float = 1e-6) -> list[str]:
     return out
 
 
-def _present_problems(k: str, p: dict, probe: dict | None) -> list[str]:
+def _present_problems(k: str, p: dict, probe: dict | None, probes: dict | None = None,
+                      run: str = UNLOAD_PILOT_RUN) -> list[str]:
     """scripts/probe_unload_present.py --pilot-probe k's output: the pilot's final checkpoint,
     probe k's reset seeds and its presentation seeds one an episode, the rendered judge, every
     successful hand-off presented; its unloads the probe's own (the same draws, deterministic):
     each episode's success, failure kind, time and grip belief equal to probe k's row (revision
-    3; PROBE_AGREE_KEYS), else INCOMPLETE."""
-    want = UNLOAD_PROBES[k]
+    3; PROBE_AGREE_KEYS), else INCOMPLETE. A later round: its committed gate's probes and run."""
+    want = (probes or UNLOAD_PROBES)[k]
     bad = []
     e = p.get("episodes") or {}
     if (e.get("probe"), e.get("n"), e.get("seed0"), e.get("present0"), e.get("tester")) != (
@@ -701,8 +704,8 @@ def _present_problems(k: str, p: dict, probe: dict | None) -> list[str]:
         bad.append(f"presentation {k}: judge {p.get('judge')!r}, not the rendered rule")
     arm = (p.get("arms") or {}).get("policy") or {}
     spec = str(arm.get("unload", ""))
-    if _run_name(spec) != UNLOAD_PILOT_RUN or not spec.endswith("@final"):
-        bad.append(f"presentation {k}: unload {spec!r}, not {UNLOAD_PILOT_RUN}@final")
+    if _run_name(spec) != run or not spec.endswith("@final"):
+        bad.append(f"presentation {k}: unload {spec!r}, not {run}@final")
     rows = arm.get("rows") or []
     if [r.get("i") for r in rows] != list(range(want["n"])):
         bad.append(f"presentation {k}: {len(rows)} rows, not episodes 0-{want['n'] - 1}")
@@ -746,7 +749,7 @@ def _by_tester(rows: list[dict]) -> dict:
 
 def read_unload_pilot(cells: list[dict] | None, probe_a: dict | None, probe_b: dict | None,
                       present_a: dict | None, present_b: dict | None,
-                      g_sweep: dict | None = None) -> dict:
+                      g_sweep: dict | None = None, gate: dict | None = None) -> dict:
     """Section 4, unload v2 round 1's pilot (`cell_unload_v2_r1_pilot_seed0`, 4M steps, training
     stream only). GO if round 3's items 1-4 (docs/v4_2_unload_r3.md section 4) hold on round 3's
     probes A and B drawn on fresh v4.4 reset seeds, and item 5:
@@ -766,10 +769,21 @@ def read_unload_pilot(cells: list[dict] | None, probe_a: dict | None, probe_b: d
        (success, failure kind, time and grip belief; revision 3), else INCOMPLETE.
     Missing or malformed data makes the verdict INCOMPLETE, never NO-GO. Reported, not gating:
     the realized z and twist at the hand-off by tester, and G's sweep (`g_sweep`,
-    scripts/measure_unload_g.py's reading). A NO-GO pilot ends round 1 (section 0)."""
+    scripts/measure_unload_g.py's reading). A NO-GO pilot ends round 1 (section 0).
+
+    `gate`: a later round's pilot gate (section 4: "its pilot gate written before it runs";
+    configs/cell_unload_v2_r<r>_pilot_gate.yaml, committed, approved, `pilot_gate_problems`):
+    the same five items with that gate's run and probes (n, reset and presentation seeds, tester,
+    the bars). None: round 1's, as above."""
+    rnd, run, P_ = 1, UNLOAD_PILOT_RUN, UNLOAD_PROBES
+    problems: list[str] = []
+    if gate is not None:
+        problems += pilot_gate_problems(gate)
+        if not problems:
+            rnd, run, P_ = int(gate["round"]), gate["run"], gate["probes"]
     missing = [k for k, v in (("cells", cells), ("probe_A", probe_a), ("probe_B", probe_b),
                               ("present_A", present_a), ("present_B", present_b)) if v is None]
-    problems = [f"{k} missing" for k in missing]
+    problems += [f"{k} missing" for k in missing]
     items: dict = {}
     if cells is not None:
         got, ok = {}, True
@@ -789,14 +803,15 @@ def read_unload_pilot(cells: list[dict] | None, probe_a: dict | None, probe_b: d
     good = {}
     for k, p in probes.items():
         if p is not None:
-            bad = _probe_problems(k, p)
+            bad = _probe_problems(k, p, P_, run)
             problems += bad
             good[k] = not bad
     if good.get("B"):
         P = probe_b["policy_rows"]
         ok = sum(bool(r["success"]) for r in P)
-        items["2_probe_B"] = {"holds": ok >= UNLOAD_PROBES["B"]["min_success"],
-                              "value": f"{ok}/{len(P)}", "bar": ">= 29/30"}
+        items["2_probe_B"] = {"holds": ok >= P_["B"]["min_success"],
+                              "value": f"{ok}/{len(P)}",
+                              "bar": f">= {P_['B']['min_success']}/{P_['B']['n']}"}
     if good.get("A") and good.get("B"):
         sp = {k: sum(r["peak_force"] > FORCE_LIMIT_N for r in probes[k]["policy_rows"])
               for k in ("A", "B")}
@@ -815,17 +830,18 @@ def read_unload_pilot(cells: list[dict] | None, probe_a: dict | None, probe_b: d
         med, ci = t.get("median_s"), t.get("ci95_s")
         faster = med is not None and med <= UNLOAD_TIME_MAX_S and ci[1] < 0
         items["4_probe_A"] = {
-            "holds": ok >= UNLOAD_PROBES["A"]["min_success"] and not (b > c and pv < ALPHA)
+            "holds": ok >= P_["A"]["min_success"] and not (b > c and pv < ALPHA)
             and faster,
             "value": {"policy": f"{ok}/{len(P)}", "only_policy": b, "only_script": c,
                       "mcnemar_p": round(pv, 4), "median_s": med, "ci95_s": ci},
-            "bar": ">= 99/100, McNemar; paired median <= -0.5 s, 95 % CI below 0"}
+            "bar": f">= {P_['A']['min_success']}/{P_['A']['n']}, McNemar; paired median "
+                   "<= -0.5 s, 95 % CI below 0"}
     pres = {"A": present_a, "B": present_b}
     five, by_t = {}, {}
     for k, p in pres.items():
         if p is None:
             continue
-        bad = _present_problems(k, p, probes[k] if good.get(k) else None)
+        bad = _present_problems(k, p, probes[k] if good.get(k) else None, P_, run)
         problems += bad
         if bad:
             continue
@@ -837,30 +853,99 @@ def read_unload_pilot(cells: list[dict] | None, probe_a: dict | None, probe_b: d
             kinds[str(r["present"].get("failure"))] = kinds.get(
                 str(r["present"].get("failure")), 0) + 1
         five[k] = {"presented": len(shown), "failed": len(failed),
-                   "max": UNLOAD_PROBES[k]["max_present_failed"],
+                   "max": P_[k]["max_present_failed"],
                    "failed_by_kind": dict(sorted(kinds.items())),
                    "failed_episodes": [r["i"] for r in failed],
-                   "holds": len(failed) <= UNLOAD_PROBES[k]["max_present_failed"]}
+                   "holds": len(failed) <= P_[k]["max_present_failed"]}
         by_t[k] = _by_tester(rows)
     if set(five) == {"A", "B"}:
         items["5_presentation"] = {"holds": all(v["holds"] for v in five.values()),
                                    "value": five,
-                                   "bar": "at most 1 failed presentation among probe A's "
-                                          "successful hand-offs, none among probe B's"}
+                                   "bar": f"at most {P_['A']['max_present_failed']} failed "
+                                          "presentation(s) among probe A's successful "
+                                          f"hand-offs, at most {P_['B']['max_present_failed']} "
+                                          "among probe B's"}
     complete = not problems and len(items) == 5
     if not complete and not problems:
         problems.append(f"items read: {sorted(items)}, not all five")
     verdict = ("INCOMPLETE" if problems
                else "GO" if all(v["holds"] for v in items.values()) else "NO-GO")
-    return {"rule": f"{PREREG} section 4 (unload v2 round 1's pilot)", "verdict": verdict,
+    return {"rule": f"{PREREG} section 4 (unload v2 round {rnd}'s pilot"
+                    + (", its committed gate)" if gate is not None else ")"),
+            "round": rnd, "run": run, "verdict": verdict,
             "problems": problems, "items": dict(sorted(items.items())),
             "failed": sorted(k for k, v in items.items() if not v["holds"]),
             "reported": {"realized_z_and_twist_by_tester": by_t,
                          "g_sweep": None if g_sweep is None else
                          (g_sweep.get("reading") or g_sweep)},
-            "on_no_go": "section 0: a NO-GO pilot ends round 1 (no seed of the round trains; "
-                        "the round counts as one of the three); round 2's one change gets its "
-                        "own single pilot"}
+            "on_no_go": f"section 0: a NO-GO pilot ends round {rnd} (no seed of the round "
+                        "trains; the round counts as one of the three); the next round's one "
+                        "change gets its own single pilot"}
+
+
+# a later round's pilot gate (unload v2 rounds 2 and 3; section 4: "its pilot gate written
+# before it runs"; section 6: round 2's pilot and probes on 783000-789999; round 3 has none)
+LATER_PILOT_SEEDS = {2: (783000, 789999)}
+GATE_PROBE_KEYS = ("n", "seed0", "tester", "min_success", "present0", "max_present_failed")
+
+
+def pilot_gate_problems(gate: dict) -> list[str]:
+    """Why `gate` (a later round's committed pilot gate, configs/cell_unload_v2_r<r>_pilot_gate
+    .yaml loaded) cannot be read (empty: it can): round 2 or 3, its run that round's pilot, probes
+    A and B with every GATE_PROBE_KEYS (B at one tester), their reset and presentation seeds
+    inside the round's section 6 range and apart, the bars within n, no placeholder left (the
+    user's approval written in)."""
+    from polypanda.config import placeholders
+    if not isinstance(gate, dict):
+        return [f"the pilot gate is {type(gate).__name__}, not a mapping"]
+    left = placeholders(gate)
+    if left:
+        return ["the pilot gate is not filled and approved: " + "; ".join(left)]
+    out = []
+    try:
+        rnd = int(gate.get("round"))
+    except (TypeError, ValueError):
+        return [f"the pilot gate's round {gate.get('round')!r}"]
+    if rnd not in (2, 3):
+        return [f"the pilot gate's round {rnd}: a later round's (2 or 3); round 1's is section 4's"]
+    if gate.get("run") != f"cell_unload_v2_r{rnd}_pilot_seed0":
+        out.append(f"the pilot gate's run {gate.get('run')!r}, not "
+                   f"cell_unload_v2_r{rnd}_pilot_seed0")
+    if not gate.get("approved"):
+        out.append("the pilot gate has no `approved` line (the user's)")
+    rng = LATER_PILOT_SEEDS.get(rnd)
+    if rng is None:
+        out.append(f"section 6 assigns no reset or presentation seeds to round {rnd}'s pilot")
+    probes = gate.get("probes") or {}
+    if sorted(probes) != ["A", "B"]:
+        return out + [f"the pilot gate's probes {sorted(probes)}, not A and B"]
+    spans = []
+    for k in ("A", "B"):
+        p = probes[k] or {}
+        miss = [x for x in GATE_PROBE_KEYS if x not in p]
+        if miss:
+            out.append(f"probe {k}: no {miss}")
+            continue
+        try:
+            n, s0, p0 = int(p["n"]), int(p["seed0"]), int(p["present0"])
+            mn, mx = int(p["min_success"]), int(p["max_present_failed"])
+        except (TypeError, ValueError):
+            out.append(f"probe {k}: n, seeds and bars are integers")
+            continue
+        if n <= 0 or not 0 <= mn <= n or not 0 <= mx <= n:
+            out.append(f"probe {k}: n {n}, min_success {mn}, max_present_failed {mx}")
+        if k == "B" and p["tester"] not in ("TA", "TB", "TC"):
+            out.append(f"probe B: tester {p['tester']!r}, one tester (round 1's: TB)")
+        for what, a in (("resets", s0), ("presentation seeds", p0)):
+            spans.append((a, a + n - 1, f"probe {k}'s {what}"))
+            if rng is not None and not (rng[0] <= a and a + n - 1 <= rng[1]):
+                out.append(f"probe {k}'s {what} {a}-{a + n - 1} outside round {rnd}'s "
+                           f"{rng[0]}-{rng[1]} (section 6)")
+    spans.sort()
+    for (_a0, a1, wa), (b0, _b1, wb) in zip(spans, spans[1:], strict=False):
+        if b0 <= a1:
+            out.append(f"{wa} and {wb} overlap")
+    return out
 
 
 def read_unload_oneshot(per_seed: dict) -> dict:
@@ -989,7 +1074,8 @@ GATES = {
     "place-oneshot": lambda d: read_place_oneshot(d["seeds"]),
     "unload-pilot": lambda d: read_unload_pilot(d.get("cells"), d.get("probe_A"),
                                                 d.get("probe_B"), d.get("present_A"),
-                                                d.get("present_B"), d.get("g_sweep")),
+                                                d.get("present_B"), d.get("g_sweep"),
+                                                d.get("gate")),
     "unload-lock": lambda d: read_unload_lock(d["seeds"], bool(d["place_locked"])),
     "unload-oneshot": lambda d: read_unload_oneshot(d["seeds"]),
     "chain": lambda d: read_chain(d["seeds"]),

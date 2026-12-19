@@ -50,6 +50,31 @@ def git_head() -> str:
 
 def plan(a) -> tuple[list[dict], dict, int | None]:
     """The episodes [{i, seed | ep, tester, present_seed}], what they are, the item-5 bound."""
+    if a.pilot_probe and getattr(a, "gate", None):
+        # a later round's pilot (unload v2 round 2): its committed gate's probe and seeds
+        import yaml
+
+        from polypanda.evaluation.v44_gates import LATER_PILOT_SEEDS, pilot_gate_problems
+        gate = yaml.safe_load(Path(a.gate).read_text())
+        bad = pilot_gate_problems(gate)
+        if bad:
+            raise ValueError("the pilot gate: " + "; ".join(bad))
+        rnd, g = int(gate["round"]), gate["probes"][a.pilot_probe]
+        run = a.unload.removeprefix("run:").partition("@")[0].rstrip("/")
+        if Path(run).name != gate["run"]:
+            raise ValueError(f"--pilot-probe with round {rnd}'s gate spends its seeds for "
+                             f"{gate['run']} only, not {a.unload}")
+        if a.n or a.stream is not None or a.set:
+            raise ValueError("--pilot-probe runs its probe whole: no --n, --stream or --set")
+        n = int(g["n"])
+        resets = range(int(g["seed0"]), int(g["seed0"]) + n)
+        presents = range(int(g["present0"]), int(g["present0"]) + n)
+        check_seeds(list(resets) + list(presents), own=LATER_PILOT_SEEDS[rnd])
+        p = {"n": n, "tester": g["tester"], "seed0": int(g["seed0"]),
+             "present0": int(g["present0"]), "max_failed": int(g["max_present_failed"])}
+        eps = [{"i": k, "seed": s, "tester": p["tester"], "present_seed": ps}
+               for k, (s, ps) in enumerate(zip(resets, presents, strict=True))]
+        return eps, {"probe": a.pilot_probe, "round": rnd, **p}, p["max_failed"]
     if a.pilot_probe:
         p = up.PILOT_PROBES[a.pilot_probe]
         run = a.unload.removeprefix("run:").partition("@")[0].rstrip("/")
@@ -119,6 +144,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--tester", default=None, help="one tester only (stream)")
     ap.add_argument("--set", help="a rehearsal chain set (scripts/draw_v44_sets.py --rehearsal)")
     ap.add_argument("--pilot-probe", choices=sorted(up.PILOT_PROBES))
+    ap.add_argument("--gate", help="with --pilot-probe: a later round's committed pilot gate "
+                                   "(configs/cell_unload_v2_r<r>_pilot_gate.yaml)")
     ap.add_argument("--n", type=int, default=0)
     ap.add_argument("--with-script", action="store_true",
                     help="also the env's speed-matched scripted unload on the same episodes")

@@ -1,0 +1,39 @@
+# v4.4 UNLOAD V2, ROUND 3's SHEET: a PLACEHOLDER TEMPLATE (refused while a marker is left).
+# docs/v4_4_preregistration.md section 4, "Round 3: only after place v2 locks and with the user's
+# approval: a training reward from place v2's critic at the hand-off. Physics replays and chained
+# runs judge it, never the critic." Its code does not exist: polypanda.training.unload_v2_later
+# refuses the round until the change's fields exist in the env's config (the code committed, at
+# change.code_commit), the env is round 2's with only those fields changed, the user's approval is
+# written, place v2 is locked (the ledger), and its pilot gate has seeds (section 6 assigns none
+# to round 3's pilot: a question for the user).
+skill: cell_unload_v2
+round: 3
+preregistration: docs/v4_4_preregistration.md
+base:                               # round 2's committed configs (one change per round)
+  env: configs/cell_unload_v2_r2.yaml
+  ppo: configs/cell_unload_v2_r2_ppo.yaml
+  env_sha256: "[[AFTER ROUND 2: sha256 of configs/cell_unload_v2_r2.yaml as committed]]"
+  ppo_sha256: "[[AFTER ROUND 2: sha256 of configs/cell_unload_v2_r2_ppo.yaml as committed]]"
+configs:
+  env: configs/cell_unload_v2_r3.yaml
+  ppo: configs/cell_unload_v2_r3_ppo.yaml
+change:
+  what: "[[FOR THE USER: round 3's change: a training reward from place v2's critic at the
+    hand-off]]"
+  fields: "[[TO DECIDE: the env config's dotted fields the change sets, e.g. reward.<name>]]"
+  code_commit: "[[TO DECIDE: the full commit holding the change's src code and its tests]]"
+approval: "[[FOR THE USER: 'approved by the user on <date>' (section 4: with the user's
+  approval)]]"
+pilot_gate: configs/cell_unload_v2_r3_pilot_gate.yaml
+pilot:
+  run: cell_unload_v2_r3_pilot_seed0
+  seed: 0
+  steps: 4000000
+seeds:
+  seeds: [0, 1, 2]
+  runs: [cell_unload_v2_r3_seed0, cell_unload_v2_r3_seed1, cell_unload_v2_r3_seed2]
+  steps: 4000000
+resources:
+  per_process_gb: 3.5
+  reserve_gb: 3.0
+  max_processes: 2
