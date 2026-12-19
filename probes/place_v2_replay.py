@@ -27,6 +27,10 @@ stays as it ran):
   clipped to its pool's range, z clipped in its observation only, the interlock reading the
   unclipped z; the script (FAIR, fast_scripts, the set's env) is handed it unclipped
   (v44_place.make_env / handed / run_episode: exactly as scripts/evaluate_place_v44.py runs them).
+- `--model` E, I, C or Cb (section 2: reported, never deciding; v44_place.model_handoff): the
+  module put relative to the set's own belief as v4.2's replay did, the place told the set's
+  belief (E, x not clipped), the module's place (I, x not clipped), I's clipped as C2 (C), or
+  the set's belief plus the grip belief clipped as C2 (Cb); v44_gates reads only C2.
 - `check`: the first --n (40) episodes as they are, place v2 under C2 and the script, must give
   their committed place_dev_v2 rows (scripts/evaluate_place_v44.py's, --policy-rows,
   --script-rows) exactly: `mismatches` [] (the reader requires it).
@@ -151,9 +155,9 @@ def run(a) -> int:
             if not off["present_ok"]:       # section 4 (b): a failure for both arms, not placed
                 rows.append({**head, **vp.present_failed_row(off)})
                 continue
-            e = {**ep, "handoff": vp.replay_handoff(ep["handoff"], off,
-                                                    pad_correction_mm=a.pad_correction_mm)}
-            out = vp.run_episode(env, act, actor, e)
+            h, clip = vp.model_handoff(ep["handoff"], off, a.model,
+                                       pad_correction_mm=a.pad_correction_mm)
+            out = vp.run_episode(env, act, actor if clip else None, {**ep, "handoff": h})
             rows.append({**head, "stage": None if out["success"] else "place", **out})
             if (i + 1) % 25 == 0:
                 Path(a.out + ".part").write_text(json.dumps({"rows": rows}))
@@ -162,10 +166,13 @@ def run(a) -> int:
     finally:
         env.close()
     res = vp.output(rows, data, rec, {
-        "what": f"place v2 replay: {a.actor} seed {a.seed}, model C2, on {data['name']} "
+        "what": f"place v2 replay: {a.actor} seed {a.seed}, model {a.model}, on {data['name']} "
                 f"({data['digest']}) (probes/place_v2_replay.py)",
-        "git": git_head(), "actor_kind": a.actor, "seed": a.seed, "model": vp.REPLAY_MODEL,
-        "pad_correction_mm": a.pad_correction_mm, "u_frame": a.u_frame, "presented": True,
+        "git": git_head(), "actor_kind": a.actor, "seed": a.seed, "model": a.model,
+        "decides": a.model == vp.REPLAY_MODEL, "x_clipped": vp.CLIPS_X[a.model],
+        "pad_correction_mm": a.pad_correction_mm,
+        "u_frame": a.u_frame if a.model == vp.REPLAY_MODEL else "set-belief (v4.2's, reported)",
+        "presented": True,
         "n_present_failed": sum(not o["present_ok"] for o in offs),
         "place_run": a.place_run, "unload": str(a.unload),
         "unload_digest": hashlib.sha256(raw).hexdigest()[:16], "n_offsets": len(offs),
@@ -191,6 +198,9 @@ def main(argv=None) -> int:
     r.add_argument("--u-frame", choices=vp.U_FRAMES, default="tcp",
                    help="the TCP frame, literal (section 4 (b); the only frame)")
     r.add_argument("--pad-correction-mm", type=float, default=vp.PAD_CORRECTION_MM)
+    r.add_argument("--model", choices=vp.REPLAY_MODELS, default=vp.REPLAY_MODEL,
+                   help="C2 (section 4 (b), the one that decides) or a reported model, E, I, C, "
+                        "Cb (section 2; v44_place.model_handoff)")
     for q in (c, r):
         q.add_argument("--seed", type=int, choices=SEEDS, required=True)
         q.add_argument("--set", required=True, help="place_dev_v2's file (or a rehearsal's)")

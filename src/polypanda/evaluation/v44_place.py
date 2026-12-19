@@ -424,6 +424,49 @@ def replay_handoff(h: dict, off: dict, *, pad_correction_mm: float = PAD_CORRECT
     return m
 
 
+# Section 2: "E, I, C and Cb, v4.2's belief models (v4_2_cell.md sections 10.2 and 13;
+# v4_2_r3_post.md section 6.1), are run and reported for place v2, with C2's clamps where v4.2's
+# had C's ... Only C2 decides." The reported models put the module as v4.2's replay did, relative
+# to the set's own belief (the set's belief plus the row's realized place, x less the pad
+# correction); they differ in what the place is told and whether place v2's x is clipped (z is
+# clipped in its observation under every model, by its env; the script is told every belief
+# unclipped):
+#   E   the set's own belief                                  x not clipped (as v4.2's E)
+#   I   the module's place (the set's belief plus u, y 0)     x not clipped ("its x not clipped")
+#   C   I's belief                                            x clipped as C2
+#   Cb  the set's belief plus the row's grip belief (y 0)     x clipped as C2
+# C2 itself (`replay_handoff`): the TCP frame, literal; the grip belief; x clipped.
+REPORTED_MODELS = ("E", "I", "C", "Cb")
+REPLAY_MODELS = (REPLAY_MODEL, *REPORTED_MODELS)
+CLIPS_X = {"C2": True, "E": False, "I": False, "C": True, "Cb": True}
+
+
+def model_handoff(h: dict, off: dict, model: str, *,
+                  pad_correction_mm: float = PAD_CORRECTION_MM) -> tuple[dict, bool]:
+    """Section 2's replay models for place v2 (the table above): (the hand-off, whether place
+    v2's handed belief x is clipped by C2). `off` is a presented unload row
+    (`unload_handoffs`): its `realized_mm` at the end of its presentation, its `grip_belief_mm`."""
+    import sys
+    if model not in REPLAY_MODELS:
+        raise ValueError(f"model {model!r}: one of {REPLAY_MODELS}")
+    if model == REPLAY_MODEL:
+        return replay_handoff(h, off, pad_correction_mm=pad_correction_mm), True
+    sys.path.insert(0, str(ROOT / "probes"))
+    import place_gap_replay as pgr
+    real = off.get("realized_mm")
+    if real is None:
+        raise ValueError(f"unload row {off.get('unload_i')}: no realized place (its presentation "
+                         "failed: the episode is a failure for both arms, not replayed)")
+    u = [float(real[0]), 0.0, float(real[2])]
+    m = pgr.moved_handoff(h, u, "E" if model == "E" else "I", pad_correction_mm)
+    if model == "Cb":
+        g = np.asarray(off["grip_belief_mm"], dtype=float) / 1000.0
+        b = np.asarray(h["belief_offset"], dtype=float)
+        m["belief_offset"] = [float(b[0] + g[0]), 0.0, float(b[2] + g[2])]
+    m["belief_rib"] = h["belief_rib"]
+    return m, CLIPS_X[model]
+
+
 def present_failed_row(off: dict) -> dict:
     """Section 4 (b): episode i whose row's presentation failed is a failure for both place arms
     (the same presentation precedes both); no place is run."""
