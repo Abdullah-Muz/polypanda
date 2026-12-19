@@ -181,11 +181,12 @@ def test_the_probe_runner_plans_round_2_from_its_gate(pp, tmp_path):
                  g_sweep=None, go=str(tmp_path / "GO"), ledger=str(tmp_path / "l.jsonl"),
                  resume=False, nice=19)
         return argparse.Namespace(**{**d, **kw})
-    bad = pp.preflight(ns(gate=None), text="x")
+    bad = pp.preflight(ns(gate=None), text="x", jobs=0)
     assert any("no committed pilot gate" in b for b in bad), bad
-    bad = pp.preflight(ns(run=str(tmp_path / "cell_unload_v2_r1_pilot_seed0")), text="x")
+    bad = pp.preflight(ns(run=str(tmp_path / "cell_unload_v2_r1_pilot_seed0")), text="x",
+                       jobs=0)
     assert any("for cell_unload_v2_r2_pilot_seed0 only" in b for b in bad), bad
-    bad = pp.preflight(ns(round=1), text="x")
+    bad = pp.preflight(ns(round=1), text="x", jobs=0)
     assert any("--gate is a later round's" in b for b in bad), bad
 
 

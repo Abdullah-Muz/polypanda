@@ -22,8 +22,10 @@ printed (the user's step).
 
 Real seeds (780300-780429, 780600-780729) are spent only for `cell_unload_v2_r1_pilot_seed0`,
 with the approved pre-registration at HEAD, the user's GO line "pilot <40-hex commit>" (HEAD or an
-ancestor) in ~/scratch/logs/v44/GO_UNLOAD_V2_R1, and the ledger letting round 1's pilot reading be
-recorded (v44_ledger may). Outputs are written once; `--resume` keeps the outputs of steps that
+ancestor) in ~/scratch/logs/v44/GO_UNLOAD_V2_R1, the ledger letting round 1's pilot reading be
+recorded (v44_ledger may), and fewer than two jobs on the machine (section 9's cap,
+polypanda.training.v44_jobs; as run_place_v2_pilot_probes.py, it refuses rather than waits). Outputs
+are written once; `--resume` keeps the outputs of steps that
 finished (section 0: a crashed evaluation job only is rerun alone) and runs the rest.
 
   python scripts/run_unload_v2_pilot_probes.py --run runs/cell_unload_v2_r1_pilot_seed0 \\
@@ -58,6 +60,7 @@ CELLS = "eval/cells.jsonl"
 STEPS = ("probe_A", "probe_B", "present_A", "present_B")
 PROBE_RESETS = {"A": vss.PROBE_A, "B": vss.PROBE_B}
 SCRIPT_ENV = vg.UNLOAD_SCRIPT_ENV                 # the script arm: U1's comparator, B2's env
+MAX_JOBS = 2                                      # section 9 (polypanda.training.v44_jobs.CAP)
 
 
 def round_names(rnd: int) -> tuple[str, Path, str]:
@@ -176,10 +179,20 @@ def env_problems(run: Path, root: Path = ROOT, env: str = ENV) -> list[str]:
                                    "another env)"]
 
 
-def preflight(a, text: str | None = None, root: Path = ROOT) -> list[str]:
+def jobs_now(root: Path) -> int | None:
+    """The jobs on the machine (polypanda.training.v44_jobs), None if it cannot count."""
+    p = subprocess.run([sys.executable, "-m", "polypanda.training.v44_jobs", "count"],
+                       capture_output=True, text=True, env=child_env(root), cwd=str(root))
+    first = (p.stdout.strip().splitlines() or [""])[0]
+    return int(first) if first.isdigit() else None
+
+
+def preflight(a, text: str | None = None, root: Path = ROOT, jobs: int | None = -1
+              ) -> list[str]:
     """Every refusal before any physics (empty: run). `text`: the pre-registration at HEAD
     (default: read from git). A later round (--round 2|3) needs its committed pilot gate
-    (--gate, the file the round sheet names) and spends that gate's seeds for its pilot only."""
+    (--gate, the file the round sheet names) and spends that gate's seeds for its pilot only.
+    `jobs`: the jobs running (-1: count them)."""
     run = Path(a.run)
     rnd = int(getattr(a, "round", 1) or 1)
     want_run, _, env = round_names(rnd)
@@ -224,6 +237,11 @@ def preflight(a, text: str | None = None, root: Path = ROOT) -> list[str]:
             bad.append(f"the ledger: {why}")
     except ValueError as e:
         bad.append(f"the ledger breaks the rules: {e}")
+    n = jobs_now(root) if jobs == -1 else jobs
+    if n is None:
+        bad.append("the jobs on the machine cannot be counted (polypanda.training.v44_jobs)")
+    elif n >= MAX_JOBS:
+        bad.append(f"{n} jobs running: at most {MAX_JOBS} at once with this one (section 9)")
     if not bad:
         bad += env_problems(run, root, env)
         bad += script_env_problems(root)
