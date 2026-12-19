@@ -348,7 +348,7 @@ Recorded for the user; sections 0-13 above are left as written. A replay of v4.1
 
 ### 2026-12-19: the tilt after a failed insertion, reported (descriptive only; no decision or setting changed)
 
-*Added 2026-12-19, before any v4.3 data; descriptive only, for the user's decision:*
+*Added 2026-12-19, before any v4.3 data; descriptive only, decided by the user on 2026-12-19:*
 
 Recorded for the user; sections 0-13 above are left as written. The v4.2 cell's void development stages (diagnostics, never results) suggested that after an unjam (the unload after a failed first insertion) the second insertion seats only when the unjam held the module close to upright (it seated after 37 of 75 distinct unjams that held the module within 5°, and after none of the 6 that held it at 7-44°), and that the extra unload after an unload that did not hold never held a module lying tipped 45° or more in the nest (`serve`'s: 0 of 26; F6's: 0 of 4). That split was picked after seeing those data, so it is a hypothesis. v4.3 changes no behaviour for it: the cell stays v4.2's as it is, and a rule (no second insertion above a held tilt; no extra unload for a tipped module) would need a sensed tilt and belongs to a later release, if at all. v4.3's physics shifts only **report** it, as fixed here before any of their data exist:
 
