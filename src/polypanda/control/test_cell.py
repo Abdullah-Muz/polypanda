@@ -1196,7 +1196,11 @@ class TestCellController(ScriptedTending):
         self.step(self.config.grip_steps)
         self.to_carry()
         if tester is None and rec is not None:
-            self.pick_job(part, rec, None, again=True)     # the pick slot's second try
+            # the pick slot's second try, for the tester the first try was for (None only for
+            # an unreadable module): the keyed grasp's rule and, for a learned pick, the cell's
+            # belief of that tester, as on the first try
+            first = rec.picks[-1]["for"] if rec.picks else None
+            self.pick_job(part, rec, first, again=True)
         else:
             self.unload(part, tester)
         return self.cell.attached(part)
