@@ -1058,3 +1058,48 @@ def test_r1_take_out_at_fault_sends_no_unload_for_a_module_knocked_off_the_drawe
     assert [r.test_result for r in tb] == ["fault"], out
     assert out["modules"][tb[0].index]["end"] == "cleared (knocked out of the nest)", out
     assert out["blocked"] == [] and ctl.cell.machines["TB"].state == EMPTY, out
+
+
+# Finding 4: the shift's end judged the FAIL bin without letting it come to rest. `sort` checks
+# 0.2 s after a drop; a module still moving then (out of the bin later) kept its FAIL-bin record
+# when that drop was the shift's last action, as nothing stepped before the end-of-shift check.
+class TeleBouncePlace(TelePlace):
+    """TelePlace, but the FAIL-bin place on `bounce`'s schedule (counting FAIL-bin places only)
+    throws the lowest-numbered other module in the bin up and out over its wall (a drop that
+    sent a module stacked there tumbling out): over the bin's footprint still when `sort` checks
+    0.2 s after the drop, on the bench beside the bin about 0.36 s after it."""
+    name = "tele_bounce_place"
+
+    def __init__(self, bounce: Sched, out: float = 0.45, up: float = 1.5) -> None:
+        super().__init__()
+        self.bounce, self.out, self.up = bounce, out, up
+        self.thrown, self.seen = None, []
+
+    def place(self, ctl, part, target) -> dict:
+        res = super().place(ctl, part, target)
+        cell, d = ctl.cell, ctl.d
+        if target["where"] == "fail_bin" and self.bounce(ctl, part=part):
+            inside = [c for c in cell.cubes if c is not part
+                      and cell.module_of(c) is not None and cell.in_bin(c)]
+            if inside:
+                c = min(inside, key=cell.module_of)
+                u = d.xmat[ctl.m.body("reject_bin").id].reshape(3, 3)[:, 0]  # through a wall
+                _set_pose(cell, c, [*cell.reject_xy, 0.12], 0.0)
+                d.qvel[c.qvel:c.qvel + 3] = [self.out * u[0], self.out * u[1], self.up]
+                self.thrown = cell.module_of(c)
+        return res
+
+
+def test_r4_a_module_still_moving_after_the_shifts_last_drop_is_judged_at_rest(cell):
+    # every module fails its test; the shift's last action, its third place into the FAIL bin,
+    # throws module 0 out over the bin's wall: in the air over the bin's footprint at sort's
+    # check, on the bench after it. The shift's end judges the bin at rest: module 0 is cleared,
+    # and the cell, left alone after the shift, still agrees with the shift's records
+    place = TeleBouncePlace(Sched({2}))
+    ctl = shift(cell, bad=(0, 1, 2), place=place, n=N3)
+    assert place.bounce.failed == 1 and place.thrown == 0, place.thrown
+    last = max(ctl.records, key=lambda r: r.t_sorted)
+    assert last.sorted_to == "fail_bin" and last.places[-1]["ok"], ctl.records
+    ctl.step(40)                  # the cell after the shift, left alone for 2 s
+    out = assert_recovers(ctl)
+    assert ends(out) == ["cleared (knocked out of the fail_bin)", "fail_bin", "fail_bin"], out
