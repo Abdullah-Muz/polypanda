@@ -941,9 +941,18 @@ class TestCellController(ScriptedTending):
         """Open tester `name` (at its stop, facing it) unless it is open already; an open
         drawer is then held at its open stop by its index pin (Machine.index_open), so that
         loading or unloading its nest does not push it."""
+        m = self.cell.machines[name]
         for _ in range(self.door_attempts):
             if self.opened(name):
                 break
+            if m.latched and m.state != RUNNING:
+                # a tester with no test running releases its latch when the cell opens it, as a
+                # pneumatic tester's open signal does (Machine.request_open), before every
+                # attempt (the door's own contract and training start: shut, unlatched).
+                # Machine.update unlatches only at DONE, so a lid or drawer whose test faulted
+                # after it latched, or a springy lid let go part-way open by a failed attempt
+                # that snapped shut and latched again, could never be opened by any door actor
+                m.unlatch()
             with self.doing("open", name):
                 self.door_move(name, "open")
         ok = self.opened(name)
@@ -1199,6 +1208,10 @@ class TestCellController(ScriptedTending):
             # the pick slot's second try, for the tester the first try was for (None only for
             # an unreadable module): the keyed grasp's rule and, for a learned pick, the cell's
             # belief of that tester, as on the first try
+            # ... from the pick's own start (its contract's before; the learned pick's training
+            # start): facing the infeed. to_carry above points the base at wherever the first
+            # try left the hand
+            self.go_station(self.cell.cell_config.infeed)
             first = rec.picks[-1]["for"] if rec.picks else None
             self.pick_job(part, rec, first, again=True)
         else:
@@ -1373,6 +1386,7 @@ class TestCellController(ScriptedTending):
                 self.place_job(part, rec, where, None)
                 self.step(self.settle_steps)
                 ok = cell.in_bin(part)
+                self.clear_knocked_out(but=part)
             else:
                 which, station = (("pass", cfg.tray) if verdict == "pass"
                                   else ("rework", cfg.rework))
@@ -1403,12 +1417,39 @@ class TestCellController(ScriptedTending):
         for which in ("pass", "rework"):
             if cell.free_pocket(which) is None:
                 self.collect(which)
-        in_bin = [k for k, c in enumerate(cell.cubes) if cell.module_of(c) is not None
-                  and cell.in_bin(c)]
+        in_bin = self.in_bin_now()
         if len(in_bin) >= self.bin_capacity:
             for k in in_bin:
                 cell.release(k)
             self.bin_emptied += 1
+
+    def in_bin_now(self, but=None) -> list[int]:
+        """The bodies whose modules are in the FAIL bin now (as `sort` counts them to have it
+        emptied), but `but`'s (the module in the hand). Only reads."""
+        cell = self.cell
+        return [k for k, c in enumerate(cell.cubes) if c is not but
+                and cell.module_of(c) is not None and cell.in_bin(c)]
+
+    def clear_knocked_out(self, but=None) -> None:
+        """A module sorted to the FAIL bin earlier and since knocked out of it (a later drop
+        into the bin toppled the modules stacked there; the bug hunt's F4 follow-up,
+        2026-12-19): an operator takes it away, counted, and it is no longer sorted, as a module
+        fallen at its place in `sort` (it does not end in the FAIL bin). By the bin's own rule
+        (`in_bin`), for every module recorded in the FAIL bin but `but`'s (the one just placed,
+        judged by `sort` itself). Only reads positions when none was knocked out."""
+        cell = self.cell
+        for k, c in enumerate(cell.cubes):
+            m = cell.module_of(c)
+            if c is but or m is None or cell.attached(c):
+                continue
+            r = self.records[m]
+            if r.sorted_to != "fail_bin" or cell.in_bin(c):
+                continue
+            r.sorted_to = None
+            self.fail(r, "sort_fail_bin", knocked_out=True)
+            self.events.append({"t": round(self.now, 2), "stage": "operator",
+                                "why": "knocked out of the fail_bin", "module": r.index})
+            cell.release(k)
 
     def place_job(self, part, rec: ModuleRecord, where: str, pocket: int | None) -> None:
         """Set the held part into `where` ("pass_tray", "rework_tray" or "fail_bin"; a tray's
@@ -1416,7 +1457,9 @@ class TestCellController(ScriptedTending):
         the default `put`), from the station's rail stop; recorded (ModuleRecord.places: where,
         when, how long; `sort` adds whether it landed there, "ok"; with `force_watch` "2ms",
         into a tray, the cell's tray force over the whole job, "tray_force", and for every
-        place the hand-off's in-hand belief error, `handoff_error`)."""
+        place the hand-off's in-hand belief error, `handoff_error`; into the FAIL bin, the
+        modules already in it as `sort` counts them to have it emptied, "bin_before":
+        descriptive, the bug hunt's F4, 2026-12-19)."""
         cell, cfg = self.cell, self.cell.cell_config
         if where == "fail_bin":
             xy, floor = np.asarray(cell.reject_xy, dtype=float), 0.0
@@ -1427,6 +1470,8 @@ class TestCellController(ScriptedTending):
         t0 = self.now
         n = len(rec.places)
         err = self.handoff_error(part) if self.force_watch == "2ms" else None
+        # (only read: the hand holds `part`, perhaps over the bin's mouth already)
+        before = len(self.in_bin_now(but=part)) if where == "fail_bin" else None
         watch = None
         if self.force_watch == "2ms" and where != "fail_bin":
             # (v4.2 cell: the module against the tray every 2 ms through the whole job, one
@@ -1438,6 +1483,8 @@ class TestCellController(ScriptedTending):
                  "s": round(self.now - t0, 2), **out}
         if watch is not None:
             entry["tray_force"] = round(watch.peak, 1)
+        if before is not None:
+            entry["bin_before"] = before
         if err is not None:
             entry["handoff_error_mm"] = [round(1000 * float(x), 2) for x in err]
             entry["handoff_error_xy_mm"] = round(1000 * float(np.hypot(err[0], err[1])), 2)
@@ -1633,6 +1680,13 @@ class TestCellController(ScriptedTending):
             fell = not cell.attached(part) and self.fell_out(part, name)
             if not cell.attached(part) and not fell:
                 self.unload(part, name)
+                # the unload slot's contract: not held, one more try, then an operator (as
+                # take_out's and take_back's regrip). After an unjam that did not hold, this
+                # unload already was that try; after a second insertion it was the first. Not
+                # for a module this unload knocked off a drawer's tray: out of the hand's reach
+                retried = len(rec.unloads) >= 2 and not rec.unloads[-2]["held"]
+                if not (cell.attached(part) or retried or self.fell_out(part, name)):
+                    self.regrip(part, rec, "unload", name)
             if cell.attached(part):
                 self.sort(part, rec, "not_tested", "not_seated")
             else:
@@ -1665,6 +1719,11 @@ class TestCellController(ScriptedTending):
         later), or have an operator clear it."""
         m = self.cell.machines[name]
         self.in_tester.pop(name, None)
+        # measured again before the door is re-opened, as serve measures before every opening:
+        # the belief here is the insertion's, taken with the door open, and a drawer's nest has
+        # since slid shut with it, so the door's hand-over (lower_to_door_start, over the
+        # believed nest) would start in front of the shut drawer, at its handle's height
+        self.measure(name)
         if not self.open_tester(name):
             self.fail(rec, "door_open", tester=name)
             self.operator_clears(part, rec, "door would not open")     # (as serve's)
@@ -1812,6 +1871,7 @@ class TestCellController(ScriptedTending):
                 self.serve(name)
             elif not self.wait_for_testers():
                 break
+        self.clear_knocked_out()        # (one knocked out by the shift's last drop, still rolling)
         self.t_end = self.now
         self.timed_out = self.now >= limit
 
