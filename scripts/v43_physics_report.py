@@ -18,6 +18,10 @@ PASS tray or the FAIL bin; a pooled rate is the judged modules over the summed s
 - **C6** (the gap check), each training seed: the all-RL cell against the v4.2 cell under svf on
   the same shifts, beside the model's prediction for the same cells (the one-shot's S-45 paired
   difference against svf on cell v42_seedS, 30-module shifts: `--model-rules`, `--model-policy`).
+- **Descriptive only** (docs/v4_3_plan.md section 13, the note of 2026-12-19; no bar, no target,
+  no verdict; beside C3, never a result): the insertion after an unjam by the unjam's held tilt,
+  and the extra unloads by the module's tilt in the nest, per cell and pooled, from the records'
+  `tilt_deg` (evaluation/v43_tilt.py). Development and final shifts are each read on their own.
 
 **The bars are read from docs/v4_3_targets.md section 5.4**, never written here: C1 "higher",
 C2 "no more than", C6's gap margin (the "more than **X %** below" in its row). **A verdict is
@@ -55,6 +59,7 @@ from v42_cell_report import TRUTH, quality, shift_seeds, throughput  # noqa: E40
 
 from polypanda.evaluation import v42_cell as vc  # noqa: E402
 from polypanda.evaluation import v43_cell as v43  # noqa: E402
+from polypanda.evaluation import v43_tilt  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = Path("results/v4/v43_cell/final")
@@ -318,6 +323,7 @@ def report(cells: dict[str, dict], bars: dict, dev: bool = False,
                    "gap_found": (cmp_["change_pct"] < -gap) if verdicts else None,
                    "model_prediction": (model or {}).get(key, "PENDING (the one-shot)")}
             out["C6"][key] = row
+    out["tilt_descriptive"] = v43_tilt.report(cells, dev)     # (no bar: never in a verdict)
     return out
 
 
@@ -369,6 +375,8 @@ def markdown(rep: dict, dev: bool) -> str:
                  f"{q['operator_interventions']} | {q['utilization_mean']} | {s} |")
     L += ["", "Failures by stage: " + "; ".join(f"{n} {q['failures_by_stage']}"
                                                for n, q in rep["C3"].items())]
+    if "tilt_descriptive" in rep:
+        L += v43_tilt.markdown(rep["tilt_descriptive"])
     return "\n".join(L) + "\n"
 
 
