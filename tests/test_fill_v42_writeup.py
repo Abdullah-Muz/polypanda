@@ -279,7 +279,10 @@ def test_outcome_S_leaves_the_prose_for_a_person(tree):
     # the prose placeholders stay: 14 of the 20 TODO(v4.2 cell) (3 added 2026-12-12 for the
     # learned pick's second try); 2 of the 5 TODO(release)
     assert "TODO(v4.2 cell): C4 in one clause" in r and "TODO(v4.2 cell): C3–C5" in r
-    assert sum(x.count("TODO(v4.2 cell)") for x in t.values()) == 15  # +1: unreadable picks
+    # +1: unreadable picks. +3 (2026-12-19), all prose in the README's "What the full cell found
+    # before its lock": the bug hunt's F1-F6 once each is a dated note, the rerun after the last
+    # fix, and the cell lock's check of both sentences on voided stages
+    assert sum(x.count("TODO(v4.2 cell)") for x in t.values()) == 18
     assert sum(x.count("TODO(release)") for x in t.values()) == 2
 
 
