@@ -872,3 +872,21 @@ The other four come from a failure-recovery audit of the controller at `d8505b0`
 **Real behaviour, reported, not changed:** modules the scanner cannot read are still picked (for the FAIL bin), and the learned pick was trained with no unreadable modules. In the `e839518` stage seeds 1 and 2 failed all 5 such picks, with either place; seed 0 held 5 of 5. It stays as it is and is reported with the cell's results.
 
 **When it was decided.** The user decided both changes (the generalised estimate and this fix) on 2026-12-13, after seeing the `e839518` development data and before any lock. The development stage is rerun in full at the new commit; the `e839518` fits are not used for the cell lock.
+
+## 20. Change of 2026-12-18: the pick slot's second try is for the tester the first try was for
+
+*Branch `v42-cell`. No target, lock, set, policy or cell definition changed; the controller's retry after a failed pick only. Sections 0-19 are left as they were written; where they say otherwise, this section holds.*
+
+**What happened.** After a pick that did not hold, the controller tried once more through the pick slot, as `docs/v4_2_actors.md` section 2 defines, but it passed no tester (`None`), which is the input of an unreadable module's pick. The scripted pick then used the unreadable module's grasp rule; the learned pick was given no tester and no belief of the nest, so its second try was not the policy's trained task.
+
+**This corrects section 17's note of 2026-12-12.** That note said the second try "recovered none of the 5" because "a knocked module is outside the policy's training". The second try had in fact been given the wrong input. The counts it reports stand; that explanation does not.
+
+**The fix.** The second try is for the tester the first try was for (`rec.picks[-1]["for"]`; `None` stays only for an unreadable module). Test: `tests/test_test_cell.py::test_the_pick_slots_second_try_is_for_the_tester_the_first_try_was_for` (fails before the change: the second try was told `None`).
+
+**Checks (throwaway worktree, development seeds, not results):**
+- A healthy repeat (`v42_seed0`, seed 4, 8 modules, no pick misses) is identical with and without the fix.
+- `v42_seed1`, seed 4, 4 modules, every first try withheld: without the fix the second try got `None` and held 0 of 4 (4 operator clears, 0 sorted); with it, the same tester and its belief, held 4 of 4 (0 clears, 4 sorted).
+
+**Which cells change:** any cell whose first pick misses, most of all those with the learned pick (`v42_seed0-2`, `loo_place_seed0-2`). A healthy shift is unchanged.
+
+**When it was decided.** The user decided the fix on 2026-12-18, after seeing the `4a1e48c` development data (read lock-ready) and before any lock. The development stage is rerun in full at the new commit; the `4a1e48c` fits are not used for the cell lock (kept as void evidence in `~/scratch/logs/v42_cell_void_4a1e48c/`).
