@@ -1386,6 +1386,7 @@ class TestCellController(ScriptedTending):
                 self.place_job(part, rec, where, None)
                 self.step(self.settle_steps)
                 ok = cell.in_bin(part)
+                self.clear_knocked_out(but=part)
             else:
                 which, station = (("pass", cfg.tray) if verdict == "pass"
                                   else ("rework", cfg.rework))
@@ -1428,6 +1429,27 @@ class TestCellController(ScriptedTending):
         cell = self.cell
         return [k for k, c in enumerate(cell.cubes) if c is not but
                 and cell.module_of(c) is not None and cell.in_bin(c)]
+
+    def clear_knocked_out(self, but=None) -> None:
+        """A module sorted to the FAIL bin earlier and since knocked out of it (a later drop
+        into the bin toppled the modules stacked there; the bug hunt's F4 follow-up,
+        2026-12-19): an operator takes it away, counted, and it is no longer sorted, as a module
+        fallen at its place in `sort` (it does not end in the FAIL bin). By the bin's own rule
+        (`in_bin`), for every module recorded in the FAIL bin but `but`'s (the one just placed,
+        judged by `sort` itself). Only reads positions when none was knocked out."""
+        cell = self.cell
+        for k, c in enumerate(cell.cubes):
+            m = cell.module_of(c)
+            if c is but or m is None or cell.attached(c):
+                continue
+            r = self.records[m]
+            if r.sorted_to != "fail_bin" or cell.in_bin(c):
+                continue
+            r.sorted_to = None
+            self.fail(r, "sort_fail_bin", knocked_out=True)
+            self.events.append({"t": round(self.now, 2), "stage": "operator",
+                                "why": "knocked out of the fail_bin", "module": r.index})
+            cell.release(k)
 
     def place_job(self, part, rec: ModuleRecord, where: str, pocket: int | None) -> None:
         """Set the held part into `where` ("pass_tray", "rework_tray" or "fail_bin"; a tray's
@@ -1849,6 +1871,7 @@ class TestCellController(ScriptedTending):
                 self.serve(name)
             elif not self.wait_for_testers():
                 break
+        self.clear_knocked_out()        # (one knocked out by the shift's last drop, still rolling)
         self.t_end = self.now
         self.timed_out = self.now >= limit
 

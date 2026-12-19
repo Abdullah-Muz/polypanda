@@ -244,6 +244,31 @@ class TelePlace:
         return {}
 
 
+class TeleKnockPlace(TelePlace):
+    """TelePlace, but a FAIL-bin place on `knock`'s schedule (counting FAIL-bin places only)
+    also knocks the lowest-numbered other module in the bin out of it, onto the bench beside
+    the bin (a drop that toppled the modules stacked there, as seen in the cell)."""
+    name = "tele_knock_place"
+
+    def __init__(self, knock: Sched) -> None:
+        super().__init__()
+        self.knock = knock
+
+    def place(self, ctl, part, target) -> dict:
+        out = super().place(ctl, part, target)
+        cell = ctl.cell
+        if target["where"] == "fail_bin" and self.knock(ctl, part=part):
+            inside = [c for c in cell.cubes if c is not part
+                      and cell.module_of(c) is not None and cell.in_bin(c)]
+            if inside:
+                c = min(inside, key=cell.module_of)
+                away = cell.config.bin_size / 2 + 0.04
+                _set_pose(cell, c, [*(cell.reject_xy + [away, 0.0]), c.half_size[2] + 0.0005],
+                          0.0)
+                ctl.step(2)
+        return out
+
+
 class TeleDoor:
     """The door slot (lid and drawer testers): the door set open or shut and latched, or on a
     failing call left as it is. `knock_open`/`knock_close` (Sched): that move also knocks the
@@ -438,6 +463,8 @@ def unaccounted(ctl) -> list[str]:
             bad.append(f"module {k}: still in {where}")
         if ctl.records[k].sorted_to is None and ctl.records[k].t_taken is not None:
             bad.append(f"module {k}: in the cell, not sorted")
+        if ctl.records[k].sorted_to == "fail_bin" and not cell.in_bin(c):
+            bad.append(f"module {k}: sorted to the FAIL bin, not in it")
         if k in cleared:
             bad.append(f"module {k}: cleared, yet still in the cell")
     return bad
@@ -683,6 +710,24 @@ def test_every_module_taken_ends_sorted_not_tested_or_cleared(cell, case):
     taken = [r for r in ctl.records if r.t_taken is not None]
     assert len(taken) == N, out
     assert sorted(out["blocked"]) == (["TA", "TB"] if case == "doors" else []), out
+
+
+def test_a_module_knocked_out_of_the_fail_bin_is_cleared_not_sorted(cell):
+    """The bug hunt's F4 follow-up (2026-12-19): a drop into the FAIL bin that knocks a module
+    placed there earlier out of it leaves that module outside the bin. An operator clears it
+    ("knocked out of the fail_bin"): it is no longer sorted (not judged), its failure is
+    counted, and its body goes back to the hopper; the other FAIL modules stay sorted."""
+    place = TeleKnockPlace(Sched({2}))          # the third FAIL-bin place knocks one out
+    ctl = shift(cell, bad=(0, 1, 2), place=place)
+    out = assert_recovers(ctl)
+    assert place.knock.failed == 1, out
+    fails = ends(out)[:3]
+    knocked = [k for k, e in enumerate(fails) if e == "cleared (knocked out of the fail_bin)"]
+    assert len(knocked) == 1 and fails.count("fail_bin") == 2, out
+    r = ctl.records[knocked[0]]
+    assert not r.judged and "sort_fail_bin" in r.failures, out
+    assert all(ctl.cell.module_of(c) != r.index for c in ctl.cell.cubes), out
+    assert ends(out)[3:] == ["pass_tray", "pass_tray"], out
 
 
 def test_no_place_ever_works(cell):
