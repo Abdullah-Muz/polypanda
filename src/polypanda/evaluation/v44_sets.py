@@ -23,9 +23,15 @@ set seed is a throwaway seed the caller gives (refused if v44_seeds reserves it 
 set seed of section 6), the set's name is prefixed "REHEARSAL_", and the header says so; no
 rehearsal set is ever the set (v44_gates refuses its name).
 
-Not drawable here yet: `place_offcentre_{dev,final}_v1` need pilot 2's roll-outs on a stream
-disjoint from the pool's (the roll-out builder is missing, runbook section 5 item 2); their grid
-quarter's allocation is `grid_cells` (section 6's order, tested)."""
+The off-centre sets (`draw_offcentre_set`, section 6) are assembled from two inputs made with
+physics beforehand: the set's roll-outs (scripts/make_place_v2_offcentre.py set-rollouts: pilot
+2 on the set's named stream "<set>/rollouts", the skip rule, each kept roll-out's capture verdict)
+and the grid's base hand-offs (the set's own scripted hand-off stream "<set>/grid":
+scripts/make_cell_place_handoffs.py --fast --seed <derived_seed(seed, "<set>/grid")>). The place
+episodes are drawn with the 13 targets in turn on "<set>/episodes" (section 6 names no stream for
+them: this one is the code's, as every place set's), their noise seeds on "<set>/noise"; episodes
+0 to 3n/4 - 1 take the roll-outs in their stream order, the rest the grid (grid episode k = base
+hand-off k, moved to cell k mod 15 in the TCP frame, model I, the pad correction)."""
 
 from __future__ import annotations
 
@@ -79,7 +85,7 @@ RESERVE_SEED = 20261299              # section 6: "(reserve) ... unused"
 STREAMS = {
     "unload": ("episodes", "noise"),
     "place": ("episodes", "noise", "handoffs"),
-    "offcentre": ("rollouts", "grid", "noise"),
+    "offcentre": ("rollouts", "grid", "episodes", "noise"),
     "chain": ("unload", "place", "noise_unload", "noise_present", "noise_place"),
 }
 
@@ -162,7 +168,7 @@ def _walk_noise(ep: dict):
     for k, v in ep.items():
         if isinstance(v, dict):
             yield from _walk_noise(v)
-        elif k in ("noise_seed", "present_seed"):
+        elif k in ("noise_seed", "present_seed", "rollout_reset_seed"):
             yield k, v
 
 
@@ -410,6 +416,107 @@ def draw_place_set(spec: SetSpec, seed: int, n: int, rehearsal: bool, pool: dict
             "digest": digest_of(eps), "episodes": eps}
 
 
+PILOT2 = "runs/cell_unload_r3b2_pilot_seed0@final"   # section 6: the roll-outs' unload
+OFFCENTRE_BOUND_X_MM = (-5.0, 5.0)       # section 3's pool bounds (realized, the TCP frame)
+OFFCENTRE_BOUND_Z_MM = (-7.0, 22.0)
+
+
+def offcentre_split(n: int) -> tuple[int, int]:
+    """(roll-outs, grid) of an n-episode off-centre set: three quarters and one (234 / 78 of
+    312, 468 / 156 of 624)."""
+    k = (3 * int(n)) // 4
+    return k, int(n) - k
+
+
+def check_set_rollouts(r: dict, spec: SetSpec, seed: int, n_roll: int, rehearsal: bool) -> dict:
+    """The set's roll-outs (make_place_v2_offcentre.py set-rollouts): this set, this seed, the
+    same rehearsal mark, an intact digest, enough kept hand-offs (the real set: exactly its
+    quarters, pilot 2's, the rendered capture judge), each with its grip belief and verdict."""
+    if r.get("part") != "set_rollouts" or r.get("set") != spec.name:
+        raise ValueError(f"the roll-outs are not {spec.name}'s (part {r.get('part')!r}, set "
+                         f"{r.get('set')!r})")
+    if r.get("seed") != seed:
+        raise ValueError(f"the roll-outs' seed {r.get('seed')} is not the set's {seed}")
+    if bool(r.get("rehearsal")) != bool(rehearsal):
+        raise ValueError("the roll-outs' rehearsal mark differs from the draw's")
+    hs = r.get("handoffs") or []
+    if digest_of(hs) != r.get("digest"):
+        raise ValueError("the roll-outs' digest does not match their hand-offs")
+    if len(hs) < n_roll or (not rehearsal and len(hs) != n_roll):
+        raise ValueError(f"{len(hs)} roll-outs kept, not the set's {n_roll}")
+    if [h.get("stream_j") for h in hs] != sorted(h.get("stream_j") for h in hs):
+        raise ValueError("the roll-outs are not in their stream order")
+    for h in hs:
+        if h.get("grip_belief_mm") is None or "capture" not in h:
+            raise ValueError(f"roll-out {h.get('i')}: no grip belief or capture verdict")
+    if not rehearsal:
+        if r.get("judge") != "render":
+            raise ValueError("the real roll-outs' capture verdicts are the rendered rule's")
+        if (r.get("run") or {}).get("run") != PILOT2:
+            raise ValueError(f"the real roll-outs are pilot 2's ({PILOT2}), not "
+                             f"{(r.get('run') or {}).get('run')!r}")
+    return {"n": len(hs), "digest": r["digest"], "run": r.get("run"), "judge": r.get("judge"),
+            "attempts": r.get("attempts"), "skipped": len(r.get("skipped") or [])}
+
+
+def draw_offcentre_set(spec: SetSpec, seed: int, n: int, rehearsal: bool, pool: dict,
+                       pool_path: str, rollouts: dict) -> dict:
+    """Section 6's off-centre set from its roll-outs and its grid's base hand-offs (both
+    checked): the 13 targets in turn on "<set>/episodes" (no hand-off), the noise seeds on
+    "<set>/noise"; episode i < 3n/4 takes roll-out i (stream order; its recorded grip belief is
+    its belief, `offcentre.capture` its verdict), episode 3n/4 + k the grid: base hand-off k moved
+    so that the module's centre is cell k mod 15 in the TCP frame (v44_place.grid_handoff: the
+    corrected moved_handoff, model I's belief, the cell with y 0)."""
+    from polypanda.environments.cell_place import CellPlaceEnv
+    from polypanda.evaluation.v44_place import grid_handoff
+    n_roll, n_grid = offcentre_split(n)
+    head_r = check_set_rollouts(rollouts, spec, seed, n_roll, rehearsal)
+    head_g = check_handoff_pool(pool, derived_seed(seed, f"{spec.name}/grid"))
+    base = pool["handoffs"]
+    if len(base) < n_grid:
+        raise ValueError(f"the grid's base pool holds {len(base)} hand-offs, not the {n_grid} the "
+                         "grid takes in order (grid episode k = base hand-off k)")
+    cells = grid_cells(n_grid)
+    for z, x in set(cells):
+        if not (OFFCENTRE_BOUND_X_MM[0] <= x <= OFFCENTRE_BOUND_X_MM[1]
+                and OFFCENTRE_BOUND_Z_MM[0] <= z <= OFFCENTRE_BOUND_Z_MM[1]):
+            raise ValueError(f"grid cell z {z} x {x} outside the pool's bounds")
+    env = CellPlaceEnv(place_config(spec.stretch, pool_path))
+    try:
+        eps = draw_place_targets(env, seed, f"{spec.name}/episodes", n)
+    finally:
+        env.close()
+    rs = rollouts["handoffs"]
+    for i, (ep, ns) in enumerate(zip(eps, noise_seeds(seed, f"{spec.name}/noise", n),
+                                     strict=True)):
+        if i < n_roll:
+            h = {k: v for k, v in rs[i].items() if k != "capture"}
+            ep["handoff"] = h
+            ep["offcentre"] = {"part": "rollout", "rollout_i": i, "attempt": h.get("stream_j"),
+                               "capture": rs[i]["capture"]}
+        else:
+            k = i - n_roll
+            z, x = cells[k]
+            ep["handoff"] = {**grid_handoff(base[k], (z, x)), "base_i": base[k].get("i", k)}
+            ep["offcentre"] = {"part": "grid", "grid_k": k, "cell_mm": [z, x]}
+        ep["noise_seed"] = ns
+    seen = [x for e in eps for _, x in _walk_noise(e)]
+    if len(set(seen)) != len(seen):
+        raise RuntimeError(f"two of {spec.name}'s seeds are the same")
+    caps = [e["offcentre"]["capture"] for e in eps if e["offcentre"]["part"] == "rollout"]
+    return {**header(spec, seed, n, rehearsal), "variation": _variation(place_config(spec.stretch)),
+            "rollouts": head_r, "grid_base": head_g,
+            "quarters": {"rollout": n_roll, "grid": n_grid},
+            "capture_verdicts_reported": {
+                "what": "each roll-out's capture verdict under section 5's rule (reported, not a "
+                        "filter)", "captured": sum(bool(c and c.get("success")) for c in caps),
+                "n": len(caps)},
+            "comparator_belief_x_outside": comparator_outside(eps),
+            "noise": "each episode's own: env.reset(seed=ep['noise_seed'], "
+                     "options={'episode': ep})",
+            "digest": digest_of(eps), "episodes": eps}
+
+
 def draw_chain_set(spec: SetSpec, seed: int, n: int, rehearsal: bool) -> dict:
     """Section 6's chain set: unload and place episodes drawn together, episode i = (an unload
     episode, tester i mod 3; a place target, target i mod 13, its tray and neighbours, no
@@ -448,7 +555,8 @@ def draw_chain_set(spec: SetSpec, seed: int, n: int, rehearsal: bool) -> dict:
 
 
 def draw(name: str, *, rehearsal: bool, seed: int | None = None, n: int | None = None,
-         pool: dict | None = None, pool_path: str | None = None) -> dict:
+         pool: dict | None = None, pool_path: str | None = None,
+         rollouts: dict | None = None) -> dict:
     """Set `name` drawn: the real one (section 6's seed and size; the caller has checked the
     pre-registration and the GO), or a rehearsal on the throwaway `seed`, `n` episodes."""
     spec = SETS[name]
@@ -475,5 +583,9 @@ def draw(name: str, *, rehearsal: bool, seed: int | None = None, n: int | None =
                              "make_cell_place_handoffs.py --fast --seed "
                              f"{derived_seed(seed, f'{name}/handoffs')})")
         return draw_place_set(spec, seed, n, rehearsal, pool, pool_path or "")
-    raise NotImplementedError(f"{name}: the off-centre sets need pilot 2's roll-outs (the "
-                              "roll-out builder is missing); grid_cells gives the grid's cells")
+    if pool is None or rollouts is None:
+        raise ValueError(f"{name} needs its roll-outs (scripts/make_place_v2_offcentre.py "
+                         f"set-rollouts --set {name}) and its grid's base hand-offs (scripts/"
+                         "make_cell_place_handoffs.py --fast --seed "
+                         f"{derived_seed(seed, f'{name}/grid')})")
+    return draw_offcentre_set(spec, seed, n, rehearsal, pool, pool_path or "", rollouts)

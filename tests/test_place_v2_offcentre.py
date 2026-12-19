@@ -213,11 +213,67 @@ def test_a_rehearsal_topups_run_writes_a_marked_file(mo, tmp_path):
     base.write_text(json.dumps({"digest": "x", "handoffs": [_h(i) for i in range(4)]}))
     out = tmp_path / "REHEARSAL_topups.json"
     assert mo.main(["topups", "--rehearsal", "--seed", str(THROWAWAY), "--n", "3", "--base",
-                    str(base), "--x-mm", "-4", "4", "--pad-correction-mm", "-0.8", "--out",
-                    str(out)]) == 0
+                    str(base), "--x-mm", "-4", "4", "--pad-correction-mm", "-0.8", "--measure",
+                    "intended", "--out", str(out)]) == 0
     d = json.loads(out.read_text())
     assert d["rehearsal"] is True and d["n"] == 3 and d["part"] == "topups"
     assert d["seed"] == THROWAWAY and d["digest"] == mo.digest_of(d["handoffs"])
+    assert "intended" in d["realized"]
+
+
+def test_section_3s_topup_x_range_and_measure_for_the_real_builder(mo, tmp_path, capsys):
+    assert mo.TOPUP_X_MM == (-5.0, 5.0)
+    args = ["--out", str(tmp_path / "t.json"), "--go", str(tmp_path / "GO_V44"),
+            "--ledger", str(tmp_path / "ledger.jsonl"), "--pad-correction-mm", "-0.8"]
+    assert mo.main(["topups", "--x-mm", "-4", "4", "--measure", "intended", *args]) == 2
+    out = capsys.readouterr().out
+    assert "x range" in out and "reset of the place env" in out
+    assert mo.main(["topups", *args]) == 2                 # the defaults: no x / measure word
+    out = capsys.readouterr().out
+    assert "x range" not in out and "reset of the place env" not in out
+
+
+def test_a_topup_is_filtered_on_its_place_env_reset(mo):
+    """Physics (2 top-ups, a throwaway seed): the realized place is the place env's settle of
+    the moved hand-off, near its target (section 2's correction), and the bounds filter it."""
+    base = json.loads((ROOT / mo.SCRIPTED_POOL).read_text())["handoffs"]
+    meas = mo.PlaceReset()
+    try:
+        kept, skipped = mo.build_topups(base, THROWAWAY, 2, mo.TOPUP_X_MM, -0.8, measure=meas)
+        again, _ = mo.build_topups(base, THROWAWAY, 2, mo.TOPUP_X_MM, -0.8, measure=meas)
+    finally:
+        meas.close()
+    assert kept == again and len(kept) == 2
+    for h in kept:
+        assert h["realized_mm"] != h["intended_mm"] and "reset_noise_seed" in h
+        assert np.allclose(h["realized_mm"][::2], h["target_mm"][::2], atol=1.5)
+        assert mo.in_bounds(h["realized_mm"])
+    stub = lambda h, rng: ([9.0, 0.0, -3.0], {})                # noqa: E731  out of bounds
+    with pytest.raises(RuntimeError):
+        mo.build_topups(base[:3], THROWAWAY, 1, mo.TOPUP_X_MM, -0.8, measure=stub)
+
+
+def test_set_rollouts_rehearsed_with_the_scripted_stand_in(mo, tmp_path):
+    """Physics (1 kept roll-out, the stand-in scripted unload, the proxy judge): attempt j on
+    the set's own stream, the capture verdict recorded, the file the set's drawing takes."""
+    out = tmp_path / "REHEARSAL_rollouts.json"
+    assert mo.main(["set-rollouts", "--set", "place_offcentre_dev_v1", "--rehearsal", "--seed",
+                    str(THROWAWAY), "--n", "1", "--run", "script", "--judge", "proxy",
+                    "--out", str(out)]) == 0
+    d = json.loads(out.read_text())
+    assert d["part"] == "set_rollouts" and d["rehearsal"] and d["n"] == 1
+    h = d["handoffs"][0]
+    assert isinstance(h["capture"]["success"], bool) and h["capture"]["judge"] == "proxy"
+    assert vs.NOISE_LOW <= h["rollout_reset_seed"] < vs.NOISE_HIGH
+    assert np.allclose(np.asarray(h["grip_belief_mm"]) / 1000, h["belief_offset"], atol=1e-6)
+    assert mo.in_bounds(h["realized_mm"])
+    head = vs.check_set_rollouts(d, vs.SETS["place_offcentre_dev_v1"], THROWAWAY, 1, True)
+    assert head["n"] == 1
+    # the real set's roll-outs are refused here (no approval, no GO) before any physics
+    assert mo.main(["set-rollouts", "--set", "place_offcentre_dev_v1", "--out",
+                    str(tmp_path / "real.json"), "--go", str(tmp_path / "GO_V44")]) == 2
+    assert mo.main(["set-rollouts", "--set", "place_offcentre_dev_v1", "--rehearsal", "--seed",
+                    "20261296", "--out", str(tmp_path / "REHEARSAL_x.json")]) == 2
 
 
 # --- the real pool's guard in make_place_v2_pool.py ---------------------------------------------

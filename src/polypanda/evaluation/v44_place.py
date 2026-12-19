@@ -30,14 +30,16 @@ own name, so v44_gates refuses them.
 - "baseline-zo:run:runs/cell_place_r2_seed{s}@final": the (iii) baseline arm (ZoBaselinePlace:
   x as v4.2, z in the input only on the v4.2 pool's range), reported only, never learned.
 
-**The off-centre sets' episodes** (the contract this evaluator reads; their drawing is not built
-yet): a place episode (target, tray, neighbours, noise seed) whose `handoff` is the hand-off as
-the cell hands it, ready to reset, with `offcentre` = {"part": "rollout" | "grid", ...}:
+**The off-centre sets' episodes** (the contract this evaluator reads; drawn by
+v44_sets.draw_offcentre_set): a place episode (target, tray, neighbours, noise seed) whose
+`handoff` is the hand-off as the cell hands it, ready to reset, with `offcentre` =
+{"part": "rollout" | "grid", ...}:
 - a rolled-out quarter's hand-off (scripts/make_place_v2_offcentre.py's roll-out format) carries
   the cell's recorded grip belief as its `belief_offset`, and `grip_belief_mm` (the same, mm);
 - a grid quarter's hand-off is moved (moved_handoff, model I, the pad correction -0.8 mm) so its
   intended place is its cell, `offcentre.cell_mm` = [z, x] mm (`grid_cells`' order), its belief
-  model I's (`belief_model` "I", `pad_correction_mm` -0.8): `grid_handoff`.
+  model I's (`belief_model` "I", `pad_correction_mm` -0.8): `grid_handoff`, the cell in the TCP
+  frame (section 6, revision 2).
 C2 is then the same for every episode and every set: the policy is handed `clamp_belief` of the
 hand-off's belief; the script the belief as it is.
 """
@@ -144,10 +146,10 @@ def grid_handoff(base: dict, cell_mm, pad_correction_mm: float = PAD_CORRECTION_
     """A grid quarter's hand-off (section 6; the contract above): `base` moved so that the
     module's intended place is the cell (`cell_mm` = [z, x] mm, realized, the TCP frame; y as the
     base has it), the module put at x less the pad correction, the belief model I's (the cell,
-    y 0): make_place_v2_offcentre.topup_handoff's construction. NOTE: section 6 says "a grid of
-    realized z ... x ... mm" without saying whether realized is the module's place in the TCP
-    frame (as here, as the top-ups) or an offset from the base's own belief (as R2 and the
-    pilot's low-z probe): a gap in the pre-registration."""
+    y 0): make_place_v2_offcentre.topup_handoff's construction. The frame is the TCP frame, as
+    section 6 (revision 2) decides it (the user, 2026-12-18): "a grid of module places in the TCP
+    frame (realized, section 2: the module's centre at the cell, not the base's belief plus the
+    cell)", u = the cell minus the base's belief, as the top-ups."""
     import sys
     sys.path.insert(0, str(ROOT / "probes"))
     import place_gap_replay as pgr

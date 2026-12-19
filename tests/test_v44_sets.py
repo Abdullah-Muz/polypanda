@@ -110,9 +110,72 @@ def test_the_testers_are_the_insertions():
     assert tuple(TESTERS) == vs.TESTERS
 
 
-def test_the_off_centre_sets_are_not_drawable_yet():
-    with pytest.raises(NotImplementedError):
-        vs.draw("place_offcentre_dev_v1", rehearsal=True, seed=THROWAWAY, n=2)
+def test_an_off_centre_set_needs_its_rollouts_and_grid_base():
+    with pytest.raises(ValueError, match="roll-outs"):
+        vs.draw("place_offcentre_dev_v1", rehearsal=True, seed=THROWAWAY, n=4)
+    assert vs.offcentre_split(312) == (234, 78) and vs.offcentre_split(624) == (468, 156)
+    assert "place_offcentre_dev_v1/rollouts" in {n for n, _, _ in vs.stream_table()}
+
+
+def _offcentre_inputs(tmp_path, name="place_offcentre_dev_v1", seed=THROWAWAY, n_roll=3):
+    base = json.loads((ROOT / "data/handoff/cell_place_handoffs_train_v2.json").read_text())
+    hs = base["handoffs"][:4]
+    pool = {"seed": vs.derived_seed(seed, f"{name}/grid"), "fast": True, "n": len(hs),
+            "digest": vs.digest_of(hs), "handoffs": hs}
+    p = tmp_path / "grid_base.json"
+    p.write_text(json.dumps(pool))
+    rs = []
+    for k in range(n_roll):
+        h = {**hs[k], "i": k, "stream_j": 2 * k, "pool_part": "set_rollout",
+             "rollout_reset_seed": 1_500_000_000 + k,
+             "grip_belief_mm": [round(1000 * float(v), 4) for v in hs[k]["belief_offset"]],
+             "capture": {"success": k != 1, "failure": None if k != 1 else "off_front",
+                         "present_seed": 1_600_000_000 + k, "judge": "proxy"}}
+        rs.append(h)
+    roll = {"part": "set_rollouts", "set": name, "seed": seed, "rehearsal": True, "judge": "proxy",
+            "run": {"run": "script"}, "digest": vs.digest_of(rs), "handoffs": rs}
+    return pool, str(p), roll
+
+
+def test_an_off_centre_set_is_assembled_as_section_6_orders_it(tmp_path):
+    """Roll-outs first in their stream order, then the grid (base hand-off k at cell k mod 15
+    in the TCP frame, model I), the targets in turn; the set passes v44_place's contract."""
+    from polypanda.evaluation import v44_place as vp
+    from polypanda.simulation.panda import TCP_OFFSET
+    pool, path, roll = _offcentre_inputs(tmp_path)
+    d = vs.draw("place_offcentre_dev_v1", rehearsal=True, seed=THROWAWAY, n=4, pool=pool,
+                pool_path=path, rollouts=roll)
+    assert vp.set_problems(d) == []
+    eps = d["episodes"]
+    assert [e["offcentre"]["part"] for e in eps] == ["rollout"] * 3 + ["grid"]
+    assert [e["target"]["where"] for e in eps] == ["pass_tray"] * 4          # 13 in turn
+    assert [e["target"]["pocket"] for e in eps] == [0, 1, 2, 3]
+    assert eps[1]["offcentre"]["capture"]["failure"] == "off_front"          # reported
+    assert "capture" not in eps[1]["handoff"]
+    assert eps[0]["handoff"]["belief_offset"] == pool["handoffs"][0]["belief_offset"]
+    g = eps[3]["handoff"]
+    assert eps[3]["offcentre"]["cell_mm"] == [-6.0, -4.0]                    # cell 0: z first
+    put = 1000 * (g["rel_pos"][0]), 1000 * (g["rel_pos"][2] - TCP_OFFSET)
+    assert put == pytest.approx((-4.0 - 0.8, -6.0), abs=1e-6)               # x less the c
+    assert g["belief_offset"] == pytest.approx([-0.004, 0.0, -0.006])       # model I: the cell
+    assert d["capture_verdicts_reported"] == {**d["capture_verdicts_reported"], "captured": 2,
+                                              "n": 3}
+    assert d["comparator_belief_x_outside"]["n"] == 4
+    again = vs.draw("place_offcentre_dev_v1", rehearsal=True, seed=THROWAWAY, n=4, pool=pool,
+                    pool_path=path, rollouts=roll)
+    assert again["digest"] == d["digest"]
+    for bad in ({"seed": THROWAWAY + 1}, {"set": "place_offcentre_final_v1"},
+                {"digest": "0" * 12}, {"rehearsal": False}):
+        with pytest.raises(ValueError):
+            vs.draw("place_offcentre_dev_v1", rehearsal=True, seed=THROWAWAY, n=4, pool=pool,
+                    pool_path=path, rollouts={**roll, **bad})
+    with pytest.raises(ValueError, match="roll-outs kept"):                 # 3 needed, 2 given
+        r2 = {**roll, "handoffs": roll["handoffs"][:2]}
+        vs.draw("place_offcentre_dev_v1", rehearsal=True, seed=THROWAWAY, n=4, pool=pool,
+                pool_path=path, rollouts={**r2, "digest": vs.digest_of(r2["handoffs"])})
+    with pytest.raises(ValueError, match="pilot 2"):                         # the real set's
+        vs.check_set_rollouts({**roll, "rehearsal": False, "judge": "render"},
+                              vs.SETS["place_offcentre_dev_v1"], THROWAWAY, 3, False)
 
 
 def test_the_comparators_clip_range_count():
