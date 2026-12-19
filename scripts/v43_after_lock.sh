@@ -6,10 +6,15 @@
 #   bash scripts/v43_after_lock.sh --lock <sha>                   # the checks, then stops at the merge
 #   bash scripts/v43_after_lock.sh --lock <sha> --merge --jobs 2 --detach   # merge, then the rest
 #
-#  1 ancestry   the lock is ONE commit on the trialled --base (4a1e48c), the tip of v42-integration,
-#               touching only configs/v42_cells.yaml, docs/, results/ (no mode change), its
-#               cell_lock.visit_times naming every evaluation and loo cell; the repo on
-#               v43-train-ready, clean; python importing the repo's own src/
+#  1 ancestry   the trialled base: by default (--base auto) the lock's own parent, refused unless
+#               a v43-trial-* branch holds it (it was trial-merged into v43-train-ready) and
+#               refused as ambiguous if the lock has no parent or is a merge; --base <commit>
+#               names it instead (it must be the lock's parent; a merge lock whose first parent
+#               it is and whose other side is ONE commit is then accepted too). The lock is one
+#               commit on it, the tip of v42-integration, touching only configs/v42_cells.yaml,
+#               docs/, results/ (no mode change), its cell_lock.visit_times naming every
+#               evaluation and loo cell; the repo on v43-train-ready, clean; python importing
+#               the repo's own src/
 #  2 merge-report  git merge-tree (nothing touched): conflicts, files, mode changes -> <state>/merge_report.txt
 #  3 merge      [GO] only with --merge: git merge --no-ff <lock>; the result's tree must be the report's
 #  4 tests      the v4.3 tests (runbook step 2; --skip-tests to skip), after the memory wait
@@ -44,11 +49,12 @@ HELPER="$HERE/v43_after_lock.py"
 ARGS=("$@")
 
 LOCK=""; REPO="$HOME/projects/polypanda_v43train"; S=""; JOBS=2; JOB_GB=0.5; TEST_GB=2.5
-RESERVE_GB=9; DO_MERGE=0; SKIP_TESTS=0; DRY=0; DETACH=0; THROUGH=round1; BASE=4a1e48c
+RESERVE_GB=9; DO_MERGE=0; SKIP_TESTS=0; DRY=0; DETACH=0; THROUGH=round1; BASE=auto
+TRIAL_GLOB='v43-trial-*'   # the trial branches (a trial merge of a v4.2 commit into v43-train-ready)
 V42=v42-integration; BRANCH=v43-train-ready; POLL=60; MAX_WAIT=0; ACCEPT=0; RESET_PARTS=0
 STEPS_ORDER="ancestry merge tests preflight baselines table targets round1"
 
-usage() { sed -n '2,40p' "$ME" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '2,/^set -u$/p' "$ME" | grep '^#' | sed 's/^# \{0,1\}//'; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --lock) LOCK="${2:-}"; shift 2 ;;
@@ -100,6 +106,7 @@ step() { say "== $*"; log "step $*"; }
 
 # --- arguments ---------------------------------------------------------------------------------------
 [ -z "$LOCK" ] && refuse "no --lock: give the v4.2 cell-lock commit (nothing runs before the lock exists)"
+[ -n "$BASE" ] || { echo "--base: auto (the lock's parent) or a commit"; exit 2; }
 case " $STEPS_ORDER " in *" $THROUGH "*) ;; *) echo "--through: one of $STEPS_ORDER"; exit 2 ;; esac
 [[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || { echo "--jobs: a whole number >= 1"; exit 2; }
 for v in "$JOB_GB" "$TEST_GB" "$RESERVE_GB"; do [[ "$v" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "GB values are numbers"; exit 2; }; done
@@ -140,7 +147,7 @@ else
   flock -n 9 || refuse "another v43_after_lock run holds $S/.lock"
   log "start: $ME ${ARGS[*]}"
 fi
-say "repo $REPO (branch $BRANCH), lock $LOCK on $BASE ($V42), state $S, GO markers in $L"
+say "repo $REPO (branch $BRANCH), lock $LOCK on base $BASE ($V42), state $S, GO markers in $L"
 
 # --- memory ------------------------------------------------------------------------------------------
 avail_gb() { awk '/^MemAvailable:/ {printf "%.1f", $2 / 1048576}' "$MEMINFO"; }
@@ -171,13 +178,50 @@ wait_mem() {   # wait_mem <GB the job needs> <what>
 }
 
 # --- 1. ancestry -------------------------------------------------------------------------------------
-step "1 ancestry: the lock on the trialled $BASE"
+step "1 ancestry: the lock on the trialled base (--base $BASE)"
 LOCKSHA=$(cap git rev-parse --verify --quiet "$LOCK^{commit}") || refuse "no commit '$LOCK' in $REPO"
-BASESHA=$(cap git rev-parse --verify --quiet "$BASE^{commit}") || refuse "the trialled commit $BASE is not in $REPO"
-[ "$DRY" = 1 ] && { LOCKSHA=$LOCK; BASESHA=$BASE; }
+[ "$DRY" = 1 ] && LOCKSHA=$LOCK
+# the lock's parents (read-only, also in a dry run, so the dry run shows the base it would use)
+PARENTS=$(git show -s --format=%P "$LOCK^{commit}" 2> /dev/null) || PARENTS=""
+read -r -a PA <<< "$PARENTS"
+trials_of() { git for-each-ref --format='%(refname:short)' --contains "$1" "refs/heads/$TRIAL_GLOB" 2> /dev/null | tr '\n' ' ' | sed 's/ $//'; }
+if [ "$BASE" = auto ]; then
+  # the base read from the lock's parent: unambiguous only for a lock with exactly one parent,
+  # and taken only if a trial branch holds it (a trial merge was made of it; nothing else counts)
+  if [ ${#PA[@]} = 1 ]; then
+    BASESHA=${PA[0]}; BASE=${BASESHA:0:12}; tr_=$(trials_of "$BASESHA")
+    say "the base, read from the lock's parent: $BASE ($(git log -1 --format=%s "$BASESHA" | head -c 100)); on trial branch(es): ${tr_:-none}"
+    if [ "$DRY" = 1 ]; then
+      show git for-each-ref --contains "$BASESHA" "refs/heads/$TRIAL_GLOB"
+      echo "      (must name a branch, else REFUSED: the base was never trial-merged)"
+    elif [ -z "$tr_" ]; then
+      refuse "the lock's parent $BASE is on no $TRIAL_GLOB branch: it was never trial-merged into $BRANCH (not trialled). Trial-merge it first (a $TRIAL_GLOB branch from $BRANCH, then git merge --no-ff $BASE), or name the trialled base with --base <commit>"
+    fi
+  elif [ "$DRY" = 1 ] && [ ${#PA[@]} = 0 ]; then
+    BASESHA="$LOCK^1"; BASE=$BASESHA
+    show git show -s --format=%P "$LOCK"
+    echo "      (exactly one parent, on a $TRIAL_GLOB branch, else REFUSED)"
+  elif [ ${#PA[@]} = 0 ]; then
+    refuse "the lock ${LOCKSHA:0:12} has no parent: no base to read (--base <commit>)"
+  else
+    refuse "the lock ${LOCKSHA:0:12} is a merge (${#PA[@]} parents: $(for q in "${PA[@]}"; do printf '%s ' "${q:0:12}"; done| sed 's/ $//')): its base is ambiguous. Commit the cell lock as one commit on the trialled tip of $V42, or name the trialled base with --base <commit> (the merge's first parent)"
+  fi
+else
+  BASESHA=$(cap git rev-parse --verify --quiet "$BASE^{commit}") || refuse "the trialled commit $BASE is not in $REPO"
+  [ "$DRY" = 1 ] && BASESHA=$BASE
+  if [ "$DRY" = 0 ]; then
+    tr_=$(trials_of "$BASESHA")
+    say "the base given (--base): ${BASESHA:0:12}; on trial branch(es): ${tr_:-none (taken as given)}"
+  fi
+fi
 need "the lock $LOCK does not descend from the trialled $BASE" git merge-base --is-ancestor "$BASESHA" "$LOCKSHA"
 n=$(cap git rev-list --count "$BASESHA..$LOCKSHA")
-if [ "$DRY" = 0 ] && [ "$n" != 1 ]; then
+SHAPE="one commit"
+if [ "$DRY" = 0 ] && [ "$n" = 2 ] && [ ${#PA[@]} = 2 ] && [ "${PA[0]}" = "$BASESHA" ] \
+   && [ "$(git rev-list --count "$BASESHA..${PA[1]}")" = 1 ]; then
+  SHAPE="a merge of one commit, ${PA[1]:0:12}"     # only with --base: auto refused a merge above
+  say "the lock is $SHAPE, into the base"
+elif [ "$DRY" = 0 ] && [ "$n" != 1 ]; then
   refuse "$n commits from $BASE to the lock, not the lock alone (anything else was not trialled): $(git log --oneline "$BASESHA..$LOCKSHA" | head -5 | tr '\n' ';')"
 fi
 p1=$(cap git rev-parse "$LOCKSHA^1")
@@ -207,7 +251,7 @@ dirty=$(cap git status --porcelain --untracked-files=no)
 new=$(cap git status --porcelain -- src scripts configs eval_sets tests docs)
 [ "$DRY" = 1 ] || [ -z "$dirty$new" ] || refuse "the tree is not clean: $(echo $dirty $new | head -c 300)"
 x "$PY" "$HELPER" python-check --repo "$REPO" || refuse "the python (above)"
-log "ancestry ok: lock $LOCKSHA on $BASESHA"
+log "ancestry ok: lock $LOCKSHA ($SHAPE) on $BASESHA"
 through ancestry
 
 # --- 2-3. the re-merge -------------------------------------------------------------------------------

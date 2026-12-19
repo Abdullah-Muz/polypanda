@@ -2,7 +2,7 @@
 no real baseline, no training, nothing in this repository touched.
 
 The sandbox is a small git repository with this tree's src/, scripts/, configs/ and the dev set;
-a v42-integration branch (a "trialled" commit standing for 4a1e48c, then a lock commit adding
+a v42-integration branch (a "trialled" commit standing for d832398, then a lock commit adding
 visit-time files made from the PLACEHOLDER fixture and the cell lock's entries) and a
 v43-train-ready branch. STUBS: scripts/v43_baselines.py is the real runner with the dev set cut
 to 2 shifts per length and every play a made-up row (seconds, tiny JSONs); the preflight prints
@@ -12,7 +12,9 @@ orchestrator runs from this tree with --repo <sandbox>; memory comes from a fake
 
 Shown: the refusals without the lock (no --lock, an unknown commit, not on the trialled commit,
 more than the lock, a commit after it, code or a mode change in it, a dirty tree, another
-branch); the dry run (every command, in order; nothing run, nothing written); the order of the
+branch); the base read from the lock's parent (--base auto: refused when no v43-trial-* branch
+holds it, or for a merge lock, ambiguous; a merge lock of one commit with an explicit --base);
+the dry run (every command, in order; nothing run, nothing written); the order of the
 steps; a SIGTERM in a part (its runner stopped) and the resume (finished parts skipped); a
 runner left alive by a SIGKILL refused until it is gone; the memory wait and its time limit; the
 go-points (the merge without --merge; the targets: nothing committed by the script; round 1
@@ -167,7 +169,7 @@ def template(tmp_path_factory):
     root = commit(t, ["."], "sandbox root")
     git(t, "checkout", "-q", "-b", "v42-integration")
     (t / "docs/v4_2_cell.md").write_text("the trialled fixes (stub)\n")
-    base = commit(t, ["docs/v4_2_cell.md"], "the trialled v4.2 commit (stands for 4a1e48c)")
+    base = commit(t, ["docs/v4_2_cell.md"], "the trialled v4.2 commit (stands for d832398)")
     loo = [c for c in yaml.safe_load((t / "configs/cell_scheduler_v1.yaml").read_text())
            ["timing_cells"] if c.startswith("loo_")]
     lines = []
@@ -209,9 +211,12 @@ def set_mem(s, gb: float) -> None:
     os.replace(tmp, s.mem)
 
 
-def argv(s, *args, lock: str | None = "", base: str = "") -> list[str]:
-    a = ["bash", str(SH), "--repo", str(s.repo), "--state", str(s.state), "--base",
-         base or s.base, "--poll", "1", "--jobs", "1"]
+def argv(s, *args, lock: str | None = "", base: str | None = "") -> list[str]:
+    """base "": --base, the trialled commit; None: no --base (auto, the lock's parent)."""
+    a = ["bash", str(SH), "--repo", str(s.repo), "--state", str(s.state), "--poll", "1",
+         "--jobs", "1"]
+    if base is not None:
+        a += ["--base", base or s.base]
     if lock is not None:
         a += ["--lock", lock or s.lock]
     return [*a, *args]
@@ -224,7 +229,7 @@ def environ(s, **kw) -> dict:
             "V43STUB_CALLS": str(s.calls), **kw}
 
 
-def run(s, *args, lock: str | None = "", base: str = "", **kw) -> tuple[int, str]:
+def run(s, *args, lock: str | None = "", base: str | None = "", **kw) -> tuple[int, str]:
     r = subprocess.run(argv(s, *args, lock=lock, base=base), env=environ(s, **kw),
                        capture_output=True, text=True, timeout=900)
     return r.returncode, r.stdout + r.stderr
@@ -344,6 +349,51 @@ def test_refuses_a_dirty_tree_or_another_branch(sb):
     git(sb.repo, "checkout", "-q", "main")
     rc, out = run(sb)
     assert rc == 1 and "not v43-train-ready" in out
+
+
+def test_the_base_read_from_the_locks_parent(sb):
+    """--base auto (the default): the base is the lock's parent, taken only if a v43-trial-*
+    branch holds it; a merge lock is ambiguous (refused) unless --base names its first parent
+    and its other side is one commit."""
+    head = git(sb.repo, "rev-parse", "HEAD")
+    # the dry run shows the base it would read, and refuses nothing
+    rc, out = run(sb, "--dry-run", base=None)
+    assert rc == 0 and f"read from the lock's parent: {sb.base[:12]}" in out, out
+    assert "for-each-ref --contains" in out and not sb.state.exists()
+    # no trial branch holds the lock's parent: not trialled
+    rc, out = run(sb, "--through", "ancestry", base=None)
+    assert rc == 1 and "is on no v43-trial-* branch" in out and sb.base[:12] in out, out
+    # a trial merge of the base into v43-train-ready (plumbing; nothing checked out)
+    trial = git(sb.repo, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-p", sb.base, "-m", "trial")
+    git(sb.repo, "update-ref", "refs/heads/v43-trial-sandbox", trial)
+    rc, out = run(sb, "--through", "ancestry", base=None)
+    assert rc == 0, out
+    assert f"read from the lock's parent: {sb.base[:12]}" in out and "v43-trial-sandbox" in out
+    assert f"ancestry ok: lock {sb.lock} (one commit) on {sb.base}" in (
+        sb.state / "steps.log").read_text()
+    # a commit after the trialled one (not trialled), then the lock on it: refused
+    mid = git(sb.repo, "commit-tree", f"{sb.base}^{{tree}}", "-p", sb.base, "-m", "untrialled")
+    lk = git(sb.repo, "commit-tree", f"{sb.lock}^{{tree}}", "-p", mid, "-m", "lock on it")
+    git(sb.repo, "update-ref", "refs/heads/v42-integration", lk)
+    rc, out = run(sb, "--through", "ancestry", lock=lk, base=None)
+    assert rc == 1 and f"lock's parent {mid[:12]} is on no v43-trial-* branch" in out, out
+    # the lock as a merge of one commit (made on a side branch) into the trialled base
+    side = git(sb.repo, "commit-tree", f"{sb.lock}^{{tree}}", "-p", sb.base, "-m", "lock, side")
+    m = git(sb.repo, "commit-tree", f"{sb.lock}^{{tree}}", "-p", sb.base, "-p", side, "-m", "merge")
+    git(sb.repo, "update-ref", "refs/heads/v42-integration", m)
+    rc, out = run(sb, "--through", "ancestry", lock=m, base=None)
+    assert rc == 1 and "is a merge (2 parents" in out and "ambiguous" in out, out
+    rc, out = run(sb, "--through", "ancestry", lock=m)              # --base: its first parent
+    assert rc == 0 and f"a merge of one commit, {side[:12]}" in out, out
+    # a merge whose other side is two commits: more than the lock
+    side2 = git(sb.repo, "commit-tree", f"{sb.lock}^{{tree}}", "-p", side, "-m", "lock, side 2")
+    m2 = git(sb.repo, "commit-tree", f"{sb.lock}^{{tree}}", "-p", sb.base, "-p", side2, "-m", "m2")
+    git(sb.repo, "update-ref", "refs/heads/v42-integration", m2)
+    rc, out = run(sb, "--through", "ancestry", lock=m2)
+    assert rc == 1 and "3 commits from" in out, out
+    # nothing ran, nothing changed
+    assert git(sb.repo, "rev-parse", "HEAD") == head and not sb.calls.exists()
+    assert not git(sb.repo, "status", "--porcelain", "-uno")
 
 
 # --- the dry run ---------------------------------------------------------------------------------
