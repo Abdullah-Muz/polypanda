@@ -368,6 +368,22 @@ def check_handoff_pool(pool: dict, want_seed: int) -> dict:
     return {"seed": pool["seed"], "n": pool["n"], "kept": len(hs), "digest": pool["digest"]}
 
 
+def comparator_outside(eps: list[dict], lo_hi: tuple[float, float] | None = None) -> dict:
+    """Section 3: the v4.2 comparator is told the belief x-clipped to its own pool's range
+    (cell_actors.place_clamp_range of PLACE_CLAMP_POOL, -0.1142 to +0.1350 mm), the identity for
+    every belief inside it; "the number of place_dev_v2 and place_final_v2 episodes whose belief x
+    lies outside it is counted from the set files at the drawing commit and stated". Counted
+    here for every place set drawn (the header's `comparator_belief_x_outside`)."""
+    from polypanda.control.cell_actors import PLACE_CLAMP_POOL, place_clamp_range
+    lo, hi = place_clamp_range(PLACE_CLAMP_POOL, 0) if lo_hi is None else lo_hi
+    out = [i for i, e in enumerate(eps)
+           if not lo <= float(e["handoff"]["belief_offset"][0]) <= hi]
+    return {"what": "episodes whose hand-off belief x (along the pads) lies outside the v4.2 "
+                    "comparator's clip range (section 3; --v42-clamp x clips them)",
+            "pool": PLACE_CLAMP_POOL, "range_mm": [round(1000 * lo, 4), round(1000 * hi, 4)],
+            "n": len(eps), "outside": len(out), "episodes": out}
+
+
 def draw_place_set(spec: SetSpec, seed: int, n: int, rehearsal: bool, pool: dict,
                    pool_path: str) -> dict:
     """A scripted-hand-off place set: the 13 targets in turn, each episode's hand-off drawn from
@@ -388,6 +404,7 @@ def draw_place_set(spec: SetSpec, seed: int, n: int, rehearsal: bool, pool: dict
         ep["noise_seed"] = ns
     return {**header(spec, seed, n, rehearsal),
             "variation": _variation(cfg), "handoffs": head,
+            "comparator_belief_x_outside": comparator_outside(eps),
             "noise": "each episode's own: env.reset(seed=ep['noise_seed'], "
                      "options={'episode': ep})",
             "digest": digest_of(eps), "episodes": eps}

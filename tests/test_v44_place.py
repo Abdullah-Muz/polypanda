@@ -96,11 +96,15 @@ def test_the_actors():
     assert vp.actor_kind(V42) == "v42"
     assert vp.actor_kind("run:runs/cell_place_v2_r1_seed1@final") == "v2"
     assert vp.actor_kind("baseline-zo:" + V42) == "baseline"
-    assert vp.actor_problems("v42", "place_dev_v2", None)               # --v42-clamp needed
-    assert vp.actor_problems("v42", "place_dev_v2", "none") == []
+    assert vp.actor_problems("v42", "place_dev_v2", None) == []         # x, section 3's
+    assert vp.actor_problems("v42", "place_dev_v2", "x") == []
+    assert vp.actor_problems("v42", "place_dev_v2", "none")             # fixed at x
+    assert vp.V42_CLAMPS == ("x",)
+    with pytest.raises(ValueError):
+        vp.place_actor(V42, "none")
     assert any("not run on place_offcentre_dev_v1" in p
                for p in vp.actor_problems("v42", "place_offcentre_dev_v1", "x"))
-    assert vp.actor_problems("v42", "place_offcentre_final_v1", "none") == []   # reported
+    assert vp.actor_problems("v42", "place_offcentre_final_v1", "x") == []      # reported
     assert vp.actor_problems("v2", "place_dev_v2", "x")                 # v4.2's only
     assert vp.run_seed("run:runs/cell_place_v2_r1_seed2@final") == 2
     assert vp.run_seed("baseline-zo:" + V42) == 0
@@ -398,8 +402,9 @@ def test_the_evaluator_refuses(tmp_path, pool):
     reh = _set("place_final_v2", [_ep(pool[0])], rehearsal=True)
     assert ev.problems(reh, args()) == []                       # a rehearsal: any banner
     assert ev.problems(reh, args(one_shot=True))                # --one-shot is the real set's
-    assert ev.problems(reh, args(actor=V42))                    # --v42-clamp needed
+    assert ev.problems(reh, args(actor=V42)) == []              # x, section 3's (the default)
     assert ev.problems(reh, args(actor=V42, v42_clamp="x")) == []
+    assert ev.problems(reh, args(actor=V42, v42_clamp="none"))  # fixed at x
     (tmp_path / "out.json").write_text("{}")
     assert any("exists" in p for p in ev.problems(reh, args()))
     real = _set("place_final_v2", [_ep(pool[0])] * 624)

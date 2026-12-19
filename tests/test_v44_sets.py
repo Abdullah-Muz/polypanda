@@ -115,6 +115,19 @@ def test_the_off_centre_sets_are_not_drawable_yet():
         vs.draw("place_offcentre_dev_v1", rehearsal=True, seed=THROWAWAY, n=2)
 
 
+def test_the_comparators_clip_range_count():
+    """Section 3: the scripted beliefs outside the v4.2 comparator's x range, counted at
+    drawing time (the range from the v4.2 pool itself)."""
+    from polypanda.control.cell_actors import PLACE_CLAMP_POOL, place_clamp_range
+    lo, hi = place_clamp_range(PLACE_CLAMP_POOL, 0)
+    assert round(1000 * lo, 4) == -0.1142 and round(1000 * hi, 3) == 0.135   # section 3's
+    eps = [{"handoff": {"belief_offset": [x, 0.0, 0.0]}} for x in (lo, hi, 0.0, hi + 1e-6,
+                                                                    lo - 1e-3)]
+    c = vs.comparator_outside(eps)
+    assert (c["n"], c["outside"], c["episodes"]) == (5, 2, [3, 4])
+    assert c["range_mm"][0] == -0.1142
+
+
 def test_a_place_set_needs_its_own_pool():
     with pytest.raises(ValueError, match="hand-off pool"):
         vs.draw("place_dev_v2", rehearsal=True, seed=THROWAWAY, n=2)

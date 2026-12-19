@@ -20,11 +20,13 @@ own name, so v44_gates refuses them.
   for evaluation (env_config.yaml: the trained-in Zo, `obs_z_clamp_pool`), the handed belief's x
   clipped to its own training pool's range (cell_actors.PolicyPlace, PlaceClamp "x+zo"), z
   clipped in its observation only, the release interlock reading the unclipped z;
-- "run:runs/cell_place_r2_seed{s}@final" (a locked v4.2 place): **the comparator**. Section 3
-  does not say how it is told the belief on the v2 sets; `v42_clamp` must be given: "none"
-  (scripts/evaluate_place_v42.py's way, v4.2's own lock and one-shots) or "x" (v4.2's cell clamp,
-  docs/v4_2_cell.md section 14, as v44_chain runs it). It is refused on `place_offcentre_dev_v1`
-  (section 3: "It is not run on place_offcentre_dev_v1");
+- "run:runs/cell_place_r2_seed{s}@final" (a locked v4.2 place): **the comparator**, fixed at
+  `v42_clamp` "x" (section 3, revision 2: "told the belief as the v4.2 cell hands it over since
+  v4_2_cell.md section 14, x clipped to its own pool's range (-0.1142 to +0.1350 mm) and z
+  unclipped (as v44_chain runs it)"; "none", evaluate_place_v42.py's unclipped way, is refused).
+  The number of a set's beliefs outside that range is counted when the set is drawn
+  (v44_sets.comparator_outside). It is refused on `place_offcentre_dev_v1` (section 3: "It is
+  not run on place_offcentre_dev_v1");
 - "baseline-zo:run:runs/cell_place_r2_seed{s}@final": the (iii) baseline arm (ZoBaselinePlace:
   x as v4.2, z in the input only on the v4.2 pool's range), reported only, never learned.
 
@@ -61,7 +63,8 @@ OFFCENTRE_PARTS = {"place_offcentre_dev_v1": {"rollout": 234, "grid": 78},
                    "place_offcentre_final_v1": {"rollout": 468, "grid": 156}}
 PAD_CORRECTION_MM = -0.8                 # section 2
 C2 = "x+zo"                              # section 2: x clipped as v4.2 (its pool), z input only
-V42_CLAMPS = ("none", "x")
+V42_CLAMP = "x"                          # section 3: the comparator's belief, x as v4.2's cell
+V42_CLAMPS = (V42_CLAMP,)
 GO_FILE = Path("~/scratch/logs/v44/GO_V44").expanduser()
 GO_KEY = "oneshots"                      # runbook G8
 # as scripts/evaluate_place_v42.py (its POLICY_KEYS) and probes/place_gap_replay.py (its SAME)
@@ -166,9 +169,9 @@ def actor_kind(spec: str) -> str:
 def actor_problems(kind: str, set_name: str, v42_clamp: str | None) -> list[str]:
     out = []
     if kind == "v42":
-        if v42_clamp not in V42_CLAMPS:
-            out.append("the locked v4.2 place needs --v42-clamp none|x (section 3 does not say "
-                       "how the comparator is told the belief)")
+        if v42_clamp not in (None, *V42_CLAMPS):
+            out.append(f"the locked v4.2 place is told the belief x-clipped (--v42-clamp "
+                       f"{V42_CLAMP}, section 3), not {v42_clamp!r}")
         if set_name == "place_offcentre_dev_v1":
             out.append("section 3: the v4.2 place is not run on place_offcentre_dev_v1")
     elif v42_clamp is not None:
@@ -185,7 +188,9 @@ def place_actor(spec: str, v42_clamp: str | None = None):
     if kind == "baseline":
         return ZoBaselinePlace(spec)
     if kind == "v42":
-        return PolicyPlace(spec, clamp=PlaceClamp.parse(v42_clamp))
+        if v42_clamp not in (None, *V42_CLAMPS):
+            raise ValueError(f"the comparator's clamp is {V42_CLAMP!r} (section 3)")
+        return PolicyPlace(spec, clamp=PlaceClamp.parse(V42_CLAMP))
     return PolicyPlace(spec, clamp=PlaceClamp.parse(C2))
 
 
@@ -225,7 +230,7 @@ def make_env(spec: str, stretch: bool, v42_clamp: str | None = None, rehearsal: 
            "model_sha256": sha16(run / f"{which}_model.zip"),
            "vecnormalize_sha256": sha16(run / f"{which}_vecnormalize.pkl"),
            "env_config_sha256": sha16(run / "env_config.yaml"),
-           **({"v42_clamp": v42_clamp} if kind == "v42" else {}),
+           **({"v42_clamp": V42_CLAMP} if kind == "v42" else {}),
            **({"label": a.label} if kind == "baseline" else {})}
     return env, a.load_policy(), a, rec
 

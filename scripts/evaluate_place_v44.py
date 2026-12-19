@@ -10,7 +10,7 @@ the actors and C2 are polypanda.evaluation.v44_place's (its docstring).
       --actor run:runs/cell_place_v2_r1_seed0@final --out <dev.json>
   python scripts/evaluate_place_v44.py eval_sets/place_dev_v2.json --actor script --out <..>
   python scripts/evaluate_place_v44.py eval_sets/place_dev_v2.json \\
-      --actor run:runs/cell_place_r2_seed0@final --v42-clamp none --out <dev_v42.json>
+      --actor run:runs/cell_place_r2_seed0@final --out <dev_v42.json>    # (--v42-clamp x)
   python scripts/evaluate_place_v44.py eval_sets/place_offcentre_dev_v1.json --actor ... --out
   # one-shots (section 5's order, after both locks): add --one-shot; the GO line
   # "oneshots <commit>" in ~/scratch/logs/v44/GO_V44 is required (read, never written)
@@ -18,7 +18,8 @@ the actors and C2 are polypanda.evaluation.v44_place's (its docstring).
 Refused: a set that is not a v4.4 place set as drawn (digest, size, name, off-centre quarters);
 a real set unless the pre-registration at HEAD is approved; a one-shot set without --one-shot,
 without the GO line, with --n, or run twice (an existing output); the v4.2 place on
-place_offcentre_dev_v1 or without --v42-clamp; place v2 not trained with the Zo input clamp. A
+place_offcentre_dev_v1 or with a clamp other than x (section 3 fixes the comparator at
+--v42-clamp x, its default); place v2 not trained with the Zo input clamp. A
 rehearsal set (REHEARSAL_<set>, scripts/draw_v44_sets.py --rehearsal) runs at any banner, with
 any stand-in place run; its rows carry its rehearsal name, which the readers refuse.
 """
@@ -61,8 +62,8 @@ def main(argv=None) -> int:
     ap.add_argument("--actor", required=True,
                     help="script | run:<path>[@final] | baseline-zo:run:<path>[@final]")
     ap.add_argument("--v42-clamp", choices=vp.V42_CLAMPS,
-                    help="the locked v4.2 place's belief: none (evaluate_place_v42.py's) or x "
-                         "(v4.2's cell clamp); required for it, refused for any other actor")
+                    help="the locked v4.2 place's belief: x (v4.2's cell clamp, section 3; the "
+                         "default for it), refused for any other actor")
     ap.add_argument("--one-shot", action="store_true")
     ap.add_argument("--n", type=int, default=0, help="only the first n episodes (a check; not a "
                                                      "one-shot set)")
@@ -74,6 +75,8 @@ def main(argv=None) -> int:
     except ValueError as e:
         print(f"REFUSE: {e}")
         return 2
+    if vp.actor_kind(a.actor) == "v42" and a.v42_clamp is None:
+        a.v42_clamp = vp.V42_CLAMP          # section 3: the comparator, x as v4.2's cell
     bad = problems(data, a)
     if bad:
         print("REFUSE:\n  " + "\n  ".join(bad))

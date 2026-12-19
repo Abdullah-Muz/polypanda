@@ -109,6 +109,10 @@ def main(argv: list[str] | None = None) -> int:
     path.write_text(json.dumps(data, indent=1, sort_keys=True))
     print(f"{path}: {data['n']} episodes, digest {data['digest']}"
           + (" (REHEARSAL: not the set)" if a.rehearsal else ""))
+    c = data.get("comparator_belief_x_outside")
+    if c is not None:                   # section 3: stated at the drawing commit
+        print(f"the v4.2 comparator's clip range {c['range_mm']} mm: {c['outside']} of {c['n']} "
+              f"episodes' belief x outside it (episodes {c['episodes'][:20]})")
     return 0
 
 
