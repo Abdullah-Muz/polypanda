@@ -107,7 +107,7 @@ from polypanda.control.cell_actors import (
 from polypanda.control.extraction import PULLS, CompliantPullConfig, NestForceWatch
 from polypanda.control.ik import closing_yaw, top_down_quat
 from polypanda.control.scripted_cell import CUBE_HEIGHT, CellControllerConfig
-from polypanda.control.scripted_tending import Belief, ScriptedTending, true_belief
+from polypanda.control.scripted_tending import Belief, NoKeyTurn, ScriptedTending, true_belief
 from polypanda.control.sensing import (
     SENSING,
     CameraModel,
@@ -1015,9 +1015,15 @@ class TestCellController(ScriptedTending):
                 ctx = self.watching(watch.physics)
             else:                   # (v4.1's: at the 50 ms control steps, `_tick`)
                 self._watch, ctx = (geoms, bodies), nullcontext()
+            no_turn = False
             with self.doing("insert", name, rec.index), ctx:
                 try:
                     out = self.insertion.insert(self, part, name) or {}
+                except NoKeyTurn:
+                    # the insertion's aim (`aim`, ScriptedTending.keyed_turn) found no wrist turn
+                    # that brings the rib to the slot, even after its regrasp: e.g. a module the
+                    # unjam left held on its side. Not inserted: a recorded failure, not a crash
+                    out, no_turn = {"no_key_turn": True}, True
                 finally:
                     self._watch = self._insert_watch = None
             seated = bool(m.in_pocket(part)[1])
@@ -1029,7 +1035,14 @@ class TestCellController(ScriptedTending):
                                 **{k: v for k, v in out.items() if k != "seated"}})
             if seated:
                 return True
-            self.fail(rec, "insert", attempt=attempt)
+            self.fail(rec, "insert", attempt=attempt, **({"no_key_turn": True} if no_turn else {}))
+            if no_turn:
+                # no further attempt (it would aim the same way): held, `serve` sorts it to the
+                # REWORK tray (not seated); let go somewhere (the regrasp missed), an operator
+                # takes it away
+                if not self.cell.attached(part):
+                    self.operator_clears(part, rec, "could not be turned to the slot")
+                return False
             if attempt + 1 < self.insert_attempts:
                 if self.fell_out(part, name):
                     return False       # nothing to pick out of the nest
@@ -1681,6 +1694,8 @@ class TestCellController(ScriptedTending):
         with self.doing("drive", name, rec.index):
             self.go_to(name)
         if not self.insert(part, name, rec):
+            if cell.module_of(part) is None:
+                return                  # (cleared by an operator in `insert`: no_key_turn)
             # not seated: out again and to the REWORK tray, not tested (a part that cannot be
             # picked out of the nest is cleared by an operator, and so is one that fell out of
             # the nest: off a drawer's tray it lies on the bench under the box, where the hand
