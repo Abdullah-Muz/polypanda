@@ -39,9 +39,15 @@ time. Not simulated (the place env starts at the target's station, as v4.2's han
 drive from the vision stop to the target's station, the same for every arm on the same episode
 (the same target), so a paired time difference does not contain it.
 
-Signed offsets at the hand-off (section 5, secondary): `realized_mm`, the module's true place in
-the TCP frame at the place's start (x along the pads, z along the fingers), and `belief_mm`, the
-cell's grip belief; `handed_mm` is the belief as the place was handed it (C2's x clip)."""
+Signed offsets at the hand-off (section 5, secondary): `present.realized_mm`, section 2's
+realized place (revision 2: for a rolled-out hand-off, the module's true centre in the TCP frame
+at the end of its presentation; x along the pads, z along the fingers); `realized_mm`, the same
+measure at the place's start (after the place env's reset; kept as before); `belief_mm`, the
+cell's grip belief; `handed_mm` is the belief as the place was handed it (C2's x clip).
+
+The presentation stage (`ChainPresenter`) is shared with the unload's dev evaluator
+(scripts/evaluate_unload_v44.py: section 4's "the chain evaluator's first two stages") and the
+off-centre sets' capture verdicts, so the stitching is one code path."""
 
 from __future__ import annotations
 
@@ -237,6 +243,47 @@ def note_grip_rib(env) -> None:
     env._note_grip = note
 
 
+def present_realized_mm(penv) -> list[float]:
+    """Section 2's realized place of a rolled-out hand-off: the module's true centre in the TCP
+    frame (in_hand_truth's offset, mm; x along the pads, z along the fingers) at the end of its
+    presentation (after the capture wait), read from the presentation env (a read only)."""
+    from polypanda.control.sensing import in_hand_truth
+    return [round(1000 * float(x), 3) for x in in_hand_truth(penv.ctl, penv.part).offset]
+
+
+class ChainPresenter:
+    """Section 5's scripted presentation, the same in every arm and every tool that presents an
+    unload's hand-off (the chain, the unload's dev evaluator, the off-centre sets' capture
+    verdicts): CellPresentEnv for evaluation with fast_scripts and the cell's own script
+    (evaluation/cell_present.CellScript), the hand-off carried over from the unload env's end
+    state (`run`)."""
+
+    def __init__(self, judge: str = "render") -> None:
+        from polypanda.environments.cell_present import CellPresentConfig, CellPresentEnv
+        from polypanda.evaluation.cell_present import CellScript
+        cfg = replace(CellPresentConfig(fast_scripts=True).for_evaluation(), judge=judge)
+        self.env = CellPresentEnv(cfg)
+        self.script = CellScript(self.env)
+        self.judge = judge
+        self.record = {"script": "evaluation/cell_present.CellScript "
+                                 "(TestCellController.present, fast_scripts)", "judge": judge}
+
+    def close(self) -> None:
+        self.env.close()
+
+    def run(self, uenv, tester: str, belief, rib: float, seed: int) -> tuple[dict, dict]:
+        """The presentation of the module the unload env `uenv` holds now, with the cell's
+        belief (`belief`, m, and its `rib`), on presentation noise seed `seed`: its outcome
+        (PRESENT_KEYS, and `realized_mm` at the end of the presentation) and the hand-off it
+        started from."""
+        h = {"i": None, "tester": tester, **_in_hand_state(uenv),
+             "belief_offset": [float(x) for x in belief], "belief_rib": float(rib)}
+        out = self.script.run({"handoff": h, "shift": [0.0, 0.0], "tilt": 0.0}, int(seed))
+        res = {k: out.get(k) for k in PRESENT_KEYS}
+        res["realized_mm"] = present_realized_mm(self.env)
+        return res, h
+
+
 class ChainRunner:
     """The three envs and the actors, built once; `episode(ep)` runs one chain episode.
 
@@ -248,9 +295,7 @@ class ChainRunner:
 
         from polypanda.control.cell_actors import PlaceClamp, PolicyPlace, PolicyUnload
         from polypanda.environments.cell_place import CellPlaceEnv
-        from polypanda.environments.cell_present import CellPresentConfig, CellPresentEnv
         from polypanda.environments.cell_unload import CellUnloadEnv
-        from polypanda.evaluation.cell_present import CellScript
         from polypanda.evaluation.v44_sets import place_config, unload_config
         torch.set_num_threads(1)
         self.actors = actors
@@ -277,12 +322,10 @@ class ChainRunner:
                 "env_config_sha256": sha16(run / "env_config.yaml")}
         note_grip_rib(self.uenv)
         # the presentation: the cell's script, the same in every arm
-        pcfg = replace(CellPresentConfig(fast_scripts=True).for_evaluation(), judge=present_judge)
-        self.penv = CellPresentEnv(pcfg)
-        self.presenter = CellScript(self.penv)
-        self.record["present"] = {"script": "evaluation/cell_present.CellScript "
-                                            "(TestCellController.present, fast_scripts)",
-                                  "judge": present_judge}
+        self.chain_presenter = ChainPresenter(present_judge)
+        self.penv = self.chain_presenter.env
+        self.presenter = self.chain_presenter.script
+        self.record["present"] = dict(self.chain_presenter.record)
         # the place
         kind = place_kind(actors.place)
         self.place_actor = None
@@ -338,21 +381,25 @@ class ChainRunner:
             e.close()
 
     # --- one episode ------------------------------------------------------------------------
-    def unload(self, ep: dict) -> dict:
+    def unload_outcome(self, ep: dict) -> dict:
+        """The unload on the set's unload episode `ep` from its own noise seed: the env's whole
+        outcome (cell_unload.run_actor's)."""
         from polypanda.evaluation.cell_unload import run_actor
         env = self.uenv
         env.grip_rib = None
         env.reset(seed=ep["noise_seed"], options={"episode": ep})
         if hasattr(self.uact, "reset"):
             self.uact.reset()
-        out = run_actor(env, self.uact)
+        return run_actor(env, self.uact)
+
+    def unload(self, ep: dict) -> dict:
+        out = self.unload_outcome(ep)
         return {k: out.get(k) for k in UNLOAD_KEYS}
 
     def present(self, tester: str, belief, rib: float, seed: int) -> tuple[dict, dict]:
-        h = {"i": None, "tester": tester, **_in_hand_state(self.uenv),
-             "belief_offset": [float(x) for x in belief], "belief_rib": float(rib)}
-        out = self.presenter.run({"handoff": h, "shift": [0.0, 0.0], "tilt": 0.0}, seed)
-        return {k: out.get(k) for k in PRESENT_KEYS}, h
+        """The presentation of the unload's hand-off (ChainPresenter.run): PRESENT_KEYS and
+        `realized_mm`, section 2's realized place at the end of the presentation."""
+        return self.chain_presenter.run(self.uenv, tester, belief, rib, seed)
 
     def place_handoff(self, h: dict) -> dict:
         """The place's hand-off from the presentation env's state (make_cell_place_handoffs

@@ -55,11 +55,15 @@ class SetSpec:
     seed: int
     kind: str                        # "unload", "place", "offcentre", "chain"
     stretch: bool = False
+    present: bool = False            # an unload set whose episodes carry a presentation seed
 
 
-# Section 6's table, as the code reads it (checked against the document by `spec_problems`)
+# Section 6's table, as the code reads it (checked against the document by `spec_problems`).
+# unload_dev_v2: "each episode also carries its own presentation noise seed on a named spawn key
+# (for the replay's presentation, section 4 (b))": the stream "<set>/noise_present"; the other
+# unload sets carry none (section 6 asks it of the dev set only).
 SETS = {s.name: s for s in (
-    SetSpec("unload_dev_v2", 200, 20261290, "unload"),
+    SetSpec("unload_dev_v2", 200, 20261290, "unload", present=True),
     SetSpec("unload_final_v2", 300, 20261291, "unload"),
     SetSpec("unload_stretch_v2", 300, 20261292, "unload", stretch=True),
     SetSpec("place_dev_v2", 312, 20261293, "place"),
@@ -91,7 +95,8 @@ def spawn_key(stream: str) -> tuple[int, int]:
 
 
 def stream_names(spec: SetSpec) -> list[str]:
-    return [f"{spec.name}/{s}" for s in STREAMS[spec.kind]]
+    extra = ("noise_present",) if spec.present else ()
+    return [f"{spec.name}/{s}" for s in (*STREAMS[spec.kind], *extra)]
 
 
 def stream_table(specs=None) -> list[tuple[str, int, tuple[int, int]]]:
@@ -336,9 +341,16 @@ def draw_unload_set(spec: SetSpec, seed: int, n: int, rehearsal: bool) -> dict:
         env.close()
     for ep, ns in zip(eps, noise_seeds(seed, f"{spec.name}/noise", n), strict=True):
         ep["noise_seed"] = ns
-    return {**header(spec, seed, n, rehearsal), "variation": _variation(cfg),
-            "noise": "each episode's own: env.reset(seed=ep['noise_seed'], "
-                     "options={'episode': ep})",
+    how = "each episode's own: env.reset(seed=ep['noise_seed'], options={'episode': ep})"
+    if spec.present:
+        for ep, ps in zip(eps, noise_seeds(seed, f"{spec.name}/noise_present", n), strict=True):
+            ep["present_seed"] = ps
+        seen = [x for e in eps for _, x in _walk_noise(e)]
+        if len(set(seen)) != len(seen):
+            raise RuntimeError(f"two of {spec.name}'s noise seeds are the same")
+        how += ("; each successful unload's presentation (section 5's scripted presentation, "
+                "the chain's second stage) on its own seed ep['present_seed']")
+    return {**header(spec, seed, n, rehearsal), "variation": _variation(cfg), "noise": how,
             "digest": digest_of(eps), "episodes": eps}
 
 

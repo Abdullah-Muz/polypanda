@@ -45,7 +45,9 @@ APPROVED = "Approved by the user on 2027-01-02.\n\n" + SECTION6
 
 def test_every_stream_of_every_set_has_its_own_seed_and_key():
     table = vs.stream_table()
-    assert len(table) == sum(len(vs.STREAMS[s.kind]) for s in vs.SETS.values())
+    assert len(table) == sum(len(vs.STREAMS[s.kind]) + s.present for s in vs.SETS.values())
+    assert [s.name for s in vs.SETS.values() if s.present] == ["unload_dev_v2"]
+    assert "unload_dev_v2/noise_present" in {n for n, _, _ in table}
     assert vs.key_collisions(table) == []
     assert len({k for _, _, k in table}) == len(table)          # distinct even across seeds
     assert all(k[0] == vs.V44_KEY and len(k) == 2 for _, _, k in table)
@@ -128,6 +130,12 @@ def test_a_rehearsal_draw_is_deterministic_and_marked(name):
     assert a == b and a["digest"] != c["digest"]
     assert a["name"] == "REHEARSAL_" + name and a["rehearsal"] is True and a["seed"] == THROWAWAY
     assert "not_the_set" in a and a["digest"] == vs.digest_of(a["episodes"])
+    if name == "unload_dev_v2":            # section 6: a presentation seed per episode
+        ps = [e["present_seed"] for e in a["episodes"]]
+        assert ps == vs.noise_seeds(THROWAWAY, "unload_dev_v2/noise_present", 3)
+        assert not set(ps) & {e["noise_seed"] for e in a["episodes"]}
+        assert "present_seed" not in vs.draw("unload_final_v2", rehearsal=True,
+                                             seed=THROWAWAY, n=1)["episodes"][0]
     if name == "chain_final_v1":
         ep = a["episodes"][1]
         assert ep["unload"]["tester"] == "TB" and "handoff" not in ep["place"]
