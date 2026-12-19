@@ -119,11 +119,17 @@ def test_the_output_is_what_the_chain_reader_reads():
 
 def test_the_baseline_arm_is_read_as_not_learned_and_a_learned_arm_is_refused_there():
     data = _data()
+    m, n = vg.v42_place_lock(0)["sha256"]          # the evaluator records the place's bytes
+    envs = {"envs": {"place": {"which": "final", "model_sha256": m, "vecnormalize_sha256": n}}}
     arm = vc.chain_output(_rows(1200, fail_at=(5,), stage="unload"), data,
-                          vc.ChainActors("run:runs/u", "baseline-zo:" + V42, 0))
+                          vc.ChainActors("run:runs/u", "baseline-zo:" + V42, 0), envs)
     sc = vc.chain_output(_rows(1200), data, vc.ChainActors("script", "script"))
     res = vg.read_baseline({"0": {"arm": arm, "scripted": sc}})
     assert res["verdict"] is None and res["seeds"]["0"]["failures_by_stage"] == {"unload": 1}
+    # tools6: the arm's place bytes are read (configs/cell_locks.yaml's for seed 0)
+    bare = vc.chain_output(_rows(1200), data, vc.ChainActors("run:runs/u", "baseline-zo:" + V42, 0))
+    with pytest.raises(ValueError, match="v4.2 lock's"):
+        vg.read_baseline({"0": {"arm": bare, "scripted": sc}})
     learned = vc.chain_output(_rows(1200), data, vc.ChainActors("run:runs/u", "run:runs/p", 0))
     with pytest.raises(ValueError, match="learned"):
         vg.read_baseline({"0": {"arm": learned, "scripted": sc}})

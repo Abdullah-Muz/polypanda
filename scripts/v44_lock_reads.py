@@ -21,7 +21,9 @@ records the lock (the user's step) and never writes a GO.
 
 Refused (nothing run): the ledger does not have the round's pilot GO, open and unread (v44_ledger
 may_start ... seeds), or (unload v2) place v2 is not locked; a seed's final checkpoint is missing;
-a set file is missing; (unload v2) place v2's rows not committed in git (section 4 (b): "check
+a set file is missing; (place v2) a v4.2 comparator whose final checkpoint is not, byte for byte,
+configs/cell_locks.yaml's for its seed (tools6, the open questions' A8); (unload v2) place v2's
+rows not committed in git (section 4 (b): "check
 --n 40 must reproduce the committed rows"); an output already there (written once; --resume
 keeps the finished steps, section 0: a crashed evaluation job only is rerun). The evaluators
 refuse the real sets themselves unless the approved text is at HEAD.
@@ -167,6 +169,14 @@ def preflight(a, root: Path = ROOT) -> tuple[dict | None, list[str]]:
         name = vl.seed_run(a.skill, a.round, s)
         if not (runs / name / "final_model.zip").exists():
             bad.append(f"no {runs / name / 'final_model.zip'} (the seed has not finished)")
+    if a.skill == "place_v2":
+        # A8 (tools6): the comparator's bytes are the v4.2 lock's, before any dev read
+        from polypanda.evaluation import v44_place as vp
+        for s in SEEDS:
+            spec = "run:" + V42_RUN.format(s=s)
+            run = runs / Path(spec.removeprefix("run:").partition("@")[0]).name
+            bad += [f"the v4.2 comparator seed {s}: {b}"
+                    for b in vp.v42_lock_problems(spec, seed=s, run_dir=run)]
     if a.skill == "unload_v2" and st["place_v2"]["status"] == "locked":
         for s in SEEDS:
             run = runs / locked_place_run(st, s)

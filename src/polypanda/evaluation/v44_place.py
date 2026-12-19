@@ -532,3 +532,46 @@ def run_seed(spec: str) -> int | None:
     """The training seed a run's name ends with (..._seed<s>[@which]), or None."""
     m = RUN_SEED.search(spec.removeprefix("baseline-zo:").removeprefix("run:"))
     return int(m.group(1)) if m else None
+
+
+V42_FILES = ("model.zip", "vecnormalize.pkl")
+
+
+def v42_lock_problems(spec: str, seed: int | None = None, run_dir: str | Path | None = None,
+                      locks: Path | None = None) -> list[str]:
+    """Why the place `spec` ("[baseline-zo:]run:<path>[@final]") is not, byte for byte, the
+    locked v4.2 place of configs/cell_locks.yaml (empty: it is). Section 0 keeps that lock
+    (dbf9f6d) untouched, and section 3 makes it the comparator (the open questions' A8: its bytes
+    checked against the lock's prefixes before step 9); the baseline arm (section 5) runs it too.
+    - the run is the lock's run for its training seed (`run_seed`), and for `seed` when given (the
+      same seed as the place v2 / unload v2 seed it is paired with);
+    - its checkpoint is the lock's (@final);
+    - its model's and normalization's sha256 prefixes are the lock's for that seed.
+    `run_dir`: where the run's files are read (default: the spec's path, as the loaders read it).
+    Reads two files and hashes them; no simulation (a guard before any physics)."""
+    from polypanda.evaluation.v44_gates import v42_place_lock
+    path, _, which = spec.removeprefix("baseline-zo:").removeprefix("run:").partition("@")
+    s = run_seed(spec)
+    if s is None:
+        return [f"{spec}: no training seed in its name (the v4.2 lock's runs end _seed<s>)"]
+    try:
+        lock = v42_place_lock(s, locks)
+    except ValueError as e:
+        return [f"{spec}: {e}"]
+    out = []
+    if seed is not None and int(seed) != s:
+        out.append(f"{spec}: the v4.2 place of training seed {s}, not the same seed {seed}")
+    if Path(path.rstrip("/")).name != Path(lock["run"]).name:
+        out.append(f"{spec}: not the v4.2 place lock's run {lock['run']}")
+    if (which or "final") != lock["which"]:
+        out.append(f"{spec}: checkpoint {which!r}, not the lock's {lock['which']!r}")
+        return out
+    d = Path(run_dir) if run_dir is not None else Path(path)
+    for f, want in zip(V42_FILES, lock["sha256"], strict=True):
+        p = d / f"{lock['which']}_{f}"
+        if not p.is_file():
+            out.append(f"no {p}")
+        elif sha16(p) != want:
+            out.append(f"{p}: sha256 {sha16(p)}, not the v4.2 lock's {want} for seed {s} "
+                       "(configs/cell_locks.yaml)")
+    return out
