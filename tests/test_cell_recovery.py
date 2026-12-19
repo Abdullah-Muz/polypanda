@@ -1044,7 +1044,7 @@ def test_f1_a_second_door_attempt_after_a_failed_one_that_relatched(cell, state)
     assert set(ends(out)) == {"pass_tray"}, out
 
 
-# --- the fresh review of a819b22 (2026-12-19) ------------------------------------------------------
+# --- the fresh review of a819b22 (2026-12-19) -----------------------------------------------
 # Finding 1: since F1 (open_tester releases the latch of a tester with no test running) two
 # unloads are reachable with a module knocked off TB's drawer tray: take_back's, and take_out's at
 # FAULT (a faulted tester keeps the module it lost, so take_out's guard, read only when the tester
