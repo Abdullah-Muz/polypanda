@@ -155,7 +155,17 @@ def test_the_plan_is_section_4s(pp, tmp_path):
 
 
 def test_the_rehearsal_passes_its_preflight(pp, rig):
-    assert pp.preflight(rig["a"], text=APPROVED, root=rig["repo"]) == []
+    assert pp.preflight(rig["a"], text=APPROVED, root=rig["repo"], jobs=0) == []
+    assert pp.preflight(rig["a"], text=APPROVED, root=rig["repo"], jobs=1) == []
+
+
+def test_the_cap_refuses_at_two_jobs_or_none_counted(pp, rig):
+    """Section 9's cap (polypanda.training.v44_jobs), as run_place_v2_pilot_probes.py: it refuses
+    when two jobs already run, or when the machine's jobs cannot be counted."""
+    bad = pp.preflight(rig["a"], text=APPROVED, root=rig["repo"], jobs=2)
+    assert bad == ["2 jobs running: at most 2 at once with this one (section 9)"], bad
+    bad = pp.preflight(rig["a"], text=APPROVED, root=rig["repo"], jobs=None)
+    assert bad == ["the jobs on the machine cannot be counted (polypanda.training.v44_jobs)"]
 
 
 @pytest.mark.parametrize("breaks, why", [
@@ -202,7 +212,7 @@ def test_refusals(pp, rig, breaks, why):
         p.write_text(p.read_text() + "\n# changed\n")
     elif breaks == "no_script_env":
         (rig["repo"] / uv.B2_ENV).unlink()
-    bad = pp.preflight(a, text=text, root=rig["repo"])
+    bad = pp.preflight(a, text=text, root=rig["repo"], jobs=0)
     assert any(why in b for b in bad), bad
 
 
@@ -262,7 +272,7 @@ def test_a_crashed_step_is_rerun_alone_with_resume(pp, rig):
     out = Path(rig["a"].out_dir)
     (out / "reading.json").unlink()
     rig["a"].resume = True
-    assert pp.preflight(rig["a"], text=APPROVED, root=rig["repo"]) == []
+    assert pp.preflight(rig["a"], text=APPROVED, root=rig["repo"], jobs=0) == []
     calls.clear()
     res = pp.run_all(rig["a"], runner=stand_in(rig["run"], calls), root=ROOT)
     assert [Path(c[0][c[0].index("--out") + 1]).stem for c in calls] == ["present_A"]
