@@ -1,0 +1,280 @@
+"""v4.4 tooling (NOT pre-registered; docs/v4_4_preregistration.md section 4 is the rule): unload v2
+round 1's pilot probes and gate reading, in one command, at the pilot's final checkpoint.
+
+In order, one process at a time (each niced, OMP_NUM_THREADS=1, PYTHONPATH this checkout's src):
+1. probe A: probes/ur2_pilot_reading.py <run>@final --n 100 --seed0 780600 (all testers, the
+   env's own draw; the policy and the speed-matched script paired);
+2. probe B: probes/ur2_pilot_reading.py <run>@final --n 30 --tester TB --seed0 780700;
+3. the presentation of A's and B's hand-offs: scripts/probe_unload_present.py --pilot-probe A,
+   then B (presentation noise seeds 780300-780399 and 780400-780429, one an episode; the rendered
+   judge; it re-runs the probes' unloads from the same checkpoint, reset seeds and testers);
+4. the consistency checks: the checkpoint (model, normalization, env config) unchanged across the
+   four runs; the run's env the round's committed env (configs/cell_unload_v2.yaml); each
+   presentation's re-run unloads equal to its probe's rows, episode by episode, on success,
+   failure kind, time and grip belief (revision 3; v44_gates.PROBE_AGREE_KEYS: the reader marks a
+   mismatch INCOMPLETE, and this command says where);
+5. the gate: v44_gates unload-pilot on the run's eval/cells.jsonl (items 1), the probes (2-4), the
+   presentations (5) and, reported, G's sweep (`--g-sweep`), written to <out-dir>/reading.json.
+The reading is not recorded in the ledger and no GO is written: the command to record it is
+printed (the user's step).
+
+Real seeds (780300-780429, 780600-780729) are spent only for `cell_unload_v2_r1_pilot_seed0`,
+with the approved pre-registration at HEAD, the user's GO line "pilot <40-hex commit>" (HEAD or an
+ancestor) in ~/scratch/logs/v44/GO_UNLOAD_V2_R1, and the ledger letting round 1's pilot reading be
+recorded (v44_ledger may). Outputs are written once; `--resume` keeps the outputs of steps that
+finished (section 0: a crashed evaluation job only is rerun alone) and runs the rest.
+
+  python scripts/run_unload_v2_pilot_probes.py --run runs/cell_unload_v2_r1_pilot_seed0 \\
+      --out-dir ~/scratch/logs/v44_unload_v2_r1/pilot_probes [--g-sweep <G reading json>] \\
+      [--nice 10] [--dry-run] [--resume]
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from polypanda.evaluation import v44_gates as vg  # noqa: E402
+from polypanda.evaluation import v44_ledger as vl  # noqa: E402
+from polypanda.evaluation import v44_seeds as vss  # noqa: E402
+from polypanda.evaluation import v44_sets as vs  # noqa: E402
+
+RUN = vg.UNLOAD_PILOT_RUN                         # cell_unload_v2_r1_pilot_seed0
+GO_FILE = vl.LOGS / "v44" / "GO_UNLOAD_V2_R1"     # v44_ledger.go_point("pilot", "unload_v2", 1)
+GO_KEY = "pilot"
+ENV = "configs/cell_unload_v2.yaml"
+CHECKPOINT = ("final_model.zip", "final_vecnormalize.pkl", "env_config.yaml")
+CELLS = "eval/cells.jsonl"
+STEPS = ("probe_A", "probe_B", "present_A", "present_B")
+PROBE_RESETS = {"A": vss.PROBE_A, "B": vss.PROBE_B}
+
+
+def plan(run: Path) -> list[dict]:
+    """The four steps: name, the command (after the interpreter), its output, its log."""
+    out = []
+    for k in ("A", "B"):
+        p = vg.UNLOAD_PROBES[k]
+        args = ["probes/ur2_pilot_reading.py", f"{run}@final", "--n", str(p["n"])]
+        if p["tester"]:
+            args += ["--tester", p["tester"]]
+        args += ["--seed0", str(p["seed0"])]
+        out.append({"name": f"probe_{k}", "args": args})
+    for k in ("A", "B"):
+        out.append({"name": f"present_{k}",
+                    "args": ["scripts/probe_unload_present.py", "--unload", f"run:{run}@final",
+                             "--pilot-probe", k]})
+    return out
+
+
+def seed_problems() -> list[str]:
+    """The probes' seeds are section 4's named sub-ranges (v44_seeds), one an episode."""
+    bad = []
+    for k, rng in PROBE_RESETS.items():
+        p = vg.UNLOAD_PROBES[k]
+        resets = range(p["seed0"], p["seed0"] + p["n"])
+        presents = range(p["present0"], p["present0"] + p["n"])
+        try:
+            vss.check_seeds(resets, own=rng)
+            vss.check_seeds(presents, own=vss.PILOT_PRESENT)
+        except ValueError as e:
+            bad.append(f"probe {k}: {e}")
+        if (resets[0], resets[-1]) != rng:
+            bad.append(f"probe {k}: resets {resets[0]}-{resets[-1]}, not {rng}")
+    a, b = vg.UNLOAD_PROBES["A"], vg.UNLOAD_PROBES["B"]
+    if (a["present0"], b["present0"] + b["n"] - 1) != vss.PILOT_PRESENT or \
+            a["present0"] + a["n"] != b["present0"]:
+        bad.append("the presentation seeds are not probe A's 100 then B's 30 on 780300-780429")
+    return bad
+
+
+def sha16(p: Path) -> str:
+    return hashlib.sha256(p.read_bytes()).hexdigest()[:16]
+
+
+def checkpoint_sha(run: Path) -> dict:
+    return {f: (sha16(run / f) if (run / f).exists() else None) for f in CHECKPOINT}
+
+
+def env_problems(run: Path, root: Path = ROOT) -> list[str]:
+    """The run trained on round 1's committed env (its env_config.yaml loads equal to
+    configs/cell_unload_v2.yaml)."""
+    import yaml
+
+    from polypanda.config import from_dict
+    from polypanda.environments.cell_unload import CellUnloadConfig
+    if not (root / ENV).exists():
+        return [f"no {ENV} in {root} (round 1's env, committed with G)"]
+    try:
+        got = from_dict(CellUnloadConfig, yaml.safe_load((run / "env_config.yaml").read_text()))
+        want = CellUnloadConfig.from_yaml(root / ENV)
+    except (OSError, ValueError, TypeError) as e:
+        return [f"the run's env or {ENV} does not load: {e}"]
+    return [] if got == want else [f"{run}/env_config.yaml is not {ENV} (the pilot trained on "
+                                   "another env)"]
+
+
+def preflight(a, text: str | None = None, root: Path = ROOT) -> list[str]:
+    """Every refusal before any physics (empty: run). `text`: the pre-registration at HEAD
+    (default: read from git)."""
+    run = Path(a.run)
+    bad = []
+    if run.name != RUN:
+        bad.append(f"--run {run}: section 4's probes spend their named seeds for {RUN} only")
+    for f in (*CHECKPOINT, CELLS):
+        if not (run / f).exists():
+            bad.append(f"no {run / f}")
+    out = Path(a.out_dir)
+    have = [s for s in (*STEPS, "spec", "reading") if (out / f"{s}.json").exists()]
+    if have and not a.resume:
+        bad.append(f"{out} already holds {have}: outputs are written once (--resume keeps the "
+                   "finished steps and runs the rest)")
+    if (out / "reading.json").exists():
+        bad.append(f"{out / 'reading.json'} exists: the reading is written once")
+    bad += seed_problems()
+    if a.g_sweep and not Path(a.g_sweep).exists():
+        bad.append(f"no G reading {a.g_sweep}")
+    if text is None:
+        from polypanda.evaluation.v44_place import prereg_at_head
+        text = prereg_at_head(root)
+    bad += vs.prereg_problems(text) if text else [f"no {vs.PREREG} at HEAD"]
+    bad += vs.go_problems(Path(a.go), GO_KEY, root)
+    try:
+        st = vl.replay(vl.read_ledger(Path(a.ledger)))
+        why = vl.may_start(st, "unload_v2", 1, "pilot")
+        if why:
+            bad.append(f"the ledger: {why}")
+    except ValueError as e:
+        bad.append(f"the ledger breaks the rules: {e}")
+    if not bad:
+        bad += env_problems(run, root)
+    return bad
+
+
+def subprocess_runner(cmd: list[str], log: Path, env: dict) -> int:
+    with open(log, "w") as f:
+        return subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                              env=env, cwd=str(ROOT)).returncode
+
+
+def child_env(root: Path = ROOT) -> dict:
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(root / "src") + (os.pathsep + env["PYTHONPATH"]
+                                             if env.get("PYTHONPATH") else "")
+    env.update(OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", PYTHONUNBUFFERED="1")
+    env.setdefault("MUJOCO_GL", "egl")
+    return env
+
+
+def consistency(run: Path, before: dict, files: dict) -> dict:
+    """Step 4: the checkpoint unchanged; each presentation's re-run unloads against its probe's
+    rows (v44_gates._unload_differs, the reader's own comparison)."""
+    after = checkpoint_sha(run)
+    out: dict = {"checkpoint_before": before, "checkpoint_after": after,
+                 "checkpoint_unchanged": before == after, "agreement": {}}
+    for k in ("A", "B"):
+        probe, pres = files.get(f"probe_{k}"), files.get(f"present_{k}")
+        if probe is None or pres is None:
+            out["agreement"][k] = "missing"
+            continue
+        P = probe.get("policy_rows") or []
+        R = ((pres.get("arms") or {}).get("policy") or {}).get("rows") or []
+        if len(P) != len(R):
+            out["agreement"][k] = f"{len(R)} presentation rows, {len(P)} probe rows"
+            continue
+        diff = {r.get("i"): d for r, q in zip(R, P, strict=True)
+                if (d := vg._unload_differs(r.get("unload") or {}, q))}
+        out["agreement"][k] = ("the same unloads, episode by episode" if not diff else
+                               {"episodes": sorted(diff)[:20],
+                                "fields": sorted({f for d in diff.values() for f in d})})
+    out["ok"] = out["checkpoint_unchanged"] and all(
+        v == "the same unloads, episode by episode" for v in out["agreement"].values())
+    return out
+
+
+def run_all(a, runner=subprocess_runner, python: str = sys.executable, root: Path = ROOT
+            ) -> dict:
+    """Steps 1-5 (after `preflight`). `runner(cmd, log, env) -> exit code` runs one step."""
+    run, out = Path(a.run), Path(a.out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    before = checkpoint_sha(run)
+    env = child_env(root)
+    status = {}
+    for st in plan(run):
+        dest = out / f"{st['name']}.json"
+        if dest.exists():
+            status[st["name"]] = "kept (finished before)"
+            continue
+        cmd = ["nice", "-n", str(a.nice), python, *st["args"], "--out", str(dest)]
+        print("run:", " ".join(cmd), flush=True)
+        rc = runner(cmd, out / f"{st['name']}.log", env)
+        status[st["name"]] = f"exit {rc}" + ("" if dest.exists() else " (no output)")
+        print(f"{st['name']}: {status[st['name']]}", flush=True)
+    files = {}
+    for s in STEPS:
+        p = out / f"{s}.json"
+        files[s] = json.loads(p.read_text()) if p.exists() else None
+    cons = consistency(run, before, files)
+    spec = {"cells": str(run / CELLS), **{s: str(out / f"{s}.json") for s in STEPS},
+            **({"g_sweep": str(Path(a.g_sweep).resolve())} if a.g_sweep else {})}
+    (out / "spec.json").write_text(json.dumps(spec, indent=1))
+    (out / "consistency.json").write_text(json.dumps(cons, indent=1))
+    rc = vg.main(["unload-pilot", "--in", str(out / "spec.json"), "--out",
+                  str(out / "reading.json")])
+    reading = json.loads((out / "reading.json").read_text()) if rc == 0 else None
+    if reading is not None and not cons["checkpoint_unchanged"] \
+            and reading.get("verdict") != "INCOMPLETE":
+        # the probes did not all read one checkpoint: never a GO or NO-GO
+        reading["verdict_as_read"] = reading["verdict"]
+        reading["verdict"] = "INCOMPLETE"
+        reading.setdefault("problems", []).append(
+            "the checkpoint changed while the probes ran (consistency.json)")
+        (out / "reading.json").write_text(json.dumps(reading, indent=1))
+    return {"steps": status, "consistency": cons, "reading": reading}
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--run", required=True, help=f"the pilot's run dir (.../{RUN})")
+    ap.add_argument("--out-dir", required=True)
+    ap.add_argument("--g-sweep", help="G's sweep reading (scripts/measure_unload_g.py), reported")
+    ap.add_argument("--nice", type=int, default=10)
+    ap.add_argument("--go", default=str(GO_FILE))
+    ap.add_argument("--ledger", default=str(vl.LEDGER))
+    ap.add_argument("--resume", action="store_true",
+                    help="keep the finished steps' outputs (a crashed step only is rerun)")
+    ap.add_argument("--dry-run", action="store_true", help="the checks and the commands only")
+    a = ap.parse_args(argv)
+    bad = preflight(a)
+    for st in plan(Path(a.run)):
+        print("step:", st["name"], "nice -n", a.nice, sys.executable, *st["args"], "--out",
+              str(Path(a.out_dir) / f"{st['name']}.json"))
+    print("then: the consistency checks, and v44_gates unload-pilot ->",
+          Path(a.out_dir) / "reading.json")
+    if bad:
+        print("REFUSE:\n  " + "\n  ".join(bad))
+        return 2
+    if a.dry_run:
+        print("DRY RUN: every check passed; nothing run")
+        return 0
+    res = run_all(a)
+    r = res["reading"] or {}
+    print(json.dumps({"steps": res["steps"], "consistency_ok": res["consistency"]["ok"],
+                      "verdict": r.get("verdict"), "failed": r.get("failed"),
+                      "problems": r.get("problems")}, indent=1))
+    if r.get("verdict") in ("GO", "NO-GO"):
+        print("to record it (the user's step): python -m polypanda.evaluation.v44_ledger record "
+              "--kind pilot --skill unload_v2 --round 1 --reading "
+              f"{Path(a.out_dir) / 'reading.json'}")
+    return 0 if res["reading"] is not None else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
