@@ -1061,7 +1061,44 @@ def read_unload_oneshot(per_seed: dict) -> dict:
 
 
 # --- section 5: the chain -----------------------------------------------------------------------
-def read_chain(per_seed: dict) -> dict:
+# the guards of a seed's verdict, each read from a one-shot reading (the final review's M12):
+# guard -> (the spec's key of the reading, the seed's field whose `holds` it is)
+CHAIN_GUARDS = {"U1": ("unload_oneshot", "U1"), "PV1": ("place_oneshot", "PV1"),
+                "PV2": ("place_oneshot", "PV2"), "time_bar": ("place_oneshot", "time")}
+ONESHOT_GATES = {"unload_oneshot": "unload-oneshot", "place_oneshot": "place-oneshot"}
+
+
+def chain_guards(unload_oneshot: dict | None, place_oneshot: dict | None
+                 ) -> tuple[dict, list[str]]:
+    """Section 5's guards per seed (U1, PV1, PV2 and the time bar hold), read from the one-shot
+    readings this module wrote (`unload-oneshot`, `place-oneshot`), never typed into a spec (the
+    final review of 2026-12-19, M12): seed s's `U1.holds`, and `PV1.holds`, `PV2.holds` and
+    `time.holds`. A reading missing, of another gate or not READ is a problem and its guards are
+    None (the chain's reading is then INCOMPLETE, never a miss). Returns ({seed: {guard: value}},
+    problems)."""
+    readings = {"unload_oneshot": unload_oneshot, "place_oneshot": place_oneshot}
+    problems = []
+    for key, gate in ONESHOT_GATES.items():
+        r = readings[key]
+        if not isinstance(r, dict):
+            problems.append(f"no {key} reading (v44_gates {gate}'s output)")
+            readings[key] = None
+        elif r.get("gate") != gate or r.get("verdict") != "READ":
+            problems.append(f"the {key} reading is gate {r.get('gate')!r}, verdict "
+                            f"{r.get('verdict')!r}: not {gate}'s READ")
+            readings[key] = None
+    out = {}
+    for s in SEEDS:
+        g = {}
+        for name, (key, field) in CHAIN_GUARDS.items():
+            seed = ((readings[key] or {}).get("seeds") or {}).get(str(s)) or {}
+            v = seed.get(field)
+            g[name] = v.get("holds") if isinstance(v, dict) else None
+        out[str(s)] = g
+    return out, problems
+
+
+def read_chain(per_seed: dict, oneshots: dict | None = None) -> dict:
     """Section 5, the chained evaluation (the primary endpoint), per seed and alone:
     - the floor: at most 15 failures in 1,200 (`chain_final_v1`, episodes 0-1199);
     - the win: paired median chain time (learned - scripted chain, over the episodes both
@@ -1073,9 +1110,16 @@ def read_chain(per_seed: dict) -> dict:
     "the learned chain works" is written only if all three seeds at least tie (the user,
     2026-12-18); otherwise the k/3 counts without it. McNemar against the scripted chain is
     reported, not deciding; no "as reliable as the scripted chain" claim.
-    `per_seed[s]`: {"chain", "scripted", "U1", "PV1", "PV2", "time_bar"} (the last four: the
-    one-shot readings' booleans for seed s)."""
+    `per_seed[s]`: {"chain", "scripted"}. The guards (U1, PV1, PV2, the time bar) are read from
+    the one-shot readings, `oneshots` = {"unload_oneshot": ..., "place_oneshot": ...}, as the CLI
+    passes the spec's two files (`chain_guards`; the final review's M12); a guard also typed into
+    `per_seed[s]` is then refused. Without `oneshots` (a caller already holding the readings'
+    values, e.g. a test), `per_seed[s]` carries the four booleans itself."""
     problems = _need_seeds(per_seed)
+    read = None
+    if oneshots is not None:
+        read, bad = chain_guards(oneshots.get("unload_oneshot"), oneshots.get("place_oneshot"))
+        problems += bad
     seeds = {}
     for s, r in sorted(per_seed.items()):
         same_set(r["chain"], r["scripted"])
@@ -1084,7 +1128,14 @@ def read_chain(per_seed: dict) -> dict:
         floor = f <= CHAIN_MAX_FAIL
         t = paired_time(C, SC)
         win = (t["median_s"] is not None and t["median_s"] <= WIN_S and t["ci95_s"][1] < 0)
-        guards = {k: r.get(k) for k in ("U1", "PV1", "PV2", "time_bar")}
+        if read is None:
+            guards = {k: r.get(k) for k in CHAIN_GUARDS}
+        else:
+            typed = [k for k in CHAIN_GUARDS if k in r]
+            if typed:
+                problems.append(f"seed {s}: {', '.join(typed)} typed into the spec; the guards "
+                                "are read from the one-shot readings")
+            guards = dict(read.get(str(s)) or dict.fromkeys(CHAIN_GUARDS))
         for k, v in guards.items():
             if not isinstance(v, bool):
                 problems.append(f"seed {s}: {k} is {v!r}, not a one-shot reading's true/false")
@@ -1093,7 +1144,9 @@ def read_chain(per_seed: dict) -> dict:
         seeds[str(s)] = {
             "floor": {"failures": f, "n": len(C), "max": CHAIN_MAX_FAIL, "holds": floor,
                       "wilson95": [round(x, 4) for x in wilson(f, len(C))]},
-            "guards": guards, "paired_time": t, "win": win,
+            "guards": guards,
+            "guards_from": "the spec" if read is None else "the one-shot readings",
+            "paired_time": t, "win": win,
             "verdict": ("win" if win else "tie") if held else "miss",
             "failures_by_stage": by_stage(C),
             "scripted_chain": {"failures": failures(SC), "failures_by_stage": by_stage(SC)},
@@ -1182,7 +1235,7 @@ GATES = {
                                                 d.get("gate")),
     "unload-lock": lambda d: read_unload_lock(d["seeds"], bool(d["place_locked"])),
     "unload-oneshot": lambda d: read_unload_oneshot(d["seeds"]),
-    "chain": lambda d: read_chain(d["seeds"]),
+    "chain": lambda d: read_chain(d["seeds"], oneshots={k: d.get(k) for k in ONESHOT_GATES}),
     "baseline": lambda d: read_baseline(d["seeds"]),
 }
 

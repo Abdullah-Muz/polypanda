@@ -3,12 +3,18 @@
 The rule is `docs/v4_4_preregistration.md`. Section numbers (§) below refer to it. This page lists
 the steps and the commands that exist for them, run from the approved checkout (`PYTHONPATH=$PWD/src`).
 
+- **The code.** Branch `v44-code`: `v44-tools5` (tools 2-5, the revision-2 code, the place v2
+  code) with `v44-review-fixes` merged (the final review's B1, S1, S2, S9), plus its code
+  follow-ups M8 and M12 (below). Both launchers default to the checkout
+  `~/projects/polypanda_v44code` on `v44-code`.
 - **GO.** Every GO file is written by the user and never by code. A `GO_V44:<key>` entry means a
   line `<key> <40-hex commit>` in `~/scratch/logs/v44/GO_V44`. The launchers' GO files also need
   a `prereg <commit>` line.
 - **Recording.** After each reading, the user records it in the ledger with
   `python -m polypanda.evaluation.v44_ledger record ...`. To see what may run next and which GO it
-  waits for, run `python -m polypanda.evaluation.v44_ledger status`.
+  waits for, run `python -m polypanda.evaluation.v44_ledger status`. Every `v44_gates` reading
+  records `prereg_commit` and `prereg_sha256`: the commit that last changed the text at the
+  checkout's HEAD and the text's hash (§16 S9), so readers run from the approved checkout.
 - **Process-hours.** Figures are from §9. "Not in §9" means §9 gives no figure for that step.
   Where a step is marked **est.**, the figure is a tooling ESTIMATE added on `v44-tools5`, NOT in
   the pre-registration. It is scaled from a measured smoke and is a planning aid only (see "The
@@ -16,13 +22,13 @@ the steps and the commands that exist for them, run from the approved checkout (
 
 | # | Step (§) | Command | GO | Gate / what is recorded | Process-h |
 |---|---|---|---|---|---|
-| 0 | Approve the text. Merge the code at the approval commit. Fill and commit the place v2 sheet from §3, B2's configs and the templates (§11). | (the user's) | - | the "Approved by the user" line | - |
+| 0 | Approve the text. Merge `v44-code` with the approved text at the approval commit, in `~/projects/polypanda_v44code` on `v44-code` (the launchers' defaults). Fill and commit the place v2 sheet from §3, B2's configs and the templates (§11). | (the user's) | - | the "Approved by the user" line | - |
 | 1 | Bias check (§2) | `probes/replay_bias_check.py --seed 780000 --out B`, then `v44_gates bias`, then `record --kind bias` | `GO_V44:bias` | PASS / recheck on the next 20 / to the user | not in §9; est. under 0.1 a check |
 | 2 | Presentation-tolerance reading (§8). It must run before round 1's configs are committed. | `scripts/measure_present_tolerance.py --out T` | (the approved text at HEAD) | reported, never gating | about 0.25 |
 | 3 | G's sweep (§4 item 1, §15). Then commit G, the env, the PPO config, the sheet and the reading. | `scripts/measure_unload_g.py --out G`; check with `unload_v2_round check --mode pilot` | (the approved text at HEAD) | G, or "the user decides" | 0.5-1 |
 | 4 | The pool and the sets (§3, §6). This needs bias PASS. | `make_place_v2_offcentre.py rollouts`/`topups`/`merge`, `make_place_v2_pool.py`, `make_place_v2_offcentre.py set-rollouts`, `draw_v44_sets.py <set>`, commit; `record --kind drawn --ref <commit>` | `GO_V44:draw` | digests committed | not in §9; est. 2.5-4 (the top-ups' resets: §9's under 0.1) |
 | 5 | Place v2 round 1 pilot (§3) | `bash scripts/launch_place_v2.sh pilot`, which trains, then runs `run_place_v2_pilot_probes.py` (the low-z probe, the flipped-bin probe, `v44_gates wrap`, the consistency checks, `v44_gates pilot`; `--resume` after a crashed probe); then `record --kind pilot --skill place_v2 --round 1` | `v44_place_v2_r1/GO_PLACE_V2_R1: pilot` | items 1-2; a NO-GO ends the round | part of 22-23 |
-| 6 | Unload v2 round 1 pilot (§4). This can overlap steps 5 and 7. | `bash scripts/launch_unload_v2.sh pilot`, which trains, then runs `run_unload_v2_pilot_probes.py`; then `record --kind pilot --skill unload_v2 --round 1` | `v44/GO_UNLOAD_V2_R1: pilot` | `unload-pilot` items 1-5 | 6.5-8 |
+| 6 | Unload v2 round 1 pilot (§4). This can overlap steps 5 and 7. | `bash scripts/launch_unload_v2.sh pilot`, which trains, then runs `run_unload_v2_pilot_probes.py` (probes A and B with `--script-env configs/cell_unload_r3b2.yaml`: the script arm is U1's comparator in B2's env, +20 mm, the policy in its run's env, window G, §16 B1; the runner refuses without B2's file at its sha256, and `unload-pilot` refuses a probe without `summary.script_env`); then `record --kind pilot --skill unload_v2 --round 1` | `v44/GO_UNLOAD_V2_R1: pilot` | `unload-pilot` items 1-5 | 6.5-8 |
 | 7 | Place v2 seeds | `bash scripts/launch_place_v2.sh seeds` | `GO_PLACE_V2_R1: seeds` | - | rest of 22-23 |
 | 8 | Unload v2 seeds. These may train beside place v2. | `bash scripts/launch_unload_v2.sh seeds` | `GO_UNLOAD_V2_R1: seeds` | - | 16.5-21 |
 | 9 | Place v2 lock reads (§3). Commit the outputs. | `scripts/v44_lock_reads.py place_v2 --round R`, then the printed `record --kind lock ... --runs runs` | (the seeds' GO) | `place-lock`: LOCK / NO_LOCK; the ledger line keeps each seed's sha256 | not in §9 (5 dev evaluations of 312 a seed, plus 2); est. 1.5-2.5 a round |
@@ -30,7 +36,7 @@ the steps and the commands that exist for them, run from the approved checkout (
 | 11 | Only after a failed round (§0, §3, §4): the next round | unload: fill and commit `configs/cell_unload_v2_r2{,_ppo,_sheet,_pilot_gate}.yaml` (`unload_v2_later env`/`rows`/`check`), then `launch_unload_v2.sh pilot\|seeds --round 2`. Place v2 (tools5): fill and commit `configs/cell_place_v2_r2_sheet.yaml` from its template (e2's half-width is the user's), `configs/cell_place_v2_r2{,_ppo,_ppo_pilot}.yaml` (`place_v2_later print --what env\|ppo\|pilot`, then `place_v2_later check --round 2 --ledger L`), then `launch_place_v2.sh pilot\|seeds --round 2` (the pilot's probes on 782400-782699 run after its training, as step 5); round 3 likewise, refused until its change and the user's approval are committed | unload: `v44/GO_UNLOAD_V2_R2: pilot\|seeds`; place: `v44/GO_PLACE_V2_R2: pilot\|seeds` (round 3: `_R3`) | as steps 5-10 | 22-28 a round (unload); about 22-23 (place) |
 | 12 | U1's one-shot (§5), then the stretch set | `scripts/evaluate_unload_final_v44.py eval_sets/unload_final_v2.json --actor run:runs/cell_unload_v2_r<R>_seed<s>@final --seed s --out ...` (×3, plus `--actor script`); `v44_gates unload-oneshot`; `record --kind unload_oneshot`; then the same on `unload_stretch_v2.json` | `GO_V44: oneshots` | U1 (stretch: reported) | not in §9; est. 1-2 a set |
 | 13 | Place one-shots (§5) | `scripts/evaluate_place_v44.py eval_sets/place_final_v2.json --one-shot --actor <v2 s \| script \| run:runs/cell_place_r2_seed<s>@final> --out ...`, and the same on `place_offcentre_final_v1`; `v44_gates place-oneshot`; `record --kind place_oneshot`; then `place_stretch_v2` | `GO_V44: oneshots` | PV1, PV2, time (PV3: reported) | not in §9; est. 3-5 (all three sets) |
-| 14 | The chain (§5) | `scripts/evaluate_chain_v44.py eval_sets/chain_final_v1.json --one-shot --unload <u s> --place <p s> --seed s --out ...` (×3); the scripted chain; the baseline arm (`--place baseline-zo:run:runs/cell_place_r2_seed<s>@final`, ×3); `v44_gates chain`/`baseline`; `record` | `GO_V44: chain` | win / tie / miss per seed; the headline only at 3/3 ≥ tie | about 9-14 (8,400 episodes at §9's rate) |
+| 14 | The chain (§5) | `scripts/evaluate_chain_v44.py eval_sets/chain_final_v1.json --one-shot --unload <u s> --place <p s> --seed s --out ...` (×3); the scripted chain; the baseline arm (`--place baseline-zo:run:runs/cell_place_r2_seed<s>@final`, ×3); `v44_gates chain` (its spec: `seeds` {s: `chain`, `scripted`}, and `unload_oneshot` and `place_oneshot`, the committed readings of steps 12 and 13, from which U1, PV1, PV2 and the time bar are read, never typed: §16 M12) / `baseline`; `record`. The rows keep the place's start as `place_start_mm` (§16 M8; `present.realized_mm` is §2's realized place) | `GO_V44: chain` | win / tie / miss per seed; the headline only at 3/3 ≥ tie | about 9-14 (8,400 episodes at §9's rate) |
 | 15 | Write-up (§8) | - | - | - | - |
 
 **Overlap with v4.3 under the cap (§9).** No more than two processes may run at once on the

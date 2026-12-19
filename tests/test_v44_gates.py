@@ -403,6 +403,51 @@ def test_chain_no_pooled_verdict_and_whole_set():
         g.read_chain({s: chain_seed(n=600) for s in (0, 1, 2)})
 
 
+def oneshot_readings(u1_miss=None, pv2_miss=None):
+    """The two one-shot readings as `main` writes them (the gate named), every seed holding but
+    U1 at seed `u1_miss` (296/300) and PV2 at seed `pv2_miss` (6 failures)."""
+    u = g.UNLOAD_FINAL[0]
+    U = g.read_unload_oneshot({s: {"final": ev(u, 300, set(range(4)) if s == u1_miss else ()),
+                                   "final_script": ev(u, 300)} for s in g.SEEDS})
+    P = g.read_place_oneshot({s: place_final_seed(off_fail=set(range(6)) if s == pv2_miss
+                                                  else ()) for s in g.SEEDS})
+    return {"unload_oneshot": {"gate": "unload-oneshot", **U},
+            "place_oneshot": {"gate": "place-oneshot", **P}}
+
+
+def test_chain_guards_are_read_from_the_oneshot_readings():
+    """The final review's M12: the guards come from the one-shot readings, never typed."""
+    def bare():
+        return {k: v for k, v in chain_seed().items() if k not in g.CHAIN_GUARDS}
+
+    one = oneshot_readings()
+    r = g.read_chain({s: bare() for s in g.SEEDS}, oneshots=one)
+    assert r["verdict"] == "READ" and r["headline"] == g.HEADLINE
+    for s in "012":
+        assert r["seeds"][s]["guards"] == dict.fromkeys(g.CHAIN_GUARDS, True)
+        assert r["seeds"][s]["guards_from"] == "the one-shot readings"
+    r = g.read_chain({s: bare() for s in g.SEEDS}, oneshots=oneshot_readings(u1_miss=1,
+                                                                             pv2_miss=2))
+    assert [r["seeds"][s]["verdict"] for s in "012"] == ["win", "miss", "miss"]
+    assert r["seeds"]["1"]["guards"]["U1"] is False and r["seeds"]["2"]["guards"]["PV2"] is False
+    # a guard typed into the spec beside the readings is refused
+    typed = {s: chain_seed() for s in g.SEEDS}
+    r = g.read_chain(typed, oneshots=one)
+    assert r["verdict"] == "INCOMPLETE" and any("typed into the spec" in p for p in r["problems"])
+    # a reading missing, of another gate or not READ: INCOMPLETE, never a miss
+    r = g.read_chain({s: bare() for s in g.SEEDS},
+                     oneshots={"unload_oneshot": one["unload_oneshot"]})
+    assert r["verdict"] == "INCOMPLETE" and r["headline"] is None
+    assert r["seeds"]["0"]["guards"]["PV1"] is None and r["seeds"]["0"]["guards"]["U1"] is True
+    for bad in ({"gate": "unload-oneshot"}, {"verdict": "INCOMPLETE"}):
+        wrong = {**one, "place_oneshot": {**one["place_oneshot"], **bad}}
+        assert g.read_chain({s: bare() for s in g.SEEDS}, oneshots=wrong)["verdict"] == \
+            "INCOMPLETE"
+    # the CLI's chain gate always takes them from the spec's two files
+    assert g.GATES["chain"]({"seeds": {s: bare() for s in g.SEEDS}, **one})["verdict"] == "READ"
+    assert g.GATES["chain"]({"seeds": typed})["verdict"] == "INCOMPLETE"
+
+
 def test_baseline_never_the_learned_result():
     b = {"arm": ev(g.CHAIN[0], 1200, {3}), "scripted": ev(g.CHAIN[0], 1200)}
     r = g.read_baseline({0: b})

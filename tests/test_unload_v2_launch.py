@@ -186,7 +186,7 @@ def rig(tmp_path):
     (repo / uv.ROUND_SHEET).write_text(yaml.safe_dump(_filled_sheet()))
     (repo / G_READING).write_text(json.dumps(_g_reading()))
     (repo / uv.PREREG).write_text(APPROVED)
-    _git(tmp_path, "init", "-q", "-b", "v44-place-v2-code", str(repo))
+    _git(tmp_path, "init", "-q", "-b", "v44-code", str(repo))
     _git(repo, "config", "user.email", "rehearsal@example.invalid")
     _git(repo, "config", "user.name", "rehearsal")
     head = _commit(repo, "rehearsal")

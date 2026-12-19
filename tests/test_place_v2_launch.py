@@ -117,7 +117,7 @@ def make_rig(tmp_path):
     (repo / pv.POOL).write_text(json.dumps({"digest": digest, "handoffs": handoffs}))
     (repo / pv.ROUND_SHEET).write_text(yaml.safe_dump(_filled_sheet(digest)))
     (repo / pv.PREREG).write_text(APPROVED)
-    _git(tmp_path, "init", "-q", "-b", "v44-place-v2-code", str(repo))
+    _git(tmp_path, "init", "-q", "-b", "v44-code", str(repo))
     _git(repo, "config", "user.email", "rehearsal@example.invalid")
     _git(repo, "config", "user.name", "rehearsal")
     head = _commit(repo, "rehearsal")

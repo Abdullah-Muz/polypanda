@@ -268,7 +268,7 @@ def rig(tmp_path):
     (repo / r1.G_READING).write_text(json.dumps(r1._g_reading()))
     (repo / uv.PREREG).write_text(r1.APPROVED)
     _r2_files(repo)
-    r1._git(tmp_path, "init", "-q", "-b", "v44-place-v2-code", str(repo))
+    r1._git(tmp_path, "init", "-q", "-b", "v44-code", str(repo))
     r1._git(repo, "config", "user.email", "rehearsal@example.invalid")
     r1._git(repo, "config", "user.name", "rehearsal")
     head = r1._commit(repo, "rehearsal")

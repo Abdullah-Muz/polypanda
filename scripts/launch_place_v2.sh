@@ -63,7 +63,7 @@
 set -u
 SELF=$(readlink -f "$0")
 REPO=$HOME/projects/polypanda_v44code
-BRANCH=v44-place-v2-code
+BRANCH=v44-code
 HERE=""
 RUNS=$HOME/projects/polypanda/runs
 GO=""

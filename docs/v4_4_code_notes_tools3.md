@@ -15,7 +15,7 @@ reserved seeds or drawn: every test runs on stand-ins, throwaway repos or throwa
     - `configs/cell_unload_ppo_r3b2.yaml`: `3907bf2d...740d`
   - The env must be B2's with exactly section 4's coupled change:
     - `action.grip_high` = G;
-    - twist cost 1.5 / 1 deg / cap 3 deg;
+    - twist cost 1.5 / 1 deg / cap 3 (reward units, not degrees: §16 M11);
     - success bonus 13;
     - `handoff_z_mode` off.
   - The PPO config must be B2's with the env path changed and nothing else: 4M steps, learning rate
@@ -131,7 +131,8 @@ reserved seeds or drawn: every test runs on stand-ins, throwaway repos or throwa
    sha256 instead.
 5. **The default code checkout.** The launcher defaults to `~/projects/polypanda_v44code` on
    `v44-place-v2-code`, the same as the place launcher. The merged v4.4 code branch should be
-   decided, or the defaults passed explicitly at GO time.
+   decided, or the defaults passed explicitly at GO time. (Settled: `v44-code`, both launchers'
+   default since the merge.)
 6. **The GO naming the text.** The GO's commit must be HEAD or an ancestor, and for the launcher
    also equal to HEAD's prereg line. In addition, the pre-registration must be unchanged since that
    commit.

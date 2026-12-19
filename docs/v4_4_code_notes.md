@@ -2,7 +2,9 @@
 
 **This is plumbing, not a pre-registration.** Nothing here is pre-registered, approved, run or measured. It is code that every version of the v4.4 plan (`docs/v4_x_learned_unload_proposal.md`, approved direction 2026-12-12; the draft pre-registration `docs/v4_4_preregistration_DRAFT.md`, under revision, both on `v44-candidates`) needs. **Every switch defaults to v4.2's behaviour exactly.** The numbers come from the caller (a CLI flag or a config value), never from this code. v4.2's own tests for these modules pass unchanged (`tests/test_place_gap_replay.py`, `tests/test_place_clamp.py`, `tests/test_grip_beliefs.py`, `tests/test_cell_actors.py`, `tests/test_cell_place.py`).
 
-Branch `v44-place-v2-code`, from `v42-integration` at d8505b0.
+Branch `v44-place-v2-code`, from `v42-integration` at d8505b0. All the v4.4 code is now merged in
+`v44-code` (`v44-tools5`, which contains this branch and tools 2-4, with `v44-review-fixes`
+merged, and the final review's M8 and M12); the run order is `docs/v4_4_RUN_ORDER.md` there.
 
 ## Switches and their defaults
 

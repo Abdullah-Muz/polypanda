@@ -41,8 +41,9 @@ drive from the vision stop to the target's station, the same for every arm on th
 
 Signed offsets at the hand-off (section 5, secondary): `present.realized_mm`, section 2's
 realized place (revision 2: for a rolled-out hand-off, the module's true centre in the TCP frame
-at the end of its presentation; x along the pads, z along the fingers); `realized_mm`, the same
-measure at the place's start (after the place env's reset; kept as before); `belief_mm`, the
+at the end of its presentation; x along the pads, z along the fingers); `place_start_mm`, the
+same measure at the place's start (after the place env's reset; recorded, not called realized:
+section 5, the final review's M8; before it, `realized_mm`); `belief_mm`, the
 cell's grip belief; `handed_mm` is the belief as the place was handed it (C2's x clip).
 The module at the unload's end, where the presentation starts (section 5's bands, revision 3,
 as section 4's pilot reports it): `true_mm` (its true centre in the TCP frame) and `twist_deg`
@@ -496,5 +497,5 @@ class ChainRunner:
                 handoff = self.handed(self.place_handoff(h))
                 extra["handed_mm"] = [round(1000 * float(x), 3)
                                       for x in handoff["belief_offset"]]
-                outs["place"], extra["realized_mm"] = self.place(ep["place"], handoff)
+                outs["place"], extra["place_start_mm"] = self.place(ep["place"], handoff)
         return chain_row(ep["i"], outs, extra)

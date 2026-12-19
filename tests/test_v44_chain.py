@@ -79,6 +79,27 @@ def _data(name="chain_final_v1", n=1200):
     return {"name": name, "digest": "d" * 12, "n": n, "set": "chain_final_v1"}
 
 
+def test_the_place_start_is_not_called_realized(monkeypatch):
+    """The final review's M8: a chain row stores the module's place at the place's start as
+    `place_start_mm`; `realized_mm` (section 2's realized place) is the presentation's own, at its
+    end (stand-in stages: no physics)."""
+    r = vc.ChainRunner.__new__(vc.ChainRunner)
+    r.uenv = argparse.Namespace(grip_belief=[0.0, 0.0, -0.001], grip_rib=0.0)
+    r.unload = lambda ep: ok(7.0)
+    r.present = lambda tester, gb, rib, seed: ({**ok(4.0), "realized_mm": [0.1, 0.0, -1.0]},
+                                               {"tester": tester})
+    r.place_handoff = lambda h: {"belief_offset": [0.0, 0.0, -0.001], "belief_rib": 0.0}
+    r.handed = lambda h: h
+    r.place = lambda ep, h: (ok(6.0), [0.2, 0.0, -1.1])
+    monkeypatch.setattr(vc, "unload_end_place", lambda uenv, rib: {"true_mm": [0.0, 0.0, -1.0],
+                                                                   "twist_deg": 0.0})
+    ep = {"i": 3, "unload": {"tester": "TA"}, "present_seed": 1,
+          "place": {"target": {"where": "bin", "pocket": None}}}
+    row = r.episode(ep)
+    assert row["success"] and row["place_start_mm"] == [0.2, 0.0, -1.1]
+    assert "realized_mm" not in row and row["present"]["realized_mm"] == [0.1, 0.0, -1.0]
+
+
 def test_the_output_is_what_the_chain_reader_reads():
     data = _data()
     per_seed = {}
