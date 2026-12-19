@@ -108,7 +108,8 @@ def rig(tmp_path):
 def dry(rig, mode="pilot", *extra, mem="100", trainings="0"):
     cmd = ["bash", str(LAUNCHER), mode, "--dry-run", "--repo", str(rig["repo"]),
            "--logs", str(rig["logs"]), "--runs", str(rig["runs"]), "--python", sys.executable,
-           "--mem-gb", mem, "--trainings", trainings, *extra]
+           "--mem-gb", mem, *(["--trainings", trainings] if trainings is not None else []),
+           *extra]
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=600,
                        env=dict(os.environ, MUJOCO_GL=os.environ.get("MUJOCO_GL", "egl")))
     return p.returncode, p.stdout + p.stderr
@@ -434,6 +435,18 @@ def test_refuses_over_two_trainings_or_short_memory(rig):
     refused(rig, "6.0 GB available, 6.5 needed", mem="6")       # 3.5 a run + 3 free
     out = refused(rig, "9.5 GB available, 10.0 needed", mode="seeds", mem="9.5")
     assert "the pilot was never launched" in out
+
+
+def test_the_cap_counts_every_job_not_only_trainings(rig):
+    """Section 9's cap (two processes, shared with v4.3) counts trainings, evaluations, probes and
+    cell shifts (polypanda.training.v44_jobs), each once; here the machine's jobs are counted with
+    a pattern no process matches, and `--jobs` is `--trainings`' name for the same override."""
+    rc, out = dry(rig, "pilot", "--job-pattern", r"no_such_script_v44\.py", trainings=None)
+    assert rc == 0 and "ok: 0 jobs running, 1 more at once: at most 2" in out, out
+    refused(rig, "2 jobs running and 1 more would be over 2 at once", trainings="2")
+    text = LAUNCHER.read_text()
+    assert "polypanda.training.v44_jobs count" in text
+    assert 'pgrep -fc "scripts/train.py"' not in text
 
 
 def test_seeds_refused_before_the_pilot(rig):
