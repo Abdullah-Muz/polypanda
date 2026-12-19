@@ -546,6 +546,23 @@ def test_counters_refused_when_they_do_not_end_at_the_kpis():
                                             f"{tl['kpis'][key]}, the KPI is {tl['kpis'][key] + 1}"]
 
 
+def test_modules_sorted_after_the_rounded_end():
+    """kpis.shift_s is t_end - t_start rounded to 0.1 s: a module sorted 0.04 s after the rounded
+    end (one judged, one to rework) is shown at the end, and the counters end at the KPIs."""
+    rec = _shift_ending_in_a_knock_out()
+    rec["modules"] += [{"index": 4, "judged": True, "sorted_to": "pass_tray", "t_sorted": 200.04,
+                        "rework_reason": None},
+                       {"index": 5, "judged": False, "sorted_to": "rework_tray",
+                        "t_sorted": 200.04, "rework_reason": "not_seated"}]
+    rec["kpis"] |= {"sorted": 3, "modules": 6, "not_tested": 2}
+    tl = rs.timeline_of(rec, t0=100.0)
+    assert tl["sorted"] == [10.0, 30.0, 100.0]
+    assert [t for t, k, _ in tl["ticker"] if k == "not_tested"] == [50.0, 100.0]
+    assert rs.counts_at(tl, tl["end"]) == {"sorted": 3, "modules": 6, "failure": 2,
+                                           "operator": 2, "not_tested": 2}
+    assert rs.counter_problems(tl) == []
+
+
 def test_differences():
     a = {k: {} for k in rs.RECORD_KEYS} | {"kpis": {"sorted": 5, "shift_s": 300.0}}
     assert rs.differences(a, a) == []

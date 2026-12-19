@@ -39,9 +39,10 @@ counters of failures, operator interventions and modules not tested, and a ticke
 (from the shift's own record: `events`, the modules' `sorted_to`/`t_sorted`). Then an end card
 with each shift's own KPIs (modules/h, sorted, shift time, not tested, operator interventions,
 failures, sorted correctly). Every number drawn comes from the shift's result, which equals the
-unrendered run's. An event after the shift's end (the FAIL bin's settle and last knock-out check)
-is shown at the end. Every pane counter must end at its end card KPI (modules sorted, modules,
-failures, operator interventions, not tested), or nothing is composed.
+unrendered run's. An event after the shift's end (the FAIL bin's settle and last knock-out check),
+or a module sorted after the rounded kpis.shift_s, is shown at the end. Every pane counter must
+end at its end card KPI (modules sorted, modules, failures, operator interventions, not tested),
+or nothing is composed.
 
 Seeds: the throwaway range 551000-556999 (prototypes) or development seeds 4-99. v4.1's final
 shifts (1001-1006) are always refused. The v4.2 final shifts (2001-2006) are refused except in
@@ -582,9 +583,11 @@ def mmss(s: float) -> str:
 
 def timeline_of(rec: dict, t0: float) -> dict:
     """Each pane's counted events over simulated time since the shift's start."""
-    sorted_t = sorted(m["t_sorted"] - t0 for m in rec["modules"] if m["judged"])
-    ticker = []
     end = rec["kpis"]["shift_s"]
+    # kpis.shift_s is rounded to 0.1 s: a module sorted (or sent to rework) in the shift's last
+    # 0.05 s comes after it, and is shown at the end, as an event after the end is
+    sorted_t = sorted(min(m["t_sorted"] - t0, end) for m in rec["modules"] if m["judged"])
+    ticker = []
     for e in rec["events"]:
         # an event after the shift's end (the FAIL bin's settle and last knock-out check after
         # t_end, 242ca0d c11875b) is shown at the end, so the counters end at the KPIs
@@ -601,7 +604,7 @@ def timeline_of(rec: dict, t0: float) -> dict:
             ticker.append((t, "failure", f"{e['stage'].replace('_', ' ')} failed{where}{mod}"))
     for m in rec["modules"]:
         if m["sorted_to"] == "rework_tray" and m["t_sorted"] is not None:
-            ticker.append((m["t_sorted"] - t0, "not_tested",
+            ticker.append((min(m["t_sorted"] - t0, end), "not_tested",
                            f"NOT TESTED: module {m['index'] + 1} "
                            f"({(m['rework_reason'] or '').replace('_', ' ')}) to rework"))
     ticker.sort(key=lambda x: x[0])
