@@ -271,14 +271,18 @@ class ChainPresenter:
     def close(self) -> None:
         self.env.close()
 
-    def run(self, uenv, tester: str, belief, rib: float, seed: int) -> tuple[dict, dict]:
+    def run(self, uenv, tester: str, belief, rib: float, seed: int,
+            shift_m: tuple[float, float] = (0.0, 0.0)) -> tuple[dict, dict]:
         """The presentation of the module the unload env `uenv` holds now, with the cell's
         belief (`belief`, m, and its `rib`), on presentation noise seed `seed`: its outcome
         (PRESENT_KEYS, and `realized_mm` at the end of the presentation) and the hand-off it
-        started from."""
+        started from. `shift_m` (a diagnostic's only, e.g. the presentation-tolerance reading;
+        the chain's is 0): the module moved in the hand along x (the pads) and z (the fingers)
+        before the presentation (CellPresentEnv.setup's `shift`), the belief unchanged."""
         h = {"i": None, "tester": tester, **_in_hand_state(uenv),
              "belief_offset": [float(x) for x in belief], "belief_rib": float(rib)}
-        out = self.script.run({"handoff": h, "shift": [0.0, 0.0], "tilt": 0.0}, int(seed))
+        out = self.script.run({"handoff": h, "shift": [float(shift_m[0]), float(shift_m[1])],
+                               "tilt": 0.0}, int(seed))
         res = {k: out.get(k) for k in PRESENT_KEYS}
         res["realized_mm"] = present_realized_mm(self.env)
         return res, h

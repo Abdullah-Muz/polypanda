@@ -113,6 +113,97 @@ class UnloadPresentProbe:
         return row
 
 
+# --- section 8: the presentation-tolerance reading (a diagnostic, never gating) ----------------
+# "the scripted unload, then the script's presentation shifted along z by -4, -2, +1, +2, +3, +4
+# and +6 mm, along x by +-2 and +-4 mm, and with the belief turned by +-2 and +-4 deg, twist
+# signed as section 4; 60 training-stream episodes, 20 per tester" (reset seeds 780200-780259,
+# presentation noise seeds 780430-780489, one an episode, the same across its shifts; section 6).
+TOLERANCE_N = 60
+TOLERANCE_Z_MM = (-4.0, -2.0, 1.0, 2.0, 3.0, 4.0, 6.0)
+TOLERANCE_X_MM = (-4.0, -2.0, 2.0, 4.0)
+TOLERANCE_TWIST_DEG = (-4.0, -2.0, 2.0, 4.0)
+
+
+def tolerance_shifts() -> list[dict]:
+    """The reading's presentations of each hand-off, in order: the unshifted one (the
+    reference, reported beside), then z, x and twist. A twist of t deg is section 4's sign, the
+    module's true rib minus the belief's: the belief is turned by -t."""
+    out = [{"name": "none", "x_mm": 0.0, "z_mm": 0.0, "twist_deg": 0.0}]
+    out += [{"name": f"z{z:+g}", "x_mm": 0.0, "z_mm": z, "twist_deg": 0.0}
+            for z in TOLERANCE_Z_MM]
+    out += [{"name": f"x{x:+g}", "x_mm": x, "z_mm": 0.0, "twist_deg": 0.0}
+            for x in TOLERANCE_X_MM]
+    out += [{"name": f"twist{t:+g}", "x_mm": 0.0, "z_mm": 0.0, "twist_deg": t}
+            for t in TOLERANCE_TWIST_DEG]
+    return out
+
+
+def tolerance_episodes(seed0: int, present0: int, n: int) -> list[dict]:
+    """Episode i: reset seed seed0 + i, the testers in turn (TA, TB, TC: 20 each of 60), its
+    presentation seed present0 + i (the same for every shift)."""
+    from polypanda.evaluation.v44_sets import TESTERS
+    return [{"i": i, "reset_seed": seed0 + i, "tester": TESTERS[i % len(TESTERS)],
+             "present_seed": present0 + i} for i in range(n)]
+
+
+class ToleranceReading:
+    """The scripted unload (ChainRunner's script arm: the speed-matched compliant pull in the
+    cell's env), then section 5's scripted presentation (v44_chain.ChainPresenter) of its
+    hand-off under each shift of `tolerance_shifts`."""
+
+    def __init__(self, judge: str = "render") -> None:
+        self.probe = UnloadPresentProbe(vc.SCRIPT, present_judge=judge)
+        self.record = self.probe.record
+
+    def close(self) -> None:
+        self.probe.close()
+
+    def episode(self, e: dict, shifts: list[dict] | None = None) -> dict:
+        from polypanda.control.sensing import in_hand_truth
+        r = self.probe.runner
+        u = self.probe._unload_stream(e["reset_seed"], e["tester"])
+        row = {**e, "unload": u}
+        if not u["success"]:
+            return row
+        row.update(self.probe._handoff())
+        env = r.uenv
+        gb, rib = env.grip_belief, env.grip_rib
+        true_rib = in_hand_truth(env.ctl, env.part).rib
+        row["shifts"] = {}
+        for s in shifts or tolerance_shifts():
+            b_rib = float(rib) - float(np.radians(s["twist_deg"]))
+            out, _ = r.chain_presenter.run(env, e["tester"], gb, b_rib, e["present_seed"],
+                                           shift_m=(s["x_mm"] / 1000.0, s["z_mm"] / 1000.0))
+            row["shifts"][s["name"]] = {"success": bool(out["success"]),
+                                        "failure": out.get("failure"),
+                                        "realized_mm": out.get("realized_mm"),
+                                        "twist_deg": round(wrap_deg(true_rib - b_rib), 3)}
+        return row
+
+
+def summarize_tolerance(rows: list[dict]) -> dict:
+    """Per shift: presented ok / n, by tester, the failures by kind (the unloads that failed
+    are not presented, counted apart)."""
+    names = [s["name"] for s in tolerance_shifts()]
+    shown = [r for r in rows if "shifts" in r]
+    out = {"n": len(rows), "unload_success": len(shown),
+           "unload_failures": dict(Counter(r["unload"]["failure"] for r in rows
+                                           if not r["unload"]["success"])), "shifts": {}}
+    for k in names:
+        rs = [r for r in shown if k in r["shifts"]]
+
+        def ok_n(sub: list[dict], k: str = k) -> str:
+            return f"{sum(r['shifts'][k]['success'] for r in sub)}/{len(sub)}"
+
+        out["shifts"][k] = {
+            "ok_n": ok_n(rs),
+            "by_tester_ok_n": {t: ok_n([r for r in rs if r["tester"] == t])
+                               for t in sorted({r["tester"] for r in rs})},
+            "failures": dict(Counter(r["shifts"][k]["failure"] for r in rs
+                                     if not r["shifts"][k]["success"]))}
+    return out
+
+
 def _q(xs) -> list[float]:
     xs = np.asarray([x for x in xs if x is not None], float)
     return [round(float(np.percentile(xs, p)), 3) for p in (10, 50, 90)] if len(xs) else []
