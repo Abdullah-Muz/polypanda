@@ -1,4 +1,5 @@
-"""v4.4 plumbing (NOT pre-registered): the jobs that count against the machine's cap.
+"""v4.4 plumbing (NOT pre-registered): the jobs that count against the machine's cap, and the one
+slot lock every release's launchers start them under.
 
 docs/v4_4_preregistration.md section 9: "At most two jobs at once on the machine (a job: a
 training, evaluation, probe, reading, set or pool build, or v4.2/v4.3 cell shift, counted with its
@@ -9,7 +10,8 @@ checkout started it. v4.4's first launcher (scripts/launch_place_v2.sh) counted 
 uncounted; and `pgrep -fc` also counted a `/usr/bin/time` wrapper or a forked worker of the same
 job as a second one. This counter is the one every v4.4 launcher uses (launch_place_v2.sh,
 launch_unload_v2.sh, run_place_v2_pilot_probes.py, run_unload_v2_pilot_probes.py,
-v44_lock_reads.py):
+run_place_v2_reported_probes.py, run_place_v2_replay_models.py, v44_lock_reads.py), and v4.3's
+(scripts/v43_jobcap.sh):
 
 - a job is a process whose program is a Python interpreter (argv[0]'s base name starts with
   "python") and whose command line matches one of the PATTERNS (regular expressions, searched);
@@ -24,7 +26,30 @@ v44_lock_reads.py):
   even when its script has a job's name. A relative command line whose working directory cannot
   be read (a rehearsal listing) counts: the cap errs on the safe side;
 - the counter never counts itself or the process tree that called it (`lineage`): a launcher
-  counts the jobs already running and adds its own.
+  counts the jobs already running and adds its own;
+- this module's own processes are never jobs (`is_slot_holder`): `count`, and `slot` waiting for
+  a slot or waiting on the job it started (its command line names the job's script, but only the
+  job it starts counts, once it runs).
+
+THE SLOT (2026-12-19; `take`, `run`, and `slot` on the command line): counting and starting are
+one step under one lock, the same for every release and every checkout, so a v4.3 and a v4.4
+start never both see the last free slot. The lock is the file LOCK (~/.cache/polypanda/
+jobslot.lock, under the home directory, not a checkout; $V44_JOBSLOT_LOCK overrides it, for
+tests). The protocol:
+
+  1. take the lock (flock, exclusive; blocking);
+  2. count the jobs (the caller's own process tree and every slot holder left out) and, with
+     `min_avail_mb`, read MemAvailable;
+  3. a slot (fewer than CAP jobs, and the memory): start the job. No slot: release the lock,
+     sleep `poll` seconds and go to 1 (with `wait` false: start nothing, NO_SLOT);
+  4. hold the lock until the job is on the process list as a job (it or a descendant counted),
+     or it has ended, or `settle` seconds have passed;
+  5. release the lock. The job never holds it (the descriptor is close-on-exec), and a holder
+     that dies releases it with its process (flock), so a crash never wedges the next start.
+
+The lock is not held while waiting: a launcher going straight on to its next job (a stage's next
+cell, a round's next seed) usually takes a freed slot before a waiter's next count. Beyond that
+the order is not FIFO. v4.2's launchers (dev_cell_v42.sh, final_cell_v42.sh) do not take the lock.
 
 The pattern list is configurable (`--pattern`, repeated, or the environment variable
 V44_JOB_PATTERNS, patterns separated by newlines or `;;`); the default covers the trainings, the
@@ -32,16 +57,25 @@ evaluators, the probes and readings, the set and pool builds, and the cell shift
 v4.3's scheduler work included (DEFAULT_PATTERNS).
 
   python -m polypanda.training.v44_jobs count [--pattern RE ...] [--list] [--ps FILE]
-  (FILE: `ps -eo pid=,ppid=,args=` output, for a rehearsal; default: this machine's)
+  python -m polypanda.training.v44_jobs slot [--label TEXT] [--log FILE] [--poll S] [--settle S]
+      [--min-avail-mb M] [--no-wait] [--lock FILE] [--pattern RE ...] [--ps FILE] -- CMD ...
+  (FILE: `ps -eo pid=,ppid=,args=` output, for a rehearsal; default: this machine's.) `slot` runs
+  CMD as one job once it has the slot, and exits with CMD's status (128 + N if signal N ended
+  it; SIGTERM and SIGHUP are passed on to CMD), or NO_SLOT (75) with --no-wait and no slot. A
+  shell launcher runs it as `$PY -I <checkout>/src/polypanda/training/v44_jobs.py slot ...`
+  (stdlib only), so CMD's environment is the launcher's own.
 """
 
 from __future__ import annotations
 
 import argparse
+import fcntl
 import os
 import re
+import signal
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -74,6 +108,16 @@ DEFAULT_PATTERNS: tuple[str, ...] = (
 ENV_VAR = "V44_JOB_PATTERNS"
 # A PolyPanda checkout: a directory named polypanda* (~/projects/polypanda, polypanda_v44code, ...)
 ROOT_RE = re.compile(r"(?:^|/)polypanda[\w.-]*(?:/|$)", re.IGNORECASE)
+# This module run by an interpreter (its options first): `count`, or `slot` and its CMD
+SELF_RE = re.compile(r"^\S+(?:\s+-\S+)*\s+(?:-m\s+polypanda\.training\.v44_jobs|"
+                     r"\S*polypanda/training/v44_jobs\.py)(?:\s|$)")
+
+# The slot
+LOCK_ENV = "V44_JOBSLOT_LOCK"
+NO_SLOT = 75            # `slot --no-wait` (take(wait=False)) found no slot: nothing started
+POLL = 120.0            # seconds between counts while waiting for a slot
+SETTLE = 60.0           # seconds the lock is held at most after a start, until the job is listed
+SETTLE_STEP = 0.25      # seconds between looks at the process list while settling
 
 
 @dataclass(frozen=True)
@@ -127,6 +171,12 @@ def is_python(args: str) -> bool:
     return Path(prog).name.startswith("python")
 
 
+def is_slot_holder(args: str) -> bool:
+    """This module's own process (`count`, or `slot` waiting or holding its job): never a job,
+    whatever CMD it names."""
+    return SELF_RE.search(args) is not None
+
+
 def project(p: Proc) -> str:
     """"polypanda", "other" or "unknown": whose process `p` is. Its command line naming a
     PolyPanda checkout decides first, then its working directory, then an absolute interpreter
@@ -153,11 +203,12 @@ def lineage(procs: list[Proc], pid: int) -> set[int]:
 def jobs(procs: list[Proc], patterns=DEFAULT_PATTERNS, exclude: set[int] = frozenset()
          ) -> list[Proc]:
     """The jobs among `procs`: PolyPanda's Python processes matching a pattern, none of whose
-    ancestors is one (a worker counts with its job). `exclude`: pids never counted (the caller
-    and its ancestors); an excluded job's workers are not counted either."""
+    ancestors is one (a worker counts with its job), this module's own processes never.
+    `exclude`: pids never counted (the caller and its ancestors); an excluded job's workers are
+    not counted either."""
     rx = [re.compile(p) for p in patterns]
     match = {p.pid for p in procs if is_python(p.args) and any(r.search(p.args) for r in rx)
-             and project(p) != "other"}
+             and not is_slot_holder(p.args) and project(p) != "other"}
     parent = {p.pid: p.ppid for p in procs}
     out = []
     for p in procs:
@@ -180,7 +231,180 @@ def fits(running: int | None, starting: int = 1, cap: int = CAP) -> bool:
     return running is not None and running + starting <= cap
 
 
+# --- the slot ---------------------------------------------------------------------------------
+def lock_path(env: dict | None = None) -> Path:
+    """The one lock file of every launcher: $V44_JOBSLOT_LOCK, else ~/.cache/polypanda/
+    jobslot.lock (the home directory's, so every checkout and worktree shares it)."""
+    env = os.environ if env is None else env
+    p = env.get(LOCK_ENV, "").strip()
+    return Path(p).expanduser() if p else Path.home() / ".cache" / "polypanda" / "jobslot.lock"
+
+
+def mem_available_mb(meminfo: str = "/proc/meminfo") -> int | None:
+    """MemAvailable in MiB, None if it cannot be read."""
+    try:
+        with open(meminfo) as f:
+            for ln in f:
+                if ln.startswith("MemAvailable:"):
+                    return int(ln.split()[1]) // 1024
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
+
+
+def count_now(ps=machine_ps, patterns=DEFAULT_PATTERNS, me: int | None = None) -> int | None:
+    """The jobs on the machine as `ps()` lists it, the process tree of `me` (default: this
+    process) left out; None if the list cannot be read."""
+    try:
+        procs = ps()
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    return len(jobs(procs, patterns, exclude=lineage(procs, os.getpid() if me is None else me)))
+
+
+def visible(procs: list[Proc], pid: int, patterns=DEFAULT_PATTERNS) -> bool:
+    """A job on the list is `pid` or one of its descendants (the started job is counted)."""
+    return any(pid in lineage(procs, j.pid) for j in jobs(procs, patterns))
+
+
+def _stderr(msg: str) -> None:
+    print(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {msg}", file=sys.stderr, flush=True)
+
+
+def _settle(p: subprocess.Popen, patterns, ps, settle: float, sleep, clock) -> str:
+    """Step 4: "listed", "ended" or "timeout"."""
+    end = clock() + settle
+    while p.poll() is None:
+        try:
+            if visible(ps(), p.pid, patterns):
+                return "listed"
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+        if clock() >= end:
+            return "timeout"
+        sleep(SETTLE_STEP)
+    return "ended"
+
+
+def take(cmd: list[str], *, patterns=None, cap: int = CAP, lock: str | Path | None = None,
+         wait: bool = True, poll: float | None = None, settle: float | None = None,
+         min_avail_mb: int = 0, label: str = "", say=None, ps=None, mem=None, sleep=None,
+         clock=None, **popen) -> subprocess.Popen | None:
+    """THE SLOT PROTOCOL (the module's docstring, steps 1-5): `cmd` started as one job
+    (subprocess.Popen(cmd, **popen)) once there is a slot; returns it running, the lock
+    released. None: `wait` false and no slot (nothing started). `patterns`: as `patterns_from`'s
+    `cli` (None: the environment's or the defaults); `ps()`: the process list (default: this
+    machine's); `mem()`: MemAvailable in MiB; `say(msg)`: the waiting and starting lines; `poll`,
+    `settle`: POLL, SETTLE by default (each None default is the module's at the call)."""
+    pats = patterns_from(list(patterns) if patterns else None)
+    poll = POLL if poll is None else poll
+    settle = SETTLE if settle is None else settle
+    ps = machine_ps if ps is None else ps
+    mem = mem_available_mb if mem is None else mem
+    say = _stderr if say is None else say
+    sleep = time.sleep if sleep is None else sleep
+    clock = time.monotonic if clock is None else clock
+    path = Path(lock) if lock else lock_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    what = f"{label}: " if label else ""
+    fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o666)
+    try:
+        while True:
+            fcntl.flock(fd, fcntl.LOCK_EX)                                   # 1
+            try:
+                n = count_now(ps, pats)                                      # 2
+                avail = mem() if min_avail_mb else None
+                memory_ok = not min_avail_mb or (avail is not None and avail >= min_avail_mb)
+                if fits(n, 1, cap) and memory_ok:                            # 3
+                    say(f"{what}a job slot: {n} jobs on the machine before it, at most {cap} "
+                        "at once; starting")
+                    p = subprocess.Popen(list(cmd), **popen)
+                    how = _settle(p, pats, ps, settle, sleep, clock)         # 4
+                    if how != "listed":
+                        say(f"{what}the lock released: the job "
+                            + ("ended before it was listed" if how == "ended" else
+                               f"is not listed after {settle:g} s"))
+                    return p
+            finally:
+                fcntl.flock(fd, fcntl.LOCK_UN)                               # 5
+            line = (f"{'?' if n is None else n} jobs on the machine, at most {cap} at once"
+                    + (f"; {'?' if avail is None else avail} MB available, {min_avail_mb} "
+                       "needed" if min_avail_mb else ""))
+            if not wait:
+                say(f"{what}no job slot: {line}")
+                return None
+            say(f"{what}waiting for a job slot: {line}")
+            sleep(poll)
+    finally:
+        os.close(fd)
+
+
+def run(cmd: list[str], **kw) -> int:
+    """`take`, then wait for the job: its exit status (NO_SLOT if `wait` false found none)."""
+    p = take(cmd, **kw)
+    return NO_SLOT if p is None else p.wait()
+
+
+def _slot_main(argv: list[str]) -> int:
+    if "--" not in argv:
+        print("usage: v44_jobs slot [options] -- CMD ...", file=sys.stderr)
+        return 2
+    i = argv.index("--")
+    opts, cmd = argv[:i], argv[i + 1:]
+    sp = argparse.ArgumentParser(prog="v44_jobs slot", description="run CMD as one job once a "
+                                 "slot is free, counted and started under the shared lock")
+    sp.add_argument("--label", default="", help="what waits, for the log lines")
+    sp.add_argument("--log", type=Path, help="append the waiting/starting lines here "
+                                             "(default: stderr)")
+    sp.add_argument("--poll", type=float, default=POLL)
+    sp.add_argument("--settle", type=float, default=SETTLE)
+    sp.add_argument("--min-avail-mb", type=int, default=0)
+    sp.add_argument("--no-wait", action="store_true")
+    sp.add_argument("--lock", type=Path, help=f"default: ${LOCK_ENV}, else {lock_path({})}")
+    sp.add_argument("--pattern", action="append")
+    sp.add_argument("--ps", type=Path, help="a `ps -eo pid=,ppid=,args=` listing, re-read at "
+                                            "each look (rehearsal)")
+    a = sp.parse_args(opts)
+    if not cmd:
+        print("REFUSE: no CMD after --", file=sys.stderr)
+        return 2
+    try:
+        pats = patterns_from(a.pattern)
+    except re.error as e:
+        print(f"REFUSE: a bad job pattern: {e}", file=sys.stderr)
+        return 2
+
+    def say(msg: str) -> None:
+        if a.log is None:
+            _stderr(msg)
+            return
+        with open(a.log, "a") as f:
+            f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {msg}\n")
+
+    ps = (lambda: parse_ps(a.ps.read_text())) if a.ps else None
+    try:
+        p = take(cmd, patterns=pats, lock=a.lock, wait=not a.no_wait, poll=a.poll,
+                 settle=a.settle, min_avail_mb=a.min_avail_mb, label=a.label, say=say, ps=ps)
+    except OSError as e:
+        say(f"{a.label + ': ' if a.label else ''}cannot start {cmd[0]}: {e}")
+        return 127
+    if p is None:
+        return NO_SLOT
+
+    def forward(sig, _frame):
+        p.send_signal(sig)
+
+    signal.signal(signal.SIGTERM, forward)
+    signal.signal(signal.SIGHUP, forward)
+    signal.signal(signal.SIGINT, signal.SIG_IGN)      # a terminal's ^C reaches the job itself
+    rc = p.wait()
+    return 128 - rc if rc < 0 else rc
+
+
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] == ["slot"]:
+        return _slot_main(argv[1:])
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("count", help="print the number of jobs (and with --list, which)")
@@ -189,6 +413,8 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--list", action="store_true")
     c.add_argument("--ps", type=Path, help="a `ps -eo pid=,ppid=,args=` listing (rehearsal)")
     c.add_argument("--patterns", action="store_true", help="print the patterns in force")
+    sub.add_parser("slot", help="run CMD as one job once a slot is free (slot [options] -- CMD; "
+                                "`slot -h --` for the options)")
     a = ap.parse_args(argv)
     try:
         pats = patterns_from(a.pattern)

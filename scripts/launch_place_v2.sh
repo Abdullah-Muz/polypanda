@@ -28,7 +28,11 @@
 #        machine, 3.5 GB a run plus 3 GB free). A job is any training, evaluation, probe or v4.2/
 #        v4.3 cell shift (section 9: the machine's cap, shared with v4.3), each counted once
 #        (polypanda.training.v44_jobs: Python processes matching the patterns, not their wrappers
-#        or workers); before 2026-12-19 only scripts/train.py was counted.
+#        or workers); before 2026-12-19 only scripts/train.py was counted. The count and the
+#        start are one step under the machine's slot lock, shared with v4.3's launchers
+#        (`v44_jobs.py slot`: held until the training is on the process list), so a v4.3 and a
+#        v4.4 start never both take the last slot (before 2026-12-19 this launcher counted and
+#        started without it).
 # Logs and markers: ~/scratch/logs/v44_place_v2_r1/ (not a v4.2 directory); runs in
 # ~/projects/polypanda/runs/ under names no v4.2 run has.
 #
@@ -134,8 +138,8 @@ njobs() {       # the jobs on the machine (polypanda.training.v44_jobs; $1 the p
         "${JOBPAT[@]}" 2> /dev/null | head -1)
   [[ "$n" =~ ^[0-9]+$ ]] && echo "$n" || echo "?"
 }
-wait_slot() {   # fewer than MAX_TRAININGS jobs, and PER_RUN_MB + RESERVE_MB available
-  local n avail
+wait_slot() {   # fewer than MAX_TRAININGS jobs, and PER_RUN_MB + RESERVE_MB available (a first
+  local n avail # wait, no lock: slot() takes the slot itself under the machine's lock)
   while :; do
     n=$(njobs "$REPO/.venv/bin/python")
     avail=$(awk '/^MemAvailable:/ {printf "%d", $2 / 1024}' /proc/meminfo)
@@ -144,14 +148,20 @@ wait_slot() {   # fewer than MAX_TRAININGS jobs, and PER_RUN_MB + RESERVE_MB ava
     log "waiting for a slot: $n jobs, $(gb $avail) GB available"; sleep 120
   done
 }
+slot() {        # $1 the label, then the job: counted and started under the machine's slot lock
+  local what=$1  # (shared with v4.3; polypanda.training.v44_jobs slot), PER_RUN_MB + RESERVE_MB
+  shift          # available; run from $REPO, its python isolated (-I: the job's env is ours)
+  .venv/bin/python -I src/polypanda/training/v44_jobs.py slot --label "$what" --log "$CHAIN" \
+    --min-avail-mb $((PER_RUN_MB + RESERVE_MB)) "${JOBPAT[@]}" -- "$@"
+}
 train() {       # $1 config, $2 seed, $3 run name
   local rc
   wait_slot
   [ "$(git -C "$REPO" rev-parse HEAD)" = "$(awk '{for (i = 1; i < NF; i++) if ($i == "at") print $(i + 1)}' "$STARTED" | head -1)" ] \
     || { log "$3 NOT STARTED: HEAD moved since the launch"; return 1; }
   [ -e "$RUNS/$3" ] && { log "$3 NOT STARTED: run dir exists"; return 1; }
-  log "$3 train start"
-  ( cd "$REPO" && PYTHONPATH="$REPO/src" nice -n "$NICE" /usr/bin/time -v .venv/bin/python \
+  log "$3 train start (once it has the slot: \"$3: a job slot\")"
+  ( cd "$REPO" && PYTHONPATH="$REPO/src" slot "$3" nice -n "$NICE" /usr/bin/time -v .venv/bin/python \
       scripts/train.py --config "$1" --seed "$2" --name "$3" --runs-dir "$RUNS" \
       > "$HERE/$3.log" 2>&1 < /dev/null )
   rc=$?
@@ -333,8 +343,8 @@ what="$(gb $PER_RUN_MB) a run x $ATONCE + $(gb $RESERVE_MB) free"
 pgrep -af "run_v42_cell.py|dev_cell_v42.sh|final_cell_v42.sh" | head -2 | cut -c1-160 | sed 's/^/  note: running: /' | tee -a "$CHECKLOG"
 
 # the exact commands
-say "the commands (from $REPO, PYTHONPATH=$REPO/src, nice $NICE; each after a slot: < $MAX_TRAININGS jobs, $(gb $((PER_RUN_MB + RESERVE_MB))) GB available):"
-cmd() { echo "    PYTHONPATH=$REPO/src nice -n $NICE /usr/bin/time -v .venv/bin/python scripts/train.py --config $1 --seed $2 --name $3 --runs-dir $RUNS > $HERE/$3.log 2>&1 < /dev/null"; }
+say "the commands (from $REPO, PYTHONPATH=$REPO/src, nice $NICE; each after a slot: < $MAX_TRAININGS jobs, $(gb $((PER_RUN_MB + RESERVE_MB))) GB available, counted and started under the machine's slot lock):"
+cmd() { echo "    PYTHONPATH=$REPO/src .venv/bin/python -I src/polypanda/training/v44_jobs.py slot --label $3 --log $CHAIN --min-avail-mb $((PER_RUN_MB + RESERVE_MB))${JOBPAT[*]:+ ${JOBPAT[*]}} -- nice -n $NICE /usr/bin/time -v .venv/bin/python scripts/train.py --config $1 --seed $2 --name $3 --runs-dir $RUNS > $HERE/$3.log 2>&1 < /dev/null"; }
 if [ "$MODE" = pilot ]; then
   cmd $PILOT_CFG $PILOT_SEED $PILOT_RUN
   echo "  then: PYTHONPATH=$REPO/src .venv/bin/python $PROBES --run $RUNS/$PILOT_RUN --round $RND --out-dir $HERE/pilot_probes --nice $NICE > $HERE/pilot_probes.log 2>&1"

@@ -50,6 +50,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from polypanda.evaluation import v44_gates as vg  # noqa: E402
 from polypanda.evaluation import v44_ledger as vl  # noqa: E402
+from polypanda.training import v44_jobs as vj  # noqa: E402
 
 SEEDS = (0, 1, 2)
 SETS = {"place_dev": "eval_sets/place_dev_v2.json",
@@ -206,9 +207,13 @@ def child_env(root: Path = ROOT) -> dict:
 
 
 def subprocess_runner(cmd: list[str], log: Path, env: dict) -> int:
+    """One step as one job: counted and started under the machine's slot lock, shared with v4.3's
+    and every v4.4 launcher (v44_jobs.run: it waits for a slot; the waiting lines on stderr).
+    `wait_slot` before it is a first wait only; before 2026-12-19 it was the only one, and a
+    v4.3 start could take the slot between its count and this start."""
     with open(log, "w") as f:
-        return subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                              env=env, cwd=str(ROOT)).returncode
+        return vj.run(cmd, label=Path(log).stem, stdout=f, stderr=subprocess.STDOUT,
+                      stdin=subprocess.DEVNULL, env=env, cwd=str(ROOT))
 
 
 def count_jobs(python: str = sys.executable) -> int | None:

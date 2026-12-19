@@ -1,7 +1,9 @@
 """v4.4 tooling (NOT pre-registered; docs/v4_4_preregistration.md section 4 is the rule): unload v2
 round 1's pilot probes and gate reading, in one command, at the pilot's final checkpoint.
 
-In order, one process at a time (each niced, OMP_NUM_THREADS=1, PYTHONPATH this checkout's src):
+In order, one process at a time (each niced, OMP_NUM_THREADS=1, PYTHONPATH this checkout's src,
+each counted and started under the machine's slot lock, shared with v4.3: it waits for a slot,
+polypanda.training.v44_jobs.run, 2026-12-19):
 1. probe A: probes/ur2_pilot_reading.py <run>@final --n 100 --seed0 780600 --script-env
    configs/cell_unload_r3b2.yaml (all testers, the env's own draw; the policy in its run's env
    for evaluation, window G, and the speed-matched script as U1's comparator, B2's env for
@@ -50,6 +52,7 @@ from polypanda.evaluation import v44_gates as vg  # noqa: E402
 from polypanda.evaluation import v44_ledger as vl  # noqa: E402
 from polypanda.evaluation import v44_seeds as vss  # noqa: E402
 from polypanda.evaluation import v44_sets as vs  # noqa: E402
+from polypanda.training import v44_jobs as vj  # noqa: E402
 
 RUN = vg.UNLOAD_PILOT_RUN                         # cell_unload_v2_r1_pilot_seed0
 GO_FILE = vl.LOGS / "v44" / "GO_UNLOAD_V2_R1"     # v44_ledger.go_point("pilot", "unload_v2", 1)
@@ -249,9 +252,11 @@ def preflight(a, text: str | None = None, root: Path = ROOT, jobs: int | None = 
 
 
 def subprocess_runner(cmd: list[str], log: Path, env: dict) -> int:
+    """One step as one job: counted and started under the machine's slot lock, shared with v4.3's
+    and every v4.4 launcher (v44_jobs.run: it waits for a slot; the waiting lines on stderr)."""
     with open(log, "w") as f:
-        return subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                              env=env, cwd=str(ROOT)).returncode
+        return vj.run(cmd, label=Path(log).stem, stdout=f, stderr=subprocess.STDOUT,
+                      stdin=subprocess.DEVNULL, env=env, cwd=str(ROOT))
 
 
 def child_env(root: Path = ROOT) -> dict:

@@ -2,7 +2,9 @@
 pilot probes and gate reading, in one command, at the pilot's final checkpoint. Mirrors
 scripts/run_unload_v2_pilot_probes.py (docs/v4_4_code_notes_tools5.md).
 
-In order, one process at a time (each niced, OMP_NUM_THREADS=1, PYTHONPATH this checkout's src):
+In order, one process at a time (each niced, OMP_NUM_THREADS=1, PYTHONPATH this checkout's src,
+each counted and started under the machine's slot lock, shared with v4.3: it waits for a slot,
+polypanda.training.v44_jobs.run, 2026-12-19):
 1. the low-z probe (item 2): probes/place_v2_low_z.py <run> [--round R] (100 episodes moved to
    z -4 mm, x 0, model I under C2, deterministic; round 1's reset seeds 782000-782099, a later
    round's its own, v44_seeds.place_pilot_seeds);
@@ -51,6 +53,7 @@ from polypanda.evaluation import v44_gates as vg  # noqa: E402
 from polypanda.evaluation import v44_ledger as vl  # noqa: E402
 from polypanda.evaluation import v44_seeds as vss  # noqa: E402
 from polypanda.evaluation import v44_sets as vs  # noqa: E402
+from polypanda.training import v44_jobs as vj  # noqa: E402
 
 CHECKPOINT = ("final_model.zip", "final_vecnormalize.pkl", "env_config.yaml")
 CELLS = "eval/cells.jsonl"
@@ -212,9 +215,11 @@ def preflight(a, text: str | None = None, root: Path = ROOT, jobs: int | None = 
 
 
 def subprocess_runner(cmd: list[str], log: Path, env: dict) -> int:
+    """One step as one job: counted and started under the machine's slot lock, shared with v4.3's
+    and every v4.4 launcher (v44_jobs.run: it waits for a slot; the waiting lines on stderr)."""
     with open(log, "w") as f:
-        return subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                              env=env, cwd=str(ROOT)).returncode
+        return vj.run(cmd, label=Path(log).stem, stdout=f, stderr=subprocess.STDOUT,
+                      stdin=subprocess.DEVNULL, env=env, cwd=str(ROOT))
 
 
 def child_env(root: Path = ROOT) -> dict:
