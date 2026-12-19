@@ -7,7 +7,9 @@ The real set (`chain_final_v1`, eval_sets/chain_final_v1.json) runs only:
 - with --one-shot, whole (no --n) and once (an existing output is never overwritten);
 - at the APPROVED pre-registration (HEAD's text: no DRAFT/CANDIDATE banner, its approval line);
 - with the user's GO line "chain <40-hex commit>" (HEAD or an ancestor) in
-  ~/scratch/logs/v44/GO_V44 (runbook G9; read here, never written).
+  ~/scratch/logs/v44/GO_V44 (runbook G9; read here, never written);
+- in section 5's order by the ledger (both locks, both one-shots read), each learned skill's run
+  being the final checkpoint its lock recorded for --seed (sha256, file by file).
 A REHEARSAL set (scripts/draw_v44_sets.py --rehearsal) runs at any banner, any --n; its output
 names the rehearsal set, so v44_gates refuses it as the chain's reading.
 
@@ -33,6 +35,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from polypanda.evaluation import v44_chain as vc  # noqa: E402
+from polypanda.evaluation import v44_ledger as vl  # noqa: E402
 from polypanda.evaluation import v44_sets as vs  # noqa: E402
 
 GO_FILE = Path("~/scratch/logs/v44/GO_V44").expanduser()
@@ -65,6 +68,38 @@ def preflight(a, data: dict) -> list[str]:
     bad += (vs.prereg_problems(r.stdout) if r.returncode == 0
             else [f"no {vs.PREREG} at HEAD"])
     bad += vs.go_problems(a.go, "chain", ROOT)
+    bad += ledger_problems(a)
+    return bad
+
+
+def ledger_problems(a) -> list[str]:
+    """The real set: section 5's order from the ledger (both skills locked, both one-shots read;
+    v44_ledger.refusal for a `chain` line), and each learned skill's run the final checkpoint
+    its lock recorded for training seed --seed (v44_ledger.verify_locked, file by file; the
+    baseline arm's place is the v4.2 lock's, configs/cell_locks.yaml, not checked here)."""
+    try:
+        st = vl.replay(vl.read_ledger(Path(getattr(a, "ledger", None) or vl.LEDGER)))
+    except ValueError as e:
+        return [f"the ledger breaks the rules: {e}"]
+    why = vl.refusal(st, {"kind": "chain", "verdict": "READ"})
+    if why:
+        return [f"the ledger: {why}"]
+    bad = []
+    for skill, spec in (("unload_v2", getattr(a, "unload", None)),
+                        ("place_v2", getattr(a, "place", None))):
+        if not spec or not spec.startswith("run:"):
+            continue                                   # the script, or the baseline's place
+        if skill == "place_v2" and vc.place_kind(spec) != "v2":
+            continue
+        if spec.partition("@")[2] != "final":
+            bad.append(f"{spec}: the final checkpoint (@final) is binding (section 0)")
+            continue
+        if a.seed is None:
+            bad.append(f"{spec}: --seed s, the training seed the lock recorded")
+            continue
+        run = Path(spec.removeprefix("run:").partition("@")[0].rstrip("/"))
+        bad += [f"{skill}'s locked checkpoint: {b}"
+                for b in vl.verify_locked(st, skill, a.seed, run)]
     return bad
 
 
@@ -80,6 +115,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--present-judge", choices=("render", "proxy"), default="render",
                     help="proxy: a rehearsal without a renderer only (recorded)")
     ap.add_argument("--go", type=Path, default=GO_FILE)
+    ap.add_argument("--ledger", default=str(vl.LEDGER))
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     try:

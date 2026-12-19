@@ -17,8 +17,13 @@ the actors and C2 are polypanda.evaluation.v44_place's (its docstring).
 
 Refused: a set that is not a v4.4 place set as drawn (digest, size, name, off-centre quarters);
 a real set unless the pre-registration at HEAD is approved; a one-shot set without --one-shot,
-without the GO line, with --n, or run twice (an existing output); the v4.2 place on
-place_offcentre_dev_v1 or with a clamp other than x (section 3 fixes the comparator at
+without the GO line, with --n, or run twice (an existing output, or the run-once marker
+~/scratch/logs/v44/oneshots/<set>_<actor>.started, created before any physics), out of section
+5's order (the ledger: place_final_v2 and place_offcentre_final_v1 after both locks and
+unload_final_v2's reading, or after unload v2 failed its rounds; place_stretch_v2 after the same
+actor's place_final_v2 and before the chain), or place v2 with a checkpoint other than the one the
+ledger's place v2 lock recorded for its seed (v44_ledger.verify_locked, file by file); the v4.2
+place on place_offcentre_dev_v1 or with a clamp other than x (section 3 fixes the comparator at
 --v42-clamp x, its default); place v2 not trained with the Zo input clamp. A
 rehearsal set (REHEARSAL_<set>, scripts/draw_v44_sets.py --rehearsal) runs at any banner, with
 any stand-in place run; its rows carry its rehearsal name, which the readers refuse.
@@ -28,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -36,7 +42,75 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from polypanda.evaluation import v44_ledger as vl  # noqa: E402
 from polypanda.evaluation import v44_place as vp  # noqa: E402
+
+MARKERS = vl.LOGS / "v44" / "oneshots"
+FINAL = "place_final_v2"
+STRETCH = "place_stretch_v2"
+
+
+def actor_label(spec: str) -> str:
+    """The run-once marker's actor: script, or <kind>_seed<s> (v2, v42, baseline)."""
+    kind = vp.actor_kind(spec)
+    return "script" if kind == "script" else f"{kind}_seed{vp.run_seed(spec)}"
+
+
+def marker(markers, set_name: str, spec: str) -> Path:
+    return Path(markers) / f"{set_name}_{actor_label(spec)}.started"
+
+
+def take_marker(markers, set_name: str, spec: str, line: str) -> None:
+    """The run-once marker, created exclusively before any physics."""
+    m = marker(markers, set_name, spec)
+    m.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(m, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+    with os.fdopen(fd, "w") as f:
+        f.write(line + "\n")
+
+
+def order_problems(st: dict, set_name: str) -> list[str]:
+    """Section 5's order for the place's one-shot sets, from the ledger's state `st`."""
+    oneshots = st["oneshots"]
+    if set_name == STRETCH:
+        if st["place_v2"]["status"] != "locked" or \
+                st["unload_v2"]["status"] not in ("locked", "failed"):
+            return ["the ledger: place v2's one-shots after both locks, or after unload v2 fails "
+                    "its three rounds (sections 5, 7)"]
+        if "chain" in oneshots:
+            return ["the ledger: section 5's order: place_stretch_v2 before chain_final_v1"]
+        if "place_oneshot" in oneshots:
+            return []
+    why = vl.refusal(st, {"kind": "place_oneshot", "verdict": "READ"})
+    return [f"the ledger: {why}"] if why else []
+
+
+def oneshot_problems(data: dict, a) -> list[str]:
+    """A real one-shot set: the ledger's order, the locked checkpoint of place v2, run once."""
+    s = data["set"]
+    try:
+        st = vl.replay(vl.read_ledger(Path(a.ledger)))
+    except ValueError as e:
+        return [f"the ledger breaks the rules: {e}"]
+    bad = order_problems(st, s)
+    kind = vp.actor_kind(a.actor)
+    if kind == "v2":
+        seed = vp.run_seed(a.actor)
+        run = Path(a.actor.removeprefix("run:").partition("@")[0].rstrip("/"))
+        if a.actor.partition("@")[2] != "final":
+            bad.append(f"{a.actor}: the final checkpoint (@final) is binding (section 0)")
+        elif seed is None:
+            bad.append(f"{a.actor}: no training seed in its name")
+        else:
+            bad += [f"the locked checkpoint: {b}"
+                    for b in vl.verify_locked(st, "place_v2", seed, run)]
+    if s == STRETCH and not marker(a.markers, FINAL, a.actor).exists():
+        bad.append(f"section 5's order: {FINAL} first ({marker(a.markers, FINAL, a.actor)} is "
+                   "absent)")
+    m = marker(a.markers, s, a.actor)
+    if m.exists():
+        bad.append(f"already run once: {m} ({m.read_text().strip()})")
+    return bad
 
 
 def problems(data: dict, a) -> list[str]:
@@ -49,6 +123,7 @@ def problems(data: dict, a) -> list[str]:
             bad.append(f"{s} is a one-shot set: only after both locks, with --one-shot")
         if a.n:
             bad.append("a one-shot set runs whole: no --n")
+        bad += oneshot_problems(data, a)
     if a.one_shot and (s not in vp.ONE_SHOT or reh):
         bad.append("--one-shot names a real one-shot set only")
     if not reh:
@@ -68,6 +143,8 @@ def main(argv=None) -> int:
     ap.add_argument("--n", type=int, default=0, help="only the first n episodes (a check; not a "
                                                      "one-shot set)")
     ap.add_argument("--go", type=Path, default=vp.GO_FILE)
+    ap.add_argument("--ledger", default=str(vl.LEDGER))
+    ap.add_argument("--markers", default=str(MARKERS))
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     try:
@@ -84,6 +161,14 @@ def main(argv=None) -> int:
     import torch
     from evaluate_v42_dev_scripts import dump, git_head
     torch.set_num_threads(1)
+    if data["set"] in vp.ONE_SHOT and not data.get("rehearsal"):
+        try:
+            take_marker(a.markers, data["set"], a.actor,
+                        f"{time.strftime('%F %T')} {a.actor} at {git_head()} -> {a.out}")
+        except FileExistsError:
+            print(f"REFUSE: {marker(a.markers, data['set'], a.actor)} appeared meanwhile (run "
+                  "once)")
+            return 2
     stretch = bool(vs_stretch(data))
     env, act, actor, rec = vp.make_env(a.actor, stretch, a.v42_clamp,
                                        rehearsal=bool(data.get("rehearsal")))

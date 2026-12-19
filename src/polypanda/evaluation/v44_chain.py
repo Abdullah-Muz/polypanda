@@ -329,7 +329,13 @@ class ChainRunner:
     `present_judge`: the presentation's judge ("render", the evaluation rule, needs MUJOCO_GL;
     "proxy" for a smoke where no renderer exists, recorded)."""
 
-    def __init__(self, actors: ChainActors, present_judge: str = "render") -> None:
+    def __init__(self, actors: ChainActors, present_judge: str = "render",
+                 unload_stretch: bool = False) -> None:
+        """`unload_stretch`: the unload in the stretch distribution (`unload_stretch_v2`, section
+        6: the stretch camera on module and nest; v44_sets.unload_config(True)), as v4.2's
+        scripts/evaluate_unload_v42.py ran `unload_stretch_v1`: the script in the set's env, a
+        learned unload in its own run's env for evaluation (checked to be the cell's
+        distribution) with the stretch's distribution put in. The chain itself never uses it."""
         import torch
 
         from polypanda.control.cell_actors import PlaceClamp, PolicyPlace, PolicyUnload
@@ -341,7 +347,7 @@ class ChainRunner:
         self.record: dict = {}
         # the unload
         if unload_kind(actors.unload) == "script":
-            ucfg = replace(unload_config(False), fast_scripts=True)
+            ucfg = replace(unload_config(unload_stretch), fast_scripts=True)
             self.uenv = CellUnloadEnv(ucfg)
             self.uact = self.uenv.standin_policy
             self.record["unload"] = {"script": "ScriptedUnloadPolicy (env.standin_policy)",
@@ -350,6 +356,8 @@ class ChainRunner:
             ua = PolicyUnload(actors.unload)
             ucfg = ua.env_config()
             self._check_unload_config(ucfg)
+            if unload_stretch:
+                ucfg = replace(ucfg, variation=unload_config(True).variation)
             self.uenv = CellUnloadEnv(ucfg)
             self.uact = ua.load_policy()
             run = Path(ua.run_dir)
@@ -359,6 +367,7 @@ class ChainRunner:
                 "model_sha256": sha16(run / f"{which}_model.zip"),
                 "vecnormalize_sha256": sha16(run / f"{which}_vecnormalize.pkl"),
                 "env_config_sha256": sha16(run / "env_config.yaml")}
+        self.record["unload"]["distribution"] = "stretch" if unload_stretch else "cell"
         note_grip_rib(self.uenv)
         # the presentation: the cell's script, the same in every arm
         self.chain_presenter = ChainPresenter(present_judge)

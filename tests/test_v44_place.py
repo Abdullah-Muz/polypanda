@@ -396,7 +396,8 @@ def test_the_evaluator_refuses(tmp_path, pool):
 
     def args(**kw):
         d = {"actor": "script", "v42_clamp": None, "one_shot": False, "n": 0,
-             "go": tmp_path / "GO", "out": str(tmp_path / "out.json")}
+             "go": tmp_path / "GO", "out": str(tmp_path / "out.json"),
+             "ledger": str(tmp_path / "ledger.jsonl"), "markers": str(tmp_path / "m")}
         return argparse.Namespace(**{**d, **kw})
 
     reh = _set("place_final_v2", [_ep(pool[0])], rehearsal=True)
@@ -415,3 +416,57 @@ def test_the_evaluator_refuses(tmp_path, pool):
     f.write_text(json.dumps(real))
     assert ev.main([str(f), "--actor", "script", "--out", str(tmp_path / "o3.json")]) == 2
     assert not (tmp_path / "o3.json").exists()
+
+
+def test_a_one_shot_follows_the_ledger_the_lock_and_runs_once(tmp_path, pool):
+    """Section 5's order and section 0's final checkpoint: place v2 on a one-shot set only after
+    both locks and unload_final_v2's reading, with the bytes its lock recorded; the stretch set
+    after the same actor's place_final_v2 and before the chain; each set and actor once."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import evaluate_place_v44 as ev
+
+    from polypanda.evaluation import v44_ledger as vl
+
+    runs = tmp_path / "runs"
+    cps = {}
+    for skill in ("place_v2", "unload_v2"):
+        for s in vl.SEEDS:
+            d = runs / vl.seed_run(skill, 1, s)
+            d.mkdir(parents=True)
+            for f in vl.CHECKPOINT_FILES:
+                (d / f).write_bytes(f"{d.name}/{f}".encode())
+        cps[skill] = vl.lock_checkpoints(runs, skill, 1)
+    base = [{"kind": "bias", "verdict": "PASS"}, {"kind": "drawn", "verdict": None, "ref": "x"},
+            {"kind": "pilot", "skill": "place_v2", "round": 1, "verdict": "GO"},
+            {"kind": "lock", "skill": "place_v2", "round": 1, "verdict": "LOCK",
+             "checkpoints": cps["place_v2"]},
+            {"kind": "pilot", "skill": "unload_v2", "round": 1, "verdict": "GO"},
+            {"kind": "lock", "skill": "unload_v2", "round": 1, "verdict": "LOCK",
+             "checkpoints": cps["unload_v2"]}]
+    led = tmp_path / "ledger.jsonl"
+
+    def write(events):
+        led.write_text("".join(json.dumps(e) + "\n" for e in events))
+
+    actor = f"run:{runs}/cell_place_v2_r1_seed1@final"
+    a = argparse.Namespace(actor=actor, ledger=str(led), markers=str(tmp_path / "m"))
+    final = {"set": "place_final_v2"}
+    stretch = {"set": "place_stretch_v2"}
+    write(base)
+    assert any("unload" in b for b in ev.oneshot_problems(final, a))   # U1 reads first
+    write(base + [{"kind": "unload_oneshot", "verdict": "READ"}])
+    assert ev.oneshot_problems(final, a) == []
+    assert any("place_final_v2 first" in b for b in ev.oneshot_problems(stretch, a))
+    ev.take_marker(a.markers, "place_final_v2", actor, "x")
+    assert any("already run once" in b for b in ev.oneshot_problems(final, a))
+    assert ev.oneshot_problems(stretch, a) == []
+    write(base + [{"kind": "unload_oneshot", "verdict": "READ"},
+                  {"kind": "place_oneshot", "verdict": "READ"}])
+    assert ev.oneshot_problems(stretch, a) == []                     # after the place's reading
+    write(base + [{"kind": "unload_oneshot", "verdict": "READ"}])
+    (runs / "cell_place_v2_r1_seed1" / "final_model.zip").write_bytes(b"retrained")
+    assert any("the locked checkpoint" in b for b in ev.oneshot_problems(stretch, a))
+    best = argparse.Namespace(**{**vars(a), "actor": actor.replace("@final", "@best")})
+    assert any("@final" in b for b in ev.oneshot_problems(final, best))
+    write(base[:-1])
+    assert ev.oneshot_problems(final, argparse.Namespace(**{**vars(a), "actor": "script"}))

@@ -7,6 +7,7 @@ judge) its run end to end."""
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib
 import json
 import subprocess
@@ -16,6 +17,7 @@ from pathlib import Path
 import pytest
 
 from polypanda.evaluation import v44_gates as vg
+from polypanda.evaluation import v44_ledger as vl
 from polypanda.evaluation import v44_sets as vs
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,10 +28,27 @@ BIAS = {"kind": "bias", "verdict": "PASS"}
 DRAWN = {"kind": "drawn", "verdict": None, "ref": "x"}
 
 
+def _content(run: str, f: str) -> bytes:
+    """A stand-in checkpoint file's bytes (the rig writes them; the lock line records them)."""
+    return f"{run}/{f}".encode()
+
+
+def _checkpoints(skill, rnd):
+    out = {}
+    for s in vl.SEEDS:
+        run = vl.seed_run(skill, rnd, s)
+        out[str(s)] = {"run": run, "training_commit": None, "git_dirty": None,
+                       "sha256": {f: hashlib.sha256(_content(run, f)).hexdigest()
+                                  for f in vl.CHECKPOINT_FILES}}
+    return out
+
+
 def ev_line(kind, skill=None, rnd=None, verdict=None):
     e = {"kind": kind, "verdict": verdict}
     if skill:
         e.update(skill=skill, round=rnd)
+    if kind == "lock" and verdict == "LOCK":
+        e["checkpoints"] = _checkpoints(skill, rnd)
     return e
 
 
@@ -81,10 +100,17 @@ def rig(tmp_path):
     go.write_text(f"oneshots {head}\n")
     ledger = tmp_path / "ledger.jsonl"
     ledger.write_text("".join(json.dumps(e) + "\n" for e in LOCKED))
-    a = argparse.Namespace(actor="run:runs/cell_unload_v2_r2_seed1@final", seed=1,
+    runs = tmp_path / "runs"
+    for skill, rnd in (("unload_v2", 1), ("unload_v2", 2)):
+        for s in vl.SEEDS:
+            d = runs / vl.seed_run(skill, rnd, s)
+            d.mkdir(parents=True)
+            for f in vl.CHECKPOINT_FILES:
+                (d / f).write_bytes(_content(d.name, f))
+    a = argparse.Namespace(actor=f"run:{runs}/cell_unload_v2_r2_seed1@final", seed=1,
                            judge="render", n=0, go=str(go), ledger=str(ledger),
                            markers=str(tmp_path / "markers"), out=str(tmp_path / "o.json"))
-    return {"repo": repo, "a": a, "go": go, "ledger": ledger, "head": head}
+    return {"repo": repo, "a": a, "go": go, "ledger": ledger, "head": head, "runs": runs}
 
 
 # --- the set and its presentation seeds -----------------------------------------------------------
@@ -236,3 +262,75 @@ def test_end_to_end_on_a_throwaway_rehearsal_set(ev, tmp_path):
     assert all("present" in r for r in res["rows"] if r["success"])
     assert not (tmp_path / "m").exists()                                      # no marker
     assert ev.main([str(p), "--actor", "script", "--judge", "proxy", "--out", str(out)]) == 2
+
+
+# --- the lock's checkpoint and the stretch set ---------------------------------------------------
+def test_the_policy_must_be_the_checkpoint_the_lock_recorded(ev, rig):
+    run = rig["runs"] / "cell_unload_v2_r2_seed1"
+    (run / "final_model.zip").write_bytes(b"retrained after the lock")
+    bad = ev.run_problems(_real(), rig["a"], text=APPROVED, root=rig["repo"])
+    assert any("the locked checkpoint" in b and "final_model.zip: sha256" in b for b in bad), bad
+    (run / "final_model.zip").unlink()
+    bad = ev.run_problems(_real(), rig["a"], text=APPROVED, root=rig["repo"])
+    assert any("no " in b and "final_model.zip" in b for b in bad), bad
+    # a run elsewhere under the locked name, other bytes
+    other = rig["runs"].parent / "elsewhere" / "cell_unload_v2_r2_seed1"
+    other.mkdir(parents=True)
+    for f in vl.CHECKPOINT_FILES:
+        (other / f).write_bytes(b"x")
+    a = argparse.Namespace(**{**vars(rig["a"]), "actor": f"run:{other}@final"})
+    assert any("sha256 is not the lock's" in b
+               for b in ev.run_problems(_real(), a, text=APPROVED, root=rig["repo"]))
+
+
+def _stretch(n=3, rehearsal=True, seed=THROWAWAY):
+    d = _set(n, rehearsal, seed)
+    name = ("REHEARSAL_" if rehearsal else "") + "unload_stretch_v2"
+    return {**d, "name": name, "set": "unload_stretch_v2", "stretch": True}
+
+
+def test_the_stretch_set(ev):
+    assert ev.set_problems(_stretch()) == []
+    real = _stretch(300, rehearsal=False, seed=vs.SETS["unload_stretch_v2"].seed)
+    assert ev.set_problems(real) == []
+    assert any("stretch False" in p for p in ev.set_problems({**real, "stretch": False}))
+    assert any("stretch True" in p for p in ev.set_problems({**_real(), "stretch": True}))
+    s = ev.present_seeds(real)
+    assert s == vs.noise_seeds(20261292, "unload_stretch_v2/noise_present", 300)
+    assert not set(s) & set(ev.present_seeds(_real()))
+    rows = _rows(300, fail={1})
+    summ = ev.summarize(rows, real)
+    assert summ["set"] == "unload_stretch_v2" and "no bar" in summ["U1_reported"]["note"]
+
+
+def test_the_stretch_runs_after_the_same_actors_final_and_before_the_place(ev, rig):
+    real = _stretch(300, rehearsal=False, seed=vs.SETS["unload_stretch_v2"].seed)
+    bad = ev.run_problems(real, rig["a"], text=APPROVED, root=rig["repo"])
+    assert any("unload_final_v2 first" in b for b in bad), bad
+    ev.take_marker(rig["a"], "abc")                                         # its final ran
+    assert ev.run_problems(real, rig["a"], text=APPROVED, root=rig["repo"]) == []
+    with open(rig["ledger"], "a") as f:
+        f.write(json.dumps({"kind": "unload_oneshot", "verdict": "READ"}) + "\n")
+    assert ev.run_problems(real, rig["a"], text=APPROVED, root=rig["repo"]) == []
+    ev.take_marker(rig["a"], "abc", "unload_stretch_v2")
+    bad = ev.run_problems(real, rig["a"], text=APPROVED, root=rig["repo"])
+    assert any("already run once" in b for b in bad), bad
+    rig["ledger"].write_text("".join(json.dumps(e) + "\n" for e in LOCKED[:-1]))
+    bad = ev.run_problems(real, rig["a"], text=APPROVED, root=rig["repo"])
+    assert any("after both locks" in b for b in bad), bad
+
+
+def test_end_to_end_on_a_throwaway_stretch_rehearsal(ev, tmp_path):
+    """Physics: the script on a 2-episode rehearsal of unload_stretch_v2 (throwaway seed), the
+    proxy judge, the unload under the stretch's distribution."""
+    data = vs.draw("unload_stretch_v2", rehearsal=True, seed=THROWAWAY + 1, n=2)
+    assert ev.set_problems(data) == []
+    p = tmp_path / "set.json"
+    p.write_text(json.dumps(data))
+    out = tmp_path / "out.json"
+    assert ev.main([str(p), "--actor", "script", "--judge", "proxy", "--out", str(out),
+                    "--markers", str(tmp_path / "m")]) == 0
+    res = json.loads(out.read_text())
+    assert res["actor"]["unload"]["distribution"] == "stretch"
+    assert [r["present_seed"] for r in res["rows"]] == ev.present_seeds(data)
+    assert res["summary"]["set"] == "REHEARSAL_unload_stretch_v2"

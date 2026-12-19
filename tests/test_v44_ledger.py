@@ -18,8 +18,17 @@ def pilot(skill, rnd, v):
     return {"kind": "pilot", "skill": skill, "round": rnd, "verdict": v}
 
 
+def checkpoints(skill, rnd, sha="ab" * 32):
+    return {str(s): {"run": L.seed_run(skill, rnd, s), "training_commit": None,
+                     "git_dirty": None, "sha256": {f: sha for f in L.CHECKPOINT_FILES}}
+            for s in L.SEEDS}
+
+
 def lock(skill, rnd, v):
-    return {"kind": "lock", "skill": skill, "round": rnd, "verdict": v}
+    e = {"kind": "lock", "skill": skill, "round": rnd, "verdict": v}
+    if v == "LOCK":
+        e["checkpoints"] = checkpoints(skill, rnd)
+    return e
 
 
 def steps(events):
@@ -155,7 +164,13 @@ def test_event_from_reading():
         L.event_from_reading("pilot", {"gate": "pilot", "verdict": "INCOMPLETE"}, "place_v2", 1)
     with pytest.raises(ValueError, match="not 'place-lock'"):
         L.event_from_reading("lock", {"gate": "unload-lock", "verdict": "LOCK"}, "place_v2", 1)
-    e = L.event_from_reading("pilot", {"verdict": "NO-GO"}, "unload_v2", 2)   # its own gate
+    # a later round's pilot: the same reader on that round's committed gate, naming its round
+    with pytest.raises(ValueError, match="not 'unload-pilot'"):
+        L.event_from_reading("pilot", {"verdict": "NO-GO"}, "unload_v2", 2)
+    with pytest.raises(ValueError):
+        L.event_from_reading("pilot", {"gate": "unload-pilot", "verdict": "NO-GO"}, "unload_v2", 2)
+    e = L.event_from_reading("pilot", {"gate": "unload-pilot", "verdict": "NO-GO", "round": 2},
+                             "unload_v2", 2)
     assert e == {"kind": "pilot", "verdict": "NO-GO", "skill": "unload_v2", "round": 2}
     # round 1's gate is section 4's (revision 2): v44_gates unload-pilot
     with pytest.raises(ValueError, match="not 'unload-pilot'"):
@@ -224,3 +239,60 @@ def test_cli_records_and_never_writes_a_go(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "WAITING for the user's GO v44_place_v2_r1/GO_PLACE_V2_R1:seeds" in out
     assert not [f for f in tmp_path.rglob("GO*")]
+
+
+# --- the lock's checkpoints ----------------------------------------------------------------------
+def _runs(tmp_path, skill="place_v2", rnd=1, commit="c" * 40):
+    runs = tmp_path / "runs"
+    for s in L.SEEDS:
+        d = runs / L.seed_run(skill, rnd, s)
+        d.mkdir(parents=True)
+        for f in L.CHECKPOINT_FILES:
+            (d / f).write_bytes(f"{d.name}/{f}".encode())
+        (d / "metadata.yaml").write_text(f"git:\n  commit: {commit}\n  dirty: false\n")
+    return runs
+
+
+def test_a_lock_records_each_seeds_checkpoint(tmp_path):
+    base = [BIAS, DRAWN, pilot("place_v2", 1, "GO")]
+    bare = {"kind": "lock", "skill": "place_v2", "round": 1, "verdict": "LOCK"}
+    with pytest.raises(ValueError, match="checkpoints"):
+        L.replay(base + [bare])
+    with pytest.raises(ValueError, match="not cell_place_v2_r1_seed1"):
+        cp = checkpoints("place_v2", 1)
+        cp["1"]["run"] = "cell_place_v2_r2_seed1"
+        L.replay(base + [{**bare, "checkpoints": cp}])
+    assert L.replay(base + [lock("place_v2", 1, "NO_LOCK")])["place_v2"]["round"] == 2
+    runs = _runs(tmp_path)
+    cp = L.lock_checkpoints(runs, "place_v2", 1)
+    assert cp["0"]["training_commit"] == "c" * 40 and cp["0"]["git_dirty"] is False
+    assert L.checkpoints_problems(cp, "place_v2", 1) == []
+    st = L.replay(base + [{**bare, "checkpoints": cp}])
+    run0 = runs / "cell_place_v2_r1_seed0"
+    assert L.verify_locked(st, "place_v2", 0, run0) == []
+    assert any("not the locked run" in b for b in L.verify_locked(st, "place_v2", 1, run0))
+    assert "not locked" in L.verify_locked(st, "unload_v2", 0, run0)[0]
+    (run0 / "final_vecnormalize.pkl").write_bytes(b"retrained")
+    assert any("final_vecnormalize.pkl: sha256" in b
+               for b in L.verify_locked(st, "place_v2", 0, run0))
+    (run0 / "final_model.zip").unlink()
+    with pytest.raises(FileNotFoundError):
+        L.lock_checkpoints(runs, "place_v2", 1)
+
+
+def test_cli_records_a_lock_with_its_checkpoints(tmp_path, capsys):
+    led = tmp_path / "ledger.jsonl"
+    led.write_text("".join(json.dumps(e) + "\n" for e in (BIAS, DRAWN,
+                                                          pilot("place_v2", 1, "GO"))))
+    rd = tmp_path / "lock.json"
+    rd.write_text(json.dumps({"gate": "place-lock", "verdict": "LOCK"}))
+    args = ["record", "--ledger", str(led), "--kind", "lock", "--skill", "place_v2", "--round",
+            "1", "--reading", str(rd)]
+    assert L.main(args) == 2 and "--runs" in capsys.readouterr().out
+    assert L.main([*args, "--runs", str(tmp_path / "none")]) == 2
+    runs = _runs(tmp_path)
+    assert L.main([*args, "--runs", str(runs)]) == 0
+    e = L.read_ledger(led)[-1]
+    assert e["checkpoints"] == L.lock_checkpoints(runs, "place_v2", 1)
+    st = L.replay(L.read_ledger(led))
+    assert st["place_v2"]["checkpoints"]["2"]["run"] == "cell_place_v2_r1_seed2"

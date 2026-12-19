@@ -139,10 +139,11 @@ def test_a_chain_set_is_checked_on_load(tmp_path):
 def test_the_real_set_is_refused_before_any_physics(tmp_path):
     import evaluate_chain_v44 as cli
     a = argparse.Namespace(out=str(tmp_path / "o.json"), one_shot=False, n=5,
-                           go=tmp_path / "GO_V44")
+                           go=tmp_path / "GO_V44", ledger=str(tmp_path / "ledger.jsonl"))
     real = {"name": "chain_final_v1", "seed": 20261298, "n": 1200}
     why = " ".join(cli.preflight(a, real))
     assert "--one-shot" in why and "no --n" in why and "GO" in why
+    assert "the ledger: the bias check has not passed" in why
     reh = {"name": "REHEARSAL_chain_final_v1", "rehearsal": True, "seed": 551000, "n": 3}
     assert cli.preflight(a, reh) == []
     assert cli.preflight(a, {**reh, "seed": 782000})        # a reserved seed, even rehearsed
@@ -225,3 +226,38 @@ def test_the_presentation_is_reported_by_z_and_twist_band_for_every_arm():
     assert s["by_tester_ok_n"] == {"TA": [1, 1], "TB": [0, 1], "TC": [1, 1]}
     old = [{k: v for k, v in r.items() if k not in ("true_mm", "twist_deg")} for r in rows]
     assert "no bands" in vc.summarize(old, "x", "d")["presentation"]["note"]
+
+
+def test_the_real_set_runs_in_the_ledgers_order_with_the_locked_checkpoints(tmp_path):
+    import evaluate_chain_v44 as cli
+
+    from polypanda.evaluation import v44_ledger as vl
+    runs, cps = tmp_path / "runs", {}
+    for skill in ("place_v2", "unload_v2"):
+        for s in vl.SEEDS:
+            d = runs / vl.seed_run(skill, 1, s)
+            d.mkdir(parents=True)
+            for f in vl.CHECKPOINT_FILES:
+                (d / f).write_bytes(f"{d.name}/{f}".encode())
+        cps[skill] = vl.lock_checkpoints(runs, skill, 1)
+    ev = [{"kind": "bias", "verdict": "PASS"}, {"kind": "drawn", "verdict": None, "ref": "x"}]
+    for skill in ("place_v2", "unload_v2"):
+        ev += [{"kind": "pilot", "skill": skill, "round": 1, "verdict": "GO"},
+               {"kind": "lock", "skill": skill, "round": 1, "verdict": "LOCK",
+                "checkpoints": cps[skill]}]
+    led = tmp_path / "ledger.jsonl"
+    led.write_text("".join(json.dumps(e) + "\n" for e in ev))
+    a = argparse.Namespace(ledger=str(led), seed=2,
+                           unload=f"run:{runs}/cell_unload_v2_r1_seed2@final",
+                           place=f"run:{runs}/cell_place_v2_r1_seed2@final")
+    assert any("the skills' one-shots" in b for b in cli.ledger_problems(a))
+    with open(led, "a") as f:
+        for k in ("unload_oneshot", "place_oneshot"):
+            f.write(json.dumps({"kind": k, "verdict": "READ"}) + "\n")
+    assert cli.ledger_problems(a) == []
+    assert cli.ledger_problems(argparse.Namespace(**{**vars(a), "unload": "script",
+                                                     "place": "script", "seed": None})) == []
+    bad = cli.ledger_problems(argparse.Namespace(**{**vars(a), "seed": 1}))
+    assert any("unload_v2's locked checkpoint" in b and "not the locked run" in b for b in bad)
+    (runs / "cell_place_v2_r1_seed2" / "final_vecnormalize.pkl").write_bytes(b"x")
+    assert any("place_v2's locked checkpoint" in b for b in cli.ledger_problems(a))

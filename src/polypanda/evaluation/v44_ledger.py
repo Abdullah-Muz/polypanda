@@ -32,7 +32,11 @@ The rules (cited by section):
 
   python -m polypanda.evaluation.v44_ledger status [--ledger L] [--go-dir D]
   python -m polypanda.evaluation.v44_ledger record --kind K [--skill S --round R] \\
-      [--reading <json>] [--ref <commit>] [--ledger L]
+      [--reading <json>] [--ref <commit>] [--runs <runs dir>] [--ledger L]
+      (a LOCK line also records each seed's checkpoint: --runs holds cell_<skill>_r<R>_seed<s>/,
+       and the sha256 of its final_model.zip, final_vecnormalize.pkl and env_config.yaml go into
+       the line, with its metadata.yaml's training commit; the one-shot evaluators verify the
+       checkpoint they load against it, `verify_locked`)
   python -m polypanda.evaluation.v44_ledger may --skill S --round R --step pilot|seeds \\
       [--ledger L]        (a launcher's check: exit 0 if the rules let that step start now)
 """
@@ -47,6 +51,11 @@ from pathlib import Path
 
 MAX_ROUNDS = 3
 SKILLS = ("place_v2", "unload_v2")
+SEEDS = (0, 1, 2)
+# section 0: "the last round's final checkpoint (final_model.zip, final_vecnormalize.pkl) binding";
+# section 3: "the lock commit names each checkpoint (run, sha256 prefixes of model and
+# normalization, env_config.yaml hash, training commit)"
+CHECKPOINT_FILES = ("final_model.zip", "final_vecnormalize.pkl", "env_config.yaml")
 LOGS = Path.home() / "scratch" / "logs"
 LEDGER = LOGS / "v44" / "ledger.jsonl"
 
@@ -91,6 +100,87 @@ def go_present(token: str, root: Path = LOGS) -> bool:
                 c in "0123456789abcdef" for c in f[1]):
             return True
     return False
+
+
+# --- the lock's checkpoints (section 0: the last round's final checkpoint binding) ---------------
+def seed_run(skill: str, rnd: int, seed: int) -> str:
+    """The run of `skill`'s round `rnd`, training seed `seed` (the launchers' names)."""
+    return f"cell_{skill}_r{int(rnd)}_seed{int(seed)}"
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def checkpoint_record(run_dir: Path) -> dict:
+    """One run's final checkpoint as a lock records it: the run's name, the full sha256 of each
+    CHECKPOINT_FILES, and the training commit (and its dirty flag) from the run's metadata.yaml
+    (scripts/train.py's), None if it has none. FileNotFoundError if a checkpoint file is missing."""
+    run_dir = Path(run_dir)
+    sha = {}
+    for f in CHECKPOINT_FILES:
+        p = run_dir / f
+        if not p.is_file():
+            raise FileNotFoundError(f"{p}: no {f} (the run has no final checkpoint)")
+        sha[f] = _sha256(p)
+    commit = dirty = None
+    meta = run_dir / "metadata.yaml"
+    if meta.is_file():
+        import yaml
+        git = (yaml.safe_load(meta.read_text()) or {}).get("git") or {}
+        commit, dirty = git.get("commit"), git.get("dirty")
+    return {"run": run_dir.name, "sha256": sha, "training_commit": commit, "git_dirty": dirty}
+
+
+def lock_checkpoints(runs: Path, skill: str, rnd: int) -> dict:
+    """{"0", "1", "2"}: each seed's `checkpoint_record` of runs/cell_<skill>_r<rnd>_seed<s>."""
+    return {str(s): checkpoint_record(Path(runs) / seed_run(skill, rnd, s)) for s in SEEDS}
+
+
+def checkpoints_problems(cp, skill: str, rnd: int) -> list[str]:
+    """Why a LOCK line's `checkpoints` is not every seed's final checkpoint of that round (empty:
+    it is)."""
+    if not isinstance(cp, dict) or sorted(cp) != [str(s) for s in SEEDS]:
+        return [f"a LOCK records seeds {list(SEEDS)}' checkpoints (all-or-none), not "
+                f"{sorted(cp) if isinstance(cp, dict) else cp!r}"]
+    out = []
+    for s in SEEDS:
+        r = cp[str(s)] or {}
+        if r.get("run") != seed_run(skill, rnd, s):
+            out.append(f"seed {s}: run {r.get('run')!r}, not {seed_run(skill, rnd, s)}")
+        sha = r.get("sha256") or {}
+        for f in CHECKPOINT_FILES:
+            v = sha.get(f)
+            if not (isinstance(v, str) and len(v) == 64
+                    and all(c in "0123456789abcdef" for c in v)):
+                out.append(f"seed {s}: no full sha256 of {f}")
+    return out
+
+
+def verify_locked(st: dict, skill: str, seed: int, run_dir: Path) -> list[str]:
+    """Why the checkpoint in `run_dir` is not the one `skill`'s lock recorded for training seed
+    `seed` (empty: it is, file by file). A one-shot evaluator's check before it loads anything."""
+    s = st.get(skill) or {}
+    if s.get("status") != "locked":
+        return [f"{skill} is not locked in the ledger"]
+    rec = (s.get("checkpoints") or {}).get(str(int(seed)))
+    if not rec:
+        return [f"the ledger's {skill} lock records no checkpoint for seed {seed}"]
+    run_dir = Path(run_dir)
+    out = []
+    if run_dir.name != rec["run"]:
+        out.append(f"{run_dir.name}: not the locked run {rec['run']}")
+    for f, want in rec["sha256"].items():
+        p = run_dir / f
+        if not p.is_file():
+            out.append(f"no {p}")
+        elif _sha256(p) != want:
+            out.append(f"{p}: sha256 is not the lock's ({want[:16]}...)")
+    return out
 
 
 # --- the state ------------------------------------------------------------------------------------
@@ -155,6 +245,10 @@ def refusal(st: dict, e: dict) -> str | None:
             return f"round {rnd}'s pilot is not GO: no seed of it trains (section 0)"
         if skill == "unload_v2" and st["place_v2"]["status"] != "locked":
             return "unload v2 cannot lock before place v2 (section 4)"
+        if v == "LOCK":
+            bad = checkpoints_problems(e.get("checkpoints"), skill, rnd)
+            if bad:
+                return "the lock must record each seed's final checkpoint: " + "; ".join(bad)
         return None
     # the one-shots (section 5's order), after the locks
     p, u = st["place_v2"]["status"], st["unload_v2"]["status"]
@@ -202,6 +296,7 @@ def apply(st: dict, e: dict) -> None:
             if v == "LOCK":
                 s["status"] = "locked"
                 s["rounds_used"] = rnd
+                s["checkpoints"] = e["checkpoints"]
                 return
             ends = True
         if ends:
@@ -307,10 +402,13 @@ def event_from_reading(kind: str, reading: dict, skill=None, rnd=None, ref=None)
         gate = {"place_v2": "place-lock", "unload_v2": "unload-lock"}.get(skill)
     if kind == "pilot" and skill == "unload_v2":
         # round 1's gate is section 4's (revision 2: v44_gates unload-pilot); a later round's is
-        # written before that round runs (section 4)
-        gate = "unload-pilot" if rnd is not None and int(rnd) == 1 else None
+        # written before that round runs (section 4) and read by the same reader with that
+        # round's committed gate sheet (unload_v2_later; the reading names its round)
+        gate = "unload-pilot"
     if gate and reading.get("gate") != gate:
         raise ValueError(f"a {reading.get('gate')!r} reading, not {gate!r}")
+    if gate == "unload-pilot" and rnd is not None and int(reading.get("round", 1)) != int(rnd):
+        raise ValueError(f"round {reading.get('round', 1)}'s pilot reading, not round {rnd}'s")
     v = reading.get("verdict")
     if v in ("INCOMPLETE", "REFUSED", "NOT_RUN"):
         raise ValueError(f"the reading is {v}: {reading.get('problems')}; nothing is recorded")
@@ -374,6 +472,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--round", type=int, choices=(1, 2, 3))
     r.add_argument("--reading", type=Path, help="the reading (a v44_gates output)")
     r.add_argument("--ref", help="a commit or file the line points at (e.g. the drawing commit)")
+    r.add_argument("--runs", type=Path, help="a LOCK: the runs dir holding the round's seed runs "
+                                             "(their final checkpoints are recorded)")
     m = sub.add_parser("may", help="whether the rules let a skill's pilot or seeds start now")
     m.add_argument("--ledger", type=Path, default=LEDGER)
     m.add_argument("--skill", choices=SKILLS, required=True)
@@ -401,6 +501,10 @@ def main(argv: list[str] | None = None) -> int:
             x = st[name]
             print(f"{name}: {x['status']}, round {x['round']}, rounds used {x['rounds_used']}/"
                   f"{MAX_ROUNDS}, pilots {x['pilot']}, locks {x['lock']}")
+            for s, c in sorted((x.get("checkpoints") or {}).items()):
+                print(f"  locked seed {s}: {c['run']} model "
+                      f"{c['sha256']['final_model.zip'][:16]} vecnormalize "
+                      f"{c['sha256']['final_vecnormalize.pkl'][:16]}")
         for n in next_steps(st, lambda t: go_present(t, a.go_dir)):
             state = ("GO present" if n["go_present"] else
                      f"WAITING for the user's GO {n['go']}" if n["go"] else "")
@@ -425,6 +529,20 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         e["reading"] = str(a.reading)
         e["reading_sha256"] = hashlib.sha256(raw).hexdigest()[:16]
+        if e["kind"] == "lock" and e["verdict"] == "LOCK":
+            if a.runs is None or a.skill is None or a.round is None:
+                print("REFUSE: a LOCK records each seed's final checkpoint: --skill, --round and "
+                      "--runs <the runs dir> are needed")
+                return 2
+            try:
+                e["checkpoints"] = lock_checkpoints(a.runs, a.skill, a.round)
+            except FileNotFoundError as exc:
+                print(f"REFUSE: {exc}")
+                return 2
+            for s, c in e["checkpoints"].items():
+                print(f"seed {s}: {c['run']} " + ", ".join(
+                    f"{f} {h[:16]}" for f, h in c["sha256"].items())
+                      + f", trained at {c['training_commit']}")
     why = refusal(st, e)
     if why:
         print(f"REFUSE: {why}")
