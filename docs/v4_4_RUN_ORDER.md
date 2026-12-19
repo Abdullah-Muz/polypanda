@@ -44,9 +44,15 @@ whole machine, and v4.3 counts toward that.
 
 - **Which processes count.** Every v4.4 step above is a single process. Each of them counts as one
   job in `polypanda.training.v44_jobs`. A v4.3 cell shift also counts as one job, its workers
-  included.
+  included, and so do v4.3's trainings and evaluations (`train.py`, `evaluate_scheduler_*.py`,
+  `v43_baselines.py`) and a v4.2 cell shift (`run_v42_cell.py`, started by `dev_cell_v42.sh` or
+  `final_cell_v42.sh`), from whichever checkout. A `uv run` wrapper and its Python count once.
+  Another project's Python (outside every `polypanda*` checkout) never counts. The list:
+  `python -m polypanda.training.v44_jobs count --list --patterns`.
 - **What waits for a slot.** The launchers and `v44_lock_reads.py` refuse to start, or wait, until
-  a slot and 3.5 GB plus 3 GB of free memory are available.
+  a slot and 3.5 GB plus 3 GB of free memory are available; both pilot-probe runners refuse
+  without a slot. Steps
+  run by hand (the readings, the builds, the one-shots) are not guarded: check the count first.
 - **What can run beside one v4.3 job.** Any single step above: the tolerance reading, the G sweep,
   a pilot, the seed trainings at `--at-once 1`, the lock reads (one at a time), and the one-shots.
 - **What needs v4.3 idle.** Two v4.4 trainings at once: place v2 seeds beside the unload pilot or

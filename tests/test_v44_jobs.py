@@ -82,7 +82,9 @@ def test_patterns_configurable(monkeypatch):
     with pytest.raises(re.error):
         J.patterns_from(["("], {})
     procs = J.parse_ps(PS)
-    assert [p.pid for p in J.jobs(procs, (r"experiments/\w+/run\.py",))] == [400]
+    assert [p.pid for p in J.jobs(procs, (r"scripts/run_v42_cell\.py",))] == [202]
+    # another project's Python never counts, even under a pattern made for it (v44-proccap)
+    assert J.jobs(procs, (r"experiments/\w+/run\.py",)) == []
 
 
 def test_excluded_pid_is_not_counted():
