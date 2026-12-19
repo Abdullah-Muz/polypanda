@@ -16,6 +16,11 @@ shift part way through, as the physics controller drops a tester whose door fail
 taken off the conveyor (drawn uniformly over the middle 60 % of the shift), the tester has no
 work, is masked, and shows its blocked flag; a module in it then is lost (not judged, as in the
 physics cell, where it stays behind the failed door).
+(Noted 2026-12-19: v4.1's lost testers, in 4 of its 18 learned final shifts, were each lost to a
+second door attempt that the controller started against a latch it never released (F1 of the
+v4.2 cell's bug hunt), so "as often as v4.1's final shifts lost a tester" overstates how often
+the door itself fails. The share stays 0.2, a robustness setting for training and the stretch
+set: docs/v4_3_plan.md section 13, 2026-12-19.)
 
 **Only for training.** The development and final sets run each cell's real timing unchanged and
 no blocks; the stretch set adds blocked-tester shifts (no perturbation) as a robustness reading
