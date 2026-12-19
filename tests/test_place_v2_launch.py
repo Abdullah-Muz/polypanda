@@ -264,7 +264,8 @@ def test_the_candidate_preregistration_and_the_code_agree(tmp_path):
     for fact in (f"**Pilot** (seed 0, `{pv.pilot_run()}`, **1M steps**",
                  "the seeds train the pilot's length (1M)",
                  "**Seeds:** `cell_place_v2_r1_seed{0,1,2}`, 1M steps each",
-                 "at least **95/100 placed at z -4 mm** realized", "reset seeds 782000-782099",
+                 "at least **95/100 placed**, each moved to a target of **z -4 mm**",
+                 "reset seeds 782000-782099",
                  "the corner x -4 / z -3 mm, 50 episodes (782100-782149)",
                  "Reported, not gating", "place v2 pilot 782000-782149",
                  "bias check 780000-780199"):
