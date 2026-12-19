@@ -16,9 +16,20 @@ run_place_v2_reported_probes.py, run_place_v2_replay_models.py, v44_lock_reads.p
 - a job is a process whose program is a Python interpreter (argv[0]'s base name starts with
   "python") and whose command line matches one of the PATTERNS (regular expressions, searched);
 - a matching process with a matching ancestor is that ancestor's worker (a SubprocVecEnv env, a
-  cell shift's `--jobs` fork), not a job of its own;
+  training's fork), not a job of its own;
+- except a cell runner's forks (FORK_JOBS; §17 B2, pending the user's approval): a cell stage run
+  with `--jobs N` (run_v42_cell.py, run_v43_cell.py, run_test_cell.py: a `multiprocessing.Pool`,
+  the fork start method under Python 3.12) forks up to N processes with the runner's own command
+  line, the runner their parent, and each fork plays one cell shift. Each such fork is a job of
+  its own, and the runner is then not counted beside them; a runner with no fork at the moment
+  (planning, between two shifts, writing its result) is one job. A stage at `--jobs 2` fills the
+  cap by itself, so its launcher asks the slot for N slots (`take(slots=N)`, `slot --slots N`);
 - wrappers (`/usr/bin/time`, `uv run`, `bash -c`, `nice` before its exec) are not Python, so they
   are never counted; the Python they start is (a `uv run python ...` pair counts once);
+- not jobs (§17 B3 and B5, pending the user's approval; the counter as it was): the gate
+  readers (`v44_gates`, the ledger, the write-up), the launchers' and runners' `--dry-run` checks
+  (no pattern names them; a matched script counts whatever its options, `--dry-run` included),
+  and pytest itself (a training or other job a test starts counts as that job);
 - only PolyPanda's processes count (`project`): a command line naming a PolyPanda checkout (a
   path with a `polypanda*` directory, as the `.venv` python `uv run` starts), else the process's
   working directory in one (`/proc/<pid>/cwd`). Another project's Python (an absolute interpreter
@@ -40,7 +51,8 @@ tests). The protocol:
   1. take the lock (flock, exclusive; blocking);
   2. count the jobs (the caller's own process tree and every slot holder left out) and, with
      `min_avail_mb`, read MemAvailable;
-  3. a slot (fewer than CAP jobs, and the memory): start the job. No slot: release the lock,
+  3. a slot (fewer than CAP jobs, and the memory; with `slots` N, at most CAP - N jobs): start
+     the job. No slot: release the lock,
      sleep `poll` seconds and go to 1 (with `wait` false: start nothing, NO_SLOT);
   4. hold the lock until the job is on the process list as a job (it or a descendant counted),
      or it has ended, or `settle` seconds have passed;
@@ -54,14 +66,17 @@ the order is not FIFO. v4.2's launchers (dev_cell_v42.sh, final_cell_v42.sh) do 
 The pattern list is configurable (`--pattern`, repeated, or the environment variable
 V44_JOB_PATTERNS, patterns separated by newlines or `;;`); the default covers the trainings, the
 evaluators, the probes and readings, the set and pool builds, and the cell shifts of v4.1-v4.4,
-v4.3's scheduler work included (DEFAULT_PATTERNS).
+v4.3's scheduler work included, the clip recorders and renderers (§17 B4) and v4.3's training
+preflight (§17 B6) (DEFAULT_PATTERNS).
 
   python -m polypanda.training.v44_jobs count [--pattern RE ...] [--list] [--ps FILE]
   python -m polypanda.training.v44_jobs slot [--label TEXT] [--log FILE] [--poll S] [--settle S]
-      [--min-avail-mb M] [--no-wait] [--lock FILE] [--pattern RE ...] [--ps FILE] -- CMD ...
+      [--min-avail-mb M] [--slots N] [--no-wait] [--lock FILE] [--pattern RE ...] [--ps FILE]
+      -- CMD ...
   (FILE: `ps -eo pid=,ppid=,args=` output, for a rehearsal; default: this machine's.) `slot` runs
-  CMD as one job once it has the slot, and exits with CMD's status (128 + N if signal N ended
-  it; SIGTERM and SIGHUP are passed on to CMD), or NO_SLOT (75) with --no-wait and no slot. A
+  CMD once it has the slot (with `--slots N`, N slots: a cell stage at `--jobs N`), and exits
+  with CMD's status (128 + N if signal N ended it; SIGTERM and SIGHUP are passed on to CMD), or
+  NO_SLOT (75) with --no-wait and no slot. A
   shell launcher runs it as `$PY -I <checkout>/src/polypanda/training/v44_jobs.py slot ...`
   (stdlib only), so CMD's environment is the launcher's own.
 """
@@ -96,6 +111,15 @@ DEFAULT_PATTERNS: tuple[str, ...] = (
     #                                                      run_test_cell.py
     r"scripts/v43_reference_shifts\.py\b",               # v4.3's reference shifts
     r"scripts/(?:render_cell_video|record_v42_shift)\.py\b",   # one shift (or two) on film
+    # §17 B4 (pending the user's approval): the older clip recorders and renderers, which run the
+    # simulation too (record_cell, record_demo, record_door_demos, record_insertion_demos,
+    # record_line_door, record_pick_compare, record_recovery, record_v41_short, record_v42_clip;
+    # render_keyed_part, render_test_cell; on clip-overlay-work and v42-figures)
+    r"scripts/record_\w+\.py\b",
+    r"scripts/render_\w+\.py\b",
+    # §17 B6 (pending the user's approval): v4.3's training preflight, which plays one model shift
+    # per cell and scenario to its end (rehearsal-S-v43, v43-train-ready)
+    r"scripts/v43_train_preflight\.py\b",
     # probes and readings
     r"scripts/(?:measure|probe)_\w+\.py\b",              # G's sweep, the tolerance reading,
     #                                                      probe_unload_present.py, ...
@@ -106,6 +130,9 @@ DEFAULT_PATTERNS: tuple[str, ...] = (
     #                                                      draw_v44_sets.py, ...
 )
 ENV_VAR = "V44_JOB_PATTERNS"
+# §17 B2 (pending the user's approval): the cell runners whose `--jobs N` forks are each a job
+# (searched in a counted runner's command line; its forks: its children with its command line).
+FORK_JOBS: tuple[str, ...] = (r"scripts/run_\w*cell\w*\.py\b",)
 # A PolyPanda checkout: a directory named polypanda* (~/projects/polypanda, polypanda_v44code, ...)
 ROOT_RE = re.compile(r"(?:^|/)polypanda[\w.-]*(?:/|$)", re.IGNORECASE)
 # This module run by an interpreter (its options first): `count`, or `slot` and its CMD
@@ -200,13 +227,15 @@ def lineage(procs: list[Proc], pid: int) -> set[int]:
     return out
 
 
-def jobs(procs: list[Proc], patterns=DEFAULT_PATTERNS, exclude: set[int] = frozenset()
-         ) -> list[Proc]:
+def jobs(procs: list[Proc], patterns=DEFAULT_PATTERNS, exclude: set[int] = frozenset(),
+         fork_jobs=FORK_JOBS) -> list[Proc]:
     """The jobs among `procs`: PolyPanda's Python processes matching a pattern, none of whose
-    ancestors is one (a worker counts with its job), this module's own processes never.
-    `exclude`: pids never counted (the caller and its ancestors); an excluded job's workers are
-    not counted either."""
+    ancestors is one (a worker counts with its job), this module's own processes never; but a
+    cell runner's forks (`fork_jobs`; §17 B2, pending the user's approval) each a job in the
+    runner's place (the runner itself while it has none). `exclude`: pids never counted (the
+    caller and its ancestors); an excluded job's workers and forks are not counted either."""
     rx = [re.compile(p) for p in patterns]
+    fx = [re.compile(p) for p in fork_jobs]
     match = {p.pid for p in procs if is_python(p.args) and any(r.search(p.args) for r in rx)
              and not is_slot_holder(p.args) and project(p) != "other"}
     parent = {p.pid: p.ppid for p in procs}
@@ -221,8 +250,13 @@ def jobs(procs: list[Proc], patterns=DEFAULT_PATTERNS, exclude: set[int] = froze
                 break
             seen.add(q)
             q = parent.get(q)
-        if not worker:
-            out.append(p)
+        if worker:
+            continue
+        forks = []
+        if any(f.search(p.args) for f in fx):      # §17 B2: a cell runner's forks, one by one
+            forks = [c for c in procs if c.ppid == p.pid and c.pid in match and c.args == p.args
+                     and c.pid not in exclude]
+        out.extend(forks or [p])
     return out
 
 
@@ -289,13 +323,17 @@ def _settle(p: subprocess.Popen, patterns, ps, settle: float, sleep, clock) -> s
 def take(cmd: list[str], *, patterns=None, cap: int = CAP, lock: str | Path | None = None,
          wait: bool = True, poll: float | None = None, settle: float | None = None,
          min_avail_mb: int = 0, label: str = "", say=None, ps=None, mem=None, sleep=None,
-         clock=None, **popen) -> subprocess.Popen | None:
+         clock=None, slots: int = 1, **popen) -> subprocess.Popen | None:
     """THE SLOT PROTOCOL (the module's docstring, steps 1-5): `cmd` started as one job
     (subprocess.Popen(cmd, **popen)) once there is a slot; returns it running, the lock
     released. None: `wait` false and no slot (nothing started). `patterns`: as `patterns_from`'s
     `cli` (None: the environment's or the defaults); `ps()`: the process list (default: this
     machine's); `mem()`: MemAvailable in MiB; `say(msg)`: the waiting and starting lines; `poll`,
-    `settle`: POLL, SETTLE by default (each None default is the module's at the call)."""
+    `settle`: POLL, SETTLE by default (each None default is the module's at the call); `slots`:
+    the jobs `cmd` becomes (a cell stage at `--jobs N`: N, §17 B2, pending the user's approval),
+    1 to `cap` (ValueError otherwise: more could never start)."""
+    if not 1 <= int(slots) <= cap:
+        raise ValueError(f"slots {slots}: 1 to {cap} (the cap)")
     pats = patterns_from(list(patterns) if patterns else None)
     poll = POLL if poll is None else poll
     settle = SETTLE if settle is None else settle
@@ -315,9 +353,9 @@ def take(cmd: list[str], *, patterns=None, cap: int = CAP, lock: str | Path | No
                 n = count_now(ps, pats)                                      # 2
                 avail = mem() if min_avail_mb else None
                 memory_ok = not min_avail_mb or (avail is not None and avail >= min_avail_mb)
-                if fits(n, 1, cap) and memory_ok:                            # 3
-                    say(f"{what}a job slot: {n} jobs on the machine before it, at most {cap} "
-                        "at once; starting")
+                if fits(n, slots, cap) and memory_ok:                        # 3
+                    say(f"{what}{'a job slot' if slots == 1 else f'{slots} job slots'}: {n} "
+                        f"jobs on the machine before it, at most {cap} at once; starting")
                     p = subprocess.Popen(list(cmd), **popen)
                     how = _settle(p, pats, ps, settle, sleep, clock)         # 4
                     if how != "listed":
@@ -330,10 +368,11 @@ def take(cmd: list[str], *, patterns=None, cap: int = CAP, lock: str | Path | No
             line = (f"{'?' if n is None else n} jobs on the machine, at most {cap} at once"
                     + (f"; {'?' if avail is None else avail} MB available, {min_avail_mb} "
                        "needed" if min_avail_mb else ""))
+            want = "job slot" if slots == 1 else f"{slots} job slots"
             if not wait:
-                say(f"{what}no job slot: {line}")
+                say(f"{what}no {want}: {line}")
                 return None
-            say(f"{what}waiting for a job slot: {line}")
+            say(f"{what}waiting for {'a ' if slots == 1 else ''}{want}: {line}")
             sleep(poll)
     finally:
         os.close(fd)
@@ -359,6 +398,8 @@ def _slot_main(argv: list[str]) -> int:
     sp.add_argument("--poll", type=float, default=POLL)
     sp.add_argument("--settle", type=float, default=SETTLE)
     sp.add_argument("--min-avail-mb", type=int, default=0)
+    sp.add_argument("--slots", type=int, default=1, help="the jobs CMD becomes (a cell stage at "
+                    "--jobs N: N; §17 B2, pending the user's approval), 1 to the cap")
     sp.add_argument("--no-wait", action="store_true")
     sp.add_argument("--lock", type=Path, help=f"default: ${LOCK_ENV}, else {lock_path({})}")
     sp.add_argument("--pattern", action="append")
@@ -373,6 +414,9 @@ def _slot_main(argv: list[str]) -> int:
     except re.error as e:
         print(f"REFUSE: a bad job pattern: {e}", file=sys.stderr)
         return 2
+    if not 1 <= a.slots <= CAP:
+        print(f"REFUSE: --slots {a.slots}: 1 to {CAP} (the cap)", file=sys.stderr)
+        return 2
 
     def say(msg: str) -> None:
         if a.log is None:
@@ -384,7 +428,8 @@ def _slot_main(argv: list[str]) -> int:
     ps = (lambda: parse_ps(a.ps.read_text())) if a.ps else None
     try:
         p = take(cmd, patterns=pats, lock=a.lock, wait=not a.no_wait, poll=a.poll,
-                 settle=a.settle, min_avail_mb=a.min_avail_mb, label=a.label, say=say, ps=ps)
+                 settle=a.settle, min_avail_mb=a.min_avail_mb, label=a.label, say=say, ps=ps,
+                 slots=a.slots)
     except OSError as e:
         say(f"{a.label + ': ' if a.label else ''}cannot start {cmd[0]}: {e}")
         return 127
@@ -427,9 +472,14 @@ def main(argv: list[str] | None = None) -> int:
     if a.patterns:
         for p in pats:
             print(f"pattern: {p}")
+        for p in FORK_JOBS:
+            print(f"fork jobs: {p}")
     if a.list:
+        args_of = {p.pid: p.args for p in procs}
         for p in found:
             how = " [working directory unknown: counted]" if project(p) == "unknown" else ""
+            if args_of.get(p.ppid) == p.args:
+                how += f" [a fork of {p.ppid}: each fork a job, §17 B2]"
             print(f"job: {p.pid} {p.args[:200]}{how}")
     return 0
 

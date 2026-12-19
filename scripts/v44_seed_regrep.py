@@ -38,8 +38,10 @@ nothing and has **no default reading**. The user's reading of each hit is record
 the set it concerns is drawn: each hit "use" or "not a use", by its id or for every hit at a
 path; a hit left unread stays `null` (unread, counted and stated). **A hit read as a use stops
 that set's drawing until the user decides**: the record is still written, and the tool exits 3
-with a STOP message naming the hits and their ranges. Which shift seeds are grepped (B1) is the
-user's open choice: `--include-shifts` stays off by default here.
+with a STOP message naming the hits and their ranges. Which shift seeds are grepped: §17 B1
+(pending the user's approval), (i): the runbook's command (docs/v4_4_RUN_ORDER.md, step 4)
+passes `--include-shifts`; the flag stays off by default here (B1 names the command, not the
+tool's default), and 200-219 are never grepped (checked against the earlier releases' ranges).
 
 The readings file (JSON, the user's):
   {"drawing_commit": "<the listing's>", "read_by": "<who>",
