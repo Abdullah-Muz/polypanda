@@ -22,6 +22,10 @@
 # files the cell lock's; the dev phase: binding cells, the scheduler the lock's, seeds 100-101).
 # The whole plan is checked before anything runs: one refused cell refuses the launch.
 # Memory-aware, at most MAX_JOBS shifts at once. Logs in ~/scratch/logs/v43_cell_<phase>/.
+# THE MACHINE'S JOB CAP (shared with v4.4, scripts/v43_jobcap.sh): each cell is one job (its
+# parallel shifts are its workers) and starts only with a slot, fewer than two PolyPanda jobs on the
+# machine (counted by polypanda.training.v44_jobs, whichever release started them), and the memory
+# above; until then it waits. A count that cannot be made refuses the launch.
 set -u
 export MUJOCO_GL=egl OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 REPO=$(cd "$(dirname "$0")/.." && pwd)
@@ -55,6 +59,9 @@ cd "$REPO" || exit 1
 mkdir -p "$LOGDIR"
 LOG="$LOGDIR/launcher_$(date +%Y%m%d_%H%M%S)$([ $DRY = 1 ] && echo _dry).log"
 say() { echo "$(date '+%F %T') $*" | tee -a "$LOG"; }
+# the machine's job cap (jobcap_*: each cell below waits for a slot)
+source "$REPO/scripts/v43_jobcap.sh"
+JOBCAP_LOG="$LOG"
 
 # --- guards ----------------------------------------------------------------------------------
 REFUSED=0
@@ -74,6 +81,12 @@ fi
 if ! $PY -c "import mujoco; r = mujoco.Renderer(mujoco.MjModel.from_xml_string('<mujoco/>'), 8, 8); r.close()" > /dev/null 2>&1; then
   say "REFUSED: MuJoCo cannot render with MUJOCO_GL=$MUJOCO_GL"; REFUSED=1
 fi
+n=$(jobcap_count)
+if [ "$n" = "?" ]; then
+  say "REFUSED: the jobs on the machine cannot be counted (polypanda.training.v44_jobs)"; REFUSED=1
+else
+  say "jobs on the machine now: $n (each cell waits for fewer than $JOBCAP_CAP)"
+fi
 say "v4.3 $PHASE shifts at $(git rev-parse HEAD) (branch $(git branch --show-current)); cells: $CELLS"
 for c in $CELLS; do
   out="$OUTDIR/${c}_$TAG.json"
@@ -91,15 +104,16 @@ done
 if [ $REFUSED = 1 ]; then say "REFUSED: nothing run"; exit 3; fi
 [ $DRY = 1 ] && { say "dry run: every check passed; nothing run"; exit 0; }
 
-wait_for_memory() {
-  local need=$((PER_JOB_GB + RESERVE_GB)) avail jobs
+wait_for_memory() {   # and for a job slot (scripts/v43_jobcap.sh); prints the parallel shifts
+  local need=$((PER_JOB_GB + RESERVE_GB)) avail jobs n
   while true; do
     avail=$(free -g | awk '/^Mem:/ {print $7}')
-    if [ "$avail" -ge "$need" ]; then
+    n=$(jobcap_count)
+    if [ "$avail" -ge "$need" ] && jobcap_fits "$n"; then
       jobs=$(( (avail - RESERVE_GB) / PER_JOB_GB )); [ $jobs -gt $MAX_JOBS ] && jobs=$MAX_JOBS
       echo $jobs; return
     fi
-    echo "$(date '+%F %T') waiting for memory: ${avail} GB available, ${need} GB needed" >> "$LOG"
+    echo "$(date '+%F %T') waiting for memory and a job slot: ${avail} GB available, ${need} GB needed; $n jobs on the machine, at most $JOBCAP_CAP at once" >> "$LOG"
     sleep 120
   done
 }
@@ -108,10 +122,11 @@ wait_for_memory() {
 for c in $CELLS; do
   out="$OUTDIR/${c}_$TAG.json"
   [ -f "$out" ] && continue
+  jobcap_lock
   jobs=$(wait_for_memory)
   say "START $c with $jobs parallel shifts"
   t0=$(date +%s)
-  $PY scripts/run_v43_cell.py --cell "$c" --seeds $SEEDS --n 30 $FLAG --jobs "$jobs" --out "$out" > "$LOGDIR/$c.log" 2>&1
+  jobcap_start $PY scripts/run_v43_cell.py --cell "$c" --seeds $SEEDS --n 30 $FLAG --jobs "$jobs" --out "$out" > "$LOGDIR/$c.log" 2>&1
   rc=$?
   say "END $c rc=$rc in $(( ($(date +%s) - t0) / 60 )) min (log $LOGDIR/$c.log)"
   tail -3 "$LOGDIR/$c.log" | cut -c1-400 | tee -a "$LOG"

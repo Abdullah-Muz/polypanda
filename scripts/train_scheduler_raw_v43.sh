@@ -20,7 +20,11 @@
 # committed with visit_features false and every other setting the round's env config's, and
 # building on the v4.2 cell lock. Every check runs in the foreground; then it writes its marker
 # and re-runs itself detached (setsid -f), which skips the checks. It can run beside a round
-# (one core; the round launcher's check for a running scheduler training does not match it).
+# (one core; the round launcher's check for a running scheduler training does not match it),
+# within THE MACHINE'S JOB CAP (shared with v4.4, scripts/v43_jobcap.sh): the training and the dev
+# evaluation each first wait for a slot, fewer than two PolyPanda jobs on the machine (counted by
+# polypanda.training.v44_jobs, a round's seeds included). A count that cannot be made refuses the
+# launch; waiting is written to $L/chain.log.
 set -u
 export PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 REPO=$(cd "$(dirname "$0")/.." && pwd)
@@ -47,6 +51,9 @@ cd "$REPO" || exit 1
 refuse() { echo "REFUSED: $*"; echo "refused raw_$ROUND: $* $(date '+%F %T')" >> "$L/chain.log"; exit 1; }
 CFG=configs/cell_scheduler_raw_ppo_$ROUND.yaml
 N=cell_scheduler_raw_${ROUND}_seed$SEED
+# the machine's job cap (jobcap_*: the training and the evaluation below wait for a slot)
+source "$REPO/scripts/v43_jobcap.sh"
+JOBCAP_LOG="$L/chain.log"
 
 # --- the checks (in the foreground) ----------------------------------------------------------------
 if [ "$CHILD" != 1 ]; then
@@ -59,6 +66,9 @@ if [ "$CHILD" != 1 ]; then
   [ -n "$dirty" ] && P+=("the tree is not clean: $(echo $dirty | head -c 300)")
   test -x /usr/bin/time || P+=("no /usr/bin/time")
   checks=$($PY scripts/scheduler_round_check.py --raw --round "$ROUND" --steps $STEPS 2>&1) || P+=("$checks")
+  n=$(jobcap_count)
+  [ "$n" = "?" ] && P+=("the jobs on the machine cannot be counted (polypanda.training.v44_jobs)")
+  echo "jobs on the machine now: $n (the training and the dev evaluation wait for fewer than $JOBCAP_CAP)"
   if [ ${#P[@]} -gt 0 ]; then
     for x in "${P[@]}"; do echo "  - $x"; done
     refuse "the raw ablation of $ROUND: ${#P[@]} check(s) failed"
@@ -74,13 +84,14 @@ fi
 
 # --- the detached child: one seed, then its dev reading ---------------------------------------------
 test -e "$L/raw_$ROUND.started" || exit 1
-echo "$N train start $(date '+%F %T')" >> "$L/chain.log"
-/usr/bin/time -v $PY scripts/train.py --config "$CFG" --seed $SEED --name "$N" --runs-dir "$RUNS" \
+jobcap_lock; jobcap_wait "$N train"
+echo "$N train start $(date '+%F %T') ($JOBCAP_N jobs on the machine before it)" >> "$L/chain.log"
+jobcap_start /usr/bin/time -v $PY scripts/train.py --config "$CFG" --seed $SEED --name "$N" --runs-dir "$RUNS" \
   > "$L/$N.log" 2>&1 < /dev/null
 rc=$?
 echo "$N train ended $(date '+%F %T') exit $rc" >> "$L/chain.log"
 test -e "$RUNS/$N/final_model.zip" || { echo "$N NO final_model" >> "$L/chain.log"; exit 1; }
-$PY scripts/evaluate_scheduler_dev.py "$RUNS/$N" --which final --baselines $BASELINES \
+jobcap_run $PY scripts/evaluate_scheduler_dev.py "$RUNS/$N" --which final --baselines $BASELINES \
   --out "$L/dev_$N.json" > "$L/dev_$N.log" 2>&1 < /dev/null
 echo "$N dev eval exit $? $(date '+%F %T')" >> "$L/chain.log"
 echo "raw_$ROUND ALL DONE $(date '+%F %T')" >> "$L/chain.log"
