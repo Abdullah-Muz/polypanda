@@ -84,3 +84,26 @@ Branch `v44-orch-work`. From the CANDIDATE at `v44-candidates` `7a55ac1`, sectio
   - a top-up's target is that absolute place, and its belief is model I's, so it equals the target;
   - "drawn jointly with x" means x uniform on a caller-given range;
   - the roll-outs use the deterministic policy and the training env's own tester draw.
+
+
+## The remaining revision-2 tools (branch `v44-tools2`; tooling, not pre-registered)
+
+From the CANDIDATE at `v44-candidates` `229fd43` (revision 2). Rehearsed on throwaway seeds only (551200, 551300-551400, 553000); no section 2-6 seed was used, no set drawn, nothing trained or evaluated.
+
+| File | What |
+|---|---|
+| `scripts/evaluate_unload_v44.py` | Section 4: an unload on `unload_dev_v2` through the chain evaluator's first two stages (ChainRunner's unload, then `v44_chain.ChainPresenter`, the one presentation stage the chain also uses), each episode on its own `present_seed` (`v44_sets`: stream `unload_dev_v2/noise_present`, the dev set only). Rows: v4.2's unload measures, `grip_belief_mm`, `true_mm` / `twist_deg` at the unload's end, and on each success `present` with `realized_mm` (section 2's realized place, the end of the presentation). It is the `dev` / `dev_script` that `v44_gates.read_unload_lock` reads and the input of `probes/place_v2_replay.py`. Its stitching equals `ChainRunner`'s (tested on a rehearsal set). |
+| `v44_place` comparator | Fixed at `--v42-clamp x` (section 3); `none` refused. `v44_sets.comparator_outside` counts each place set's beliefs outside the v4.2 pool's x range (−0.1142 to +0.1350 mm) into the set's header; `draw_v44_sets.py` prints it. |
+| `v44_sets.draw_offcentre_set`, `make_place_v2_offcentre.py set-rollouts` | Section 6's off-centre sets: roll-out attempt j draws its episode, reset seed and presentation seed on `<set>/rollouts`; pilot 2 unloads; the skip rule; each kept roll-out's capture verdict (section 5's rule, `ChainPresenter`) recorded, not a filter. Assembly: targets in turn on `<set>/episodes`, roll-outs first in stream order, then grid episode k = base hand-off k of the set's own scripted stream (`<set>/grid`) moved to cell k mod 15 in the TCP frame (model I, −0.8 mm). The real draw also needs the bias check PASS (the grid uses `moved_handoff`). |
+| `make_place_v2_offcentre.py topups` | x uniform on −5 to +5 mm (the real builder refuses another range); each top-up filtered on the realized place measured by a reset of the place env (`PlaceReset`: the bias check's place env, an episode and noise seed from the attempt's own generator). Pool roll-outs now record their capture verdict too. |
+| `scripts/measure_present_tolerance.py` | Section 8's tolerance reading: 60 episodes (780200-780259, testers in turn), presentation seeds 780430-780489, the unshifted presentation plus z −4…+6, x ±2/±4 mm, twist ±2/±4° (true minus belief). Refused on those seeds until the approved text is at HEAD. |
+| `v44_place.model_handoff`, `place_v2_replay.py --model` | Section 2's reported models E, I, C, Cb for place v2 (module relative to the set's belief, as v4.2; E and I not clipped, C and Cb clipped as C2); C2 (the TCP frame, literal) stays the default and the only one `v44_gates` reads. |
+
+**Readings this code makes** (each the code's, not the text's; listed for the user):
+- the off-centre sets' place episodes are drawn on `<set>/episodes` (section 6 names no stream for them);
+- "grid episode k takes base hand-off k" of the `<set>/grid` pool in order; "none skipped" is read as no pool hand-off passed over (the pool's own skipped attempts recorded, not refused);
+- the roll-outs' and the pool's capture verdicts use a presentation seed drawn on the attempt's own generator (the text gives none);
+- a set roll-out's tester is the unload env's own draw (no balance by tester);
+- a top-up's place-env reset runs in the locked place's training env for evaluation (`configs/cell_place_r2.yaml`, the bias check's "place" env), not place v2's (not yet trained);
+- the tolerance reading's testers go in turn (i mod 3), its scripted unload is the cell's (ChainRunner's script arm), and it reports the unshifted presentation beside the shifts;
+- the reported models E, I and C put the module relative to the set's belief (as v4.2) rather than in the TCP frame; E is not clipped (as v4.2's E).
