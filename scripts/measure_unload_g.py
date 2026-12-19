@@ -11,9 +11,10 @@ committed from, with round 1's configs, before the pilot.
 The env: B2's for evaluation (configs/cell_unload_r3b2.yaml; unload_g.sweep_config), the
 speed-matched scripted unload. Each episode also records the TCP's real height over the believed
 centre at the grip's close (unload_g.CloseHeight; revision 3, option (i)), reported per candidate
-beside the commanded g (median, p10/p90; not read by the rule: G is the commanded g). An
-existing output is never overwritten; after each candidate the sweep so far is written to
-<out>.part.
+beside the commanded g (n, median, p10/p90, min/max, median less g); since the change of
+2026-12-18 (section 15) G = min(g*, the close median at g* rounded down to 0.5 mm), g* the
+highest qualifying candidate (unload_g.select_g). An existing output is never overwritten; after
+each candidate the sweep so far is written to <out>.part.
 """
 
 from __future__ import annotations

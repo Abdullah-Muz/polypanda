@@ -122,3 +122,14 @@ The user approved (2026-12-18) the proposal `v4_4_prereg_revision3_clarification
 
 **A smoke, not a reading** (throwaway seeds 551000-551001, B2's env for evaluation, 2 episodes a candidate): the script closed about 1.6 mm below its commanded g (g 0: −1.77 and −1.53 mm; g +3: +1.28 and +1.47 mm), and the realized z followed the close (g 0: −1.27, −1.53 mm; g +3: +1.76, +1.47 mm). If the sweep shows the same, the script closes below its target, the case revision 3 names: a policy closing at G sits higher than the qualifying script grips did, by about that offset. The text has the user see this per candidate before G is committed.
 
+## The change of 2026-12-18 after revision 3: G bounded by the measured close height
+
+The user approved (2026-12-18), before any sweep data exists, one more rule for G's sweep (`v44-candidates`, section 4 item 1 and section 15), prompted by the smoke above: G is where the scripted gripper actually closed, not its commanded height. Option (i)'s "the rule does not read it" (the row above) no longer holds; the sweep's measurement is unchanged.
+
+| File | What |
+|---|---|
+| `unload_g.select_g` | 1. g* as before (the highest candidate with at least 99/100 at realized z <= 0 mm, a failed unload against it). 2. **G = min(g*, the median close height over g*'s episodes (`grip_close_mm`, the close whose grip held; an episode with none left out), rounded down to the 0.5 mm grid)** (`close_median`, `floor_half`). 3. G below −5 mm: verdict `BELOW_WINDOW` (`G_would_be_mm`), nothing trains and the user decides. Without close heights at g*: `INCOMPLETE`; close lists of other than 100: `REFUSED`. The reading adds `g_star_mm`, `close_median_at_g_star_mm`, `close_median_floor_mm`, `G_bound_by`, beside `G_mm`; the per-candidate `tcp_at_close` (n, median, p10, p90, min, max, median less g) is as before. |
+| `scripts/measure_unload_g.py` | Docstring only: it already passes the close heights to `select_g`. |
+| `tests/test_unload_g.py` | Synthetic: the script closing low (g* 3.5, median 1.9 → G 1.5; a median on the grid stays, 2.499 → 2.0; held-grip-only median; only g*'s heights read), at or above g (G = g*), the close pushing G below −5 mm (−5.6 → −6.0 refused; exactly −5.0 allowed), malformed or missing close heights, and the report's fields. The earlier rule tests now pass close heights at g. |
+
+No new physics run (the smoke above is the reason, not a reading).

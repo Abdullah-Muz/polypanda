@@ -7,10 +7,13 @@ the env for evaluation) with its grip placed at a candidate g over the believed 
 100 training-stream episodes (reset seeds 780500-780599, v44_seeds.G_SWEEP, the env's own tester
 draw), the realized z (section 2: the module's true centre in the TCP frame, along the fingers,
 at the unload's end) read on each; candidates on a 1 mm grid from +20 mm down to the first that
-qualifies, then the half-millimetre above it; **G is the highest candidate at which at least 99
-of 100 leave a realized z of 0 mm or below** (a failed scripted unload counts against it). The
-sweep is reported whole. If no candidate at or above the window's lower edge (-5 mm) qualifies,
-nothing trains and the user decides.
+qualifies, then the half-millimetre above it; **g* is the highest candidate at which at least
+99 of 100 leave a realized z of 0 mm or below** (a failed scripted unload counts against it), and
+**G = min(g*, the median of the TCP's real height at the close over g*'s 100 episodes, rounded
+down to the 0.5 mm grid)** (the change of 2026-12-18 after revision 3, section 15: G is where the
+script actually closed, not where it was told to). The sweep is reported whole. If no candidate
+at or above the window's lower edge (-5 mm) qualifies, or G so defined is below it, nothing
+trains and the user decides.
 
 This module holds the rule with no simulation (`next_candidate`, `select_g`: tests/test_unload_g.py
 on synthetic numbers) and the physics (`GripAt`, `run_candidate`); scripts/measure_unload_g.py
@@ -29,16 +32,22 @@ training-only twist cost, `for_evaluation` clears) with B2's window, grip_high +
 action layer allows every candidate; the half-millimetre above is not run when +20 mm itself
 qualifies (G lowers the edge and cannot raise it past B2's).
 
-**The real height at the close (revision 3, option (i)):** G stays the commanded g. The script
-settles toward g within its own settle tolerance (|z error| < 2 mm and still), so the TCP's real
-height over the believed centre when the grip closes is about g +- 2 mm. `CloseHeight` records it
-on each episode (along world z, the quantity the grip window bounds: CellUnloadEnv.command's dz,
-the TCP over `env.origin`, the camera's estimate of the module centre), and `select_g(...,
-close=...)` reports it per candidate (`close_stats`: median, p10, p90, min, max, the median less
-g), beside the commanded g, before G is committed. The rule does not read it.
+**The real height at the close (revision 3, option (i); read by the rule since the change of
+2026-12-18, section 15):** the script settles toward g within its own settle tolerance (|z error|
+< 2 mm and still), so the TCP's real height over the believed centre when the grip closes is
+about g +- 2 mm (a 2-episode smoke on throwaway seeds: about 1.6 mm below g). `CloseHeight`
+records it on each episode (along world z, the quantity the grip window bounds:
+CellUnloadEnv.command's dz, the TCP over `env.origin`, the camera's estimate of the module
+centre), `select_g(..., close=...)` reports it per candidate (`close_stats`: n, median, p10, p90,
+min, max, the median less g) beside the commanded g, and bounds G by its median at g* (the close
+whose grip held; an episode with none has no height and is left out): a script that closes low
+lowers G by about its offset, one that closes at or above g leaves G = g*. Without the close
+heights at g* there is no G.
 """
 
 from __future__ import annotations
+
+import math
 
 import numpy as np
 
@@ -90,7 +99,7 @@ def next_candidate(results: dict, n: int = N, min_ok: int = MIN_OK) -> float | N
 def close_stats(g_mm: float, heights: list[float | None]) -> dict:
     """The TCP's real height over the believed centre at the close of the grip that held (mm),
     over a candidate's episodes that have one (None: no grip held): n, median, p10, p90, min, max,
-    and the median less the commanded g. Reported, not the rule's (G is the commanded g)."""
+    and the median less the commanded g. The rule reads the median at g* (`select_g`)."""
     xs = np.asarray([h for h in heights if h is not None], float)
     out: dict = {"n": int(len(xs)), "of": len(heights)}
     if not len(xs):
@@ -104,23 +113,47 @@ def close_stats(g_mm: float, heights: list[float | None]) -> dict:
             "median_minus_g_mm": round(q(50) - float(g_mm), 3)}
 
 
+def close_median(heights: list[float | None]) -> float | None:
+    """The median of the real heights at the close (mm) of the episodes that have one, unrounded
+    (None if none has)."""
+    xs = [float(h) for h in heights if h is not None]
+    return float(np.median(xs)) if xs else None
+
+
+def floor_half(x_mm: float) -> float:
+    """`x_mm` rounded down to the 0.5 mm grid (heights are recorded to 1 um; the tolerance only
+    keeps a value on the grid there)."""
+    return _key(math.floor(float(x_mm) / HALF_MM + 1e-6) * HALF_MM)
+
+
 def select_g(results: dict, n: int = N, min_ok: int = MIN_OK, close: dict | None = None
              ) -> dict:
     """The reading of a sweep: `results` {g mm: [realized z mm, or None for a failed unload, one
-    per episode in seed order]}. Verdicts:
-    - "G": the sweep is whole and G is the highest qualifying candidate;
+    per episode in seed order]}; `close` {g mm: [the TCP's real height over the believed centre
+    at the close of the grip that held, mm, or None when no grip held], one per episode in the
+    same order}. The rule (section 4 item 1, as changed on 2026-12-18, section 15):
+    1. g* is the highest qualifying candidate (the grid down to the first that qualifies, then
+       the half-millimetre above it);
+    2. G = min(g*, the median close height over g*'s episodes rounded down to the 0.5 mm grid);
+    3. G below the window's lower edge (-5 mm): nothing trains, the user decides.
+    The close heights are reported per candidate (`tcp_at_close`, close_stats). Verdicts:
+    - "G": the sweep is whole and G is as above (`G_mm`, with `g_star_mm`,
+      `close_median_at_g_star_mm` and `close_median_floor_mm`, and `G_bound_by`);
     - "NONE_QUALIFIES": every grid candidate from +20 to -5 mm run, none qualifies (nothing
       trains; the user decides);
-    - "INCOMPLETE": a candidate the rule still needs is missing (never a G);
+    - "BELOW_WINDOW": g* exists but G so defined is below -5 mm (nothing trains; the user
+      decides; `G_would_be_mm`);
+    - "INCOMPLETE": a candidate the rule still needs is missing, or the close heights at g*
+      (never a G);
     - "REFUSED": candidates the rule would not run (off the grid, below the first qualifying, a
-      half-millimetre not the one above it) or a candidate with other than n episodes.
-    `close` ({g mm: [the TCP's real height at the held grip's close, mm, or None], one per
-    episode}), when given, is reported per candidate (`tcp_at_close`, close_stats) beside the
-    commanded g; it changes nothing the rule reads (revision 3, option (i))."""
+      half-millimetre not the one above it), a candidate with other than n episodes or close
+      heights, or no held grip's close at g*."""
     res = {_key(g): list(v) for g, v in results.items()}
     cl = {_key(g): list(v) for g, v in (close or {}).items()}
     problems = [f"{g} mm: {len(v)} episodes, not {n}" for g, v in sorted(res.items())
                 if len(v) != n]
+    problems += [f"{g} mm: {len(v)} close heights, not {n}" for g, v in sorted(cl.items())
+                 if len(v) != n]
     sweep = [{"g_mm": g, "ok": count_ok(v), "n": len(v),
               "failed_unloads": sum(z is None for z in v),
               "over_0mm": sum(z is not None and float(z) > Z_MAX_MM for z in v),
@@ -132,8 +165,8 @@ def select_g(results: dict, n: int = N, min_ok: int = MIN_OK, close: dict | None
            "n": n, "min_ok": min_ok, "z_max_mm": Z_MAX_MM, "sweep": sweep,
            **({"tcp_at_close_what": "the TCP's real height over the believed centre (world z "
                                     "less env.origin's) at the close of the grip that held, "
-                                    "mm, per candidate; reported beside the commanded g, not "
-                                    "read by the rule (G is the commanded g)"}
+                                    "mm, per candidate, beside the commanded g; its median at "
+                                    "g*, rounded down to 0.5 mm, bounds G (section 15)"}
               if close is not None else {})}
     if problems:
         return {**out, "verdict": "REFUSED", "G_mm": None, "problems": problems}
@@ -164,10 +197,27 @@ def select_g(results: dict, n: int = N, min_ok: int = MIN_OK, close: dict | None
                 "on_none": "section 4: no candidate at or above the window's lower edge "
                            "(-5 mm) qualifies: nothing trains and the user decides"}
     half = _key(first + HALF_MM)
-    g = half if half in res and qualifies(res[half], n, min_ok) else first
-    return {**out, "verdict": "G", "G_mm": g, "G_m": round(g / 1000.0, 6),
-            "first_qualifying_mm": first, "half_above_mm": half if half in res else None,
-            "problems": []}
+    g_star = half if half in res and qualifies(res[half], n, min_ok) else first
+    base = {**out, "g_star_mm": g_star, "first_qualifying_mm": first,
+            "half_above_mm": half if half in res else None}
+    if g_star not in cl:
+        return {**base, "verdict": "INCOMPLETE", "G_mm": None,
+                "problems": [f"no close heights at g* ({g_star} mm): G is bounded by their "
+                             "median (section 15)"]}
+    med = close_median(cl[g_star])
+    if med is None:
+        return {**base, "verdict": "REFUSED", "G_mm": None,
+                "problems": [f"no held grip's close at g* ({g_star} mm)"]}
+    floor = floor_half(med)
+    g = _key(min(g_star, floor))
+    base = {**base, "close_median_at_g_star_mm": round(med, 4), "close_median_floor_mm": floor,
+            "G_bound_by": "g*" if g_star <= floor else "the close median at g*"}
+    if g < WINDOW_LOW_MM:
+        return {**base, "verdict": "BELOW_WINDOW", "G_mm": None, "G_would_be_mm": g,
+                "problems": [],
+                "on_below": "section 4: G (the close median at g*, rounded down) is below the "
+                            "window's lower edge (-5 mm): nothing trains and the user decides"}
+    return {**base, "verdict": "G", "G_mm": g, "G_m": round(g / 1000.0, 6), "problems": []}
 
 
 # --- the physics -----------------------------------------------------------------------------
