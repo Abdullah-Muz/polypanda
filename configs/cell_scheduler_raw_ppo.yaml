@@ -4,8 +4,9 @@
 #
 # NOT A ROUND'S CONFIG YET. Training waits for the v4.2 cell lock (the env reads the cells'
 # Timing files from it: configs/cell_scheduler_v1.yaml) and for the approved v4_3_targets.md.
-# Round 1's config is this file reviewed and copied to cell_scheduler_ppo_r1.yaml, committed
-# before it trains (section 4.5). The PPO settings are the feasibility prototype's (section 10:
+# The ablation's config for round R is this file copied to cell_scheduler_raw_ppo_<R>.yaml with
+# round R's PPO settings, R the locked round (decided by the user 2026-12-11), committed before it
+# trains (section 4.5; scripts/scheduler_round_check.py --raw). The PPO settings are the feasibility prototype's (section 10:
 # the ones shown to learn, nothing tuned), with plain observations as it ran them; 5 M decisions
 # per seed is section 5.1's budget (about 2 CPU-hours).
 algorithm: ppo

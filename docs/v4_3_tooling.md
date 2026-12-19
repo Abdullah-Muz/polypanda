@@ -2,6 +2,8 @@
 
 *Branch `v43-eval` (from v43-dev 2efb269, v43-dev 72dd575 merged), 2026-12-10. Code and tests only: **nothing here has run on real data.** No baseline, training round, model evaluation or physics shift has run; every test runs on the PLACEHOLDER timing fixtures (`tests/data/placeholder_timing_{a,b}.json`), on development shifts, or as a dry run. The goal: once the v4.2 cell lock exists, phases 1 (baselines and targets), 3 (training) and 4 (evaluation) of [v4_3_plan.md](v4_3_plan.md) section 11 run with no new code.*
 
+*Noted 2026-12-19 (review; the text below is left as written): since it was written, the searches run on `configs/v43_baselines.yaml`'s subsets, look8 and offline 100 and look32 25 shifts per length (decided 2026-12-11; sections 1 and 7 say 100 and "the 200-shift subset"); the judged unit is decided, every cell (section 3's open question; section 6's `pooled` is refused by `scheduling/v43_lock`); a round's seeds start through the machine's strict two-job cap, two at most at once (section 4's "side by side"; [v4_3_plan.md](v4_3_plan.md) section 13, 2026-12-19 records, 3); and v4.2 is outcome S, so there is no `loo_unload` cell (section 9, item 1; 13 training cells).*
+
 ## 0. The tools, in the order they run
 
 | Phase | Tool | What it does | Output |
