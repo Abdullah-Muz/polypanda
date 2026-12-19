@@ -2,8 +2,9 @@
 content checks scripts/launch_place_v2.sh runs before it launches anything.
 
 The round sheet (`configs/cell_place_v2_r1.yaml`, filled in from
-`configs/cell_place_v2_r1_TEMPLATE.yaml`) holds round 1's values from the draft pre-registration's
-section 3 (`docs/v4_4_preregistration_DRAFT.md` on `v44-candidates`, 7c9c485): the run names and
+`configs/cell_place_v2_r1_TEMPLATE.yaml`) holds round 1's values from the pre-registration's
+section 3 (`docs/v4_4_preregistration.md` at HEAD; written against the DRAFT at 7c9c485): the
+run names and
 seeds, the steps, the pool, the C2 clamp, the pilot's gate. A value the readings R1/R2 decide, or
 that the draft leaves open, is a placeholder (`"[[AFTER READINGS: ...]]"`, `"[[TO DECIDE: ...]]"`,
 `"[[AFTER POOL: ...]]"`): `polypanda.config.refuse_placeholders` refuses the file until every one

@@ -1,6 +1,6 @@
 # v4.4 place v2, ROUND 1's run: a TEMPLATE (NOT pre-registered; nothing may run against it). From
-# the DRAFT pre-registration's section 3 (docs/v4_4_preregistration_DRAFT.md on v44-candidates,
-# 7c9c485): configs/cell_place_ppo_r2.yaml (below, its notes kept) with only the env path changed
+# the pre-registration's section 3 (docs/v4_4_preregistration.md at HEAD; written against the
+# DRAFT at 7c9c485): configs/cell_place_ppo_r2.yaml (below, its notes kept) with only the env path changed
 # (configs/cell_place_v2.yaml). Seeds 0, 1, 2 (runs cell_place_v2_r1_seed{0,1,2}), 1M steps each,
 # the pilot's length. Copied to configs/cell_place_v2_ppo.yaml when the pre-registration is
 # approved; launched only by scripts/launch_place_v2.sh seeds. Tests: every other field equal to

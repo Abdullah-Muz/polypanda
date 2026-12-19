@@ -3,7 +3,7 @@ the off-centre half of place v2's training pool, the input of scripts/make_place
 (`--offcentre <rollouts.json> <topups.json>`), and the off-centre sets' roll-outs (`set-rollouts`,
 the input of scripts/draw_v44_sets.py place_offcentre_{dev,final}_v1 --rollouts).
 
-Section 3 (the CANDIDATE at v44-candidates 229fd43, revision 2):
+Section 3 (the text at HEAD; written against the CANDIDATE at 229fd43, revision 2):
 - **450 rolled out**: 90 from each of five learned unloads (round 2's seeds 0-2,
   `cell_unload_r2_seed{0,1,2}`; round 3's pilots 1 and 2, `cell_unload_r3b_pilot_seed0`,
   `cell_unload_r3b2_pilot_seed0`; each `@final`, each named with its sha256), on fresh training

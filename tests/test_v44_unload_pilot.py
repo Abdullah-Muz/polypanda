@@ -13,8 +13,12 @@ import pytest
 from polypanda.evaluation import unload_present as up
 from polypanda.evaluation import v44_gates as g
 from polypanda.evaluation import v44_seeds as vss
+from polypanda.training import unload_v2_round as uv
 
 RUN = "run:runs/cell_unload_v2_r1_pilot_seed0@final"
+# the script arm as probes/ur2_pilot_reading.py --script-env records it: U1's comparator, B2's env
+SCRIPT_ENV = {"config": "configs/cell_unload_r3b2.yaml", "sha256": uv.B2_SHA256[uv.B2_ENV][:16],
+              "grip_high_m": 0.02}
 TESTERS = ("TA", "TB", "TC")
 
 
@@ -34,7 +38,7 @@ def probe(k, fail=(), script_fail=(), force=20.0, spike=(), med=-1.5, ci=(-1.6, 
     S = [{"i": i, "success": i not in script_fail, "time_s": 9.5, "peak_force": 20.0}
          for i in range(w["n"])]
     return {"summary": {"spec": RUN.removeprefix("run:"), "n": w["n"], "seed0": w["seed0"],
-                        "tester": w["tester"],
+                        "tester": w["tester"], "script_env": dict(SCRIPT_ENV),
                         "paired": {"U2_time": {"all": {"median_s": med, "ci95_s": list(ci),
                                                        "n": w["n"]}}}},
             "policy_rows": P, "script_rows": S}
@@ -187,6 +191,18 @@ def _mut(obj, fn):
     (dict(present_b=_mut(present("B"), lambda p: p["arms"]["policy"]["rows"][2]["unload"].pop(
         "grip_belief_mm"))), "on grip_belief_mm"),
     (dict(present_b=_mut(present("B"), lambda p: p["arms"]["policy"]["rows"].pop())), "rows"),
+    # the final review of 2026-12-19 (B1): the script arm is U1's comparator, B2's env (+20 mm)
+    (dict(probe_a=_mut(probe("A"), lambda p: p["summary"].pop("script_env"))),
+     "no summary.script_env"),
+    (dict(probe_b=_mut(probe("B"), lambda p: p["summary"].pop("script_env"))),
+     "no summary.script_env"),
+    (dict(probe_a=_mut(probe("A"), lambda p: p["summary"]["script_env"].update(
+        grip_high_m=-0.0015))), "grip_high"),
+    (dict(probe_a=_mut(probe("A"), lambda p: p["summary"].update(script_env={
+        "config": "runs/cell_unload_v2_r1_pilot_seed0/env_config.yaml (the run's own)",
+        "sha256": None, "grip_high_m": 0.02}))), "not configs/cell_unload_r3b2.yaml"),
+    (dict(probe_b=_mut(probe("B"), lambda p: p["summary"]["script_env"].update(
+        sha256="0" * 16))), "not B2's"),
 ])
 def test_malformed_data_is_incomplete(over, why):
     r = read(**over)

@@ -10,8 +10,8 @@ per cell, the realized offset (truth minus the belief, after the reset) and the 
 (realized minus u), their median and p10-p90 per axis, and the verdict per axis: the residual's
 median within `--median-tol-mm` and its p10 and p90 within `--spread-tol-mm` of 0.
 
-The defaults are the draft pre-registration's bias check (docs/v4_4_preregistration_DRAFT.md
-section 2, v44-candidates 7c9c485; a draft, its numbers may change): cells x -5, 0, +5 (z 0),
+The defaults are the pre-registration's bias check (docs/v4_4_preregistration.md section 2,
+the text at HEAD; written against the DRAFT at 7c9c485): cells x -5, 0, +5 (z 0),
 z -4 (x 0) and x -5 / +5 with z -4; tolerances 0.3 and 0.75 mm; 20 episodes per cell.
 
 The envs (`--envs`, default both):

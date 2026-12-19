@@ -1,8 +1,8 @@
 """v4.4 plumbing (docs/v4_4_code_notes.md; NOT pre-registered): the seed ranges the v4.4
-pre-registration reserves (docs/v4_4_preregistration.md section 6, the CANDIDATE at v44-candidates
-229fd43, revision 2; first written from the DRAFT at 7c9c485), and earlier releases' ranges it
-names, so that a tool refuses any of them except its own sub-range. A "N+" range of the text is
-taken as N to N + 9999.
+pre-registration reserves (docs/v4_4_preregistration.md section 6, the text at HEAD; written
+against the CANDIDATE at 229fd43, revision 2, and first the DRAFT at 7c9c485), and earlier
+releases' ranges it names, so that a tool refuses any of them except its own sub-range. A "N+"
+range of the text is taken as N to N + 9999.
 
 Section 6's named reset-seed sub-ranges of 780000-780999 (revision 2) are separate entries below,
 each with a constant a tool passes as its `own`; the gaps the text leaves unassigned stay

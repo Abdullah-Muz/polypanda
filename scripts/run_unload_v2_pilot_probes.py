@@ -2,9 +2,11 @@
 round 1's pilot probes and gate reading, in one command, at the pilot's final checkpoint.
 
 In order, one process at a time (each niced, OMP_NUM_THREADS=1, PYTHONPATH this checkout's src):
-1. probe A: probes/ur2_pilot_reading.py <run>@final --n 100 --seed0 780600 (all testers, the
-   env's own draw; the policy and the speed-matched script paired);
-2. probe B: probes/ur2_pilot_reading.py <run>@final --n 30 --tester TB --seed0 780700;
+1. probe A: probes/ur2_pilot_reading.py <run>@final --n 100 --seed0 780600 --script-env
+   configs/cell_unload_r3b2.yaml (all testers, the env's own draw; the policy in its run's env
+   for evaluation, window G, and the speed-matched script as U1's comparator, B2's env for
+   evaluation, +20 mm, paired on the same draws: the final review of 2026-12-19, B1);
+2. probe B: the same with --n 30 --tester TB --seed0 780700;
 3. the presentation of A's and B's hand-offs: scripts/probe_unload_present.py --pilot-probe A,
    then B (presentation noise seeds 780300-780399 and 780400-780429, one an episode; the rendered
    judge; it re-runs the probes' unloads from the same checkpoint, reset seeds and testers);
@@ -55,6 +57,7 @@ CHECKPOINT = ("final_model.zip", "final_vecnormalize.pkl", "env_config.yaml")
 CELLS = "eval/cells.jsonl"
 STEPS = ("probe_A", "probe_B", "present_A", "present_B")
 PROBE_RESETS = {"A": vss.PROBE_A, "B": vss.PROBE_B}
+SCRIPT_ENV = vg.UNLOAD_SCRIPT_ENV                 # the script arm: U1's comparator, B2's env
 
 
 def round_names(rnd: int) -> tuple[str, Path, str]:
@@ -84,7 +87,7 @@ def plan(run: Path, gate_path: str | None = None) -> list[dict]:
         args = ["probes/ur2_pilot_reading.py", f"{run}@final", "--n", str(p["n"])]
         if p["tester"]:
             args += ["--tester", p["tester"]]
-        args += ["--seed0", str(p["seed0"])]
+        args += ["--seed0", str(p["seed0"]), "--script-env", SCRIPT_ENV]
         out.append({"name": f"probe_{k}", "args": args})
     for k in ("A", "B"):
         out.append({"name": f"present_{k}",
@@ -137,6 +140,22 @@ def sha16(p: Path) -> str:
 
 def checkpoint_sha(run: Path) -> dict:
     return {f: (sha16(run / f) if (run / f).exists() else None) for f in CHECKPOINT}
+
+
+def script_env_problems(root: Path = ROOT) -> list[str]:
+    """The script arm's env (SCRIPT_ENV, B2's) is in the checkout, its sha256 B2's
+    (unload_v2_round.B2_SHA256) and its window's upper edge +20 mm."""
+    from polypanda.environments.cell_unload import CellUnloadConfig
+    from polypanda.training.unload_v2_round import B2_ENV, B2_SHA256
+    p = root / SCRIPT_ENV
+    if not p.exists():
+        return [f"no {SCRIPT_ENV} in {root} (the script arm's env, U1's comparator)"]
+    if hashlib.sha256(p.read_bytes()).hexdigest() != B2_SHA256[B2_ENV]:
+        return [f"{p} is not B2's (sha256)"]
+    gh = CellUnloadConfig.from_yaml(p).for_evaluation().action.grip_high
+    if abs(gh - vg.UNLOAD_SCRIPT_GRIP_HIGH_M) > 1e-9:
+        return [f"{p}: grip_high {gh}, not +20 mm"]
+    return []
 
 
 def env_problems(run: Path, root: Path = ROOT, env: str = ENV) -> list[str]:
@@ -207,6 +226,7 @@ def preflight(a, text: str | None = None, root: Path = ROOT) -> list[str]:
         bad.append(f"the ledger breaks the rules: {e}")
     if not bad:
         bad += env_problems(run, root, env)
+        bad += script_env_problems(root)
     return bad
 
 

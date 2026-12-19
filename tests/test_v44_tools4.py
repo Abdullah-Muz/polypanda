@@ -105,6 +105,9 @@ def _probe2(k, gate, fail=()):
     S = [{"i": i, "success": True, "time_s": 9.5, "peak_force": 20.0} for i in range(w["n"])]
     probe = {"summary": {"spec": run.removeprefix("run:"), "n": w["n"], "seed0": w["seed0"],
                          "tester": w["tester"],
+                         "script_env": {"config": g.UNLOAD_SCRIPT_ENV,
+                                        "sha256": uv.B2_SHA256[uv.B2_ENV][:16],
+                                        "grip_high_m": 0.02},
                          "paired": {"U2_time": {"all": {"median_s": -1.5, "ci95_s": [-1.6, -1.4],
                                                         "n": w["n"]}}}},
              "policy_rows": P, "script_rows": S}
@@ -164,10 +167,11 @@ def test_the_probe_runner_plans_round_2_from_its_gate(pp, tmp_path):
     run = tmp_path / "cell_unload_v2_r2_pilot_seed0"
     steps = pp.plan(run, str(gp))
     a = {s["name"]: s["args"] for s in steps}
-    assert a["probe_A"][-2:] == ["--seed0", "783000"] and "--tester" not in a["probe_A"]
-    assert a["probe_B"][-4:] == ["--tester", "TB", "--seed0", "783100"]
+    env = ["--script-env", g.UNLOAD_SCRIPT_ENV]          # U1's comparator in every round
+    assert a["probe_A"][-4:] == ["--seed0", "783000", *env] and "--tester" not in a["probe_A"]
+    assert a["probe_B"][-6:] == ["--tester", "TB", "--seed0", "783100", *env]
     assert a["present_A"][-2:] == ["--gate", str(gp)]
-    assert pp.plan(run)[0]["args"][-1] == str(g.UNLOAD_PROBES["A"]["seed0"])   # round 1's
+    assert pp.plan(run)[0]["args"][-3] == str(g.UNLOAD_PROBES["A"]["seed0"])   # round 1's
     assert pp.round_names(2)[0] == "cell_unload_v2_r2_pilot_seed0"
     assert pp.round_names(2)[1].name == "GO_UNLOAD_V2_R2"
     assert pp.gate_seed_problems(_gate()) == []
