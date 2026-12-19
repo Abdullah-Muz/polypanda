@@ -234,6 +234,8 @@ The README on this branch has the v4.2 parts drafted (`README.md`). Final number
 
 The pick's model card has a dated note too, with no marker: its "In the cell" placeholder takes the final count. In C3's prose (step 6), give the learned pick's failed picks per seed (first tries missed, second tries recovered, by kind and tester) beside the fair cell's, from the cell report. The void first development stage's 5 of 86 stays out of the README; in `docs/results.md` and the cell doc it is labelled void and diagnostic, never a result. `tests/test_fill_v42_writeup.py` now expects 14 of the 20 `TODO(v4.2 cell)` markers to remain after `--apply` (11 of 17 before).
 
+*Noted 2026-12-18 (branch `v42-figures`; no target, result or marker changed; the notes above are left as written):* `docs/v4_2_cell.md` section 20 on `v42-cell` (`20aefbc`; the fix is `2faa0e4`) withdraws section 17's explanation of the void stage's second tries ("a knocked module is outside the policy's training"): the second try had been given no tester, an unreadable module's input. `docs/results.md`'s note of 2026-12-12 now has that explanation struck, with a dated correction beside it; the pick's model card has a dated correction under its note; the README's lesson-1 comment and the pick bullet's source comment have a dated line each. The 5 of 86 stays a void count and is no evidence about knocked modules, so no prose, lesson 1's included, may cite it as such. No placeholder marker was added or removed, so the filler's test keeps its expected counts.
+
 ## 6. Decisions (the user, 2026-12-10) and the remaining notes
 
 **Decided by the user on 2026-12-10**, all six as recommended (relayed by the coordinator). No target changed.
