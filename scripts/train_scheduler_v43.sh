@@ -115,15 +115,14 @@ fi
 test -e "$L/$ROUND.started" || exit 1
 train_and_dev() {   # $1 seed
   local s=$1 N=cell_scheduler_${ROUND}_seed$1 rc
-  jobcap_lock; jobcap_wait "$N train"
-  echo "$N train start $(date '+%F %T') ($JOBCAP_N jobs on the machine before it)" >> "$L/chain.log"
-  jobcap_start /usr/bin/time -v $PY scripts/train.py --config "$CFG" --seed "$s" --name "$N" --runs-dir "$RUNS" \
-    > "$L/$N.log" 2>&1 < /dev/null
+  echo "$N train start $(date '+%F %T') (once it has a job slot: \"$N train: a job slot\" below)" >> "$L/chain.log"
+  JOBCAP_LABEL="$N train" jobcap_run /usr/bin/time -v $PY scripts/train.py --config "$CFG" --seed "$s" --name "$N" \
+    --runs-dir "$RUNS" > "$L/$N.log" 2>&1 < /dev/null
   rc=$?
   echo "$N train ended $(date '+%F %T') exit $rc" >> "$L/chain.log"
   test -e "$RUNS/$N/final_model.zip" || { echo "$N NO final_model" >> "$L/chain.log"; return 1; }
-  jobcap_run $PY scripts/evaluate_scheduler_dev.py "$RUNS/$N" --which final --baselines $BASELINES \
-    --out "$L/dev_$N.json" > "$L/dev_$N.log" 2>&1 < /dev/null
+  JOBCAP_LABEL="$N dev eval" jobcap_run $PY scripts/evaluate_scheduler_dev.py "$RUNS/$N" --which final \
+    --baselines $BASELINES --out "$L/dev_$N.json" > "$L/dev_$N.log" 2>&1 < /dev/null
   echo "$N dev eval exit $? $(date '+%F %T')" >> "$L/chain.log"
 }
 for s in $SEEDS; do

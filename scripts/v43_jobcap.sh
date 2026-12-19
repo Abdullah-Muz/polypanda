@@ -8,22 +8,28 @@
 # and its own workers count once, a wrapper (`/usr/bin/time`, `nice`, `uv run`) never, nor another
 # project's Python, nor the counter's own process tree.
 #
-# Each heavy job a v4.3 launcher starts waits for a slot first: fewer than JOBCAP_CAP jobs on the
-# machine. A count that cannot be made ("?") is no slot. While a launcher counts and starts a job
-# it holds a lock ($V43_JOBCAP_LOCK, flock), kept until the started job is on the process list
-# (V43_JOBCAP_SETTLE seconds), so two seeds of one round, or two v4.3 launchers, never both take
-# the last slot. The job itself never holds the lock. The launchers' memory checks are their own
-# and unchanged.
+# Each heavy job a v4.3 launcher starts goes through jobcap_run, which hands it to the module's
+# slot (`v44_jobs.py slot -- CMD`, 2026-12-19): under ONE lock shared with every v4.4 launcher and
+# runner and every checkout (~/.cache/polypanda/jobslot.lock; $V44_JOBSLOT_LOCK overrides it), it
+# counts, starts CMD only with a slot (fewer than JOBCAP_CAP jobs), and keeps the lock until CMD
+# is on the process list as a job (or has ended, or V43_JOBCAP_SETTLE seconds passed); without a
+# slot it releases the lock and counts again every V43_JOBCAP_POLL seconds. So two seeds of one
+# round, two v4.3 launchers, or a v4.3 and a v4.4 start, never both take the last slot; the job
+# never holds the lock, and a launcher that dies holding it releases it with its process. A count
+# that cannot be made is no slot. The launchers' memory checks are their own (final_cell_v43.sh
+# also hands its memory floor to the slot: JOBCAP_MIN_AVAIL_MB). Before 2026-12-19 the lock was
+# v4.3's own (/tmp/polypanda_v43_jobcap.lock), which v4.4's launchers never took.
 #
-# Needs REPO (the checkout) and PY (its python). JOBCAP_LOG: a file the waiting lines are appended
-# to (default: stderr). Environment: V43_JOBCAP_LOCK (default /tmp/polypanda_v43_jobcap.lock),
-# V43_JOBCAP_POLL (seconds between counts while waiting, default 120), V43_JOBCAP_SETTLE (default
-# 10), V43_JOBCAP_PS (a `ps -eo pid=,ppid=,args=` listing counted instead of this machine's: tests).
+# Needs REPO (the checkout) and PY (its python; the slot runs as `$PY -I .../v44_jobs.py`, stdlib
+# only, so the job's environment is the launcher's). JOBCAP_LOG: a file the waiting and starting
+# lines are appended to (default: stderr). Environment: V43_JOBCAP_POLL (seconds between counts
+# while waiting, default 120), V43_JOBCAP_SETTLE (the longest the lock is held after a start,
+# default 60), JOBCAP_MIN_AVAIL_MB (MemAvailable the start also needs, default none),
+# V43_JOBCAP_PS (a `ps -eo pid=,ppid=,args=` listing counted instead of this machine's: tests).
 JOBCAP_CAP=2      # polypanda.training.v44_jobs.CAP (tests/test_v43_jobcap.py checks they agree)
 JOBCAP_LOG=${JOBCAP_LOG:-}
-JOBCAP_N=""
 
-jobcap_count() {  # the jobs on the machine now; "?" if they cannot be counted
+jobcap_count() {  # the jobs on the machine now; "?" if they cannot be counted (no lock: a check)
   local n ps=()
   if [ -n "${V43_JOBCAP_PS:-}" ]; then ps=(--ps "$V43_JOBCAP_PS"); fi
   n=$(cd "$REPO" && PYTHONPATH="$REPO/src" "$PY" -m polypanda.training.v44_jobs count "${ps[@]}" \
@@ -35,40 +41,12 @@ jobcap_fits() {   # $1 a count: one more job fits under the cap ("?" never does)
   [[ "$1" =~ ^[0-9]+$ ]] && [ "$1" -lt "$JOBCAP_CAP" ]
 }
 
-jobcap_say() {
-  if [ -n "$JOBCAP_LOG" ]; then echo "$(date '+%F %T') $*" >> "$JOBCAP_LOG"
-  else echo "$(date '+%F %T') $*" >&2; fi
-}
-
-jobcap_wait() {   # returns once a slot is free ($1: what waits, for the log); JOBCAP_N: the count
-  while :; do
-    JOBCAP_N=$(jobcap_count)
-    if jobcap_fits "$JOBCAP_N"; then return 0; fi
-    jobcap_say "${1:+$1: }waiting for a job slot: $JOBCAP_N jobs on the machine, at most $JOBCAP_CAP at once"
-    sleep "${V43_JOBCAP_POLL:-120}"
-  done
-}
-
-jobcap_lock() {   # the launchers' lock (held: JOBCAP_FD)
-  exec {JOBCAP_FD}>> "${V43_JOBCAP_LOCK:-/tmp/polypanda_v43_jobcap.lock}"
-  flock "$JOBCAP_FD"
-}
-
-jobcap_start() {  # under jobcap_lock, a slot found: runs "$@" (without the lock's descriptor),
-  local pid rc    # releases the lock once it is on the process list, returns its exit status
-  "$@" {JOBCAP_FD}>&- &
-  pid=$!
-  sleep "${V43_JOBCAP_SETTLE:-10}"
-  flock -u "$JOBCAP_FD"
-  exec {JOBCAP_FD}>&-
-  wait "$pid" && rc=0 || rc=$?
-  return "$rc"
-}
-
-jobcap_run() {    # "$@" as one job once a slot is free; returns its exit status
-  local a what=""
+jobcap_run() {    # "$@" as one job once it has the machine's slot; returns its exit status
+  local a what="" opt=()   # (JOBCAP_LABEL="..." jobcap_run ...: what waits, for the log lines)
   for a in "$@"; do case "$a" in *.py) what=$a; break ;; esac; done
-  jobcap_lock
-  jobcap_wait "$what"
-  jobcap_start "$@"
+  opt=(--label "${JOBCAP_LABEL:-$what}" --poll "${V43_JOBCAP_POLL:-120}" --settle "${V43_JOBCAP_SETTLE:-60}")
+  if [ -n "$JOBCAP_LOG" ]; then opt+=(--log "$JOBCAP_LOG"); fi
+  if [ -n "${JOBCAP_MIN_AVAIL_MB:-}" ]; then opt+=(--min-avail-mb "$JOBCAP_MIN_AVAIL_MB"); fi
+  if [ -n "${V43_JOBCAP_PS:-}" ]; then opt+=(--ps "$V43_JOBCAP_PS"); fi
+  "$PY" -I "$REPO/src/polypanda/training/v44_jobs.py" slot "${opt[@]}" -- "$@"
 }

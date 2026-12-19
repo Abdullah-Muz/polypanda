@@ -7,7 +7,9 @@ What counts on v4.3's side (a round's trainings and dev evaluations under /usr/b
 ablation, the physics shifts with their forked workers, the baselines, the fixtures), each once;
 that every v4.3 launcher starting a heavy job waits for a slot through the helper; and the helper:
 its count is the module's, an uncountable machine is no slot, it waits at the cap and starts once
-a slot frees, its lock serializes the launchers' starts and is not held by the job."""
+a slot frees, its lock (the module's slot lock, shared with v4.4: 2026-12-19) serializes the
+launchers' starts and is not held by the job, and a v4.3 start and a v4.4 start never both take
+the last slot (tests/test_v44_jobslot.py tests the slot itself)."""
 
 from __future__ import annotations
 
@@ -155,25 +157,31 @@ def test_every_heavy_job_a_v43_launcher_starts_waits_for_a_slot(launcher):
     text = (ROOT / launcher).read_text()
     assert 'source "$REPO/scripts/v43_jobcap.sh"' in text
     rx = [re.compile(p) for p in J.DEFAULT_PATTERNS]
-    starts, locked = 0, False
+    starts = 0
     for ln in text.splitlines():
         s = ln.strip()
         if s.startswith("#"):
             continue
-        if re.search(r"\bjobcap_lock\b", s) and "jobcap_lock()" not in s:
-            locked = True
+        # 2026-12-19: the helper's own lock and its start are gone; the module's slot starts
+        assert not re.search(r"\bjobcap_(lock|wait|start)\b|\bflock\b", s), f"{launcher}: {s}"
         if "--dry-run" in s or not any(r.search(s) for r in rx):
             continue
-        # a heavy job (a guard's --dry-run excepted): through jobcap_run, or jobcap_start after
-        # the lock and a wait for a slot
-        assert re.search(r"\bjobcap_(run|start) ", s), f"{launcher}: {s}"
-        if "jobcap_start " in s:
-            assert locked, f"{launcher}: jobcap_start without jobcap_lock: {s}"
-            locked = False
+        # a heavy job (a guard's --dry-run excepted): through jobcap_run, the shared slot
+        assert re.search(r"\bjobcap_run ", s), f"{launcher}: {s}"
         starts += 1
     assert starts >= 1
-    if "jobcap_start " in text:                 # its wait: the helper's, or with the memory's
-        assert "jobcap_wait" in text or "jobcap_fits" in text
+
+
+def test_the_helper_starts_through_the_shared_slot():
+    """The helper has no lock of its own (v4.3's /tmp/polypanda_v43_jobcap.lock, which v4.4 never
+    took): jobcap_run hands the job to the module's slot, run isolated (-I) so the job's
+    environment is the launcher's."""
+    code = [ln for ln in HELPER.read_text().splitlines() if not ln.lstrip().startswith("#")]
+    body = "\n".join(code)
+    assert "flock" not in body and "polypanda_v43_jobcap.lock" not in body
+    assert '"$PY" -I "$REPO/src/polypanda/training/v44_jobs.py" slot "${opt[@]}" -- "$@"' in body
+    assert J.is_slot_holder(f"{V} -I {PP}/src/polypanda/training/v44_jobs.py slot --label "
+                            f"scripts/train.py -- /usr/bin/time -v {TRAIN.format(s=0)}")
 
 
 def test_a_count_that_cannot_be_made_refuses_the_launch():
@@ -192,7 +200,7 @@ def _env(tmp_path, listing: str | None, py: str = sys.executable) -> dict:
     if listing is not None:
         ps.write_text(listing)
     return {**os.environ, "REPO": str(ROOT), "PY": py, "V43_JOBCAP_PS": str(ps),
-            "V43_JOBCAP_LOCK": str(tmp_path / "jobcap.lock"), "V43_JOBCAP_POLL": "0.2",
+            J.LOCK_ENV: str(tmp_path / "jobslot.lock"), "V43_JOBCAP_POLL": "0.2",
             "V43_JOBCAP_SETTLE": "0", "JOBCAP_LOG": str(tmp_path / "jobcap.log")}
 
 
@@ -263,7 +271,7 @@ def test_the_helper_waits_at_the_cap_then_starts(tmp_path):
 
 def test_an_uncountable_machine_is_no_slot(tmp_path):
     mark = tmp_path / "mark"
-    p = sh(f"jobcap_run touch {mark}", _env(tmp_path, "", "/bin/false"))
+    p = sh(f"jobcap_run touch {mark}", _env(tmp_path, None))          # no listing to read
     try:
         assert until(lambda: logged(tmp_path, "waiting for a job slot: ? jobs"))
         assert p.poll() is None and not mark.exists()
@@ -274,7 +282,7 @@ def test_an_uncountable_machine_is_no_slot(tmp_path):
 
 def test_the_lock_serializes_the_starts_and_the_job_does_not_hold_it(tmp_path):
     env = _env(tmp_path, "")
-    lock = tmp_path / "jobcap.lock"
+    lock = tmp_path / "jobslot.lock"
     mark = tmp_path / "mark"
     with open(lock, "a") as f:                                         # another launcher's start
         fcntl.flock(f, fcntl.LOCK_EX)
@@ -300,3 +308,55 @@ def test_the_lock_serializes_the_starts_and_the_job_does_not_hold_it(tmp_path):
 
     assert until(lock_free, 3.0) and p.poll() is None                  # the job still running
     assert done(p).strip() == "rc=7"
+
+
+def test_a_v43_start_and_a_v44_start_never_both_take_the_last_slot(tmp_path):
+    """The race closed on 2026-12-19. One job on the machine; a v4.3 launcher's jobcap_run and a
+    v4.4 launcher's start (`v44_jobs.py slot`, as launch_place_v2.sh's train() runs it) queue on
+    the lock together. Each stand-in job puts itself on the listing as a training when it starts.
+    Exactly one starts; the other waits at the cap and starts once the first has ended."""
+    env = {**_env(tmp_path, ONE_PS), "V43_JOBCAP_SETTLE": "10"}
+    ps, lock = tmp_path / "ps.txt", tmp_path / "jobslot.lock"
+
+    def job(who: str) -> str:
+        return (f'echo "$$ 1 python scripts/train.py --who {who}" >> {ps}; '
+                f"touch {tmp_path}/{who}.started; "
+                f"while [ ! -e {tmp_path}/{who}.stop ]; do sleep 0.05; done")
+
+    def started() -> list[str]:
+        return [w for w in ("v43", "v44") if (tmp_path / f"{w}.started").exists()]
+
+    procs = []
+    try:
+        with open(lock, "a") as f:                     # both queue behind a third start
+            fcntl.flock(f, fcntl.LOCK_EX)
+            procs.append(sh(f"jobcap_run sh -c '{job('v43')}'", env))
+            procs.append(subprocess.Popen(
+                [sys.executable, "-I", str(ROOT / "src/polypanda/training/v44_jobs.py"), "slot",
+                 "--label", "v44", "--log", str(tmp_path / "jobcap.log"), "--poll", "0.2",
+                 "--settle", "10", "--ps", str(ps), "--", "sh", "-c", job("v44")],
+                env=env, start_new_session=True))
+            time.sleep(1.0)
+            assert started() == []
+            fcntl.flock(f, fcntl.LOCK_UN)
+        assert until(lambda: len(started()) == 1)
+        first = started()[0]
+        other = "v44" if first == "v43" else "v43"
+        assert until(lambda: logged(tmp_path, "waiting for a job slot: 2 jobs on the machine, "
+                                              "at most 2 at once"))
+        time.sleep(1.0)
+        assert started() == [first]                   # still: the cap holds across families
+        (tmp_path / f"{first}.stop").touch()          # the first ends and leaves the listing
+        put(tmp_path, "".join(ln for ln in ps.read_text().splitlines(True)
+                              if f"--who {first}" not in ln))
+        assert until(lambda: started() == ["v43", "v44"])
+        (tmp_path / f"{other}.stop").touch()
+        for p in procs:
+            p.wait(timeout=30)
+            assert p.returncode == 0
+    finally:
+        for w in ("v43", "v44"):
+            (tmp_path / f"{w}.stop").touch()
+        for p in procs:
+            if p.poll() is None:
+                os.killpg(p.pid, signal.SIGKILL)

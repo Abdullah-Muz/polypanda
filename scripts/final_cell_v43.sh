@@ -104,7 +104,8 @@ done
 if [ $REFUSED = 1 ]; then say "REFUSED: nothing run"; exit 3; fi
 [ $DRY = 1 ] && { say "dry run: every check passed; nothing run"; exit 0; }
 
-wait_for_memory() {   # and for a job slot (scripts/v43_jobcap.sh); prints the parallel shifts
+wait_for_memory() {   # and a job slot seen (no lock: jobcap_run below takes the slot under the
+                      # machine's lock, with this memory floor); prints the parallel shifts
   local need=$((PER_JOB_GB + RESERVE_GB)) avail jobs n
   while true; do
     avail=$(free -g | awk '/^Mem:/ {print $7}')
@@ -122,11 +123,11 @@ wait_for_memory() {   # and for a job slot (scripts/v43_jobcap.sh); prints the p
 for c in $CELLS; do
   out="$OUTDIR/${c}_$TAG.json"
   [ -f "$out" ] && continue
-  jobcap_lock
   jobs=$(wait_for_memory)
-  say "START $c with $jobs parallel shifts"
+  say "START $c with $jobs parallel shifts (once it has the job slot)"
   t0=$(date +%s)
-  jobcap_start $PY scripts/run_v43_cell.py --cell "$c" --seeds $SEEDS --n 30 $FLAG --jobs "$jobs" --out "$out" > "$LOGDIR/$c.log" 2>&1
+  JOBCAP_LABEL="$c" JOBCAP_MIN_AVAIL_MB=$(( (PER_JOB_GB + RESERVE_GB) * 1024 )) \
+    jobcap_run $PY scripts/run_v43_cell.py --cell "$c" --seeds $SEEDS --n 30 $FLAG --jobs "$jobs" --out "$out" > "$LOGDIR/$c.log" 2>&1
   rc=$?
   say "END $c rc=$rc in $(( ($(date +%s) - t0) / 60 )) min (log $LOGDIR/$c.log)"
   tail -3 "$LOGDIR/$c.log" | cut -c1-400 | tee -a "$LOG"

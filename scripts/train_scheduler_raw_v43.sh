@@ -84,14 +84,13 @@ fi
 
 # --- the detached child: one seed, then its dev reading ---------------------------------------------
 test -e "$L/raw_$ROUND.started" || exit 1
-jobcap_lock; jobcap_wait "$N train"
-echo "$N train start $(date '+%F %T') ($JOBCAP_N jobs on the machine before it)" >> "$L/chain.log"
-jobcap_start /usr/bin/time -v $PY scripts/train.py --config "$CFG" --seed $SEED --name "$N" --runs-dir "$RUNS" \
-  > "$L/$N.log" 2>&1 < /dev/null
+echo "$N train start $(date '+%F %T') (once it has a job slot: \"$N train: a job slot\" below)" >> "$L/chain.log"
+JOBCAP_LABEL="$N train" jobcap_run /usr/bin/time -v $PY scripts/train.py --config "$CFG" --seed $SEED --name "$N" \
+  --runs-dir "$RUNS" > "$L/$N.log" 2>&1 < /dev/null
 rc=$?
 echo "$N train ended $(date '+%F %T') exit $rc" >> "$L/chain.log"
 test -e "$RUNS/$N/final_model.zip" || { echo "$N NO final_model" >> "$L/chain.log"; exit 1; }
-jobcap_run $PY scripts/evaluate_scheduler_dev.py "$RUNS/$N" --which final --baselines $BASELINES \
-  --out "$L/dev_$N.json" > "$L/dev_$N.log" 2>&1 < /dev/null
+JOBCAP_LABEL="$N dev eval" jobcap_run $PY scripts/evaluate_scheduler_dev.py "$RUNS/$N" --which final \
+  --baselines $BASELINES --out "$L/dev_$N.json" > "$L/dev_$N.log" 2>&1 < /dev/null
 echo "$N dev eval exit $? $(date '+%F %T')" >> "$L/chain.log"
 echo "raw_$ROUND ALL DONE $(date '+%F %T')" >> "$L/chain.log"
