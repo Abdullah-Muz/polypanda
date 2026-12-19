@@ -790,7 +790,12 @@ def test_f1_a_tester_knocked_empty_by_the_close_reopens_with_a_real_door(cell, t
     assert latched and state == (FAULT if when == "after" else EMPTY), (door.states, out)
     assert out["blocked"] == [], out
     assert "cleared (door would not open)" not in ends(out), out
-    assert sum(m["reason"] == "not_running" for m in out["modules"]) == 1, out
+    knocked = [m for m in out["modules"] if "not_running" in m["failures"]]
+    assert len(knocked) == 1, out
+    # out of TA's lid box it is picked out, not tested; off TB's drawer tray it lies under the
+    # box and an operator clears it (the fresh review of a819b22, finding 1)
+    assert knocked[0]["end"] == ("cleared (knocked out of the nest)" if tester == "TB"
+                                 else "rework_tray"), out
 
 
 class _KnockMidTest(_Ctl):
@@ -870,7 +875,9 @@ class BeliefDoor(TeleDoor):
 def test_f2_every_drawer_opening_starts_from_a_belief_of_the_drawer_as_it_stands(cell):
     door = BeliefDoor(knock_close=Sched(first_on("TB")))
     out = assert_recovers(shift(cell, door=door, n=N3))
-    assert sum(m["reason"] == "not_running" for m in out["modules"]) == 1, out
+    # (off the drawer's tray, the knocked module is cleared by an operator, not reworked: the
+    # fresh review of a819b22, finding 1)
+    assert sum("not_running" in m["failures"] for m in out["modules"]) == 1, out
     assert len(door.errs) >= 2, door.errs
     assert max(door.errs) < 0.005, door.errs
 
@@ -1002,3 +1009,52 @@ def test_f1_a_second_door_attempt_after_a_failed_one_that_relatched(cell, state)
     out = assert_recovers(shift(cell, door=RelatchingDoor(Sched(on)), n=N3))
     assert out["blocked"] == [], out
     assert set(ends(out)) == {"pass_tray"}, out
+
+
+# --- the fresh review of a819b22 (2026-12-19) ------------------------------------------------------
+# Finding 1: since F1 (open_tester releases the latch of a tester with no test running) two
+# unloads are reachable with a module knocked off TB's drawer tray: take_back's, and take_out's at
+# FAULT (a faulted tester keeps the module it lost, so take_out's guard, read only when the tester
+# had no module, was skipped). Neither may send the unload slot under the box.
+class FallenWatch(TeleUnload):
+    """TeleUnload, recording every unload the slot is sent on for a module that has fallen off a
+    drawer's tray (`fell_out`: on the bench under the box, out of the hand's reach; the stand-in
+    would teleport it back into the hand)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.sent_for_fallen: list = []
+
+    def unload(self, ctl, part, tester, pull=None, seen=None) -> dict:
+        if ctl.fell_out(part, tester):
+            self.sent_for_fallen.append(ctl.cell.module_of(part))
+        return super().unload(ctl, part, tester, pull, seen)
+
+
+def test_r1_take_back_sends_no_unload_for_a_module_knocked_off_the_drawer(cell):
+    # TB's first close knocks its module off the drawer's tray; the drawer latches on an empty
+    # nest (its test does not start): take_back opens it, and an operator clears the module
+    unload = FallenWatch()
+    ctl = shift(cell, door=TeleDoor(knock_close=Sched(first_on("TB"))), unload=unload, n=N3)
+    out = assert_recovers(ctl)
+    assert unload.sent_for_fallen == [], (unload.sent_for_fallen, out)
+    knocked = [m for m in out["modules"] if "not_running" in m["failures"]]
+    assert [m["end"] for m in knocked] == ["cleared (knocked out of the nest)"], out
+    assert out["blocked"] == [], out
+
+
+def test_r1_take_out_at_fault_sends_no_unload_for_a_module_knocked_off_the_drawer(cell,
+                                                                                 monkeypatch):
+    # TB's module is knocked off the drawer's tray 6 s into its test, the drawer latched: the test
+    # faults, and the tester keeps the module; open_tester releases the latch, and take_out has
+    # an operator clear the module and acknowledges the tester (else it stays at FAULT)
+    monkeypatch.setattr(sys.modules[__name__], "_Ctl", _KnockMidTest)
+    monkeypatch.setattr(_KnockMidTest, "knock_mid", {"TB": 6.0})
+    unload = FallenWatch()
+    ctl = shift(cell, unload=unload, n=N3)
+    out = assert_recovers(ctl)
+    assert unload.sent_for_fallen == [], (unload.sent_for_fallen, out)
+    tb = [r for r in ctl.records if r.tester == "TB"]
+    assert [r.test_result for r in tb] == ["fault"], out
+    assert out["modules"][tb[0].index]["end"] == "cleared (knocked out of the nest)", out
+    assert out["blocked"] == [] and ctl.cell.machines["TB"].state == EMPTY, out

@@ -1615,9 +1615,14 @@ class TestCellController(ScriptedTending):
             return
         rec = self.record_of(part)
         rec.test_result = result
-        if m.part is None and self.fell_out(part, name):
-            # off a drawer's tray it lies on the bench under the box, out of the hand's reach
+        if self.fell_out(part, name):
+            # off a drawer's tray it lies on the bench under the box, out of the hand's reach.
+            # Also at FAULT, whose tester keeps the module it lost (Machine.update): a test that
+            # faulted under a latched drawer is opened since open_tester releases the latch
+            # (fresh review of a819b22, finding 1); the tester is acknowledged, as below
             self.operator_clears(part, rec, "knocked out of the nest")
+            if m.state == FAULT:
+                self.acknowledge(name)
             return
         with self.doing("unload", name, rec.index):
             self.unload(part, name)
@@ -1729,12 +1734,20 @@ class TestCellController(ScriptedTending):
             self.operator_clears(part, rec, "door would not open")     # (as serve's)
             self.blocked.add(name)
             return
-        with self.doing("unload", name, rec.index):
-            self.unload(part, name)
-        if self.regrip(part, rec, "unload", name):
-            self.sort(part, rec, "not_tested", "not_running")
+        if self.fell_out(part, name):
+            # knocked off a drawer's tray by the close (or the opening): it lies on the bench
+            # under the box, out of the hand's reach, as in take_out (no unload: measured, a
+            # pick there drove the arm round over the conveyor; serve's comment). Reachable
+            # since open_tester releases the latch of a tester with no test running (fresh
+            # review of a819b22, finding 1)
+            self.operator_clears(part, rec, "knocked out of the nest")
         else:
-            self.operator_clears(part, rec, "stuck in the tester")
+            with self.doing("unload", name, rec.index):
+                self.unload(part, name)
+            if self.regrip(part, rec, "unload", name):
+                self.sort(part, rec, "not_tested", "not_running")
+            else:
+                self.operator_clears(part, rec, "stuck in the tester")
         if m.state != EMPTY:
             self.acknowledge(name)
 
