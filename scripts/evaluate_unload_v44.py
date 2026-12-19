@@ -14,7 +14,8 @@ realized place, the module's true centre in the TCP frame at the end of the pres
 probes/place_v2_replay.py replays (section 4 (b)). U1 (a) is judged on the unload alone (the
 reader's); the presentations are reported (section 8: "every unload dev row's presentation
 outcome and the scripted unload's on the same rows"). Each row also keeps the hand-off's true
-place and twist at the unload's end (`true_mm`, `twist_deg`, as unload_present measures them),
+place and twist at the unload's end (`true_mm`, `twist_deg`: v44_chain.unload_end_place, as the
+chain evaluator records them),
 for the presentation's outcome by z band and twist band (section 5).
 
 The real set (not a rehearsal) needs the approved pre-registration at HEAD and the rendered
@@ -142,8 +143,6 @@ def episode(runner: vc.ChainRunner, i: int, ep: dict) -> dict:
     presentation stage on the episode's own presentation seed (ChainRunner.present)."""
     import numpy as np
 
-    from polypanda.control.sensing import in_hand_truth
-    from polypanda.evaluation.unload_present import wrap_deg
     out = runner.unload_outcome(ep)
     env = runner.uenv
     row = {"i": int(i), **{k: out.get(k) for k in ROW_KEYS}, "tester": ep["tester"],
@@ -155,9 +154,7 @@ def episode(runner: vc.ChainRunner, i: int, ep: dict) -> dict:
         gb, rib = env.grip_belief, env.grip_rib
         if gb is None or rib is None:
             raise RuntimeError(f"episode {i}: a held unload left no grip belief")
-        t = in_hand_truth(env.ctl, env.part)
-        row["true_mm"] = [round(1000 * float(x), 3) for x in t.offset]
-        row["twist_deg"] = round(wrap_deg(t.rib - rib), 3)
+        row.update(vc.unload_end_place(env, rib))     # (ChainRunner.episode's own measure)
         row["belief_mm"] = [round(1000 * float(x), 3) for x in np.asarray(gb)]
         row["present"], _ = runner.present(ep["tester"], gb, rib, int(ep["present_seed"]))
     return row

@@ -655,10 +655,41 @@ def _probe_problems(k: str, p: dict) -> list[str]:
     return bad
 
 
+PROBE_AGREE_KEYS = ("success", "failure", "time_s", "grip_belief_mm")
+_ABSENT = object()
+
+
+def _unload_differs(u: dict, q: dict, tol: float = 1e-6) -> list[str]:
+    """The fields of PROBE_AGREE_KEYS on which the presentation's re-run unload `u` differs from
+    the probe's row `q` (section 4's item 5, revision 3: success, failure kind, time and grip
+    belief, episode by episode). A field absent from either side differs."""
+    out = []
+    for key in PROBE_AGREE_KEYS:
+        a, b = u.get(key, _ABSENT), q.get(key, _ABSENT)
+        if a is _ABSENT or b is _ABSENT:
+            same = False
+        elif key == "success":
+            same = bool(a) == bool(b)
+        elif a is None or b is None:
+            same = a is None and b is None
+        elif key == "time_s":
+            same = abs(float(a) - float(b)) <= tol
+        elif key == "grip_belief_mm":
+            same = (len(a) == len(b)
+                    and all(abs(float(x) - float(y)) <= tol for x, y in zip(a, b, strict=True)))
+        else:
+            same = str(a) == str(b)
+        if not same:
+            out.append(key)
+    return out
+
+
 def _present_problems(k: str, p: dict, probe: dict | None) -> list[str]:
     """scripts/probe_unload_present.py --pilot-probe k's output: the pilot's final checkpoint,
     probe k's reset seeds and its presentation seeds one an episode, the rendered judge, every
-    successful hand-off presented; its unloads the probe's own (the same draws, deterministic)."""
+    successful hand-off presented; its unloads the probe's own (the same draws, deterministic):
+    each episode's success, failure kind, time and grip belief equal to probe k's row (revision
+    3; PROBE_AGREE_KEYS), else INCOMPLETE."""
     want = UNLOAD_PROBES[k]
     bad = []
     e = p.get("episodes") or {}
@@ -685,11 +716,12 @@ def _present_problems(k: str, p: dict, probe: dict | None) -> list[str]:
     if unpresented:
         bad.append(f"presentation {k}: successful hand-offs not presented: {unpresented[:5]}")
     if probe is not None and len(probe.get("policy_rows") or []) == len(rows):
-        diff = [r["i"] for r, q in zip(rows, probe["policy_rows"], strict=True)
-                if bool((r.get("unload") or {}).get("success")) != bool(q.get("success"))]
+        diff = {r["i"]: d for r, q in zip(rows, probe["policy_rows"], strict=True)
+                if (d := _unload_differs(r.get("unload") or {}, q))}
         if diff:
+            fields = sorted({f for d in diff.values() for f in d})
             bad.append(f"presentation {k}: its unloads differ from probe {k}'s at episodes "
-                       f"{diff[:5]} (not the probe's hand-offs)")
+                       f"{sorted(diff)[:5]} (on {', '.join(fields)}; not the probe's hand-offs)")
     return bad
 
 
@@ -729,7 +761,9 @@ def read_unload_pilot(cells: list[dict] | None, probe_a: dict | None, probe_b: d
        does, from every successful hand-off of probes A and B at the final checkpoint
        (presentation noise seeds 780300-780429, probe A's 100 then B's 30): at most 1 failed
        presentation among probe A's and none among probe B's; any failure kind counts,
-       `off_front` included. A failed unload is not presented: it counts in items 1-4 only.
+       `off_front` included. A failed unload is not presented: it counts in items 1-4 only. The
+       presentation re-runs the probes' unloads and must reproduce them episode by episode
+       (success, failure kind, time and grip belief; revision 3), else INCOMPLETE.
     Missing or malformed data makes the verdict INCOMPLETE, never NO-GO. Reported, not gating:
     the realized z and twist at the hand-off by tester, and G's sweep (`g_sweep`,
     scripts/measure_unload_g.py's reading). A NO-GO pilot ends round 1 (section 0)."""

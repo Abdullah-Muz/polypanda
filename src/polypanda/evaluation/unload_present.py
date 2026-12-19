@@ -87,15 +87,12 @@ class UnloadPresentProbe:
 
     def _handoff(self) -> dict:
         """The hand-off's measures, read from the unload env at its end (a read only)."""
-        from polypanda.control.sensing import in_hand_truth
         env = self.runner.uenv
-        t = in_hand_truth(env.ctl, env.part)
         gb, rib = env.grip_belief, env.grip_rib
         if gb is None or rib is None:
             raise RuntimeError("a held unload left no grip belief")
-        return {"true_mm": [round(1000 * float(x), 3) for x in t.offset],
-                "belief_mm": [round(1000 * float(x), 3) for x in gb],
-                "twist_deg": round(wrap_deg(t.rib - rib), 3)}
+        return {**vc.unload_end_place(env, rib),
+                "belief_mm": [round(1000 * float(x), 3) for x in gb]}
 
     def episode(self, i: int, tester: str | None, present_seed: int, *, seed: int | None = None,
                 ep: dict | None = None) -> dict:

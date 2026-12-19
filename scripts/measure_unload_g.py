@@ -9,8 +9,11 @@ committed from, with round 1's configs, before the pilot.
   python scripts/measure_unload_g.py --rehearsal --seed0 551000 --n 1 --candidates 20,0 --out <json>
 
 The env: B2's for evaluation (configs/cell_unload_r3b2.yaml; unload_g.sweep_config), the
-speed-matched scripted unload. An existing output is never overwritten; after each candidate the
-sweep so far is written to <out>.part.
+speed-matched scripted unload. Each episode also records the TCP's real height over the believed
+centre at the grip's close (unload_g.CloseHeight; revision 3, option (i)), reported per candidate
+beside the commanded g (median, p10/p90; not read by the rule: G is the commanded g). An
+existing output is never overwritten; after each candidate the sweep so far is written to
+<out>.part.
 """
 
 from __future__ import annotations
@@ -95,6 +98,7 @@ def main(argv: list[str] | None = None) -> int:
                  "seeds": [seeds[0], seeds[-1]], "n": a.n,
                  **({"rehearsal": True} if a.rehearsal else {}), "candidates": {}}
     results: dict = {}
+    closes: dict = {}
     t0 = time.time()
     try:
         while True:
@@ -107,19 +111,23 @@ def main(argv: list[str] | None = None) -> int:
                 break
             rows = ug.run_candidate(env, policy, g, seeds)
             results[ug._key(g)] = [r["z_mm"] for r in rows]
+            closes[ug._key(g)] = [r["grip_close_mm"] for r in rows]
             res["candidates"][f"{g:g}"] = rows
+            c = ug.close_stats(g, closes[ug._key(g)])
             print(f"g {g:+.1f} mm: {ug.count_ok(results[ug._key(g)])}/{a.n} at z <= 0 "
-                  f"({sum(not r['success'] for r in rows)} failed), {time.time() - t0:.0f}s",
-                  flush=True)
+                  f"({sum(not r['success'] for r in rows)} failed); the TCP at the close "
+                  f"median {c.get('median_mm')} mm (p10 {c.get('p10_mm')}, p90 "
+                  f"{c.get('p90_mm')}), {time.time() - t0:.0f}s", flush=True)
             Path(a.out + ".part").write_text(json.dumps(res, indent=1))
     finally:
         env.close()
     if a.rehearsal:
         res["reading"] = {"verdict": None, "note": "a rehearsal: counts only, no G",
-                          "sweep": [{"g_mm": g, "ok": ug.count_ok(v), "n": len(v)}
+                          "sweep": [{"g_mm": g, "ok": ug.count_ok(v), "n": len(v),
+                                     "tcp_at_close": ug.close_stats(g, closes[g])}
                                     for g, v in sorted(results.items(), reverse=True)]}
     else:
-        res["reading"] = ug.select_g(results, a.n)
+        res["reading"] = ug.select_g(results, a.n, close=closes)
     res["wall_s"] = round(time.time() - t0)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(res, indent=1))

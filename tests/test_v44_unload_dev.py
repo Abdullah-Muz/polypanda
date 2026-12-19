@@ -133,4 +133,6 @@ def test_its_stitching_equals_the_chain_runners_on_a_throwaway_set(ev):
         if "present" in r:
             assert r["belief_mm"] == c["belief_mm"]
             assert len(r["present"]["realized_mm"]) == 3
+            # revision 3: the chain records the module at the unload's end, as the evaluator
+            assert (r["true_mm"], r["twist_deg"]) == (c["true_mm"], c["twist_deg"])
     json.dumps(rows)                                                        # JSON-able

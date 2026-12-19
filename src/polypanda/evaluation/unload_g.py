@@ -1,6 +1,6 @@
-"""v4.4 unload v2 tooling (docs/v4_4_preregistration.md section 4 item 1 and section 13, revision
-2, the CANDIDATE at v44-candidates 229fd43; not yet approved): G, the grip window's new upper edge
-along the fingers (`action.grip_high`), measured before any binding run.
+"""v4.4 unload v2 tooling (docs/v4_4_preregistration.md section 4 item 1, sections 13 and 14,
+revisions 2 and 3, the CANDIDATE on v44-candidates; not yet approved): G, the grip window's new
+upper edge along the fingers (`action.grip_high`), measured before any binding run.
 
 The rule, as written: the speed-matched scripted unload (`ScriptedUnloadPolicy`, `fast_scripts`,
 the env for evaluation) with its grip placed at a candidate g over the believed module centre, on
@@ -23,11 +23,19 @@ change with the shift; it descends to its believed centre, which is g over the r
 there, grips, pulls and rises to the carry height as it always does (every height it uses is
 shifted alike, so the speed profiles' heights cancel). g = 0 is the script itself.
 
-**Read in applying it (not in the text):** the sweep's env is B2's for evaluation
-(configs/cell_unload_r3b2.yaml: round 1's env as evaluated, whose only other change, the
+**In the text since revision 3 (section 4 item 1; was a reading):** the sweep's env is B2's for
+evaluation (configs/cell_unload_r3b2.yaml: round 1's env as evaluated, whose only other change, the
 training-only twist cost, `for_evaluation` clears) with B2's window, grip_high +20 mm, so that the
 action layer allows every candidate; the half-millimetre above is not run when +20 mm itself
 qualifies (G lowers the edge and cannot raise it past B2's).
+
+**The real height at the close (revision 3, option (i)):** G stays the commanded g. The script
+settles toward g within its own settle tolerance (|z error| < 2 mm and still), so the TCP's real
+height over the believed centre when the grip closes is about g +- 2 mm. `CloseHeight` records it
+on each episode (along world z, the quantity the grip window bounds: CellUnloadEnv.command's dz,
+the TCP over `env.origin`, the camera's estimate of the module centre), and `select_g(...,
+close=...)` reports it per candidate (`close_stats`: median, p10, p90, min, max, the median less
+g), beside the commanded g, before G is committed. The rule does not read it.
 """
 
 from __future__ import annotations
@@ -79,7 +87,25 @@ def next_candidate(results: dict, n: int = N, min_ok: int = MIN_OK) -> float | N
     return None
 
 
-def select_g(results: dict, n: int = N, min_ok: int = MIN_OK) -> dict:
+def close_stats(g_mm: float, heights: list[float | None]) -> dict:
+    """The TCP's real height over the believed centre at the close of the grip that held (mm),
+    over a candidate's episodes that have one (None: no grip held): n, median, p10, p90, min, max,
+    and the median less the commanded g. Reported, not the rule's (G is the commanded g)."""
+    xs = np.asarray([h for h in heights if h is not None], float)
+    out: dict = {"n": int(len(xs)), "of": len(heights)}
+    if not len(xs):
+        return out
+
+    def q(p: float) -> float:
+        return round(float(np.percentile(xs, p)), 3)
+
+    return {**out, "median_mm": q(50), "p10_mm": q(10), "p90_mm": q(90),
+            "min_mm": round(float(xs.min()), 3), "max_mm": round(float(xs.max()), 3),
+            "median_minus_g_mm": round(q(50) - float(g_mm), 3)}
+
+
+def select_g(results: dict, n: int = N, min_ok: int = MIN_OK, close: dict | None = None
+             ) -> dict:
     """The reading of a sweep: `results` {g mm: [realized z mm, or None for a failed unload, one
     per episode in seed order]}. Verdicts:
     - "G": the sweep is whole and G is the highest qualifying candidate;
@@ -87,17 +113,28 @@ def select_g(results: dict, n: int = N, min_ok: int = MIN_OK) -> dict:
       trains; the user decides);
     - "INCOMPLETE": a candidate the rule still needs is missing (never a G);
     - "REFUSED": candidates the rule would not run (off the grid, below the first qualifying, a
-      half-millimetre not the one above it) or a candidate with other than n episodes."""
+      half-millimetre not the one above it) or a candidate with other than n episodes.
+    `close` ({g mm: [the TCP's real height at the held grip's close, mm, or None], one per
+    episode}), when given, is reported per candidate (`tcp_at_close`, close_stats) beside the
+    commanded g; it changes nothing the rule reads (revision 3, option (i))."""
     res = {_key(g): list(v) for g, v in results.items()}
+    cl = {_key(g): list(v) for g, v in (close or {}).items()}
     problems = [f"{g} mm: {len(v)} episodes, not {n}" for g, v in sorted(res.items())
                 if len(v) != n]
     sweep = [{"g_mm": g, "ok": count_ok(v), "n": len(v),
               "failed_unloads": sum(z is None for z in v),
               "over_0mm": sum(z is not None and float(z) > Z_MAX_MM for z in v),
-              "qualifies": len(v) == n and count_ok(v) >= min_ok}
+              "qualifies": len(v) == n and count_ok(v) >= min_ok,
+              **({"tcp_at_close": close_stats(g, cl[g]) if g in cl else None}
+                 if close is not None else {})}
              for g, v in sorted(res.items(), reverse=True)]
     out = {"rule": "docs/v4_4_preregistration.md section 4 item 1 (G's sweep)",
-           "n": n, "min_ok": min_ok, "z_max_mm": Z_MAX_MM, "sweep": sweep}
+           "n": n, "min_ok": min_ok, "z_max_mm": Z_MAX_MM, "sweep": sweep,
+           **({"tcp_at_close_what": "the TCP's real height over the believed centre (world z "
+                                    "less env.origin's) at the close of the grip that held, "
+                                    "mm, per candidate; reported beside the commanded g, not "
+                                    "read by the rule (G is the commanded g)"}
+              if close is not None else {})}
     if problems:
         return {**out, "verdict": "REFUSED", "G_mm": None, "problems": problems}
     first = None
@@ -174,17 +211,60 @@ def sweep_config(root):
     return cfg, hashlib.sha256(p.read_bytes()).hexdigest()[:16]
 
 
+class CloseHeight:
+    """Records, changing nothing, the TCP's real height over the believed module centre at each
+    grip close (mm): CellUnloadEnv.command's own dz (the TCP's world z less `env.origin`'s, the
+    quantity the grip window bounds), read just before the command that closes the fingers
+    (`closes`, in order), and `held_mm`, that of the close whose grip held (the first hold; None
+    if none held). `on(env)` installs it once per env; `clear()` before each episode."""
+
+    def __init__(self, env) -> None:
+        self.closes: list[float] = []
+        self.held_mm: float | None = None
+        command, note = env.command, env._note_grip
+
+        def watched_command(action) -> None:
+            n0 = env.stats["grip_closes"]
+            dz = float(env.data.site_xpos[env.arm.tcp_site][2] - env.origin[2])
+            command(action)
+            if env.stats["grip_closes"] > n0:
+                self.closes.append(round(1000.0 * dz, 3))
+
+        def watched_note() -> None:
+            note()
+            if self.held_mm is None and self.closes:
+                self.held_mm = self.closes[-1]
+
+        env.command = watched_command
+        env._note_grip = watched_note
+
+    @classmethod
+    def on(cls, env) -> CloseHeight:
+        rec = getattr(env, "_close_height", None)
+        if rec is None:
+            rec = cls(env)
+            env._close_height = rec
+        return rec
+
+    def clear(self) -> None:
+        self.closes = []
+        self.held_mm = None
+
+
 def run_candidate(env, policy, g_mm: float, seeds) -> list[dict]:
     """One candidate: the scripted unload gripping at g on each reset seed (the env's own tester
-    draw), its outcome and the realized place at the unload's end (mm, the TCP frame; None when
-    the unload failed)."""
+    draw), its outcome, the realized place at the unload's end (mm, the TCP frame; None when the
+    unload failed) and the TCP's real height over the believed centre at the grip's close
+    (`grip_close_mm`, the grip that held; `closes_mm`, every close: CloseHeight)."""
     from polypanda.control.sensing import in_hand_truth
     from polypanda.evaluation.cell_unload import run_actor
     act = GripAt(policy, g_mm)
+    rec = CloseHeight.on(env)
     rows = []
     for s in seeds:
         env.reset(seed=int(s))
         act.reset()
+        rec.clear()
         out = run_actor(env, act)
         ok = bool(out.get("success"))
         real = ([round(1000.0 * float(x), 3) for x in in_hand_truth(env.ctl, env.part).offset]
@@ -192,6 +272,8 @@ def run_candidate(env, policy, g_mm: float, seeds) -> list[dict]:
         rows.append({"seed": int(s), "tester": env.tester, "success": ok,
                      "failure": out.get("failure"), "time_s": out.get("time_s"),
                      "realized_mm": real, "z_mm": None if real is None else real[2],
+                     "g_mm": float(g_mm), "grip_close_mm": rec.held_mm,
+                     "closes_mm": list(rec.closes),
                      "grip_blocked": int(env.stats.get("grip_blocked", 0)),
                      "grip_closes": int(env.stats.get("grip_closes", 0))})
     return rows

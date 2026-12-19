@@ -44,6 +44,11 @@ realized place (revision 2: for a rolled-out hand-off, the module's true centre 
 at the end of its presentation; x along the pads, z along the fingers); `realized_mm`, the same
 measure at the place's start (after the place env's reset; kept as before); `belief_mm`, the
 cell's grip belief; `handed_mm` is the belief as the place was handed it (C2's x clip).
+The module at the unload's end, where the presentation starts (section 5's bands, revision 3,
+as section 4's pilot reports it): `true_mm` (its true centre in the TCP frame) and `twist_deg`
+(its true rib minus the cell's belief of it from the grip, wrapped), for every successful unload
+(`unload_end_place`, the same measure as scripts/evaluate_unload_v44.py's rows); the summary's
+`presentation` gives the presentation's outcome by tester, z band and |twist| band on them.
 
 The presentation stage (`ChainPresenter`) is shared with the unload's dev evaluator
 (scripts/evaluate_unload_v44.py: section 4's "the chain evaluator's first two stages") and the
@@ -155,6 +160,23 @@ def chain_row(i: int, stage_outs: dict, extra: dict | None = None) -> dict:
     return row
 
 
+def present_summary(rows: list[dict]) -> dict:
+    """Section 5 (secondary, reported for every arm): the presentation's outcome over the
+    presented hand-offs, by tester, by z band and by |twist| band, the module taken at the
+    unload's end where the presentation starts (`true_mm`, `twist_deg`; revision 3, as section
+    4's pilot reports it), with unload_present.summarize's bands. Rows that carry no unload-end
+    place (an output from before revision 3) give no bands."""
+    from polypanda.evaluation import unload_present as up
+    shown = [r for r in rows if "present" in r]
+    if any(r.get("true_mm") is None or r.get("twist_deg") is None for r in shown):
+        return {"note": "a presented row without the unload-end place (true_mm, twist_deg): "
+                        "no bands"}
+    s = up.summarize([{"i": r["i"], "tester": r.get("tester"), "unload": r["unload"],
+                       **{k: r[k] for k in ("present", "true_mm", "twist_deg") if k in r}}
+                      for r in rows])
+    return {k: v for k, v in s.items() if k not in ("n", "unload_success", "unload_failures")}
+
+
 def summarize(rows: list[dict], set_name: str, digest: str) -> dict:
     by_stage: dict = {}
     kinds: dict = {}
@@ -171,7 +193,8 @@ def summarize(rows: list[dict], set_name: str, digest: str) -> dict:
             "time_s_successes": (None if not t else
                                  {"median": round(float(np.median(t)), 3),
                                   "p90": round(float(np.percentile(t, 90)), 3),
-                                  "max": round(float(max(t)), 3)})}
+                                  "max": round(float(max(t)), 3)}),
+            "presentation": present_summary(rows)}
 
 
 def chain_output(rows: list[dict], data: dict, actors: ChainActors, extra: dict | None = None
@@ -241,6 +264,18 @@ def note_grip_rib(env) -> None:
         env.grip_rib = float(in_hand_from_grasp(env.ctl, env.seen[0], env.seen[1]).rib)
 
     env._note_grip = note
+
+
+def unload_end_place(uenv, rib: float) -> dict:
+    """The module at the unload's end, where the presentation starts (section 5's z and twist
+    bands, revision 3): `true_mm`, its true centre in the TCP frame (in_hand_truth's offset, mm;
+    x along the pads, z along the fingers), and `twist_deg`, its true rib minus the cell's belief
+    of it from the grip (`rib`), wrapped to +-180 deg. Read from the unload env (a read only)."""
+    from polypanda.control.sensing import in_hand_truth
+    from polypanda.evaluation.unload_present import wrap_deg
+    t = in_hand_truth(uenv.ctl, uenv.part)
+    return {"true_mm": [round(1000 * float(x), 3) for x in t.offset],
+            "twist_deg": round(wrap_deg(t.rib - rib), 3)}
 
 
 def present_realized_mm(penv) -> list[float]:
@@ -445,6 +480,7 @@ class ChainRunner:
             if gb is None or rib is None:
                 raise RuntimeError(f"episode {ep['i']}: a held unload left no grip belief")
             extra["belief_mm"] = [round(1000 * float(x), 3) for x in gb]
+            extra.update(unload_end_place(self.uenv, rib))
             outs["present"], h = self.present(ep["unload"]["tester"], gb, rib,
                                               int(ep["present_seed"]))
             if outs["present"]["success"]:

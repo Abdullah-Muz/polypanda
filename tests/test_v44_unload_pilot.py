@@ -28,7 +28,8 @@ def cells(ok39=60, ok40=60, dmg=0):
 def probe(k, fail=(), script_fail=(), force=20.0, spike=(), med=-1.5, ci=(-1.6, -1.4)):
     w = g.UNLOAD_PROBES[k]
     P = [{"i": i, "success": i not in fail, "failure": "not_held" if i in fail else None,
-          "time_s": 8.0, "peak_force": 55.0 if i in spike else force,
+          "time_s": 8.0, "grip_belief_mm": None if i in fail else [0.1, 0.0, 1.0],
+          "peak_force": 55.0 if i in spike else force,
           "tester": w["tester"] or TESTERS[i % 3]} for i in range(w["n"])]
     S = [{"i": i, "success": i not in script_fail, "time_s": 9.5, "peak_force": 20.0}
          for i in range(w["n"])]
@@ -46,7 +47,8 @@ def present(k, unload_fail=(), present_fail=(), kind="off_front", judge="render"
         r = {"i": i, "reset_seed": w["seed0"] + i, "present_seed": w["present0"] + i,
              "tester": w["tester"] or TESTERS[i % 3],
              "unload": {"success": i not in unload_fail,
-                        "failure": "not_held" if i in unload_fail else None}}
+                        "failure": "not_held" if i in unload_fail else None, "time_s": 8.0,
+                        "grip_belief_mm": None if i in unload_fail else [0.1, 0.0, 1.0]}}
         if i not in unload_fail:
             r.update(true_mm=[0.1, 0.0, -0.5 + 0.01 * i], twist_deg=-0.5,
                      present={"success": i not in present_fail,
@@ -174,6 +176,16 @@ def _mut(obj, fn):
     (dict(present_a=_mut(present("A"), lambda p: p["arms"]["policy"].update(
         unload="run:runs/cell_unload_r3b2_pilot_seed0@final"))), "unload"),
     (dict(present_a=present("A", unload_fail={5})), "differ"),   # not the probe's hand-offs
+    # revision 3: the re-run must reproduce the probe's failure kind, time and grip belief too
+    (dict(probe_a=probe("A", fail={4}), present_a=_mut(
+        present("A", unload_fail={4}), lambda p: p["arms"]["policy"]["rows"][4]["unload"].update(
+            failure="jammed"))), "on failure"),
+    (dict(present_a=_mut(present("A"), lambda p: p["arms"]["policy"]["rows"][6]["unload"].update(
+        time_s=8.002))), "on time_s"),
+    (dict(present_b=_mut(present("B"), lambda p: p["arms"]["policy"]["rows"][2]["unload"].update(
+        grip_belief_mm=[0.1, 0.0, 1.3]))), "on grip_belief_mm"),
+    (dict(present_b=_mut(present("B"), lambda p: p["arms"]["policy"]["rows"][2]["unload"].pop(
+        "grip_belief_mm"))), "on grip_belief_mm"),
     (dict(present_b=_mut(present("B"), lambda p: p["arms"]["policy"]["rows"].pop())), "rows"),
 ])
 def test_malformed_data_is_incomplete(over, why):

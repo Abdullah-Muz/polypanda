@@ -164,3 +164,64 @@ def test_the_grip_rib_is_recorded_beside_the_offset(monkeypatch):
     vc.note_grip_rib(env)
     env._note_grip()
     assert calls == ["orig"] and env.grip_rib == pytest.approx(1.5708)
+
+
+def test_the_unload_end_place_is_recorded_as_the_dev_evaluator_measures_it(monkeypatch):
+    """Revision 3 (section 5's z and twist bands): ChainRunner.episode keeps the module's true
+    place and twist at the unload's end (`true_mm`, `twist_deg`), read before the presentation,
+    with unload_present's wrap; a failed unload keeps none."""
+    import types
+
+    import numpy as np
+
+    from polypanda.control import sensing
+    monkeypatch.setattr(sensing, "in_hand_truth",
+                        lambda ctl, part: sensing.InHand(np.array([0.0004, 0.0, 0.0012]),
+                                                         np.radians(179.0)))
+    env = types.SimpleNamespace(ctl=None, part=None)
+    got = vc.unload_end_place(env, np.radians(-179.0))
+    assert got == {"true_mm": [0.4, 0.0, 1.2], "twist_deg": pytest.approx(-2.0, abs=1e-3)}
+
+    order = []
+    runner = object.__new__(vc.ChainRunner)
+    runner.uenv = types.SimpleNamespace(grip_belief=np.array([0.0001, 0.0, 0.001]),
+                                        grip_rib=np.radians(-179.0), ctl=None, part=None)
+    runner.unload = lambda ep: {"success": ep["ok"], "failure": None if ep["ok"] else "jammed",
+                                "time_s": 5.0}
+    runner.present = lambda *a: (order.append("present") or
+                                 ({"success": False, "failure": "off_front", "time_s": 2.0},
+                                  {}))
+    real = vc.unload_end_place
+    monkeypatch.setattr(vc, "unload_end_place",
+                        lambda u, rib: (order.append("end"), real(u, rib))[1])
+    ep = {"i": 0, "unload": {"tester": "TB", "ok": True}, "present_seed": 1,
+          "place": {"target": {"where": "fail_bin", "pocket": None}}}
+    row = runner.episode(ep)
+    assert order == ["end", "present"]                       # read before the presentation
+    assert row["true_mm"] == [0.4, 0.0, 1.2] and row["twist_deg"] == pytest.approx(-2.0)
+    row = runner.episode({**ep, "unload": {"tester": "TB", "ok": False}})
+    assert "true_mm" not in row and "twist_deg" not in row
+
+
+def test_the_presentation_is_reported_by_z_and_twist_band_for_every_arm():
+    """Section 5: the presentation's outcome by tester, z band and |twist| band, the module at
+    the unload's end; rows from before revision 3 (no true_mm) give no bands, never an error."""
+    def row(i, z, tw, ok=True, shown=True):
+        u = {"success": shown, "failure": None if shown else "jammed", "time_s": 5.0}
+        outs = {"unload": u}
+        extra = {"tester": ("TA", "TB", "TC")[i % 3]}
+        if shown:
+            outs["present"] = {"success": ok, "failure": None if ok else "off_front",
+                               "time_s": 2.0}
+            outs["place"] = {"success": True, "failure": None, "time_s": 4.0}
+            extra.update(true_mm=[0.0, 0.0, z], twist_deg=tw)
+        return vc.chain_row(i, outs, extra)
+    rows = [row(0, -0.5, 0.2), row(1, 1.5, -2.5, ok=False), row(2, 2.2, 0.5),
+            row(3, 0.0, 0.0, shown=False)]
+    s = vc.summarize(rows, "REHEARSAL_chain_final_v1", "d")["presentation"]
+    assert s["presented"] == 3 and s["present_failed"] == 1
+    assert s["by_z_band_ok_n"] == {"-1..0": [1, 1], "1..2": [0, 1], "2..3": [1, 1]}
+    assert s["by_abs_twist_band_ok_n"] == {"2-3": [0, 1], "<1": [2, 2]}
+    assert s["by_tester_ok_n"] == {"TA": [1, 1], "TB": [0, 1], "TC": [1, 1]}
+    old = [{k: v for k, v in r.items() if k not in ("true_mm", "twist_deg")} for r in rows]
+    assert "no bands" in vc.summarize(old, "x", "d")["presentation"]["note"]

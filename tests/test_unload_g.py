@@ -150,3 +150,58 @@ def test_the_script_refuses():
     assert any("reserved" in p for p in m.problems(argparse.Namespace(
         **{**reh, "seed0": G_SWEEP[0]})))
     assert m.problems(argparse.Namespace(**{**reh, "candidates": None}))
+
+
+def test_the_real_height_at_the_close_is_reported_beside_the_commanded_g():
+    """Revision 3, option (i): G stays the commanded g; the TCP's real height over the believed
+    centre at the close of the grip that held is reported per candidate, the rule unchanged."""
+    def f(g):
+        return zs(100) if g <= 3.0 else zs(40)
+    res = sweep({}, f)
+    plain = ug.select_g(res)
+    close = {g: [g - 1.0 + 0.02 * k for k in range(99)] + [None] for g in res}
+    r = ug.select_g(res, close=close)
+    assert (r["verdict"], r["G_mm"]) == (plain["verdict"], plain["G_mm"]) == ("G", 3.0)
+    assert [{k: v for k, v in s.items() if k != "tcp_at_close"} for s in r["sweep"]] \
+        == plain["sweep"]
+    c = {s["g_mm"]: s["tcp_at_close"] for s in r["sweep"]}[3.0]
+    assert (c["n"], c["of"]) == (99, 100)
+    assert c["median_mm"] == pytest.approx(2.98) and c["median_minus_g_mm"] == pytest.approx(-0.02)
+    assert c["p10_mm"] < c["median_mm"] < c["p90_mm"] and c["min_mm"] == pytest.approx(2.0)
+    assert "tcp_at_close" not in plain["sweep"][0] and "tcp_at_close_what" in r
+    assert ug.close_stats(1.0, [None, None]) == {"n": 0, "of": 2}
+
+
+def test_close_height_reads_the_windows_dz_at_each_close_and_the_held_one():
+    """CloseHeight on a stand-in env: the TCP's world z less env.origin's, read before the
+    command that closes the fingers; `held_mm` the close whose grip held; installed once."""
+    import types
+
+    class Env:
+        def __init__(self):
+            self.stats = {"grip_closes": 0}
+            self.origin = np.array([0.0, 0.0, 0.5])
+            self.arm = types.SimpleNamespace(tcp_site=0)
+            self.data = types.SimpleNamespace(site_xpos=np.array([[0.0, 0.0, 0.503]]))
+            self.noted = 0
+
+        def command(self, action):
+            if action[4] > 0:
+                self.stats["grip_closes"] += 1
+            self.data.site_xpos[0, 2] -= 0.001      # (moves after the read)
+
+        def _note_grip(self):
+            self.noted += 1
+
+    env = Env()
+    rec = ug.CloseHeight.on(env)
+    assert ug.CloseHeight.on(env) is rec                       # installed once
+    env.command(np.array([0, 0, 0, 0, -1.0]))                  # no close: 503 -> 502 mm
+    env.command(np.array([0, 0, 0, 0, 1.0]))                   # a close at +2 mm (a miss)
+    env.command(np.array([0, 0, 0, 0, 1.0]))                   # a close at +1 mm
+    env._note_grip()                                           # that grip held
+    env._note_grip()
+    assert rec.closes == [pytest.approx(2.0), pytest.approx(1.0)]
+    assert rec.held_mm == pytest.approx(1.0) and env.noted == 2
+    rec.clear()
+    assert rec.closes == [] and rec.held_mm is None

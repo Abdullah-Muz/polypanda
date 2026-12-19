@@ -107,3 +107,18 @@ From the CANDIDATE at `v44-candidates` `229fd43` (revision 2). Rehearsed on thro
 - a top-up's place-env reset runs in the locked place's training env for evaluation (`configs/cell_place_r2.yaml`, the bias check's "place" env), not place v2's (not yet trained);
 - the tolerance reading's testers go in turn (i mod 3), its scripted unload is the cell's (ChainRunner's script arm), and it reports the unshifted presentation beside the shifts;
 - the reported models E, I and C put the module relative to the set's belief (as v4.2) rather than in the TCP frame; E is not clipped (as v4.2's E).
+
+## Revision 3 of the text (2026-12-18): the readings above written in; two gaps closed
+
+The user approved (2026-12-18) the proposal `v4_4_prereg_revision3_clarifications.md` as recommended: the readings listed above, and the others the code made (G's sweep env, the probes' agreement, the paired time of the pilot's item 4, the probe seeds in the runbook, the replay's y, the z of section 5's bands), are now the text's (`v44-candidates`, section 14), with no bar changed; and for "the grip placed at g" in G's sweep, option (i): G stays the commanded g, and the real height at the close is recorded and reported per candidate before G is committed. The code changes this needed (tooling, not pre-registered; rehearsed on throwaway seeds 551000-551001 and the existing rehearsal set 551200 only):
+
+| File | What |
+|---|---|
+| `v44_chain.ChainRunner.episode`, `v44_chain.unload_end_place` | Each successful unload's row keeps the module at the unload's end, where the presentation starts: `true_mm` (its true centre in the TCP frame) and `twist_deg` (true rib minus the grip belief's, wrapped), read before the presentation. `scripts/evaluate_unload_v44.py` and `unload_present.UnloadPresentProbe` call the same function (tested equal on the rehearsal set). The chain's summary adds `presentation`: section 5's outcome by tester, z band and twist band on these (`v44_chain.present_summary`), for every arm. |
+| `v44_gates._present_problems` | The pilot's presentation re-run must reproduce probe A's and B's unloads episode by episode on success, failure kind, `time_s` and `grip_belief_mm` (`PROBE_AGREE_KEYS`; a field absent on either side differs), else INCOMPLETE. |
+| `unload_g.CloseHeight`, `unload_g.close_stats`, `select_g(..., close=)`, `scripts/measure_unload_g.py` | Each sweep episode records the TCP's real height over the believed centre at the close of the grip that held (`grip_close_mm`; every close in `closes_mm`): the window's own dz, TCP world z less `env.origin`'s, read just before the closing command. The reading reports it per candidate (`tcp_at_close`: n, median, p10, p90, min, max, median less g) beside the commanded g. The rule does not read it. |
+
+`probes/ur2_pilot_reading.py` keeps its default seed0 730000 (v4.2's): the text now names `--seed0 780600` (A) and `--seed0 780700 --tester TB` (B) in its runbook, and `v44_gates` refuses any other.
+
+**A smoke, not a reading** (throwaway seeds 551000-551001, B2's env for evaluation, 2 episodes a candidate): the script closed about 1.6 mm below its commanded g (g 0: −1.77 and −1.53 mm; g +3: +1.28 and +1.47 mm), and the realized z followed the close (g 0: −1.27, −1.53 mm; g +3: +1.76, +1.47 mm). If the sweep shows the same, the script closes below its target, the case revision 3 names: a policy closing at G sits higher than the qualifying script grips did, by about that offset. The text has the user see this per candidate before G is committed.
+
