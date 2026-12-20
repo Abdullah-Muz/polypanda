@@ -142,6 +142,27 @@ def test_the_verdicts_follow_the_files_bars(tmp_path):
     assert r.report(cells, r.read_bars(ROOT / "docs" / "v4_3_targets.md"))["verdicts"] is False
 
 
+def test_c6_compares_the_unrounded_change(tmp_path, monkeypatch):
+    """2026-12-19: C6's bar is compared with the unrounded change (rounded first, -3.004 %
+    read "no gap" against 3 %); the rounded change is still reported."""
+    r = script("v43_physics_report")
+    cells = {c: fixture(c) for c in ("fair", "v42_seed0", "allrl_seed0")}
+    cmp_ = r._compare(cells["allrl_seed0"], cells["v42_seed0"])
+    assert cmp_["change_pct"] == round(cmp_["change_pct_unrounded"], 2)
+    real = r._compare
+
+    def near(a, b):
+        out = real(a, b)
+        if b is cells["v42_seed0"]:
+            out = {**out, "change_pct": -3.0, "change_pct_unrounded": -3.004}
+        return out
+
+    monkeypatch.setattr(r, "_compare", near)
+    c6 = r.report(cells, r.read_bars(approved_targets(tmp_path)))["C6"]["seed0"]
+    assert c6["change_pct"] == -3.0 and c6["change_pct_unrounded"] == -3.004
+    assert c6["gap_margin_pct"] == 3.0 and c6["gap_found"] is True
+
+
 def refused(main, argv, capsys) -> str:
     assert main(argv) == 1
     out = capsys.readouterr().out
@@ -243,7 +264,7 @@ def one_shot(tmp_path_factory):
         cs.load_policy = real
     pol = {v: {c: pol[v][c][player] for c in pol[v]} for v in pol}
     common = {"set": "final", "set_digest": ev.DIGESTS["final"],
-              "cells": {c.name: c.as_dict() for c in cells}, "lock": {"judged_unit": "every_cell"},
+              "cells": {c.name: c.as_dict() for c in cells}, "lock": {"judged_unit": "hybrid"},
               "variants": variants, "one_shot": True, "git": {}, "stretch": False}
     R = {**common, "kind": "rules", "results": rules, "bar": ev.choose_bar(rules)}
     P = {**common, "kind": "policy", "policy_seed": 0, "results": pol, "policy": {}}
@@ -263,7 +284,7 @@ def test_figures_7_1_to_7_3(one_shot, tmp_path):
     d71, d72, d73 = (json.loads((tmp_path / f"v43_fig7_{k}.json").read_text()) for k in "123")
     j = ev.judge_seed(one_shot["P"]["results"], one_shot["R"]["results"], one_shot["R"]["bar"],
                       ["s45", "v43"])
-    assert d71["unit"] == "every_cell" and d73["unit"] == "pooled" and not d73["binding"]
+    assert d71["unit"] == "hybrid" and d73["unit"] == "pooled" and not d73["binding"]
     for v in ("s45", "v43"):
         # 7.1, the binding unit: each cell the report's per-cell judgement against its own bar
         s = d71["scenarios"][v]["seed0"]
@@ -275,10 +296,18 @@ def test_figures_7_1_to_7_3(one_shot, tmp_path):
             assert x["verdict"] == pc["verdict"] and x["n"] == 4      # 2 shifts x 2 lengths
             assert (x["S1"], x["S2"], x["S3"]) == (pc["S1"]["met"], pc["S2"]["met"],
                                                    pc["S3"]["met"])
-        # the seed's verdict is its weakest cell's, and the figure names that cell
-        assert s["verdict"] == j[v]["every_cell"]["verdict"]
-        assert s["cells"][s["weakest_cell"]]["verdict"] == s["verdict"]
-        assert all(f.RANK[x["verdict"]] >= f.RANK[s["verdict"]] for x in s["cells"].values())
+        # the seed's verdict is the binding unit's (hybrid, 2026-12-19): a miss if any cell
+        # misses, and then the figure's weakest cell is a miss; the win from the pooled S2
+        assert s["verdict"] == j[v]["hybrid"]["verdict"]
+        assert s["every_cell_verdict"] == j[v]["every_cell"]["verdict"]
+        assert s["pooled_mean_%"] == j[v]["pooled"]["S2"]["mean_%"]
+        assert s["pooled_S2"] == j[v]["pooled"]["S2"]["met"]
+        any_miss = any(x["verdict"] == "miss" for x in s["cells"].values())
+        assert (s["verdict"] == "miss") == any_miss
+        assert (s["cells"][s["weakest_cell"]]["verdict"] == "miss") == any_miss
+        assert s["cells"][s["weakest_cell"]]["ci95_%"][0] == min(
+            x["ci95_%"][0] for x in s["cells"].values()
+            if (x["verdict"] == "miss") == any_miss)
         # 7.3, the pooled reading (Table 7.2): the report's pooled pairing
         p = d73["scenarios"][v]["seed0"]
         assert p["mean_%"] == pytest.approx(j[v]["pooled"]["S1"]["mean_%"], abs=1e-3)
@@ -308,8 +337,8 @@ def test_the_figures_refuse(one_shot, tmp_path, capsys):
              "set_digest: the rules'": (R, {**P, "set_digest": "y"}),
              "holds the run of seed 1": (R, {**P, "policy_seed": 1}),
              "no per-tester loads": (R, copy.deepcopy(P)),
-             "not 'every_cell'": ({**R, "lock": {"judged_unit": "pooled"}},
-                                  {**P, "lock": {"judged_unit": "pooled"}})}
+             "not 'hybrid'": ({**R, "lock": {"judged_unit": "every_cell"}},
+                              {**P, "lock": {"judged_unit": "every_cell"}})}
     for c in cases["no per-tester loads"][1]["results"]["s45"].values():
         c["mean"].pop("loads_A")
     for msg, (r_, p_) in cases.items():

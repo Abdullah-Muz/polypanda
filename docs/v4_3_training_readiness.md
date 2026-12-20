@@ -93,6 +93,7 @@ If the machine is busier and PPO drops to about 500 steps/s, a round is about 3.
 - **Default as committed before the decision:** none (TBD); both units are computed and reported.
 - **Coordinator's recommendation: every_cell.** Decision 8 is one scheduler per seed for every cell, and every_cell is the reading that supports that claim: no cell may be worse than its bar by the margin. Power is not the issue (4,000 paired shifts per cell). Its cost falls mostly on the win, which the plan already expects to be unlikely (section 8: a tie in S-45, at best a small win in S-v43). If the user wants the win to stay reachable, the third option keeps the every-cell guard and judges the win pooled.
 - **Decided by the user, 2026-12-11:** **every_cell** is binding; pooled is computed and reported (the write-up's Table 7.2). The hybrid is not chosen and not implemented. Recorded in [v4_3_targets.md](v4_3_targets.md) section 5.3, as `v43_eval.JUDGED_UNIT`, and in the scheduler lock's form (`configs/scheduler_locks.yaml`): `v43_lock.entry_problems` refuses a lock whose `judged_unit` is not `every_cell`.
+  *Noted 2026-12-19: superseded by the user's decision of 2026-12-19, before any v4.3 data and before the targets' approval ([v4_3_plan.md](v4_3_plan.md) section 13, the verdict rule; targets U9): the hybrid is now binding and implemented (`judged_unit: hybrid`: S1 and S3 in every cell, S2 and S3 pooled), with S1's sign clause against a 55 % margin. The record above is kept as written.*
 
 ### (e) Figure 6.1's input: the validation paired with svf (`eval_paired_svf`)
 

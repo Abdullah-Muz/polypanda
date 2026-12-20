@@ -16,18 +16,25 @@
 - **Per-shift results** are kept (judged modules per hour, skipped retests, makespan, modules
   not tested) so that any two players can be paired shift by shift, with a digest per block.
 - **The judgement** (`judge`, plan 7.2): S1 non-inferiority (mean paired difference in judged
-  modules per hour, per shift as a %, its 95 % t-interval's lower end above `S1_MARGIN`, and not
-  significantly more shifts worse than better: exact two-sided sign test on the shifts that
-  differ, p < 0.05 with more worse misses), S2 win (mean at least `S2_MARGIN`, the interval
-  wholly above 0), S3 quality (skipped retests per shift at most the bar's + `S3_SKIP`);
-  verdict win / tie / miss. Wilson 95 % intervals on every share. The margins are decision 9's
-  (approved 2026-12-10); nothing here depends on a Timing file.
+  modules per hour, per shift as a %, its 95 % t-interval's lower end above `S1_MARGIN`, and the
+  share of the differing shifts that are worse not significantly above `S1_WORSE_SHARE`, 55 %:
+  one-sided exact binomial test at `S1_SIGN_ALPHA`, 2.5 %; with 4,000 differing shifts, 2,263 or
+  more worse misses), S2 win (mean at least `S2_MARGIN`, the interval wholly above 0), S3
+  quality (skipped retests per shift at most the bar's + `S3_SKIP`); verdict win / tie / miss.
+  The two-sided sign test (no margin) is still reported. Wilson 95 % intervals on every share.
+  The margins are decision 9's (approved 2026-12-10); the sign clause's 55 % margin was decided
+  by the user on 2026-12-19, before any v4.3 data (docs/v4_3_plan.md section 13). Nothing here
+  depends on a Timing file.
 
 The judged unit (`UNITS`): "pooled" judges each judged variant over every cell and both
 lengths together (each (cell, shift) a paired unit, each against its own cell's bar);
-"every_cell" requires the verdict's checks in each cell separately. Both are always computed;
-which one is binding is fixed in v4_3_targets.md and the scheduler lock (`judged_unit`):
-`JUDGED_UNIT`, "every_cell" (decided by the user on 2026-12-11).
+"every_cell" requires the verdict's checks in each cell separately (a win only if every cell
+wins); "hybrid" is no cell worse and the win pooled: a miss if any cell fails S1 or S3, a win
+if no cell does and the pooled S2 and S3 hold, a tie otherwise (the pooled S1 is reported, not
+part of the verdict). All three are always computed; which one is binding is fixed in
+v4_3_targets.md and the scheduler lock (`judged_unit`): `JUDGED_UNIT`, "hybrid" (option (e) of
+the verdict-rule analysis, decided by the user on 2026-12-19 before any v4.3 data and before
+the targets' approval; it supersedes "every_cell", decided on 2026-12-11).
 """
 
 from __future__ import annotations
@@ -87,11 +94,18 @@ PER_SHIFT = ("jph", "skipped", "makespan", "not_tested")
 S1_MARGIN = -0.5          # % : the 95 % interval's lower end above this
 S2_MARGIN = 0.5           # % : the mean at least this, the interval wholly above 0
 S3_SKIP = 0.05            # skipped retests per shift above the bar's
-ALPHA = 0.05
-UNITS = ("pooled", "every_cell")
-# the binding unit, decided by the user on 2026-12-11 (docs/v4_3_targets.md section 5.3;
-# docs/v4_3_training_readiness.md section 3 (d)): every cell; pooled is computed and reported
-JUDGED_UNIT = "every_cell"
+ALPHA = 0.05              # the two-sided sign test's level (reported; no longer in S1)
+# S1's sign clause (decided by the user on 2026-12-19, option (e), before any v4.3 data): a miss
+# if the share of differing shifts worse is significantly above 55 % (one-sided exact binomial
+# test at 2.5 %), replacing "more worse and two-sided p < 0.05", which failed level schedulers
+S1_WORSE_SHARE = 0.55
+S1_SIGN_ALPHA = 0.025
+UNITS = ("pooled", "every_cell", "hybrid")
+# the binding unit (docs/v4_3_targets.md section 5.3; docs/v4_3_plan.md section 13,
+# 2026-12-19): "hybrid", no cell worse (S1 and S3 in every cell), the win pooled (S2 and S3
+# pooled); every cell and pooled are computed and reported. Decided by the user on 2026-12-19,
+# superseding "every_cell" (2026-12-11, U4).
+JUDGED_UNIT = "hybrid"
 
 
 def scenario_of(variant: str, n: int, stretch: bool = False) -> Scenario:
@@ -387,6 +401,22 @@ def sign_test(b: int, c: int) -> float:
     return min(1.0, 2 * sum(math.comb(n, i) for i in range(min(b, c) + 1)) / 2 ** n)
 
 
+def worse_share_p(worse: int, differing: int, share: float = S1_WORSE_SHARE) -> float:
+    """The one-sided exact binomial p-value of `worse` or more worse among `differing` shifts
+    if each differing shift were worse with probability `share`: P(X >= worse)."""
+    from scipy import stats
+    if differing == 0 or worse == 0:
+        return 1.0
+    return float(stats.binom.sf(worse - 1, differing, share))
+
+
+def worse_share_limit(differing: int, share: float = S1_WORSE_SHARE,
+                      alpha: float = S1_SIGN_ALPHA) -> int:
+    """The fewest worse shifts among `differing` that miss S1's sign clause (4,000: 2,263)."""
+    from scipy import stats
+    return int(stats.binom.isf(alpha, differing, share)) + 1
+
+
 def t_interval(x: np.ndarray) -> list[float]:
     """[mean, low, high]: the 95 % t-interval of the mean (as the feasibility prototype)."""
     from scipy import stats
@@ -417,16 +447,26 @@ def paired(pol: Sequence[float], base: Sequence[float]) -> dict:
 
 
 def judge(pol_jph, bar_jph, pol_skipped, bar_skipped) -> dict:
-    """S1, S2, S3 and the verdict (plan 7.2, the margins of decision 9)."""
+    """S1, S2, S3 and the verdict (plan 7.2, the margins of decision 9; S1's sign clause with
+    the 55 % margin of 2026-12-19)."""
     pr = paired(pol_jph, bar_jph)
     lo = pr["ci95_%"][0]
-    s1 = lo > S1_MARGIN and not (pr["worse"] > pr["better"] and pr["sign_test_p"] < ALPHA)
+    diff = pr["better"] + pr["worse"]
+    wp = worse_share_p(pr["worse"], diff)
+    sign_ok = wp > S1_SIGN_ALPHA                 # p <= 2.5 %: significantly above 55 %
+    s1 = lo > S1_MARGIN and sign_ok
     s2 = pr["mean_%"] >= S2_MARGIN and lo > 0
     n = len(pol_skipped)
     sp, sb = float(np.sum(pol_skipped)) / n, float(np.sum(bar_skipped)) / n
     shifts_skip = int(np.sum(np.asarray(pol_skipped) > 0))
     s3 = sp <= sb + S3_SKIP + 1e-12
-    return {"S1": {**pr, "margin_%": S1_MARGIN, "met": bool(s1)},
+    return {"S1": {**pr, "margin_%": S1_MARGIN,
+                   "worse_share_margin": S1_WORSE_SHARE,
+                   "worse_share_of_differing": round(pr["worse"] / diff, 4) if diff else None,
+                   "worse_share_p": round(wp, 6), "worse_share_limit":
+                   worse_share_limit(diff) if diff else None,
+                   "interval_met": bool(lo > S1_MARGIN), "sign_met": bool(sign_ok),
+                   "met": bool(s1)},
             "S2": {"mean_%": pr["mean_%"], "ci95_%": pr["ci95_%"], "margin_%": S2_MARGIN,
                    "met": bool(s2)},
             "S3": {"skipped_per_shift": round(sp, 4), "bar_skipped_per_shift": round(sb, 4),
@@ -482,8 +522,9 @@ def judge_seed(policy: dict, rules: dict, bar: dict, variants: Sequence[str],
                judged: Sequence[str] = JUDGED) -> dict:
     """One training seed's judgement. `policy`: {variant: {cell: summary}} of the policy;
     `rules`: the same shape, {player: summary} per cell; `bar`: {variant: {cell: rule}}.
-    Per variant: pooled and every_cell S1-S3 against the bar (judged variants; the others
-    reported the same way, no verdict), per cell and per length, and S4 (against svf, lw, the
+    Per variant: pooled S1-S3 and the every_cell and hybrid verdicts (`units_of`) against the
+    bar (judged variants; the others reported the same way, no verdict), per cell and per
+    length, and S4 (against svf, lw, the
     best rule picked on these shifts, the look-aheads and the offline best where run; the
     choices, decisions and invalid choices, utilisation and robot waiting)."""
     out: dict = {}
@@ -511,16 +552,35 @@ def judge_seed(policy: dict, rules: dict, bar: dict, variants: Sequence[str],
                            "policy_mean": pol["mean"], "bar_mean": base["mean"],
                            "choices": pol.get("choices")}
         pooled = judge(pol_j, bar_j, pol_s, bar_s)
-        every = all(per_cell[c]["verdict"] != "miss" for c in cells)
-        every_win = all(per_cell[c]["verdict"] == "win" for c in cells)
         res = {"judged": v in judged, "pooled": pooled,
-               "every_cell": {"verdict": "win" if every_win else "tie" if every else "miss",
-                              "cells": {c: per_cell[c]["verdict"] for c in cells}},
+               **units_of(per_cell, pooled),
                "per_cell": per_cell, "per_length": _per_length(policy[v], rules[v], bar[v])}
         if v not in judged:
             res["pooled"]["verdict"] = f"reported, no bar ({res['pooled']['verdict']} if judged)"
         out[v] = res
     return out
+
+
+def units_of(per_cell: dict, pooled: dict) -> dict:
+    """The verdicts of the cell-wise units from the per-cell and pooled judgements:
+    - "every_cell": win if every cell wins, tie if no cell misses, else miss;
+    - "hybrid" (binding, 2026-12-19): miss if any cell fails S1 or S3 (no cell worse); win if
+      none does and the pooled S2 and S3 hold (the win judged pooled); tie otherwise. The pooled
+      S1 is reported and not part of it."""
+    cells = list(per_cell)
+    verdicts = {c: per_cell[c]["verdict"] for c in cells}
+    no_miss = all(v != "miss" for v in verdicts.values())
+    every_win = all(v == "win" for v in verdicts.values())
+    failed = [c for c in cells if not (per_cell[c]["S1"]["met"] and per_cell[c]["S3"]["met"])]
+    pooled_win = bool(pooled["S2"]["met"] and pooled["S3"]["met"])
+    return {"every_cell": {"verdict": "win" if every_win else "tie" if no_miss else "miss",
+                           "cells": verdicts},
+            "hybrid": {"verdict": "miss" if failed else "win" if pooled_win else "tie",
+                       "cells": verdicts, "cells_failing_S1_or_S3": failed,
+                       "pooled_S2": bool(pooled["S2"]["met"]),
+                       "pooled_S3": bool(pooled["S3"]["met"]),
+                       "pooled_mean_%": pooled["S2"]["mean_%"],
+                       "pooled_ci95_%": pooled["S2"]["ci95_%"]}}
 
 
 def _per_length(pol_v: dict, rules_v: dict, bar_v: dict) -> dict:

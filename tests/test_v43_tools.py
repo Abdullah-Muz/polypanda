@@ -336,7 +336,7 @@ def _entry_for(run: Path) -> dict:
             "seeds": {0: sha, 1: [h, h], 2: [h, h]}, "timings": {c: h for c in ev.EVAL_CELLS},
             "training_timings": {}, "baselines": {"file": "results/none.json", "sha256": h},
             "sets": {"final": ev.DIGESTS["final"], "stretch": ev.DIGESTS["stretch"]},
-            "judged_unit": "every_cell"}
+            "judged_unit": "hybrid"}
 
 
 def test_the_one_shot_checks_against_a_lock(smoke, tmp_path):
@@ -379,15 +379,15 @@ def test_the_report_pairs_per_seed(smoke):
     ev.attach_lengths(pol, shifts)
     pol = {v: {c: pol[v][c][player] for c in pol[v]} for v in pol}
     common = {"set": "final", "set_digest": "TEST", "cells": {c.name: c.as_dict() for c in cells},
-              "lock": {"judged_unit": "every_cell"}, "variants": variants, "one_shot": True,
+              "lock": {"judged_unit": "hybrid"}, "variants": variants, "one_shot": True,
               "git": {}, "stretch": False}
     R = {**common, "kind": "rules", "results": rules, "bar": ev.choose_bar(rules)}
     P = {**common, "kind": "policy", "results": pol, "policy": {"run": "smoke"}}
     out = r.report(R, {"seed0": P})
     s = out["seeds"]["seed0"]
-    assert out["bars_apply"] and out["judged_unit"] == "every_cell"
+    assert out["bars_apply"] and out["judged_unit"] == "hybrid"
     assert set(s["verdict"]) == {"s45", "v43"}
-    assert s["verdict"]["s45"] == s["judgement"]["s45"]["every_cell"]["verdict"]
+    assert s["verdict"]["s45"] == s["judgement"]["s45"]["hybrid"]["verdict"]
     with pytest.raises(SystemExit, match="set_digest"):
         r.report(R, {"seed0": {**P, "set_digest": "OTHER"}})
     with pytest.raises(SystemExit, match="one-shot"):

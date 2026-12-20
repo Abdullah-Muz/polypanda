@@ -212,6 +212,45 @@ def test_the_verdicts():
     assert r["S1"]["ci95_%"][0] > ev.S1_MARGIN and r["S1"]["sign_test_p"] < 0.05
     assert not r["S1"]["met"] and r["verdict"] == "miss"
     assert r["S1"]["better_share_wilson_95"][1] < 0.5
+    assert r["S1"]["interval_met"] and not r["S1"]["sign_met"]
+
+
+# --- S1's sign clause with the 55 % margin (option (e), decided by the user on 2026-12-19) ------
+def _split(n: int, worse: int, down: float = 0.1, up: float = 0.1) -> tuple:
+    """n shifts against a flat bar of 40: `worse` of them `down` % below it, the rest `up` %
+    above (numbers that survive summarize_rows' rounding)."""
+    bar = np.full(n, 40.0)
+    pol = bar.copy()
+    pol[:worse] *= 1 - down / 100
+    pol[worse:] *= 1 + up / 100
+    return pol, bar
+
+
+def test_s1_sign_clause_margin_boundary():
+    # the analysis's threshold (v4_3_verdict_rule_options.md section 4): 2,263 of 4,000 misses
+    assert ev.S1_WORSE_SHARE == 0.55 and ev.S1_SIGN_ALPHA == 0.025
+    assert ev.worse_share_limit(4000) == 2263
+    for n in (400, 4000, 28000):
+        k = ev.worse_share_limit(n)
+        assert ev.worse_share_p(k, n) <= ev.S1_SIGN_ALPHA < ev.worse_share_p(k - 1, n)
+    assert ev.worse_share_p(0, 0) == 1.0 and ev.worse_share_p(0, 10) == 1.0
+    z = np.zeros(4000)
+    for worse, met in ((2262, True), (2263, False)):
+        pol, bar = _split(4000, worse)
+        r = ev.judge(pol, bar, z, z)
+        s1 = r["S1"]
+        assert s1["interval_met"] and s1["ci95_%"][0] > ev.S1_MARGIN
+        assert (s1["sign_met"], s1["met"]) == (met, met), (worse, s1)
+        assert s1["worse"] == worse and s1["worse_share_limit"] == 2263
+        assert r["verdict"] == ("tie" if met else "miss")
+    # as written before 2026-12-19 (two-sided sign test, no margin), 2,262 of 4,000 worse
+    # (56.6 %) and even 2,063 (51.6 %) missed: a level scheduler failed on noise
+    assert ev.sign_test(2063, 1937) < ev.ALPHA
+    r = ev.judge(*_split(4000, 2063), z, z)
+    assert r["S1"]["met"] and r["verdict"] == "tie"
+    # small frequent losses, rare large gains: 56 % of shifts worse, mean about +0.6 %: a win
+    r = ev.judge(*_split(4000, 2240, down=0.1, up=1.5), z, z)
+    assert r["S1"]["met"] and r["S2"]["met"] and r["verdict"] == "win"
 
 
 def _summary(jph, skipped=None, index="all", lengths=None):
@@ -251,9 +290,80 @@ def test_judge_seed_pools_cells_and_reads_each_cell():
     assert j["judged"] and j["per_cell"]["a"]["verdict"] == "win"
     assert j["per_cell"]["b"]["verdict"] == "miss"
     assert j["every_cell"]["verdict"] == "miss"
+    assert j["hybrid"]["verdict"] == "miss" and j["hybrid"]["cells_failing_S1_or_S3"] == ["b"]
     assert j["pooled"]["S1"]["n"] == 2 * n
     assert set(j["per_length"]) == {"30", "40"}
     assert j["per_cell"]["a"]["S4"]["vs_look8"]["n"] == 10
+
+
+# --- the binding unit: no cell worse, the win pooled (option (e), the user, 2026-12-19) ---------
+def _seven(means: dict[str, float], n: int = 400, skipped: dict[str, float] | None = None,
+           spread: float = 0.2) -> dict:
+    """judge_seed on the seven evaluation cells, each cell's per-shift difference its mean
+    +/- `spread` % on alternate shifts (so half the shifts sit each side of the mean), a flat
+    bar of 40; `skipped`: the policy's extra skipped retests per shift in a cell."""
+    lengths = [30] * (n // 2) + [40] * (n // 2)
+    rules, policy = {}, {}
+    for c in ev.EVAL_CELLS:
+        d = means[c] + np.where(np.arange(n) % 2 == 0, spread, -spread)
+        bar = np.full(n, 40.0)
+        pol = np.round(bar * (1 + d / 100), 4)
+        sk = [skipped.get(c, 0.0) if skipped else 0.0] * n
+        rules[c] = {"svf-imm": _summary(list(bar), lengths=lengths)}
+        policy[c] = _summary(list(pol), skipped=[0] * n, lengths=lengths)
+        policy[c]["per_shift"]["skipped"] = sk
+    bar = {"s45": dict.fromkeys(ev.EVAL_CELLS, "svf-imm")}
+    return ev.judge_seed({"s45": policy}, {"s45": rules}, bar, ["s45"])["s45"]
+
+
+def test_the_binding_unit_is_hybrid():
+    assert ev.JUDGED_UNIT == "hybrid" and ev.UNITS == ("pooled", "every_cell", "hybrid")
+
+
+def test_hybrid_a_level_scheduler_ties():
+    j = _seven(dict.fromkeys(ev.EVAL_CELLS, 0.0))
+    assert j["hybrid"]["verdict"] == "tie" and j["hybrid"]["cells_failing_S1_or_S3"] == []
+    assert j["every_cell"]["verdict"] == "tie" and j["pooled"]["verdict"] == "tie"
+    assert all(pc["S1"]["met"] for pc in j["per_cell"].values())
+    j = _seven(dict.fromkeys(ev.EVAL_CELLS, 0.0), spread=0.0)       # identical to the bar
+    assert j["hybrid"]["verdict"] == "tie" and j["per_cell"]["fair"]["S1"]["equal"] == 400
+
+
+def test_hybrid_one_cell_at_minus_1_misses_whatever_the_pool():
+    means = dict.fromkeys(ev.EVAL_CELLS, 0.8)
+    means["v42_seed1"] = -1.0
+    j = _seven(means)
+    pooled = j["pooled"]
+    assert pooled["S2"]["mean_%"] >= 0.5 and pooled["S2"]["met"] and pooled["verdict"] == "win"
+    assert j["hybrid"]["pooled_S2"]                    # the pool alone would call it a win
+    assert j["hybrid"]["verdict"] == "miss"
+    assert j["hybrid"]["cells_failing_S1_or_S3"] == ["v42_seed1"]
+    assert j["per_cell"]["v42_seed1"]["S1"]["ci95_%"][0] < ev.S1_MARGIN
+    assert j["every_cell"]["verdict"] == "miss"
+
+
+def test_hybrid_one_cell_over_the_skip_allowance_misses():
+    j = _seven(dict.fromkeys(ev.EVAL_CELLS, 1.0), skipped={"fair": 0.1})
+    assert j["pooled"]["S3"]["met"] and j["pooled"]["verdict"] == "win"   # 0.1 / 7 pooled
+    assert not j["per_cell"]["fair"]["S3"]["met"]
+    assert j["hybrid"]["verdict"] == "miss" and j["hybrid"]["cells_failing_S1_or_S3"] == ["fair"]
+
+
+def test_hybrid_uneven_gains_win_pooled():
+    means = dict.fromkeys(ev.EVAL_CELLS, 0.4)
+    means["fair"] = 1.5                                 # the analysis's uneven case
+    j = _seven(means)
+    assert j["per_cell"]["fair"]["verdict"] == "win"
+    assert all(j["per_cell"][c]["verdict"] == "tie" for c in ev.EVAL_CELLS if c != "fair")
+    assert j["every_cell"]["verdict"] == "tie"          # as written: no win
+    assert j["hybrid"]["pooled_S2"] and j["hybrid"]["pooled_S3"]
+    assert j["hybrid"]["verdict"] == "win"
+    assert j["hybrid"]["pooled_mean_%"] == j["pooled"]["S2"]["mean_%"] >= ev.S2_MARGIN
+
+
+def test_hybrid_no_win_below_the_pooled_margin():
+    j = _seven(dict.fromkeys(ev.EVAL_CELLS, 0.45))
+    assert not j["hybrid"]["pooled_S2"] and j["hybrid"]["verdict"] == "tie"
 
 
 # --- the scheduler lock --------------------------------------------------------------------------
@@ -264,7 +374,7 @@ def good_entry() -> dict:
             "timings": {c: h for c in ev.EVAL_CELLS}, "training_timings": {"loo_pick_seed0": h},
             "baselines": {"file": "results/v4/v43_baselines/dev.json", "sha256": h},
             "sets": {"final": ev.DIGESTS["final"], "stretch": ev.DIGESTS["stretch"]},
-            "judged_unit": "every_cell"}
+            "judged_unit": "hybrid"}
 
 
 def test_the_lock_file_has_no_entry_yet_and_its_form_is_checked():
@@ -280,8 +390,10 @@ def test_the_lock_file_has_no_entry_yet_and_its_form_is_checked():
                         ({"sets": {"final": "000000000000", "stretch": ev.DIGESTS["stretch"]}},
                          "not the committed"),
                         ({"judged_unit": "best_cell"}, "judged_unit"),
-                        # the binding unit, decided by the user on 2026-12-11
-                        ({"judged_unit": "pooled"}, "the binding unit is 'every_cell'")):
+                        # the binding unit, decided by the user on 2026-12-19 (superseding
+                        # every_cell, 2026-12-11)
+                        ({"judged_unit": "pooled"}, "the binding unit is 'hybrid'"),
+                        ({"judged_unit": "every_cell"}, "the binding unit is 'hybrid'")):
         e = {**good_entry(), **change}
         assert any(msg in p for p in lk.entry_problems(e)), (change, lk.entry_problems(e))
     e = good_entry()
