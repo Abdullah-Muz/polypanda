@@ -522,11 +522,11 @@ The learned cell (learned door on testers A and B, learned insertion on A, B and
 
 ## v4.3: a learned scheduler for the test cell
 
-<!-- TODO(v4.3 prose): delete this banner at the v4.3 tag. The v4.3 write-up skeleton (branch v43-writeup-tools): the sections, tables and figures of docs/v4_3_writeup_outline.md (on v42-figures). Every model and physics table marker is filled by scripts/fill_v43_writeup.py from the committed final reports (scripts/scheduler_v43_report.py --out; scripts/v43_physics_report.py --json); every prose and figure marker is written or rendered by hand. Development readings (the development set, the physics development shifts 100-119) appear only where labelled as development readings, never in a result table. Checklist: docs/v4_3_release_checklist.md. -->
+<!-- TODO(v4.3 prose): delete this banner at the v4.3 tag. The v4.3 write-up skeleton (branch v43-writeup-tools2): the sections, tables and figures of docs/v4_3_writeup_outline.md (on v42-figures). Every model and physics table marker is filled by scripts/fill_v43_writeup.py from the committed final reports (scripts/scheduler_v43_report.py --out; scripts/v43_physics_report.py --json); every prose and figure marker is written or rendered by hand. Development readings (the development set, the physics development shifts 100-119) appear only where labelled as development readings, never in a result table. Checklist: docs/v4_3_release_checklist.md. -->
 
 TODO(v4.3 prose): the opening paragraph: what v4.3 learns (which tester the robot serves next, and what it loads there), what stays scripted (the presentation; the unload, outcome S), who carries C1 (the learned skills, mostly v4.1's door and insertion) and that C6 is the scheduler's own physics number ([v4_3_plan.md](v4_3_plan.md) section 8).
 
-**How it is judged** ([v4_3_targets.md](v4_3_targets.md) section 5, committed before training). In the cell model, on the final set (2,000 shifts of 30 modules and 2,000 of 40, the same shifts for every policy), each training seed against each evaluation cell's bar: the best of svf, lw, srt, ect and svf without one tester on the development set, fixed before training (decision 4). The per-shift difference is 100 (policy / bar − 1) % in judged modules per hour. S1: the 95 % t-interval's lower end above −0.5 %, and not significantly more shifts worse than better (exact sign test). S2 (the win): the mean at least +0.5 %, the interval above 0. S3: skipped retests per shift no more than the bar's + 0.05. A cell's verdict is win (S1, S2, S3), tie (S1, S3) or miss. **The binding unit is every cell** (decided by the user on 2026-12-11): a seed's verdict per judged scenario is its weakest cell's. The pooled reading (every cell and both lengths together) is computed and reported in Table 7.2, never as the verdict.
+**How it is judged** ([v4_3_targets.md](v4_3_targets.md) section 5, committed before training; the verdict rule decided by the user on 2026-12-19, before any v4.3 data and before the targets' approval, U9). In the cell model, on the final set (2,000 shifts of 30 modules and 2,000 of 40, the same shifts for every policy), each training seed against each evaluation cell's bar: the best of svf, lw, srt, ect and svf without one tester on the development set, fixed before training (decision 4). The per-shift difference is 100 (policy / bar − 1) % in judged modules per hour. S1: the mean paired difference's 95 % t-interval's lower end above −0.5 %, and the share of the differing shifts that are worse not significantly above 55 % (one-sided exact binomial test at 2.5 % on the shifts that differ; with 4,000 differing shifts, 2,263 or more worse misses); the exact two-sided sign test is reported. S2 (the win): the mean at least +0.5 %, its 95 % interval wholly above 0. S3: skipped retests per shift no more than the bar's + 0.05. **The binding unit is no cell worse, the win pooled** (`hybrid`, decided by the user on 2026-12-19, superseding every cell of 2026-12-11). Per seed and judged scenario: **win** (S1 and S3 in every cell, and S2 and S3 pooled over the cells), **tie** (S1 and S3 in every cell, no pooled S2), **miss** (S1 or S3 fails in any cell). Each cell's own S1-S3 and verdict (Table 7.1), the every-cell verdict (a win only if every cell wins) and the pooled verdict (every cell and both lengths together; its S1 reported, not part of the verdict) are reported beside it (Table 7.2), never as the verdict.
 
 ### The bar and the training (development readings, not results)
 
@@ -536,23 +536,23 @@ TODO(v4.3 prose): Table 5.1 and 5.2 (the baselines and the bar per cell on the d
 
 ### The model one-shot: the result
 
-**Table 7.1, the binding unit: every cell.** Per seed and judged scenario, the verdict (its weakest cell's) and the weakest cell.
+**Table 7.1, the binding unit: no cell worse, the win pooled.** Per seed and judged scenario, the verdict, the cells that fail S1 or S3 (any one makes a miss), the weakest cell's S1 (a failing cell first, then the lowest lower end of the interval) and the pooled S2 and S3 (both make a win when no cell fails).
 
-| Seed | Scenario | Verdict, every cell (binding) | Cells win / tie / miss | Weakest cell (its bar) | Its mean against the bar (95 % interval) |
-|---|---|---|---|---|---|
-| TODO(v4.3 model): Table 7.1 summary, one row per seed and judged scenario |
-
-**Table 7.1, every cell** (4,000 paired shifts each; skipped retests per shift, policy against the bar's).
-
-| Seed | Scenario | Cell | Bar | Mean against the bar (95 % interval) | Shifts better / worse (sign test p) | Skipped retests per shift, policy / bar | S1 / S2 / S3 | Verdict |
+| Seed | Scenario | Verdict (binding) | Cells failing S1 or S3 | Weakest cell (its bar) | Its S1: mean against the bar (95 % interval); the differing shifts worse (p against 55 %; two-sided p) | Pooled: mean against the bars (95 % interval) | Pooled skipped retests per shift, policy / bars | Pooled S2 / S3 |
 |---|---|---|---|---|---|---|---|---|
-| TODO(v4.3 model): Table 7.1 every cell, one row per seed, judged scenario and cell |
+| TODO(v4.3 model): Table 7.1, the binding unit, one row per seed and judged scenario |
 
-**Table 7.2, pooled** over the seven cells and both lengths (28,000 paired shifts per scenario, each against its own cell's bar). Reported, **not binding**.
+**Table 7.1, each cell** (4,000 paired shifts each; skipped retests per shift, policy against the bar's). A cell's S1 and S3 decide a miss; its own verdict is reported.
 
-| Seed | Scenario | Mean against the bars (95 % interval) | Shifts better / worse (sign test p) | Skipped retests per shift, policy / bars | S1 / S2 / S3 | Verdict if it were binding |
-|---|---|---|---|---|---|---|
-| TODO(v4.3 model): Table 7.2 pooled, one row per seed and judged scenario |
+| Seed | Scenario | Cell | Bar | Mean against the bar (95 % interval) | Shifts better / worse (the differing shifts worse, p against 55 %; two-sided p) | Skipped retests per shift, policy / bar | S1 / S2 / S3 | Cell's verdict |
+|---|---|---|---|---|---|---|---|---|
+| TODO(v4.3 model): Table 7.1 each cell, one row per seed, judged scenario and cell |
+
+**Table 7.2, the every-cell and pooled verdicts**, reported beside the binding one, **not binding**: the every-cell verdict (a win only if every cell wins; the cells' verdicts counted), and the pooled S1-S3 and verdict over the seven cells and both lengths (28,000 paired shifts per scenario, each against its own cell's bar; the pooled S1, with the 55 % margin, is not part of the binding verdict).
+
+| Seed | Scenario | Every-cell verdict | Cells win / tie / miss | Pooled: mean against the bars (95 % interval) | Shifts better / worse (the differing shifts worse, p against 55 %; two-sided p) | Skipped retests per shift, policy / bars | Pooled S1 / S2 / S3 | Pooled verdict |
+|---|---|---|---|---|---|---|---|---|
+| TODO(v4.3 model): Table 7.2, the every-cell and pooled verdicts, one row per seed and judged scenario |
 
 **Table 7.3, S4 (reported, no bar):** the policy against svf exactly as v4.2 runs it, lw, the best rule picked after the fact on the final set, the 8- and 32-future look-aheads and the offline best (the searches on their subsets: 200, 50 and 200 shifts), per cell, mean paired difference in % (95 % interval); and the share of its choices svf would make (Wilson 95 %). The offline best is an upper bound, not a baseline to beat.
 
@@ -562,15 +562,21 @@ TODO(v4.3 prose): Table 5.1 and 5.2 (the baselines and the bar per cell on the d
 
 **Table 7.4, S-v43 at 2 % and 10 % false fails** (reported, no bar), pooled over the cells.
 
-| Seed | Scenario | Mean against the bars (95 % interval) | Shifts better / worse (sign test p) | Skipped retests per shift, policy / bars |
+| Seed | Scenario | Mean against the bars (95 % interval) | Shifts better / worse (the differing shifts worse, p against 55 %; two-sided p) | Skipped retests per shift, policy / bars |
 |---|---|---|---|---|
 | TODO(v4.3 model): Table 7.4, one row per seed and reported scenario |
 
-<!-- TODO(v4.3 model): the source of Tables 7.1-7.4 (the committed report's path) -->
+**Table 7.5, decision 3's gate** ([v4_3_targets.md](v4_3_targets.md) U11, decided by the user on 2026-12-19, before any v4.3 data): whether the v4.3 tester change is built into physics. The same hybrid rule, **against svf-imm** in every cell (not the bar), in S-v43 at 5 %, on the final set, with decision 3's **+1 %** as S2's margin: a miss if any cell fails S1 or S3 against svf; met if none does and the pooled mean against svf is at least +1 % with its interval above 0 (and the pooled S3 holds); the gate met only if every training seed meets it.
 
-TODO(v4.3 prose): what Tables 7.1-7.4 say: each verdict as it came (a tie is reported as a tie), which cell decides each seed, and where the pooled reading differs from the binding one.
+| Seed | Gate verdict | Cells failing S1 or S3 against svf | Weakest cell | Its S1: mean against svf (95 % interval); the differing shifts worse (p against 55 %; two-sided p) | Pooled: mean against svf (95 % interval) | Pooled skipped retests per shift, policy / svf | Pooled S2 (+1 %) / S3 |
+|---|---|---|---|---|---|---|---|
+| TODO(v4.3 model): Table 7.5, decision 3's gate, one row per seed and the gate |
 
-<!-- TODO(v4.3 figures): Figures 7.1 (every cell, the binding unit), 7.2 (the share of choices svf would make; modules loaded per tester per shift) and 7.3 (the pooled reading's per-shift distribution, Table 7.2's unit, not binding): docs/figures/v43_fig7_{1,2,3}.png from scripts/plot_v43_model.py --rules <the one-shot's rules JSON> --policy seed0=<json> seed1=<json> seed2=<json> --out-dir docs/figures; their links and captions. -->
+<!-- TODO(v4.3 model): the source of Tables 7.1-7.5 (the committed report's path) -->
+
+TODO(v4.3 prose): what Tables 7.1-7.5 say: each verdict as it came (a tie is reported as a tie), the weakest cell's S1 and the pooled S2 behind each, the every-cell breakdown, and where the every-cell and pooled verdicts (Table 7.2) differ from the binding one.
+
+<!-- TODO(v4.3 figures): Figures 7.1 (the binding unit, no cell worse and the win pooled: each cell against its own bar, each seed's weakest cell boxed and its pooled mean), 7.2 (the share of choices svf would make; modules loaded per tester per shift) and 7.3 (the pooled reading's per-shift distribution, Table 7.2's unit, not binding): docs/figures/v43_fig7_{1,2,3}.png from scripts/plot_v43_model.py --rules <the one-shot's rules JSON> --policy seed0=<json> seed1=<json> seed2=<json> --out-dir docs/figures; their links and captions. -->
 
 ### The stretch set (reported, no bar)
 
@@ -586,7 +592,7 @@ The seven physics cells (the fair scripted cell, the v4.2 cell of each training 
 |---|---|---|---|---|---|---|---|
 | TODO(v4.3 physics): Table 9.1, one row per seed |
 
-**Table 9.2, C6, the gap check:** the all-RL cell against the v4.2 cell under svf on the same shifts, beside the model's prediction for the same cell (the one-shot's S-45 paired difference against svf on that seed's v4.2 cell, 30-module shifts). A gap is found if a seed is more than the targets' margin below svf (decision 10). Six shifts resolve about 3 %; the precise comparison is the model's.
+**Table 9.2, C6, the gap check:** the all-RL cell against the v4.2 cell under svf on the same shifts, beside the model's prediction for the same cell (the one-shot's S-45 paired difference against svf on that seed's v4.2 cell, 30-module shifts). A gap is found if a seed's pooled throughput is more than the targets' margin below svf's (decision 10), compared on the unrounded change. Its false-flag rate (the targets' U10, noted 2026-12-19): with 6 shifts per arm, a seed exactly level with svf shows a gap about 4-19 % of the time (12-47 % for any of the 3 seeds), and a true gap of 3 % is found half the time, so C6 is a flag, reported and diagnosed; the precise comparison is the model's.
 
 | Seed | All-RL, judged modules per hour | v4.2 cell (svf) | Change | Shifts above (descriptive) | Not tested, all-RL / v4.2 | Gap | The model's prediction (95 % interval) |
 |---|---|---|---|---|---|---|---|
@@ -604,7 +610,9 @@ TODO(v4.3 prose): what Tables 9.1-9.3 say: C1 and C2 per seed, who carries C1, C
 
 TODO(v4.3 prose): Table 9.4, the gap check's inputs and choices, from scripts/v43_decision_log.py (one invocation per seed, the defaults decided 2026-12-11): each observation feature against the model's training range, the observed visit durations against the Timing's means, the share of choices svf would make in physics against the model's.
 
-TODO(v4.3 prose): the tilt readings of 2026-12-19 (the report's tilt_descriptive block), if reported at all: descriptive only, beside C3, no bar and no verdict, never a result (docs/v4_3_plan.md section 13).
+**The tilt readings (descriptive, no target).** Reported here only, not in the README (decided by the user on 2026-12-19): beside C3, no bar and no verdict, never a result and never in C1-C6 ([v4_3_plan.md](v4_3_plan.md) section 13, the tilt note of 2026-12-19).
+
+TODO(v4.3 prose): the tilt readings of the final shifts (the physics report's tilt_descriptive block), labelled "descriptive, no target": (i) the insertion after an unjam by its held tilt, (ii) the extra unloads by the tilt in the nest, per cell and pooled, in the plan's fixed bins.
 
 TODO(v4.3 prose): the physics development shifts (seeds 100-101 per seed): the wiring and gap check only, labelled as development readings.
 

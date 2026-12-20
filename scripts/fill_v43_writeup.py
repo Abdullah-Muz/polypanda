@@ -1,7 +1,8 @@
 """v4.3 release day: list every v4.3 placeholder left in the write-up (README.md, docs/results.md,
 docs/model_cards.md) and fill the ones whose values are in the committed final reports given.
 
-Placeholders are `TODO(v4.3 model)` (the model one-shot: the binding judgement, every cell),
+Placeholders are `TODO(v4.3 model)` (the model one-shot: the binding judgement, `hybrid`: no
+cell worse, the win pooled; decided by the user on 2026-12-19, docs/v4_3_targets.md section 5.3),
 `TODO(v4.3 physics)` (the physics cells' final shifts: C1, C2, C3, C6), `TODO(v4.3 release)` (the
 model archive), `TODO(v4.3 figures)` and `TODO(v4.3 prose)`. Other releases' markers (e.g.
 `TODO(v4.2 cell)`) are not read. Without --apply nothing is written: the script prints each
@@ -11,16 +12,21 @@ Inputs (each optional):
 - --model-report: the one-shot's judgement, scripts/scheduler_v43_report.py --out, over the
   rules' and each locked seed's one-shot runs on the final set. Refused (exit 2, nothing
   written) unless it is the final set (its committed digest) with its bars applied, the judged
-  unit every_cell, seeds 0-2 each with S-45 and S-v43 judged in exactly the seven evaluation
+  unit hybrid, seeds 0-2 each with S-45 and S-v43 judged in exactly the seven evaluation
   cells on 4,000 paired shifts each, the reported scenarios (S-v43 at 2 % and 10 %) present,
-  every verdict following from its S1-S3 and each seed's from its weakest cell, the policy runs
-  recorded, the trees clean and one commit throughout, and nothing PENDING.
+  S1 judged with the 55 % sign margin (2026-12-19), every verdict following from its S1-S3,
+  each seed's binding verdict from its cells' S1 and S3 and the pooled S2 and S3 (a miss if any
+  cell fails S1 or S3, a win if none does and the pooled S2 and S3 hold, a tie otherwise), the
+  every-cell verdict (reported) from its weakest cell, decision 3's gate judged (U11: each
+  seed's the hybrid rule against svf-imm in S-v43 at 5 %, S2 at +1 %; met only if every seed's
+  is), the policy runs recorded, the trees clean and one commit throughout, and nothing PENDING.
 - --physics-report: scripts/v43_physics_report.py --json on the final shifts, run with
   --model-rules and --model-policy. Refused unless its integrity check lists no problem and no
   note, it gives verdicts (the final shifts with docs/v4_3_targets.md approved; a development
   report never has them), all seven cells are in with nothing PENDING, C1, C2 and C6 are each
-  seed's on shifts 3001-3006, the fair cell's numbers agree between seeds, and the model's
-  prediction is there for every seed (its own v4.2 cell, S-45, 30 modules).
+  seed's on shifts 3001-3006, the fair cell's numbers agree between seeds, C6's gap follows
+  from its unrounded change (2026-12-19), and the model's prediction is there for every seed
+  (its own v4.2 cell, S-45, 30 modules).
 - the model archive: --archive PATH (its sha256, size and members read from the file), or
   --archive-sha256 and --archive-bytes as scripts/package_models.py prints them, with
   --archive-list (a `tar -tzf` listing) to confirm the scheduler's run directories are in it.
@@ -32,7 +38,7 @@ the report's 4). A value that cannot be rounded without its unrounded number (a 
 written from the report's unrounded `<key>_exact` when the report has it and it rounds to the
 report's value (the physics rates and changes) or, for a share, from the report's own counts;
 otherwise it is not written: the placeholder stays and is reported. The model's paired
-differences and p-values are the exception: with hundreds of them in Tables 7.1-7.4 a dropped 5
+differences and p-values are the exception: with hundreds of them in Tables 7.1-7.5 a dropped 5
 is near certain somewhere, so such a number is written at the report's own precision (4 or 6
 decimals) instead of holding back the table. So is an interval end or mean that would round onto
 a margin it is not on (-0.50, 0.00, +0.50 %), so the text never contradicts S1 or S2. Prose
@@ -71,17 +77,23 @@ JUDGED = ("s45", "v43")
 REPORTED = ("v43_ff02", "v43_ff10")
 FINAL_SET, FINAL_DIGEST = "final", "f994d06b39d1"
 PER_CELL_SHIFTS = 4000                       # 2,000 of 30 modules and 2,000 of 40, each cell
-JUDGED_UNIT = "every_cell"
+JUDGED_UNIT = "hybrid"                       # no cell worse, the win pooled (2026-12-19)
 S1_MARGIN, S2_MARGIN = -0.5, 0.5
+S1_WORSE_SHARE, S1_SIGN_ALPHA = 0.55, 0.025  # S1's sign clause (2026-12-19)
+# decision 3's gate (U11, decided by the user on 2026-12-19): the hybrid rule against svf-imm in
+# every cell, in S-v43 at 5 %, on the final set, S2's margin +1 %; met only if every seed meets it
+GATE3 = {"variant": "v43", "against": "svf-imm", "unit": "hybrid", "s2_margin_%": 1.0}
 # evaluation/v43_cell.py: the physics cells and the final shifts (decision 11)
 PHYSICS_CELLS = ("fair", "v42_seed0", "v42_seed1", "v42_seed2", "allrl_seed0", "allrl_seed1",
                  "allrl_seed2")
 PHYSICS_SHIFTS = [3001, 3002, 3003, 3004, 3005, 3006]
 PHYSICS_MODULES = 30
 ARCHIVE_NAME = "polypanda-models-v4.3.tar.gz"
+RUN_FILES = ("final_model.zip", "final_vecnormalize.pkl")    # training/runner.py's names
+RAW_SEED = 0                                 # scripts/train_scheduler_raw_v43.sh's one seed
 SCENARIO = {"s45": "S-45", "v43": "S-v43 (5 %)", "v43_ff02": "S-v43 at 2 %",
             "v43_ff10": "S-v43 at 10 %"}
-RANK = {"miss": 0, "tie": 1, "win": 2}       # scripts/plot_v43_model.py's
+RANK = {"miss": 0, "tie": 1, "win": 2}       # (the every-cell verdict, reported: its weakest)
 DASH = "–"                                   # the en dash the docs use in ranges
 MINUS = "−"                                  # the minus sign the docs use
 
@@ -240,9 +252,20 @@ def verdict_of(s1: bool, s2: bool, s3: bool) -> str:
 
 
 def weakest(cells: dict) -> str:
-    """The cell that decides a seed's every-cell verdict (scripts/plot_v43_model.weakest): the
-    worst verdict, then the lowest lower end of the 95 % interval, then the cells' order."""
-    return min(cells, key=lambda c: (RANK[cells[c]["verdict"]], cells[c]["S1"]["ci95_%"][0]))
+    """The weakest cell under the binding unit (scripts/plot_v43_model.weakest, Figure 7.1's
+    boxed cell): a cell that misses (S1 or S3 fails) first, then the lowest lower end of S1's
+    95 % interval, then the cells' order."""
+    return min(cells, key=lambda c: (cells[c]["verdict"] != "miss",
+                                     cells[c]["S1"]["ci95_%"][0]))
+
+
+def hybrid_of(per_cell: dict, pooled: dict) -> tuple[str, list[str]]:
+    """scheduling/v43_eval.units_of's binding unit: a miss if any cell fails S1 or S3, a win if
+    none does and the pooled S2 and S3 hold, a tie otherwise; and the cells that fail."""
+    failed = [c for c in per_cell
+              if not (per_cell[c]["S1"]["met"] and per_cell[c]["S3"]["met"])]
+    win = pooled["S2"]["met"] and pooled["S3"]["met"]
+    return ("miss" if failed else "win" if win else "tie"), failed
 
 
 # --------------------------------------------------------------------------- inputs
@@ -288,6 +311,16 @@ def _judge_problems(x, where: str, n: int) -> list[str]:
     elif got != verdict_of(*flags):
         out.append(f"{where}: verdict {got!r} does not follow from S1-S3 "
                    f"({verdict_of(*flags)})")
+    p = s1.get("worse_share_p")
+    if s1.get("worse_share_margin") != S1_WORSE_SHARE or not _num(p):
+        out.append(f"{where}: S1 without the 55 % sign margin (a report from before the verdict "
+                   "rule of 2026-12-19)")
+    elif s1["met"] != (s1.get("interval_met") is True and s1.get("sign_met") is True) or \
+            (s1.get("sign_met") and p < S1_SIGN_ALPHA) or \
+            (not s1.get("sign_met") and p > S1_SIGN_ALPHA):
+        # (p is the report's 6 decimals: only a p on the 2.5 % itself is not checked)
+        out.append(f"{where}: S1 does not follow from its interval and its sign clause (the "
+                   "share worse against 55 %, one-sided at 2.5 %)")
     if s1.get("n") != n:
         out.append(f"{where}: {s1.get('n')} paired shifts, not {n:,}")
     return out
@@ -304,8 +337,8 @@ def check_model_report(rep: dict) -> list[str]:
     if rep.get("bars_apply") is not True:
         out.append("bars_apply is not true (the stretch set has no bar)")
     if rep.get("judged_unit") != JUDGED_UNIT:
-        out.append(f"judged unit {rep.get('judged_unit')!r}, not {JUDGED_UNIT!r} (decided "
-                   "2026-12-11)")
+        out.append(f"judged unit {rep.get('judged_unit')!r}, not {JUDGED_UNIT!r} (no cell "
+                   "worse, the win pooled: decided by the user on 2026-12-19)")
     cells = rep.get("cells")
     if not isinstance(cells, dict) or sorted(cells) != sorted(EVAL_CELLS):
         out.append(f"cells {sorted(cells) if isinstance(cells, dict) else cells}, not the "
@@ -367,6 +400,7 @@ def check_model_report(rep: dict) -> list[str]:
             out += bad
             if bad:
                 continue
+            # the every-cell verdict (reported): its weakest cell's
             ec = jv.get("every_cell") or {}
             want = min((pc[c]["verdict"] for c in EVAL_CELLS), key=RANK.get)
             if ec.get("cells") != {c: pc[c]["verdict"] for c in EVAL_CELLS}:
@@ -375,11 +409,69 @@ def check_model_report(rep: dict) -> list[str]:
             if ec.get("verdict") != want:
                 out.append(f"{s} {SCENARIO[v]}: every-cell verdict {ec.get('verdict')!r} is "
                            f"not its weakest cell's ({want})")
-            if verdicts.get(v) != ec.get("verdict"):
+            # the binding unit, hybrid: no cell worse (S1, S3), the win pooled (S2, S3)
+            hy = jv.get("hybrid") or {}
+            got, failed = hybrid_of(pc, jv["pooled"])
+            if hy.get("verdict") != got:
+                out.append(f"{s} {SCENARIO[v]}: hybrid verdict {hy.get('verdict')!r} does not "
+                           f"follow from the cells' S1 and S3 and the pooled S2 and S3 ({got})")
+            if hy.get("cells_failing_S1_or_S3") != failed:
+                out.append(f"{s} {SCENARIO[v]}: hybrid's failing cells "
+                           f"{hy.get('cells_failing_S1_or_S3')} are not {failed}")
+            if (hy.get("pooled_S2"), hy.get("pooled_S3"), hy.get("pooled_mean_%")) != (
+                    jv["pooled"]["S2"]["met"], jv["pooled"]["S3"]["met"],
+                    jv["pooled"]["S2"]["mean_%"]):
+                out.append(f"{s} {SCENARIO[v]}: hybrid's pooled S2, S3 or mean is not the "
+                           "pooled judgement's")
+            if verdicts.get(v) != hy.get("verdict"):
                 out.append(f"{s} {SCENARIO[v]}: verdict {verdicts.get(v)!r} is not the binding "
-                           f"unit's ({ec.get('verdict')!r})")
+                           f"unit's ({hy.get('verdict')!r})")
+    out += _gate3_problems(rep)
     if len(set(commits.values())) > 1:
         out.append(f"the one-shot's runs record different commits: {commits}")
+    return out
+
+
+def _gate3_problems(rep: dict) -> list[str]:
+    """Decision 3's gate (U11): judged on the final set, each seed's from its own per-cell and
+    pooled judgements against svf-imm (S2 at +1 %), the gate met only if every seed's is."""
+    g = rep.get("gate3")
+    if not isinstance(g, dict) or g.get("judged") is False or not isinstance(g.get("met"), bool):
+        return ["decision 3's gate is not judged in the report (a report from before 219d32b, "
+                "or not the final set's S-v43)"]
+    out, verdicts = [], {}
+    for s in SEEDS:
+        sg = ((rep.get("seeds") or {}).get(s) or {}).get("gate3")
+        if not isinstance(sg, dict):
+            out.append(f"{s}: no decision-3 gate")
+            continue
+        if {k: sg.get(k) for k in GATE3} != GATE3:
+            out.append(f"{s}: its gate is not {GATE3}")
+            continue
+        pc, po = sg.get("per_cell"), sg.get("pooled")
+        if not isinstance(pc, dict) or sorted(pc) != sorted(EVAL_CELLS):
+            out.append(f"{s}: its gate is not judged in the seven cells")
+            continue
+        bad = [p for c in EVAL_CELLS for p in _judge_problems(pc[c], f"{s} gate {c}",
+                                                               PER_CELL_SHIFTS)]
+        bad += _judge_problems(po, f"{s} gate pooled", PER_CELL_SHIFTS * len(EVAL_CELLS))
+        if bad:
+            out += bad
+            continue
+        if any(x["S2"].get("margin_%") != GATE3["s2_margin_%"] for x in (*pc.values(), po)):
+            out.append(f"{s}: its gate's S2 margin is not +{GATE3['s2_margin_%']} %")
+        got, failed = hybrid_of(pc, po)
+        if (sg.get("verdict"), (sg.get("hybrid") or {}).get("cells_failing_S1_or_S3")) != (
+                got, failed) or sg.get("met") is not (got == "win"):
+            out.append(f"{s}: its gate's verdict {sg.get('verdict')!r} does not follow from its "
+                       f"cells' S1 and S3 and the pooled S2 (+1 %) and S3 ({got})")
+        verdicts[s] = sg.get("verdict")
+    if not out:
+        if g.get("seeds") != verdicts:
+            out.append(f"the gate's seeds {g.get('seeds')} are not the seeds' own {verdicts}")
+        if g.get("met") is not all(v == "win" for v in verdicts.values()):
+            out.append(f"the gate's 'met' {g.get('met')} does not follow from its seeds "
+                       "(met only if every seed meets it)")
     return out
 
 
@@ -433,6 +525,13 @@ def check_physics_report(rep: dict) -> list[str]:
                 if row.get("gap_margin_pct") != bars.get("C6_gap_pct"):
                     out.append(f"C6.{s}: margin {row.get('gap_margin_pct')} is not the "
                                f"targets' {bars.get('C6_gap_pct')}")
+                u = row.get("change_pct_unrounded")
+                if not _num(u) or not _num(row.get("gap_margin_pct")):
+                    out.append(f"C6.{s}: no unrounded change (a report from before C6 was "
+                               "compared on it, 2026-12-19)")
+                elif row.get("gap_found") is not (u < -row["gap_margin_pct"]):
+                    out.append(f"C6.{s}: gap_found {row.get('gap_found')} does not follow from "
+                               f"the unrounded change {u} against {row['gap_margin_pct']} %")
                 m = row.get("model_prediction")
                 if not isinstance(m, dict):
                     out.append(f"C6.{s}: no model prediction (run the report with "
@@ -510,11 +609,22 @@ def _j(ctx: Ctx, s: str, v: str) -> dict:
     return _model(ctx)["seeds"][s]["judgement"][v]
 
 
+def _worse(s1: dict) -> str:
+    """The sign clause: the share of differing shifts worse, its one-sided p against 55 %
+    (S1 since 2026-12-19), and the two-sided sign test (reported)."""
+    diff = s1["better"] + s1["worse"]
+    if not diff:
+        return "no shift differs"
+    share = pct(s1["worse_share_of_differing"], s1["worse"] / diff)
+    return (f"{share} % worse, p {pval(s1['worse_share_p'])} against 55 %; two-sided p "
+            f"{pval(s1['sign_test_p'])}")
+
+
 def _judge_cells(x: dict) -> str:
-    """Mean (interval) | better / worse (p) | skipped policy / bar | S1 / S2 / S3."""
+    """Mean (interval) | better / worse (the sign clause) | skipped policy / bar | S1 / S2 / S3."""
     s1, s3 = x["S1"], x["S3"]
     return (f"{model_ci(s1['mean_%'], s1['ci95_%'])} | {s1['better']:,} / {s1['worse']:,} "
-            f"(p {pval(s1['sign_test_p'])}) | {fixed4(s3['skipped_per_shift'])} / "
+            f"({_worse(s1)}) | {fixed4(s3['skipped_per_shift'])} / "
             f"{fixed4(s3['bar_skipped_per_shift'])} | "
             f"{met(s1['met'])} / {met(x['S2']['met'])} / {met(s3['met'])}")
 
@@ -524,16 +634,23 @@ def _rows(lines: list[str]) -> str:
 
 
 def _t71_summary(ctx, text, pos):
+    """The binding unit: the verdict, the cells failing S1 or S3, the weakest cell's S1 and
+    the pooled S2 and S3."""
     out = []
     for s in SEEDS:
         for v in JUDGED:
             jv = _j(ctx, s, v)
-            pc = jv["per_cell"]
+            pc, po = jv["per_cell"], jv["pooled"]
             w = weakest(pc)
-            n = [sum(pc[c]["verdict"] == k for c in EVAL_CELLS) for k in ("win", "tie", "miss")]
-            out.append(f"| {s[-1]} | {SCENARIO[v]} | **{jv['every_cell']['verdict']}** | "
-                       f"{slash(n)} | {w} ({pc[w]['bar']}) | "
-                       f"{model_ci(pc[w]['S1']['mean_%'], pc[w]['S1']['ci95_%'])} |")
+            s1 = pc[w]["S1"]
+            failed = jv["hybrid"]["cells_failing_S1_or_S3"]
+            out.append(f"| {s[-1]} | {SCENARIO[v]} | **{jv['hybrid']['verdict']}** | "
+                       f"{', '.join(failed) or 'none'} | {w} ({pc[w]['bar']}) | "
+                       f"{model_ci(s1['mean_%'], s1['ci95_%'])}; {_worse(s1)} | "
+                       f"{model_ci(po['S2']['mean_%'], po['S2']['ci95_%'])} | "
+                       f"{fixed4(po['S3']['skipped_per_shift'])} / "
+                       f"{fixed4(po['S3']['bar_skipped_per_shift'])} | "
+                       f"{met(po['S2']['met'])} / {met(po['S3']['met'])} |")
     return _rows(out)
 
 
@@ -548,12 +665,17 @@ def _t71_cells(ctx, text, pos):
     return _rows(out)
 
 
-def _t72_pooled(ctx, text, pos):
+def _t72_reported(ctx, text, pos):
+    """The other units, reported beside the binding one: the every-cell verdict (a win only if
+    every cell wins) and the pooled S1-S3 and verdict."""
     out = []
     for s in SEEDS:
         for v in JUDGED:
-            p = _j(ctx, s, v)["pooled"]
-            out.append(f"| {s[-1]} | {SCENARIO[v]} | {_judge_cells(p)} | {p['verdict']} |")
+            jv = _j(ctx, s, v)
+            pc, p = jv["per_cell"], jv["pooled"]
+            n = [sum(pc[c]["verdict"] == k for c in EVAL_CELLS) for k in ("win", "tie", "miss")]
+            out.append(f"| {s[-1]} | {SCENARIO[v]} | {jv['every_cell']['verdict']} | "
+                       f"{slash(n)} | {_judge_cells(p)} | {p['verdict']} |")
     return _rows(out)
 
 
@@ -596,7 +718,7 @@ def _t74_reported(ctx, text, pos):
             p = _j(ctx, s, v)["pooled"]
             s1, s3 = p["S1"], p["S3"]
             out.append(f"| {s[-1]} | {SCENARIO[v]} | {model_ci(s1['mean_%'], s1['ci95_%'])} | "
-                       f"{s1['better']:,} / {s1['worse']:,} (p {pval(s1['sign_test_p'])}) | "
+                       f"{s1['better']:,} / {s1['worse']:,} ({_worse(s1)}) | "
                        f"{fixed4(s3['skipped_per_shift'])} / "
                        f"{fixed4(s3['bar_skipped_per_shift'])} |")
     return _rows(out)
@@ -606,24 +728,82 @@ def _verdicts(ctx, v: str) -> list[str]:
     return [_model(ctx)["seeds"][s]["verdict"][v] for s in SEEDS]
 
 
+def pooled_phrase(mean) -> str:
+    """'better pooled by 0.62 %' (the user's wording of 2026-12-19), 'worse pooled by ...' or
+    'level pooled (0.00 %)'."""
+    s = model_pct(mean)
+    if s.startswith("+"):
+        return f"better pooled by {s[1:]} %"
+    if s.startswith(MINUS):
+        return f"worse pooled by {s[1:]} %"
+    return f"level pooled ({s} %)"
+
+
+def claim(jv: dict) -> str:
+    """One seed's binding reading in the README's words (decided by the user on 2026-12-19):
+    'no cell worse than its best script, and better pooled by X %', the weakest cell named
+    beside it with its change; or, for a miss, the cells that failed S1 or S3."""
+    pc = jv["per_cell"]
+    w = weakest(pc)
+    weak = f"{w}, {model_pct(pc[w]['S1']['mean_%'])} %"
+    pooled = pooled_phrase(jv["pooled"]["S2"]["mean_%"])
+    failed = jv["hybrid"]["cells_failing_S1_or_S3"]
+    if not failed:
+        return f"no cell worse than its best script, and {pooled} (the weakest cell {weak})"
+    which = (f"a cell worse than its best script, {failed[0]}" if len(failed) == 1 else
+             f"{len(failed)} cells worse than their best scripts, {', '.join(failed)}")
+    return f"{which} (the weakest cell {weak}); {pooled}"
+
+
 def _readme_model(v: str):
     def fn(ctx, text, pos):
-        weak = [weakest(_j(ctx, s, v)["per_cell"]) for s in SEEDS]
-        means = [model_pct(_j(ctx, s, v)["per_cell"][w]["S1"]["mean_%"])
-                 for s, w in zip(SEEDS, weak, strict=True)]
-        return (f"| **{slash(_verdicts(ctx, v))}**; the weakest cell against its bar "
-                f"{slash(means)} % ({slash(weak)}) |")
+        parts = [f"seed {s[-1]} **{_model(ctx)['seeds'][s]['verdict'][v]}**: "
+                 f"{claim(_j(ctx, s, v))}" for s in SEEDS]
+        return f"| {'; '.join(parts)} |"
     return fn
 
 
+def _gate_word(met_: bool) -> str:
+    return "met" if met_ else "not met"
+
+
+def _readme_gate3(ctx, text, pos):
+    m = _model(ctx)
+    gs = [m["seeds"][s]["gate3"] for s in SEEDS]
+    return (f"| **{_gate_word(m['gate3']['met'])}**; seeds 0 / 1 / 2: "
+            f"{slash(g['verdict'] for g in gs)}; pooled against svf "
+            f"{slash(model_pct(g['pooled']['S2']['mean_%']) for g in gs)} % |")
+
+
+def _t75_gate3(ctx, text, pos):
+    m = _model(ctx)
+    out = []
+    for s in SEEDS:
+        g = m["seeds"][s]["gate3"]
+        pc, po = g["per_cell"], g["pooled"]
+        w = weakest(pc)
+        out.append(f"| {s[-1]} | **{g['verdict']}** | "
+                   f"{', '.join(g['hybrid']['cells_failing_S1_or_S3']) or 'none'} | {w} | "
+                   f"{model_ci(pc[w]['S1']['mean_%'], pc[w]['S1']['ci95_%'])}; "
+                   f"{_worse(pc[w]['S1'])} | "
+                   f"{model_ci(po['S2']['mean_%'], po['S2']['ci95_%'])} | "
+                   f"{fixed4(po['S3']['skipped_per_shift'])} / "
+                   f"{fixed4(po['S3']['bar_skipped_per_shift'])} | "
+                   f"{met(po['S2']['met'])} / {met(po['S3']['met'])} |")
+    out.append(f"| all | **{_gate_word(m['gate3']['met'])}** (met only if every seed meets it) "
+               "| | | | | | |")
+    return _rows(out)
+
+
 def _roadmap_model(ctx, text, pos):
-    return (f"Scheduler (every cell, seeds 0 / 1 / 2): S-45 **{slash(_verdicts(ctx, 's45'))}**, "
-            f"S-v43 **{slash(_verdicts(ctx, 'v43'))}**.")
+    return (f"Scheduler (no cell worse, the win pooled; seeds 0 / 1 / 2): S-45 "
+            f"**{slash(_verdicts(ctx, 's45'))}**, S-v43 **{slash(_verdicts(ctx, 'v43'))}**.")
 
 
 def _card_verdicts(ctx, text, pos):
     return (f"S-45 **{slash(_verdicts(ctx, 's45'))}**, S-v43 **{slash(_verdicts(ctx, 'v43'))}** "
-            "(seeds 0 / 1 / 2; each seed's verdict is its weakest cell's).")
+            "(seeds 0 / 1 / 2; a miss if S1 or S3 fails in any cell, a win if S1 and S3 hold in "
+            "every cell and S2 and S3 pooled over the cells, otherwise a tie).")
 
 
 def _run_stem(ctx: Ctx) -> str:
@@ -734,8 +914,9 @@ def _t93(ctx, text, pos):
     return _rows(out)
 
 
-MODEL_TABLES = ("results: Table 7.1 summary", "results: Table 7.1 every cell",
-                "results: Table 7.2 pooled", "results: Table 7.3 S4", "results: Table 7.4")
+MODEL_TABLES = ("results: Table 7.1 binding", "results: Table 7.1 each cell",
+                "results: Table 7.2 every cell and pooled", "results: Table 7.3 S4",
+                "results: Table 7.4", "results: Table 7.5 gate")
 PHYSICS_TABLES = ("results: Table 9.1", "results: Table 9.2", "results: Table 9.3")
 
 
@@ -774,19 +955,28 @@ def _card_archive(ctx, text, pos):
         raise Unavailable("needs --archive or --archive-list to confirm the run directories "
                           "are in the archive")
     head = [ln for ln in text[:pos].splitlines() if ln.startswith("## ")][-1]
-    m = re.search(r"\(`(\w+)_seed\{0,1,2\}`\)", head)
+    m = re.search(r"\(`(cell_scheduler_(r\d+))_seed\{0,1,2\}`\)", head)
     if not m:
         raise Unavailable(f"no run name in the card's heading {head!r} (fill it first: "
                           "--model-report)")
-    names = [f"{m.group(1)}_seed{s}" for s in range(3)]
-    absent = [n for n in names
-              if not any(x.rstrip("/") == f"runs/{n}" or x.startswith(f"runs/{n}/")
-                         for x in ctx.archive["members"])]
+    # what the archive ships (decided by the user on 2026-12-19): the three locked runs and the
+    # raw-observation ablation (one seed, against the locked round), each with its final
+    # checkpoint and normalization; no intermediate checkpoint
+    members = {x.rstrip("/") for x in ctx.archive["members"]}
+    raw = f"cell_scheduler_raw_{m.group(2)}_seed{RAW_SEED}"
+    need = [f"runs/{n}/{f}" for n in (*(f"{m.group(1)}_seed{s}" for s in range(3)), raw)
+            for f in RUN_FILES]
+    absent = [x for x in need if x not in members]
     if absent:
         raise Unavailable(f"not in the archive: {', '.join(absent)}")
-    return (f"Its run directories, `{m.group(1)}_seed{{0,1,2}}`, are in the v4.3 model archive "
-            f"`{ARCHIVE_NAME}` ({ctx.archive['bytes'] / 1e6:.1f} MB, sha256 "
-            f"`{ctx.archive['sha256']}`; `scripts/package_models.py --tag v4.3`).")
+    inter = sorted(x for x in members if "/checkpoints/" in f"{x}/")
+    if inter:
+        raise Unavailable(f"intermediate checkpoints in the archive (none ship): {inter[0]}"
+                          + (f" and {len(inter) - 1} more" if len(inter) > 1 else ""))
+    return (f"Its run directories, `{m.group(1)}_seed{{0,1,2}}`, and the raw-observation "
+            f"ablation's, `{raw}`, each with its final checkpoint and normalization, are in "
+            f"the v4.3 model archive `{ARCHIVE_NAME}` ({ctx.archive['bytes'] / 1e6:.1f} MB, "
+            f"sha256 `{ctx.archive['sha256']}`; `scripts/package_models.py --tag v4.3`).")
 
 
 # --------------------------------------------------------------------------- the fills
@@ -803,10 +993,17 @@ class Fill:
 M, P = "model report", "physics report"
 FILLS = [
     # README.md: the v4.3 table and the roadmap row
-    Fill("readme: S-45 row", "README.md", "| TODO(v4.3 model): S-45 |", _readme_model("s45"),
-         f"{M} verdicts, weakest cells"),
-    Fill("readme: S-v43 row", "README.md", "| TODO(v4.3 model): S-v43 |", _readme_model("v43"),
-         f"{M} verdicts, weakest cells"),
+    Fill("readme: S-45 row", "README.md",
+         "| TODO(v4.3 model): S-45, per seed: the verdict; no cell worse than its best script, "
+         "and better pooled by X %; the weakest cell's name and its change |",
+         _readme_model("s45"), f"{M} verdicts, the pooled mean, the weakest cells"),
+    Fill("readme: S-v43 row", "README.md",
+         "| TODO(v4.3 model): S-v43, per seed: the verdict; no cell worse than its best script, "
+         "and better pooled by X %; the weakest cell's name and its change |",
+         _readme_model("v43"), f"{M} verdicts, the pooled mean, the weakest cells"),
+    Fill("readme: gate row", "README.md",
+         "| TODO(v4.3 model): decision 3's gate: met or not; each seed's gate verdict and its "
+         "pooled mean against svf |", _readme_gate3, f"{M} gate3"),
     Fill("readme: C1 and C2 row", "README.md", "| TODO(v4.3 physics): C1 and C2 |", _readme_c1c2,
          f"{P} C1, C2"),
     Fill("readme: C6 row", "README.md", "| TODO(v4.3 physics): C6 |", _readme_c6,
@@ -817,23 +1014,26 @@ FILLS = [
          _roadmap_physics, f"{P} C1, C2, C6"),
     # docs/results.md: the tables
     Fill(MODEL_TABLES[0], "docs/results.md",
-         "| TODO(v4.3 model): Table 7.1 summary, one row per seed and judged scenario |",
-         _t71_summary, f"{M} every_cell, per_cell"),
+         "| TODO(v4.3 model): Table 7.1, the binding unit, one row per seed and judged scenario |",
+         _t71_summary, f"{M} hybrid, per_cell, pooled"),
     Fill(MODEL_TABLES[1], "docs/results.md",
-         "| TODO(v4.3 model): Table 7.1 every cell, one row per seed, judged scenario and cell |",
+         "| TODO(v4.3 model): Table 7.1 each cell, one row per seed, judged scenario and cell |",
          _t71_cells, f"{M} per_cell"),
     Fill(MODEL_TABLES[2], "docs/results.md",
-         "| TODO(v4.3 model): Table 7.2 pooled, one row per seed and judged scenario |",
-         _t72_pooled, f"{M} pooled"),
+         "| TODO(v4.3 model): Table 7.2, the every-cell and pooled verdicts, one row per seed and "
+         "judged scenario |", _t72_reported, f"{M} every_cell, pooled"),
     Fill(MODEL_TABLES[3], "docs/results.md",
          "| TODO(v4.3 model): Table 7.3 S4, one row per seed, judged scenario and cell |",
          _t73_s4, f"{M} per_cell S4, choices"),
     Fill(MODEL_TABLES[4], "docs/results.md",
          "| TODO(v4.3 model): Table 7.4, one row per seed and reported scenario |",
          _t74_reported, f"{M} v43_ff02, v43_ff10 pooled"),
+    Fill(MODEL_TABLES[5], "docs/results.md",
+         "| TODO(v4.3 model): Table 7.5, decision 3's gate, one row per seed and the gate |",
+         _t75_gate3, f"{M} gate3"),
     Fill("results: model source", "docs/results.md",
-         "<!-- TODO(v4.3 model): the source of Tables 7.1-7.4 (the committed report's path) -->",
-         _source(MODEL_TABLES, "Tables 7.1-7.4", lambda c: c.model_path, _model_tail),
+         "<!-- TODO(v4.3 model): the source of Tables 7.1-7.5 (the committed report's path) -->",
+         _source(MODEL_TABLES, "Tables 7.1-7.5", lambda c: c.model_path, _model_tail),
          "the model report's path"),
     Fill(PHYSICS_TABLES[0], "docs/results.md",
          "| TODO(v4.3 physics): Table 9.1, one row per seed |", _t91, f"{P} C1, C2"),
@@ -857,9 +1057,10 @@ FILLS = [
     Fill("card: physics", "docs/model_cards.md", "TODO(v4.3 physics): the card's C1 and C6.",
          _card_physics, f"{P} C1, C6"),
     Fill("card: archive", "docs/model_cards.md",
-         "TODO(v4.3 release): its run directories in the v4.3 model archive "
+         "TODO(v4.3 release): its run directories and the raw-observation ablation's, each with "
+         "its final checkpoint and normalization, in the v4.3 model archive "
          "(`scripts/package_models.py --tag v4.3`).", _card_archive,
-         "archive sha256, size and members"),
+         "archive sha256, size and members (the locked runs and the raw ablation)"),
 ]
 
 MANUAL = {"v4.3 prose": "prose, for a person (first person in the README)",

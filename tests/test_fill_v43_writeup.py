@@ -41,14 +41,22 @@ fw = script("fill_v43_writeup")
 phys = script("v43_physics_report")
 svr = script("scheduler_v43_report")
 
-RUNS = [f"runs/cell_scheduler_r2_seed{s}/final_model.zip" for s in range(3)]
+# the archive (decided by the user on 2026-12-19): the locked runs and the raw ablation, each
+# with its final checkpoint and normalization, no intermediate checkpoint
+RAW = "cell_scheduler_raw_r2_seed0"
+RUNS = [f"runs/{n}/{f}" for n in (*(f"cell_scheduler_r2_seed{s}" for s in range(3)), RAW)
+        for f in fw.RUN_FILES] + ["runs/cell_scheduler_r2_seed0/metadata.yaml",
+                                  "runs/cell_scheduler_r1_seed0/final_model.zip"]
 SHA = "cd" * 32
 
 
 # --------------------------------------------------------------------------- the model report
 LENGTHS = [30] * 2000 + [40] * 2000
 N = len(LENGTHS)
-# per judged scenario and seed: each cell's planned verdict (the synthetic policy is built to it)
+# per judged scenario and seed: each cell's planned verdict (the synthetic policy is built to it).
+# The binding unit (hybrid): S-45 tie / win / miss (seed 2: one cell misses whatever the pool);
+# S-v43 tie / win / win, where seed 1 (six cells win, the fair cell ties) wins pooled and the
+# every-cell verdict (reported) is a tie: tie / tie / win.
 PLAN = {"s45": {"seed0": {}, "seed1": dict.fromkeys(ev.EVAL_CELLS, "win"),
                 "seed2": {"v41style_seed2": "miss"}},
         "v43": {"seed0": {}, "seed1": dict(dict.fromkeys(ev.EVAL_CELLS, "win"), fair="tie"),
@@ -108,7 +116,7 @@ def one_shot() -> tuple[dict, dict[str, dict]]:
     bar = ev.choose_bar(rules)
     common = {"set": "final", "set_digest": ev.DIGESTS["final"],
               "cells": {c: {"name": c} for c in ev.EVAL_CELLS},
-              "lock": {"judged_unit": "every_cell"}, "variants": list(ev.VARIANTS),
+              "lock": {"judged_unit": ev.JUDGED_UNIT}, "variants": list(ev.VARIANTS),
               "one_shot": True, "stretch": False, "git": {"commit": "a" * 40, "dirty": False}}
     R = {**common, "kind": "rules", "results": rules, "bar": bar}
     pols = {}
@@ -231,18 +239,36 @@ def status(rep: dict) -> dict[str, str]:
 
 # --------------------------------------------------------------------------- the tests
 def test_the_constants_are_the_codes():
-    plot = script("plot_v43_model")
     assert fw.EVAL_CELLS == ev.EVAL_CELLS and fw.JUDGED == ev.JUDGED
     assert set(fw.REPORTED) == set(ev.VARIANTS) - set(ev.JUDGED)
-    assert fw.FINAL_DIGEST == ev.DIGESTS["final"] and fw.JUDGED_UNIT == ev.JUDGED_UNIT
+    assert fw.FINAL_DIGEST == ev.DIGESTS["final"]
+    assert fw.JUDGED_UNIT == ev.JUDGED_UNIT == "hybrid"
     assert (fw.S1_MARGIN, fw.S2_MARGIN) == (ev.S1_MARGIN, ev.S2_MARGIN)
+    assert (fw.S1_WORSE_SHARE, fw.S1_SIGN_ALPHA) == (ev.S1_WORSE_SHARE, ev.S1_SIGN_ALPHA)
     assert list(fw.PHYSICS_CELLS) == v43c.cell_names()
     assert fw.PHYSICS_SHIFTS == list(v43c.FINAL_SEEDS)
     assert fw.PHYSICS_MODULES == v43c.FINAL_MODULES == phys.PHYSICS_MODULES
-    assert fw.RANK == plot.RANK
     assert fw.wilson(37, 50) == ev.wilson(37, 50)
     assert [fw.verdict_of(a, b, c) for a in (0, 1) for b in (0, 1) for c in (0, 1)] == \
         [ev.verdict(a, b, c) for a in (0, 1) for b in (0, 1) for c in (0, 1)]
+
+
+def test_the_binding_unit_is_the_codes(model):
+    """fill_v43_writeup.hybrid_of against scheduling/v43_eval.units_of on every judgement."""
+    for s in SEEDS:
+        for v in ev.JUDGED:
+            j = model["report"]["seeds"][s]["judgement"][v]
+            want = ev.units_of(j["per_cell"], j["pooled"])["hybrid"]
+            assert fw.hybrid_of(j["per_cell"], j["pooled"]) == (
+                want["verdict"], want["cells_failing_S1_or_S3"])
+    # decision 3's gate (U11): the code's own, as the filler reads it
+    g = model["report"]["gate3"]
+    assert {k: v for k, v in fw.GATE3.items() if k != "unit"} == {
+        "variant": ev.GATE3_VARIANT, "against": ev.GATE3_AGAINST, "s2_margin_%": ev.GATE3_MARGIN}
+    for s in SEEDS:
+        sg = model["report"]["seeds"][s]["gate3"]
+        assert fw.hybrid_of(sg["per_cell"], sg["pooled"])[0] == sg["verdict"] == g["seeds"][s]
+    assert g["met"] is False and [g["seeds"][s] for s in SEEDS[:2]] == ["tie", "tie"]
 
 
 def test_the_docs_hold_each_marker_once():
@@ -257,8 +283,12 @@ def test_the_synthetic_model_report_is_as_planned(model):
     rep = model["report"]
     assert not fw.check_model_report(rep)
     v = {s: rep["seeds"][s]["verdict"] for s in SEEDS}
+    assert rep["judged_unit"] == "hybrid"
     assert [v[s]["s45"] for s in SEEDS] == ["tie", "win", "miss"]
-    assert [v[s]["v43"] for s in SEEDS] == ["tie", "tie", "win"]
+    assert [v[s]["v43"] for s in SEEDS] == ["tie", "win", "win"]
+    # the every-cell verdict (reported): seed 1's S-v43 ties, its fair cell only tying
+    every = [rep["seeds"][s]["judgement"]["v43"]["every_cell"]["verdict"] for s in SEEDS]
+    assert every == ["tie", "tie", "win"]
     assert rep["bar"]["s45"]["fair"] == "svf-imm-noA"
 
 
@@ -303,26 +333,58 @@ def test_both_reports_and_the_archive_fill_every_structured_marker(tree, model, 
         assert not any(f"TODO({tag})" in x for x in t.values()), tag
     assert {x["tag"] for x in rep["remaining"]} == {"v4.3 prose", "v4.3 figures"}
     readme, results, cards = t["README.md"], t["docs/results.md"], t["docs/model_cards.md"]
-    assert "| **tie / win / miss**; the weakest cell against its bar" in readme
-    assert " / v41style_seed2) | as good as" in readme.split("| **tie / win / miss**")[1]
-    assert "S-45 **tie / win / miss**, S-v43 **tie / tie / win**." in readme
+    # the README's wording (decided by the user on 2026-12-19): no cell worse than its best
+    # script, and better pooled by X %, the weakest cell named beside it with its change
+    rep_m = model["report"]["seeds"]
+    s45 = {s: rep_m[s]["judgement"]["s45"] for s in SEEDS}
+    w0 = fw.weakest(s45["seed0"]["per_cell"])
+    assert (f"| seed 0 **tie**: no cell worse than its best script, and "
+            f"{fw.pooled_phrase(s45['seed0']['pooled']['S2']['mean_%'])} (the weakest cell "
+            f"{w0}, {fw.model_pct(s45['seed0']['per_cell'][w0]['S1']['mean_%'])} %); "
+            "seed 1 **win**: no cell worse than its best script, and better pooled by ") in readme
+    assert ("; seed 2 **miss**: a cell worse than its best script, v41style_seed2 (the weakest "
+            "cell v41style_seed2, −") in readme
+    v43_row = readme.split("S-v43 at 5 % false fails**")[1].split("\n")[0]
+    assert "seed 1 **win**: no cell worse than its best script, and better pooled by" in v43_row
+    assert "S-45 **tie / win / miss**, S-v43 **tie / win / win**." in readme
+    gs = [model["report"]["seeds"][s]["gate3"] for s in SEEDS]
+    assert (f"| **not met**; seeds 0 / 1 / 2: {' / '.join(g['verdict'] for g in gs)}; pooled "
+            f"against svf {' / '.join(fw.model_pct(g['pooled']['S2']['mean_%']) for g in gs)} % |"
+            ) in readme
+    assert "| all | **not met** (met only if every seed meets it) |" in results
+    assert "judged it there, in the cell model: in each of the seven evaluation cells against " \
+           "that cell's own best rule" in readme
+    body = "\n".join(ln for ln in readme.splitlines() if not ln.startswith("<!--"))
+    assert "tilt" not in body                       # (docs/results.md only, 2026-12-19)
+    assert "**The tilt readings (descriptive, no target).**" in results
     # the physics numbers, each the report's to 1 decimal
     c1 = physics["C1"]
     rates = " / ".join(fw.rnd(c1[s]["allrl"], 1) for s in SEEDS)
     assert f"| **{rates}** against {fw.rnd(c1['seed0']['fair'], 1)} judged modules" in readme
-    # Table 7.1: 6 summary rows and 42 cell rows, the fair cell's own bar
+    # Table 7.1: 6 binding rows and 42 cell rows, the fair cell's own bar; Table 7.2: 6 rows
     rows = [ln for ln in results.splitlines() if ln.startswith(("| 0 |", "| 1 |", "| 2 |"))]
-    cell_rows = [ln for ln in rows if ln.count("|") == 10 and "| **" in ln]
+    cell_rows = [ln for ln in rows if ln.count("|") == 10 and ln.split(" | ")[2] in ev.EVAL_CELLS
+                 and ln.endswith("** |")]
     assert len(cell_rows) == 42
     assert sum("| fair | svf-imm-noA |" in ln for ln in cell_rows) == 6
     pc = model["report"]["seeds"]["seed2"]["judgement"]["s45"]["per_cell"]["v41style_seed2"]
     want = (f"| 2 | S-45 | v41style_seed2 | {pc['bar']} | "
             f"{fw.model_ci(pc['S1']['mean_%'], pc['S1']['ci95_%'])} |")
     assert any(ln.startswith(want) and ln.endswith("| **miss** |") for ln in cell_rows)
-    assert "<!-- Source of Tables 7.1-7.4: results/v4/v43_final/report.json" in results
+    binding = [ln for ln in rows if ln.split(" | ")[2].startswith("**")]
+    assert len(binding) == 6 and all(ln.count("|") == 10 for ln in binding)
+    assert any(ln.startswith("| 2 | S-45 | **miss** | v41style_seed2 | v41style_seed2 (")
+               for ln in binding)
+    assert any(ln.startswith("| 1 | S-v43 (5 %) | **win** | none | ") and
+               ln.endswith("| met / met |") for ln in binding)
+    assert any(ln.startswith("| 1 | S-v43 (5 %) | tie | 6 / 1 / 0 | ") for ln in rows)
+    assert "% worse, p " in binding[0] and " against 55 %; two-sided p " in binding[0]
+    assert "<!-- Source of Tables 7.1-7.5: results/v4/v43_final/report.json" in results
     assert "<!-- Source of Tables 9.1-9.3: results/v4/v43_cell/final/report.json" in results
     assert "(`cell_scheduler_r2_seed{0,1,2}`)" in cards and f"sha256 `{SHA}`" in cards
     assert "234.6 MB" in cards and "seed 1 `1111111111111111` / `1f1f1f1f1f1f1f1f`" in cards
+    assert f"the raw-observation ablation's, `{RAW}`" in cards
+    assert "a miss if S1 or S3 fails in any cell, a win if S1 and S3 hold in every cell" in cards
     # a second run changes nothing
     code, rep2 = run(tree, model["report"], physics, apply=True)
     assert code == 0 and rep2["changed"] == [] and texts(tree) == t
@@ -369,10 +431,27 @@ def test_numbers_never_round_onto_a_margin():
         fw.exact_rnd({"allrl": 59.85}, "allrl", 1)
 
 
+def test_the_pooled_phrase():
+    assert fw.pooled_phrase(0.6234) == "better pooled by 0.62 %"
+    assert fw.pooled_phrase(-0.0512) == "worse pooled by 0.05 %"
+    assert fw.pooled_phrase(0.0) == "level pooled (0.00 %)"
+    assert fw.pooled_phrase(0.4996) == "better pooled by 0.4996 %"   # (never onto S2's margin)
+
+
 def test_the_archive_must_hold_the_locked_runs(tree, model):
-    code, rep = run(tree, model["report"], members=RUNS[:2], apply=True)
-    a = next(x for x in rep["actions"] if x["fill"] == "card: archive")
-    assert a["status"] == "manual" and "cell_scheduler_r2_seed2" in a["why"]
+    """Decided by the user on 2026-12-19: the locked runs and the raw ablation, each with its
+    final checkpoint and normalization; no intermediate checkpoint."""
+    cases = {"cell_scheduler_r2_seed2/final_model.zip":
+             [x for x in RUNS if "r2_seed2/final_model" not in x],
+             "cell_scheduler_r2_seed1/final_vecnormalize.pkl":
+             [x for x in RUNS if "r2_seed1/final_vec" not in x],
+             f"{RAW}/final_model.zip": [x for x in RUNS if RAW not in x],
+             "intermediate checkpoints": RUNS + [
+                 "runs/cell_scheduler_r2_seed0/checkpoints/model_100000_steps.zip"]}
+    for why, members in cases.items():
+        code, rep = run(tree, model["report"], members=members, apply=True)
+        a = next(x for x in rep["actions"] if x["fill"] == "card: archive")
+        assert a["status"] == "manual" and why in a["why"], why
 
 
 def test_a_report_outside_the_repository_leaves_its_source_comment(tree, model, tmp_path_factory):
@@ -380,7 +459,7 @@ def test_a_report_outside_the_repository_leaves_its_source_comment(tree, model, 
     out.write_text(json.dumps(model["report"]))
     assert fw.main(["--root", str(tree), "--model-report", str(out), "--apply"]) == 0
     t = texts(tree)["docs/results.md"]
-    assert "<!-- TODO(v4.3 model): the source of Tables 7.1-7.4" in t
+    assert "<!-- TODO(v4.3 model): the source of Tables 7.1-7.5" in t
     assert "| TODO(v4.3 model): Table 7.2" not in t
 
 
@@ -410,12 +489,25 @@ def test_the_model_report_is_refused(tree, model, capsys):
         "not the committed final set's": ("set_digest", "x"),
         "bars_apply is not true": ("bars_apply", False),
         "judged unit 'pooled'": ("judged_unit", "pooled"),
+        "judged unit 'every_cell', not 'hybrid'": ("judged_unit", "every_cell"),
         "seeds ['seed0', 'seed1'], not": ("seeds.seed2", KeyError),
         "not the seven": (f"{pc}.fair", KeyError),
         "does not follow from S1-S3": (f"{pc}.fair.verdict", "win"),
         "paired shifts, not 4,000": (f"{pc}.fair.S1.n", 2000),
+        "S1 without the 55 % sign margin": (f"{pc}.fair.S1.worse_share_p", KeyError),
+        "S1 does not follow from its interval and its sign clause": (
+            f"{pc}.fair.S1.sign_met", False),
         "not its weakest cell's": ("seeds.seed2.judgement.s45.every_cell.verdict", "tie"),
-        "is not the binding unit's": ("seeds.seed1.verdict.v43", "win"),
+        "hybrid verdict 'win' does not follow": ("seeds.seed2.judgement.s45.hybrid.verdict",
+                                                 "win"),
+        "hybrid's failing cells []": (
+            "seeds.seed2.judgement.s45.hybrid.cells_failing_S1_or_S3", []),
+        "hybrid's pooled S2, S3 or mean": ("seeds.seed0.judgement.s45.hybrid.pooled_S2", True),
+        "is not the binding unit's": ("seeds.seed1.verdict.v43", "tie"),
+        "decision 3's gate is not judged": ("gate3", KeyError),
+        "seed0: its gate's verdict 'win' does not follow": ("seeds.seed0.gate3.verdict", "win"),
+        "seed1: its gate is not": ("seeds.seed1.gate3.against", "lw-imm"),
+        "the gate's 'met' True does not follow": ("gate3.met", True),
         "PENDING at seeds.seed1.policy": ("seeds.seed1.policy", "PENDING"),
         "not run from a clean tree": ("seeds.seed0.git.dirty", True),
         "record different commits": ("seeds.seed1.git.commit", "b" * 40),
@@ -444,6 +536,8 @@ def test_the_physics_report_is_refused(tree, physics, prediction, capsys, tmp_pa
         "on 'development' shifts": ("tilt_descriptive.shifts", "development"),
         "not a scripts/v43_physics_report.py": ("integrity", KeyError),
         "is not S-45 on v42_seed1": ("C6.seed1.model_prediction.cell", "v42_seed0"),
+        "C6.seed2: no unrounded change": ("C6.seed2.change_pct_unrounded", KeyError),
+        "C6.seed0: gap_found": ("C6.seed0.gap_found", not physics["C6"]["seed0"]["gap_found"]),
     }
     for msg, (path, value) in edits.items():
         rep = copy.deepcopy(physics)
