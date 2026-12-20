@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from polypanda.evaluation import v42_cell as vc
 from polypanda.scheduling import v43_eval as ev
 from polypanda.scheduling import v43_lock as lk
 from polypanda.scheduling.cell import Shift, play
@@ -162,11 +163,20 @@ def test_a_run_is_deterministic_and_parallel_safe(dev, cells):
     assert [s["n_modules"] for s in shifts] == [30, 30, 40, 40]
 
 
-def test_cells_resolve_only_from_the_cell_lock_unless_smoke():
+def test_cells_resolve_only_from_the_cell_lock_unless_smoke(monkeypatch):
+    """Before the v4.2 cell lock, a cell name is refused. From the cell lock commit on, it
+    resolves to the lock's file and sha256, and the state before it is checked with the cell
+    lock emptied."""
     with pytest.raises(ValueError, match="--smoke only"):
         ev.resolve_cells([], PH, smoke=False)
     with pytest.raises(ValueError, match="not cell names"):
         ev.resolve_cells(["fair"], [], smoke=True)
+    lock = vc.visit_times_lock("fair")
+    if lock is not None:                                   # (the cell lock commit and after)
+        (c,) = ev.resolve_cells(["fair"], [], smoke=False)
+        assert (c.name, c.path, c.sha256) == ("fair", lock["file"], lock["sha256"])
+        assert not c.placeholder
+    monkeypatch.setattr(vc, "DEFINITIONS", vc.DEFINITIONS | {"cell_lock": {"visit_times": {}}})
     with pytest.raises(RuntimeError, match="cell lock"):
         ev.resolve_cells(["fair"], [], smoke=False)        # (the cell lock lists nothing yet)
     c = ev.resolve_cells([], PH, smoke=True)

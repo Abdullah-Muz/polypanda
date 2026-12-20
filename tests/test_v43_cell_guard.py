@@ -36,10 +36,22 @@ def run(tmp_path_factory):
     return d / "smoke"
 
 
-def runner(*args, env=None, timeout=600) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, "scripts/run_v43_cell.py", *args], cwd=ROOT,
+# the runner as it is, but with the v4.2 cell lock emptied: the state before the cell lock commit
+NO_CELL_LOCK = ("import runpy, sys; from polypanda.evaluation import v42_cell as vc; "
+                "vc.DEFINITIONS = vc.DEFINITIONS | {'cell_lock': {'visit_times': {}}}; "
+                "sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name='__main__')")
+
+
+def runner(*args, env=None, timeout=600, cell_lock=True) -> subprocess.CompletedProcess:
+    pre = [] if cell_lock else ["-c", NO_CELL_LOCK]
+    return subprocess.run([sys.executable, *pre, "scripts/run_v43_cell.py", *args], cwd=ROOT,
                           capture_output=True, text=True, timeout=timeout,
                           env={**os.environ, "MUJOCO_GL": "egl", **(env or {})})
+
+
+def refusals(stderr: str) -> list[str]:
+    """The runner's "REFUSED, the final shifts" list."""
+    return [x[4:] for x in stderr.splitlines() if x.startswith("  - ")]
 
 
 def _lock_checkpoints_here() -> bool:
@@ -169,10 +181,28 @@ def test_the_scheduler_check(run, tmp_path):
 # --- the runner's dry runs (no shift runs) -------------------------------------------------------
 def test_the_final_shifts_are_refused_today():
     """No v4.2 cell lock (and, under outcome A, the unload not locked), no scheduler lock:
-    every cell refused."""
-    for cell in ("allrl_seed0", "fair"):
-        out = runner("--cell", cell, "--seeds", *FINAL, "--final-shift", "--dry-run")
+    every cell refused. From the cell lock commit on, an svf cell's guard passes on the cell
+    lock's visit times and the all-RL cell is refused for its scheduler lock, not its visit
+    times; the state before it is checked with the cell lock emptied."""
+    lock = vc.visit_times_lock("fair")
+    if lock is not None:                                   # (the cell lock commit and after)
+        out = runner("--cell", "allrl_seed0", "--seeds", *FINAL, "--final-shift", "--dry-run")
         assert out.returncode == 2 and "REFUSED, the final shifts" in out.stderr, out.stderr
+        assert any(p.startswith("no scheduler lock") for p in refusals(out.stderr)), out.stderr
+        assert not any("visit times" in p for p in refusals(out.stderr)), out.stderr
+        out = runner("--cell", "fair", "--seeds", *FINAL, "--final-shift", "--dry-run")
+        if out.returncode == 0:
+            assert "(the v4.2 cell fair, BINDING)" in out.stdout
+            assert f"svf with {lock['file']} ->" in out.stdout
+            assert "dry run: every check passed" in out.stdout
+        else:                                              # (only a working tree with changes)
+            assert refusals(out.stderr) == ["a final shift runs from a clean, committed tree"], \
+                out.stderr
+    for cell in ("allrl_seed0", "fair"):
+        out = runner("--cell", cell, "--seeds", *FINAL, "--final-shift", "--dry-run",
+                     cell_lock=False)
+        assert out.returncode == 2 and "REFUSED, the final shifts" in out.stderr, out.stderr
+        assert f"{v43.parse(cell)[1]}: no visit times in the cell lock" in out.stderr
     out = runner("--cell", "v42_seed1", "--seeds", *FINAL, "--final-shift", "--candidates",
                  "--dry-run")
     assert "--candidates is never used on a final shift" in out.stderr

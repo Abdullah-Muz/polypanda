@@ -259,6 +259,16 @@ def test_the_baselines_refuse_the_held_out_sets_and_placeholders(capsys, monkeyp
         b.main, ["--smoke", "--timing-files", *PH, "--dry-run"], capsys)
     assert "not cell names" in refused(b.main, ["--smoke", "--cells", "fair", "--out", out],
                                        capsys)
+    if vc.visit_times_lock("fair") is not None:          # (the cell lock commit and after)
+        b.main(["--dry-run", "--out", out])               # (the binding run's checks pass)
+        got = capsys.readouterr()
+        assert "REFUSED" not in got.err and "BINDING (dev set)" in got.out
+        assert "PLACEHOLDER" not in got.out and "dry run: every check passed" in got.out
+        for c in ev.EVAL_CELLS:
+            lock = vc.visit_times_lock(c)
+            assert f"   {c}: {lock['file']} sha256 {lock['sha256']}\n" in got.out, c
+        assert not Path(out).exists()
+    monkeypatch.setattr(vc, "DEFINITIONS", vc.DEFINITIONS | {"cell_lock": {"visit_times": {}}})
     err = refused(b.main, ["--dry-run", "--out", out], capsys)     # (no cell lock yet)
     assert "REFUSED" in err and "cell lock" in err
     assert b.default_cells() == list(ev.EVAL_CELLS)              # (the loo cells: training only)
@@ -343,15 +353,29 @@ def _entry_for(run: Path) -> dict:
             "judged_unit": "hybrid"}
 
 
-def test_the_one_shot_checks_against_a_lock(smoke, tmp_path):
+def test_the_one_shot_checks_against_a_lock(smoke, tmp_path, monkeypatch):
     """A well-formed test lock (its policy the smoke run): every mismatch is named, all at
-    once; nothing is played (the checks run before the held-out seeds are asked for)."""
+    once; nothing is played (the checks run before the held-out seeds are asked for). From the
+    v4.2 cell lock commit on, the test lock's Timing digests are each named as not the cell
+    lock's; the state before it is checked with the cell lock emptied."""
     o = script("evaluate_scheduler_v43")
     from polypanda.scheduling import v43_lock as lk
     entry = _entry_for(smoke["run"])
     out = tmp_path / "exists.json"
     out.write_text("{}")
-    bad, _ = o.problems(_args(policy_seed=0, rules=False, out=str(out)), entry)
+    args = _args(policy_seed=0, rules=False, out=str(out))
+    if vc.visit_times_lock("fair") is not None:          # (the cell lock commit and after)
+        bad, got = o.problems(args, entry)
+        assert [c.name for c in got["cells"]] == list(ev.EVAL_CELLS)
+        assert not any("the cells' Timing files" in p for p in bad)
+        for c in ev.EVAL_CELLS:
+            want = (f"{c}: Timing sha256 {vc.visit_times_lock(c)['sha256']} is not the lock's "
+                    f"{entry['timings'][c]}")
+            assert want in bad, want
+        assert any("never overwritten" in p for p in bad)
+        assert not any("final checkpoint" in p for p in bad)
+    monkeypatch.setattr(vc, "DEFINITIONS", vc.DEFINITIONS | {"cell_lock": {"visit_times": {}}})
+    bad, _ = o.problems(args, entry)
     text = "\n".join(bad)
     assert "the cells' Timing files" in text                   # (no cell lock yet)
     assert "never overwritten" in text

@@ -25,6 +25,7 @@ from polypanda.environments.cell_scheduler import (
     scenario,
 )
 from polypanda.environments.tasks import TASKS
+from polypanda.evaluation import v42_cell as vc
 from polypanda.scheduling.cell import CONV, Cell, Shift, play
 from polypanda.scheduling.cell_timings import (
     CellLockMissing,
@@ -319,16 +320,24 @@ def test_placeholders_are_refused_outside_tests():
         "PLACEHOLDER-a", "PLACEHOLDER-b"]
 
 
-def test_the_cells_timings_come_from_the_cell_lock(tmp_path):
+def test_the_cells_timings_come_from_the_cell_lock(tmp_path, monkeypatch):
     """The committed config reads the cells' Timing files through the v4.2 cell lock, which
-    lists none yet: building it says so. With a cell lock (here a test's, in a temporary
-    repository) the files are checked by sha256 and their source, as the v4.2 final shifts
-    check them."""
+    lists none yet: building it says so. From the cell lock commit on, it builds on the lock's
+    files, and the state before it is checked with the cell lock emptied. With a cell lock (here
+    a test's, in a temporary repository) the files are checked by sha256 and their source, as
+    the v4.2 final shifts check them."""
     cfg = CellSchedulerConfig.from_yaml(ROOT / "configs" / "cell_scheduler_v1.yaml")
     assert cfg.timing_cells and not cfg.timing_files and not cfg.allow_placeholder
     raw = CellSchedulerConfig.from_yaml(ROOT / "configs" / "cell_scheduler_raw_v1.yaml")
     assert raw == replace(cfg, visit_features=False)
-    with pytest.raises(CellLockMissing):
+    if vc.visit_times_lock("fair") is not None:          # (the cell lock commit and after)
+        files = cell_lock_files(cfg.timing_cells)
+        built = CellSchedulerEnv(cfg)
+        assert built.cell_names == list(cfg.timing_cells) == list(files)
+        assert [tm for _, tm in built.timings] == [read_timing(files[n]) for n in files]
+        assert not any(is_placeholder(tm) for _, tm in built.timings)
+    monkeypatch.setattr(vc, "DEFINITIONS", vc.DEFINITIONS | {"cell_lock": {"visit_times": {}}})
+    with pytest.raises(CellLockMissing, match="fair: no visit times"):
         CellSchedulerEnv(cfg)
     # a cell lock of a test's own
     import hashlib

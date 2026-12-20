@@ -47,9 +47,11 @@ def _entry(tmp: Path, cell: str) -> dict:
             "sha256": hashlib.sha256(f.read_bytes()).hexdigest()[:16]}
 
 
-def test_building_needs_every_loo_cells_entry_too(tmp_path):
+def test_building_needs_every_loo_cells_entry_too(tmp_path, monkeypatch):
     """A cell lock (a test's own) with only the seven evaluation cells refuses the training
-    cells, naming the missing leave-one-out cells; with every cell it resolves them all."""
+    cells, naming the missing leave-one-out cells; with every cell it resolves them all. The
+    repository's own cell lock: from the cell lock commit on, it has every training cell and the
+    env builds on them; the state before it is checked with the cell lock emptied."""
     cfg = CellSchedulerConfig.from_yaml(ROOT / "configs" / "cell_scheduler_v1.yaml")
     defs = {"cell_lock": {"visit_times": {c: _entry(tmp_path, c) for c in EVAL_CELLS}}}
     with pytest.raises(CellLockMissing, match="loo_pick_seed0: no visit times"):
@@ -58,5 +60,9 @@ def test_building_needs_every_loo_cells_entry_too(tmp_path):
         defs["cell_lock"]["visit_times"][c] = _entry(tmp_path, c)
     got = cell_lock_files(cfg.timing_cells, defs, tmp_path)
     assert list(got) == list(cfg.timing_cells)
+    if vc.visit_times_lock("fair") is not None:          # (the cell lock commit and after)
+        assert list(cell_lock_files(cfg.timing_cells)) == list(cfg.timing_cells)
+        assert CellSchedulerEnv(cfg).cell_names == list(cfg.timing_cells)
+    monkeypatch.setattr(vc, "DEFINITIONS", vc.DEFINITIONS | {"cell_lock": {"visit_times": {}}})
     with pytest.raises(CellLockMissing):
-        CellSchedulerEnv(cfg)          # (the repository's own cell lock lists nothing yet)
+        CellSchedulerEnv(cfg)          # (the repository's own cell lock listing nothing)
