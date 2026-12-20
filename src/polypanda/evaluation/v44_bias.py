@@ -133,8 +133,7 @@ def real_problems(*, seed, n, pad_correction_mm, envs, cells, median_tol_mm, spr
     bad = params_problems(seed=seed, n=n, pad_correction_mm=pad_correction_mm, envs=envs,
                           cells=cells, median_tol_mm=median_tol_mm, spread_tol_mm=spread_tol_mm,
                           env_config=env_config)
-    bad += vs.prereg_problems(text) if text else [f"no {vs.PREREG} at HEAD"]
-    bad += vs.go_problems(Path(go), GO_KEY, root)
+    bad += vs.approved_go_problems(text, Path(go), GO_KEY, root)
     k = index_of(seed)
     if k is not None:
         events, why = read_events(ledger)

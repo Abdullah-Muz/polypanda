@@ -71,13 +71,16 @@ def test_the_summary():
     assert s["shifts"]["none"]["ok_n"] == "2/2"
 
 
-def test_a_rehearsal_reads_one_episode(tmp_path):
+def test_a_rehearsal_reads_one_episode(tmp_path, monkeypatch):
     """Physics: one throwaway episode, every shift presented on the same presentation seed;
-    the twist's sign is section 4's (true minus belief)."""
+    the twist's sign is section 4's (true minus belief). Run as the slot's job (`--in-slot`, the
+    parent a stand-in slot holder), in this process."""
     m = _script()
+    monkeypatch.setattr(m.ss, "parent_args", lambda pid=None: (
+        f"python -I {m.ss.JOBS_PY} slot --label t -- python x.py"))
     out = tmp_path / "t.json"
     assert m.main(["--rehearsal", "--seed0", "551300", "--present0", "551400", "--n", "1",
-                   "--judge", "proxy", "--out", str(out)]) == 0
+                   "--judge", "proxy", "--out", str(out), "--in-slot"]) == 0
     d = json.loads(out.read_text())
     r = d["rows"][0]
     assert d["rehearsal"] and r["present_seed"] == 551400 and r["reset_seed"] == 551300

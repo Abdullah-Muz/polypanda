@@ -35,6 +35,21 @@ The speed-matched pools (docs/v4_2_targets.md section 4.1): the same with `--fas
   place_dev_v1: --seed 20261221, 300; place_final_v1: --seed 20261222, 600;
   place_stretch_v1: --seed 20261223, 300
   -> data/handoff/cell_place_handoffs_{dev,final,stretch}_v1.json
+
+v4.4 (v44-tools10; docs/v4_4_preregistration.md section 6): the v4.4 place sets' scripted hand-off
+streams (`place_{dev,final,stretch}_v2`'s "new scripted hand-off stream", the off-centre sets'
+grid base "<set>/grid") are built here, on the stream's derived seed
+(`scripts/draw_v44_sets.py <set> --handoff-seed`; polypanda.evaluation.v44_sets.handoff_seeds). A
+--seed that is a v4.4 set's derived seed is refused, before any physics, unless:
+- the pre-registration at HEAD is the approved one (v44_sets.prereg_problems);
+- the user's GO line "draw <40-hex commit>" (HEAD or an ancestor) is in ~/scratch/logs/v44/GO_V44
+  (runbook G2, the sets' GO; read here, never written);
+- section 6 gives the set the code's seed (the derived seed is the set seed's);
+- it runs with --fast (v44_sets.check_handoff_pool takes only the speed-matched upstream).
+Any other seed v44_seeds reserves for v4.4 (its reset-seed ranges, the v4.4 set seeds
+20261290-20261299) is refused. Every other seed (v4.2's pools above, a v4.4 rehearsal's derived
+seed from a throwaway set seed) runs as before, and its output is as before. A v4.4 set's parts
+record `v44_set` (merged only with parts of the same set).
 """
 
 from __future__ import annotations
@@ -42,6 +57,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -60,7 +76,49 @@ from polypanda.control.speed_limit import SpeedLimitConfig  # noqa: E402
 from polypanda.control.test_cell import TestCellController  # noqa: E402
 from polypanda.environments.cell_place import CellPlaceConfig, scene_config  # noqa: E402
 from polypanda.environments.grasp import GRIPPER_CLOSED  # noqa: E402
+from polypanda.evaluation import v44_seeds as vss  # noqa: E402
+from polypanda.evaluation import v44_sets as vs  # noqa: E402
 from polypanda.simulation.test_cell import STOPS, TestCell  # noqa: E402
+
+GO_FILE = Path("~/scratch/logs/v44/GO_V44").expanduser()   # v4.4's GO file (read, never written)
+V44_GO_KEY = "draw"                                          # runbook G2: the sets' GO
+
+
+def prereg_at_head(root: Path = ROOT) -> str:
+    """The pre-registration at HEAD, "" if there is none."""
+    r = subprocess.run(["git", "-C", str(root), "show", f"HEAD:{vs.PREREG}"],
+                       capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else ""
+
+
+def v44_problems(seed, fast: bool, *, go: Path = GO_FILE, root: Path = ROOT,
+                 text: str | None = None) -> tuple[str | None, list[str]]:
+    """(the v4.4 set whose scripted hand-off stream --seed is, None if none; why it may not be
+    built now, empty if it may). A v4.4 set's stream: the approved text at HEAD and the GO line
+    "draw <commit>" (v44_sets.approved_go_problems, the v4.4 drawing tools' guard), section 6's
+    seed for the set, --fast. Any other seed: refused only if v44_seeds reserves it for v4.4 or
+    it is a v4.4 set seed; v4.2's pools and rehearsals run as before."""
+    name = vs.handoff_owner(seed)
+    if name is None:
+        if seed is None:
+            return None, []
+        why = vss.reserved_by(int(seed))
+        if int(seed) in {s.seed for s in vs.SETS.values()} | {vs.RESERVE_SEED}:
+            return None, [f"seed {seed} is a v4.4 set seed (section 6); a set's hand-off stream "
+                          "is built on its derived seed (draw_v44_sets.py <set> --handoff-seed)"]
+        if why is not None and why.startswith("v4.4"):
+            return None, [f"seed {seed} is reserved: {why}"]
+        return None, []
+    text = prereg_at_head(root) if text is None else text
+    bad = vs.approved_go_problems(text, Path(go), V44_GO_KEY, root)
+    if text:
+        try:
+            bad += vs.spec_problems(text, name)
+        except ValueError as e:
+            bad.append(str(e))
+    if not fast:
+        bad.append(f"{name}'s hand-offs are the speed-matched upstream's: --fast (section 6)")
+    return name, bad
 
 
 def _quat(R) -> list[float]:
@@ -136,6 +194,8 @@ def merge(parts: list[Path], out: Path) -> None:
         raise ValueError("the parts are from different seeds")
     if len({d.get("fast", False) for d in data}) != 1:
         raise ValueError("the parts mix --fast and phase 1's scripts")
+    if len({d.get("v44_set") for d in data}) != 1:
+        raise ValueError("the parts are from different v4.4 sets' streams")
     data.sort(key=lambda d: d["start"])
     handoffs = [h for d in data for h in d["handoffs"]]
     skipped = [i for d in data for i in d["skipped"]]
@@ -143,6 +203,8 @@ def merge(parts: list[Path], out: Path) -> None:
     head = {"seed": data[0]["seed"], "start": data[0]["start"]}
     if data[0].get("fast"):
         head |= {"fast": True, "how": data[0]["how"]}
+    if data[0].get("v44_set"):
+        head |= {"v44_set": data[0]["v44_set"]}
     out.write_text(json.dumps({**head, "n": sum(d["n"] for d in data), "skipped": skipped,
                                "digest": digest, "handoffs": handoffs}, indent=1))
     print(f"{len(handoffs)} hand-offs, digest {digest}: {out}")
@@ -158,7 +220,7 @@ FAST_HOW = ("the speed-matched scripts (docs/v4_2_fair_baselines.md): the compli
             "realistic sensing, grasp torque scale 5")
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int)
     ap.add_argument("--start", type=int, default=0)
@@ -167,11 +229,17 @@ def main() -> None:
     ap.add_argument("--merge", type=Path, nargs="+", help="join these parts into --out")
     ap.add_argument("--fast", action="store_true",
                     help="the speed-matched unload and presentation (the fair cell's upstream)")
-    a = ap.parse_args()
+    ap.add_argument("--go", type=Path, default=GO_FILE,
+                    help="v4.4's GO file (a v4.4 set's stream needs its 'draw <commit>' line)")
+    a = ap.parse_args(argv)
     if a.merge:
         merge(a.merge, a.out)
         return
-    bl_chain.SEED_CHAIN = a.seed            # (bl_chain.unload draws from [SEED_CHAIN, i, k])
+    v44_set, bad = v44_problems(a.seed, a.fast, go=a.go)
+    if bad:
+        print("REFUSE:\n  " + "\n  ".join(bad), flush=True)
+        raise SystemExit(2)
+    bl_chain.SEED_CHAIN = a.seed           # (bl_chain.unload draws from [SEED_CHAIN, i, k])
     env = make_env(5.0)
     rec = BeliefRecorder(env.ctl)
     m, d = env.model, env.data
@@ -216,6 +284,8 @@ def main() -> None:
     head = {"seed": a.seed, "start": a.start}
     if a.fast:
         head |= {"fast": True, "how": FAST_HOW}
+    if v44_set:
+        head |= {"v44_set": v44_set}
     a.out.write_text(json.dumps({**head, "n": a.n,
                                  "skipped": skipped, "digest": digest, "handoffs": out},
                                 indent=1))

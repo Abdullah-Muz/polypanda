@@ -17,6 +17,12 @@ episode, the same across its shifts. The physics: polypanda.evaluation.unload_pr
       --n 3 --judge proxy --out <json>
 
 An existing output is never overwritten; after each episode the rows so far go to <out>.part.
+
+The physics runs as ONE job under the machine's slot (section 9's cap; v44-tools10,
+polypanda.training.v44_selfslot): after its checks the script replaces itself with v44_jobs' slot
+holder, which waits for a slot under the shared lock and starts the script again (`--in-slot`) as
+the job. `--no-wait`: no slot free, start nothing (exit 75). `--slot-ps FILE` (a rehearsal's
+only): a stand-in `ps -eo pid=,ppid=,args=` listing for the count.
 """
 
 from __future__ import annotations
@@ -37,6 +43,7 @@ from polypanda.evaluation.v44_seeds import (  # noqa: E402
     TOLERANCE_RESETS,
     check_seeds,
 )
+from polypanda.training import v44_selfslot as ss  # noqa: E402
 
 JUDGES = ("render", "proxy")
 
@@ -71,6 +78,8 @@ def problems(a, text: str | None = None) -> list[str]:
                    f"(section 6), not {a.present0}-{a.present0 + a.n - 1}")
     if a.judge != "render":
         bad.append("the reading is judged by the rendered rule (section 5's presentation)")
+    if getattr(a, "slot_ps", None) is not None:
+        bad.append("--slot-ps is a rehearsal's: the reading counts the machine's jobs")
     if text is None:
         from polypanda.evaluation.v44_place import prereg_at_head
         text = prereg_at_head(ROOT)
@@ -79,6 +88,7 @@ def problems(a, text: str | None = None) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else list(argv)
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--seed0", type=int, default=TOLERANCE_RESETS[0])
     ap.add_argument("--present0", type=int, default=TOLERANCE_PRESENT[0])
@@ -86,14 +96,23 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--judge", choices=JUDGES, default="render")
     ap.add_argument("--rehearsal", action="store_true")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--no-wait", action="store_true",
+                    help="no job slot free: start nothing (exit 75)")
+    ap.add_argument("--slot-ps", type=Path,
+                    help="a rehearsal's stand-in `ps -eo pid=,ppid=,args=` listing for the count")
+    ap.add_argument(ss.IN_SLOT, dest="in_slot", action="store_true", help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     if Path(a.out).exists():
         print(f"REFUSE: {a.out} exists")
         return 2
-    bad = problems(a)
+    bad = (ss.in_slot_problems(ss.parent_args()) if a.in_slot else []) + problems(a)
     if bad:
         print("REFUSE:\n  " + "\n  ".join(bad))
         return 2
+    if not a.in_slot:                   # the physics: one job, started by the slot
+        ss.exec_in_slot(ss.slot_argv(Path(__file__), argv, label=Path(__file__).stem,
+                                     no_wait=a.no_wait, ps=a.slot_ps))
+        return 0                        # (reached only if exec_in_slot is a stand-in)
     import torch
     torch.set_num_threads(1)
     eps = up.tolerance_episodes(a.seed0, a.present0, a.n)

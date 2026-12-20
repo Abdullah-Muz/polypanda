@@ -136,9 +136,11 @@ def test_the_presentation_seeds_are_the_sets_named_stream(ev):
     assert len(s) == 300 == len(set(s)) and s == ev.present_seeds(d)          # fixed, distinct
     assert s == vs.noise_seeds(20261291, "unload_final_v2/noise_present", 300)
     assert all(vs.NOISE_LOW <= x < vs.NOISE_HIGH for x in s)
-    # its key collides with no stream of any set, the pool's or the dev set's own
-    table = vs.stream_table() + [("unload_final_v2/noise_present", 20261291,
-                                  vs.spawn_key("unload_final_v2/noise_present"))]
+    # its key collides with no stream of any set, the pool's or the dev set's own (v44-tools10:
+    # section 6's table lists it, v44_sets.DERIVED_STREAMS)
+    table = vs.stream_table()
+    assert ("unload_final_v2/noise_present", 20261291,
+            vs.spawn_key("unload_final_v2/noise_present")) in table
     assert vs.key_collisions(table) == []
     eps = ev.episodes_with_presentation(d, 2)
     assert [e["present_seed"] for e in eps] == s[:2] and "present_seed" not in d["episodes"][0]
