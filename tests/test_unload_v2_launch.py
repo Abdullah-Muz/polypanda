@@ -356,14 +356,19 @@ def test_overrides_are_for_dry_runs_only(rig):
     assert p.returncode == 3 and "are for --dry-run only" in p.stdout
 
 
-def test_a_real_launch_without_the_go_refuses_and_writes_nothing():
-    go = Path.home() / "scratch" / "logs" / "v44" / "GO_UNLOAD_V2_R1"
-    logs = Path.home() / "scratch" / "logs" / "v44_unload_v2_r1"
-    if go.exists():
-        pytest.skip("the real GO marker exists: never exercise a real launch then")
-    before = sorted(logs.iterdir()) if logs.exists() else None
+def test_a_real_launch_without_the_go_refuses_and_writes_nothing(tmp_path):
+    """A real launch (no --dry-run, no override) with every default under a throwaway HOME: the
+    GO marker, logs, ledger, runs and worktree all resolve there, so no state of the machine (a
+    real GO marker included, even one written while the tests run) can make this launch
+    anything (2026-12-20 test-safety audit; before, only the real marker's absence did)."""
+    home = tmp_path / "home"
+    home.mkdir()
+    env = {**os.environ, "HOME": str(home), "V44_JOBSLOT_LOCK": str(tmp_path / "jobslot.lock")}
     p = subprocess.run(["bash", str(LAUNCHER), "pilot"], capture_output=True, text=True,
-                       timeout=60)
+                       timeout=60, env=env)
     assert p.returncode == 3, p.stdout
     assert "no GO marker" in p.stdout and "no further checks without the go" in p.stdout
-    assert (sorted(logs.iterdir()) if logs.exists() else None) == before
+    # every default under tmp, and nothing written there
+    assert f"GO {home}/scratch/logs/v44/GO_UNLOAD_V2_R1," in p.stdout
+    assert f"logs {home}/scratch/logs/v44_unload_v2_r1," in p.stdout
+    assert sorted(home.rglob("*")) == []
