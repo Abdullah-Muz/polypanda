@@ -4,7 +4,8 @@ started them. On stand-in process listings only: no job is started or read; the 
 tests start bash, the counter on a listing, and `touch`/`sleep` as the "job".
 
 What counts on v4.3's side (a round's trainings and dev evaluations under /usr/bin/time, the raw
-ablation, the physics shifts with their forked workers, the baselines, the fixtures), each once;
+ablation, the physics shifts, each forked shift a job (§17 B2, pending the user's approval), the
+baselines, the fixtures), each once;
 that every v4.3 launcher starting a heavy job waits for a slot through the helper; and the helper:
 its count is the module's, an uncountable machine is no slot, it waits at the cap and starts once
 a slot frees, its lock (the module's slot lock, shared with v4.4: 2026-12-19) serializes the
@@ -51,7 +52,8 @@ ROUND_PS = f"""\
   107   106 bash {PP}/scripts/train_scheduler_v43.sh --round r1
   108   107 {V} -m polypanda.training.v44_jobs count
 """
-# scripts/final_cell_v43.sh running one cell with three parallel shifts (forks of one job).
+# scripts/final_cell_v43.sh running one cell with three parallel shifts (forks of the runner: three
+# jobs, §17 B2, pending the user's approval; one job before it).
 CELL_PS = f"""\
   200     1 bash -l scripts/final_cell_v43.sh --phase dev
   201   200 {CELL}
@@ -78,9 +80,12 @@ def test_a_round_counts_its_trainings_and_evaluations_once():
     assert not J.fits(len(got))                 # seed 2 waits: two jobs, the cap
 
 
-def test_a_cell_with_its_parallel_shifts_is_one_job():
-    assert pids(J.parse_ps(CELL_PS)) == [201]
-    assert J.fits(1) and not J.fits(2)
+def test_a_cells_parallel_shifts_are_each_a_job():
+    """§17 B2 (pending the user's approval): each forked shift is a job; a cell at --jobs 3 is
+    over the cap by itself (final_cell_v43.sh's MAX_JOBS=3 then needs the free slots)."""
+    assert pids(J.parse_ps(CELL_PS)) == [202, 203, 204]
+    assert pids(J.parse_ps(CELL_PS)[:2]) == [201]               # the runner before its forks
+    assert J.fits(1) and not J.fits(2) and not J.fits(3)
 
 
 def test_the_physics_fixture_under_nice_counts_once():
@@ -89,8 +94,9 @@ def test_the_physics_fixture_under_nice_counts_once():
     procs = [P(300, 1, "bash probes/v43_physics_fixture.sh runs/x"),
              P(301, 300, f"nice -n 19 .venv/bin/python {args}"),       # before nice's exec
              P(302, 300, f".venv/bin/python {args}"),                  # after it
-             P(303, 302, f".venv/bin/python {args}")]                  # a worker
-    assert pids(procs) == [302]
+             P(303, 302, f".venv/bin/python {args}")]                  # a fork: §17 B2
+    assert pids(procs) == [303]
+    assert pids(procs[:3]) == [302]
 
 
 @pytest.mark.parametrize("script", [
@@ -190,8 +196,14 @@ def test_a_count_that_cannot_be_made_refuses_the_launch():
 
 
 def test_the_memory_checks_stay():
+    """The memory rule is final_cell_v43.sh's own (a shift 2 GB, 3 GB kept free, at most
+    MAX_JOBS asked for); since §17 B2 (pending the user's approval) the helper's jobcap_plan
+    applies it per cell (tests/test_v43_forkaware.py)."""
     text = (ROOT / "scripts/final_cell_v43.sh").read_text()
-    assert "free -g" in text and '"$avail" -ge "$need"' in text and "MAX_JOBS=3" in text
+    assert "MAX_JOBS=3" in text and "PER_JOB_GB=2" in text and "RESERVE_GB=3" in text
+    assert 'jobcap_plan "$WANT" "$PER_JOB_GB" "$RESERVE_GB"' in text
+    helper = HELPER.read_text()
+    assert "free -g" in helper and "JOBCAP_V42_FLOOR_GB=7" in helper
 
 
 # --- the helper, on listings ----------------------------------------------------------------------
@@ -242,7 +254,7 @@ def logged(tmp_path, text: str) -> bool:
 
 
 def test_the_helper_counts_as_the_module(tmp_path):
-    for listing, n in ((ROUND_PS, 2), (CELL_PS, 1), (ONE_PS, 1), ("", 0)):
+    for listing, n in ((ROUND_PS, 2), (CELL_PS, 3), (ONE_PS, 1), ("", 0)):    # CELL_PS: §17 B2
         assert done(sh("jobcap_count", _env(tmp_path, listing))).strip() == str(n)
         assert len(J.jobs(J.parse_ps(listing))) == n
     assert done(sh("jobcap_count", _env(tmp_path, None))).strip() == "?"          # no listing
@@ -253,12 +265,12 @@ def test_the_helper_counts_as_the_module(tmp_path):
 
 
 def test_the_helper_waits_at_the_cap_then_starts(tmp_path):
-    env = _env(tmp_path, ROUND_PS + CELL_PS)                           # 3 jobs
+    env = _env(tmp_path, ROUND_PS + CELL_PS)                           # 5 jobs (§17 B2)
     mark = tmp_path / "mark"
     p = sh(f'jobcap_run touch {mark} {tmp_path}/job.py; echo "rc=$?"', env)
     try:
         assert until(lambda: logged(tmp_path, f"{tmp_path}/job.py: waiting for a job slot: "
-                                              "3 jobs on the machine, at most 2 at once"))
+                                              "5 jobs on the machine, at most 2 at once"))
         put(tmp_path, ROUND_PS)                                        # two: still the cap
         assert until(lambda: logged(tmp_path, "waiting for a job slot: 2 jobs on the machine"))
         assert p.poll() is None and not mark.exists()
