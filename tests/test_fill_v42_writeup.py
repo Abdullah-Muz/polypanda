@@ -1,6 +1,13 @@
 """scripts/fill_v42_writeup.py on stand-ins: a cell report built from the committed smoke report
 (results/v4/v42_cell/smoke/report_dev.json) and a fake unload one-shot report. Every number in
-these fixtures is test data, not a result; nothing here writes into the repository."""
+these fixtures is test data, not a result; nothing here writes into the repository.
+
+The filler runs on a pinned, unfilled copy of the three docs (tests/data/fill_v42/, the docs as
+they were at PINNED), not on the live ones: the live docs are filled once on release day, and
+these tests must pass before and after that. The live docs are checked separately
+(`test_the_live_docs_are_unfilled_or_filled_from_the_committed_results`): either they hold the
+pinned copy's placeholders (unfilled), or every placeholder the filler fills is filled, with the
+values the committed final cell report and fetch_models.sh give."""
 
 from __future__ import annotations
 
@@ -8,15 +15,27 @@ import difflib
 import importlib.util
 import io
 import json
+import re
 import shutil
+import subprocess
 import sys
 import tarfile
+from collections import Counter
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SMOKE = ROOT / "results/v4/v42_cell/smoke/report_dev.json"
+# the unfilled docs the filler's tests run on: README.md, docs/results.md and docs/model_cards.md
+# as at PINNED (v42-figures, 2026-12-19, before the release-day fill). To refresh them, copy the
+# three docs from a commit before the fill and set PINNED to it.
+PINNED = "d09aefa8883d6ae47bba2b5808fd9c551fc56da2"
+DATA = ROOT / "tests/data/fill_v42"
+UNFILLED = {"README.md": DATA / "README.md.unfilled",
+            "docs/results.md": DATA / "results.md.unfilled",
+            "docs/model_cards.md": DATA / "model_cards.md.unfilled"}
+FINAL_REPORT = ROOT / "results/v4/v42_cell/final/report.json"
 _spec = importlib.util.spec_from_file_location("fill_v42_writeup",
                                                ROOT / "scripts/fill_v42_writeup.py")
 fw = importlib.util.module_from_spec(_spec)
@@ -83,9 +102,10 @@ SHA = "ab" * 32
 
 @pytest.fixture
 def tree(tmp_path):
+    """The pinned unfilled docs (never the live ones) in a scratch root."""
     for f in fw.FILES:
         (tmp_path / f).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(ROOT / f, tmp_path / f)
+        shutil.copy(UNFILLED[f], tmp_path / f)
     return tmp_path
 
 
@@ -118,11 +138,93 @@ def run(root, *args, cell=None, unload=None, apply=False, archive=True, outcome=
     return code, (json.loads(out.read_text()) if code == 0 else None)
 
 
-def test_the_docs_are_resolved_to_outcome_S():
+def pinned_texts() -> dict[str, str]:
+    return {f: p.read_text(encoding="utf-8") for f, p in UNFILLED.items()}
+
+
+def tag_counts(t: dict[str, str]) -> Counter:
+    """Each file's placeholders by tag, e.g. ("README.md", "v4.2 cell") -> 14."""
+    return Counter((f, m[1]) for f, x in t.items() for m in fw.TODO_RE.finditer(x))
+
+
+def written(old: str, new: str) -> str:
+    """What a fill wrote: `new` without the start and end it shares with `old`."""
+    i = 0
+    while i < min(len(old), len(new)) and old[i] == new[i]:
+        i += 1
+    j = 0
+    while j < min(len(old), len(new)) - i and old[-1 - j] == new[-1 - j]:
+        j += 1
+    return new[i:len(new) - j]
+
+
+@pytest.mark.parametrize("which", ["pinned", "live"])
+def test_the_docs_are_resolved_to_outcome_S(which):
     """The write-up is resolved to outcome S (round 3 failed; the unload stays scripted)."""
-    t = texts(ROOT)
+    t = pinned_texts() if which == "pinned" else texts(ROOT)
     assert fw.docs_outcome(t["README.md"]) == "S"
     assert not any("TODO(unload r3)" in x for x in t.values())
+
+
+def test_the_pinned_copy_is_the_docs_at_PINNED():
+    """tests/data/fill_v42 is README.md, docs/results.md and docs/model_cards.md at PINNED
+    (skipped where git or that commit is not there, e.g. a shallow CI checkout)."""
+    for f, p in UNFILLED.items():
+        r = subprocess.run(["git", "-C", str(ROOT), "show", f"{PINNED}:{f}"],
+                           capture_output=True)
+        if r.returncode != 0:
+            pytest.skip(f"git show {PINNED[:7]}:{f} is not available here")
+        assert r.stdout == p.read_bytes(), f
+
+
+def test_the_live_docs_are_unfilled_or_filled_from_the_committed_results(tmp_path):
+    """The live docs are in one of two states. Unfilled (before release day): every placeholder
+    the filler fills is there once, and each file holds as many placeholders of each tag as the
+    pinned copy (24 TODO(v4.2 cell)), so the tests on the pinned copy describe the live docs.
+    Filled (from the release-day docs commit on): no placeholder the filler fills is left; what
+    each fill wrote is in the live docs, as the filler writes it from the committed final cell
+    report and scripts/fetch_models.sh's archive sha256; and no file holds a placeholder the
+    filler would not leave in the pinned copy (at most 18 TODO(v4.2 cell), fewer once the prose
+    is written)."""
+    live, pinned = texts(ROOT), pinned_texts()
+    outcome = fw.docs_outcome(live["README.md"])
+    fills = [fl for fl in fw.FILLS if fl.outcome in (None, outcome) and fl.old in pinned[fl.file]]
+    assert len(fills) == 7
+    left = [fl.name for fl in fills if fl.old in live[fl.file]]
+    if left:
+        assert left == [fl.name for fl in fills], f"partly filled: still placeholders: {left}"
+        assert all(live[fl.file].count(fl.old) == 1 for fl in fills)
+        assert tag_counts(live) == tag_counts(pinned), (
+            "the live docs' placeholders differ from the pinned copy's: refresh "
+            "tests/data/fill_v42 from the docs as they are now (see PINNED)")
+        assert sum(x.count("TODO(v4.2 cell)") for x in live.values()) == 24
+        return
+    assert FINAL_REPORT.exists(), f"the docs are filled, but there is no {FINAL_REPORT}"
+    fetch = (ROOT / "scripts/fetch_models.sh").read_text()
+    assert re.search(r'^TAG="v4\.2"$', fetch, re.M), "fetch_models.sh is not v4.2's"
+    sha = re.search(r'^SHA256="([0-9a-f]{64})"$', fetch, re.M)[1]
+    size = re.search(r"`polypanda-models-v4\.2\.tar\.gz` \((\d+\.\d) MB\)", live["README.md"])
+    assert size, "no archive size in README.md"
+    root = tmp_path / "pinned"
+    for f in fw.FILES:
+        (root / f).parent.mkdir(parents=True, exist_ok=True)
+        (root / f).write_text(pinned[f], encoding="utf-8")
+    listing = write(tmp_path, "list.txt", "\n".join(PLACE + PICK))
+    out = tmp_path / "fill.json"
+    assert fw.main(["--root", str(root), "--json", str(out), "--cell-report", str(FINAL_REPORT),
+                    "--archive-sha256", sha, "--archive-bytes",
+                    str(round(float(size[1]) * 1e6)), "--archive-list", str(listing),
+                    "--apply"]) == 0
+    rep = json.loads(out.read_text())
+    acts = [x for x in rep["actions"] if x["fill"] in {fl.name for fl in fills}]
+    # (a fill the filler leaves, e.g. a tie at the text's precision, is a person's: not checked)
+    assert all(x["status"] in ("filled", "manual") for x in acts) and len(acts) == len(fills)
+    filled = [x for x in acts if x["status"] == "filled"]
+    for x in filled:
+        assert written(x["old"], x["new"]) in live[x["file"]], (x["fill"], x["new"])
+    over = tag_counts(live) - tag_counts(texts(root))
+    assert not over, f"placeholders the filler does not leave: {dict(over)}"
+    assert sum(x.count("TODO(v4.2 cell)") for x in live.values()) <= 18
 
 
 def test_listing_writes_nothing_and_finds_every_placeholder(tree):
@@ -281,7 +383,9 @@ def test_outcome_S_leaves_the_prose_for_a_person(tree):
     assert "TODO(v4.2 cell): C4 in one clause" in r and "TODO(v4.2 cell): C3–C5" in r
     # +1: unreadable picks. +3 (2026-12-19), all prose in the README's "What the full cell found
     # before its lock": the bug hunt's F1-F6 once each is a dated note, the rerun after the last
-    # fix, and the cell lock's check of both sentences on voided stages
+    # fix, and the cell lock's check of both sentences on voided stages. (On the pinned copy, 24
+    # before; the live docs are held to the same counts by the live-docs test above.)
+    assert sum(x.count("TODO(v4.2 cell)") for x in pinned_texts().values()) == 24
     assert sum(x.count("TODO(v4.2 cell)") for x in t.values()) == 18
     assert sum(x.count("TODO(release)") for x in t.values()) == 2
 
