@@ -40,14 +40,91 @@ from polypanda.scheduling.timing import KIND, TESTERS, Timing
 AUTO_OPEN_S = 0.15
 
 
+# the testers' rail stops (m): simulation.test_cell.STOPS, adjacent testers 0.45 m apart; the
+# infeed is at TC's stop (the v4.2 cell lock's scheduling/timing.STOP)
+TESTER_STOP = {"TA": -0.9, "TB": -0.45, "TC": 0.0}
+# which rule supplied a drive the fit lacks (`missing_drive`)
+REVERSE, RAIL, FALLBACK = "reverse", "rail", "fallback"
+
+
+def _gap(a: str, b: str) -> float:
+    return round(abs(TESTER_STOP[a] - TESTER_STOP[b]), 2)
+
+
+def _rail_estimate(drive: dict, src: str, name: str) -> tuple[float, str, str] | None:
+    """Rule (b) of `missing_drive`, in the style of the v4.2 fit's estimate of a drive from the
+    PASS tray (docs/v4_2_cell.md section 18): the mean of the fit's own drives between two
+    testers over the nearest rail distance, each plus the rail time of the difference (the
+    infeed's drives: at TC's stop, 0.45 m and 0.9 m more to TB and TA than to TC). None: the fit
+    logged no drive between two testers, or not the infeed's drives a difference needs."""
+    logged = [(i, j) for i in TESTERS for j in TESTERS if i != j and j in drive.get(i, {})]
+    if not logged:
+        return None
+    d = _gap(src, name)
+    near = min(abs(_gap(i, j) - d) for i, j in logged)
+    use = [(i, j) for i, j in logged if abs(_gap(i, j) - d) == near]
+    inf = drive.get("infeed", {})
+
+    def rail(x: float) -> float:
+        if x == 0:
+            return 0.0
+        k = next(k for k in TESTERS if _gap("TC", k) == x)
+        return inf[k] - inf["TC"]
+
+    try:
+        vals = [drive[i][j] + rail(d) - rail(_gap(i, j)) for i, j in use]
+    except KeyError:
+        return None
+    parts = [f"drive {i}->{j}" + ("" if _gap(i, j) == d else
+                                  f" {'+' if d > _gap(i, j) else '-'} {round(near, 2)} m of rail")
+             for i, j in use]
+    return (round(float(np.mean(vals)), 3), RAIL,
+            ("" if len(parts) == 1 else "mean of ") + ", ".join(parts))
+
+
+def missing_drive(tm: Timing, src: str, name: str) -> tuple[float, str, str]:
+    """A drive from `src` to tester `name` that the fit lacks, as (seconds, rule, how). A cell
+    lock's fit can lack a drive between two testers its development shifts never made
+    (scripts/fit_cell_visit_times.py estimates none of those, only a tester's drive to itself).
+    From the fit's own drives only (none estimated here is used for another):
+    (a) `REVERSE`: the fitted drive back, name->src (the rail drive is symmetric);
+    (b) `RAIL`: else the fit's drives between two testers over the nearest rail distance, plus
+        the rail time of the difference (`_rail_estimate`);
+    (c) `FALLBACK`: else, or from a place that is not a tester, the longest drive from the PASS
+        tray: the physics controller's planning rule (TestCellController.visit_time)."""
+    drive = tm.drive
+    if src in TESTERS and src != name:
+        back = drive.get(name, {}).get(src)
+        if back is not None:
+            return back, REVERSE, f"drive {name}->{src} (the rail drive is symmetric)"
+        est = _rail_estimate(drive, src, name)
+        if est is not None:
+            return est
+    return (max(drive.get("tray", {}).values()), FALLBACK,
+            "the longest drive from the PASS tray (the physics controller's planning rule)")
+
+
 def drive_s(tm: Timing, src: str, name: str) -> float:
-    """The fitted drive from `src` to tester `name`. A cell lock's fit can lack one: a drive
-    between two testers its development shifts never made (scripts/fit_cell_visit_times.py
-    estimates none of those, only a tester's drive to itself). Such a drive is taken as the
-    physics controller (TestCellController.visit_time) and the observation
-    (observation.expected_visit) take it: the longest drive from the PASS tray."""
+    """The fitted drive from `src` to tester `name`; one the fit lacks as `missing_drive`
+    estimates it (the same number whether or not `complete_tester_drives` filled `tm`)."""
     d = tm.drive.get(src, {}).get(name)
-    return max(tm.drive.get("tray", {}).values()) if d is None else d
+    return missing_drive(tm, src, name)[0] if d is None else d
+
+
+def complete_tester_drives(tm: Timing) -> list[str]:
+    """Fill in `tm` every drive between two testers its fit lacks (`missing_drive`, every one
+    from the fit's own drives) and record each in `tm.estimated` with the rule that supplied it,
+    so it is reported, not hidden. Returns the records (none when the fit had every drive)."""
+    fills = [(a, b, *missing_drive(tm, a, b)) for a in TESTERS for b in TESTERS
+             if a != b and b not in tm.drive.get(a, {})]
+    notes = []
+    for a, b, v, rule, how in fills:
+        tm.drive.setdefault(a, {})[b] = v
+        notes.append(f"v4.3 drive {a}->{b} = {v} s: {how} [{rule}]")
+    tm.estimated = [*tm.estimated, *(n for n in notes if n not in tm.estimated)]
+    return notes
+
+
 NONE, CONV = -2, -1          # a visit's source: nothing to load, the conveyor (>= 0: buffer slot)
 
 
