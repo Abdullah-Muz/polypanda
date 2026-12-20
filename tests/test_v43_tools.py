@@ -56,7 +56,16 @@ def smoke(tmp_path_factory):
     """The training launcher's --smoke, once: train (2,048 steps), the baselines, the dev
     evaluator, on the PLACEHOLDER fixtures."""
     logs = tmp_path_factory.mktemp("train_logs")
-    out = bash(["scripts/train_scheduler_v43.sh", "--smoke"], {"V43_TRAIN_LOGDIR": str(logs)})
+    # Every path the launcher would default to, in tmp (2026-12-20 test-safety audit): its runs,
+    # the machine's job slot (else the shared ~/.cache/polypanda/jobslot.lock, which this test
+    # would hold, or leave a waiting slot holder on, beside the real launches) and the jobs it
+    # counts (an empty listing: 0 jobs, so the smoke never waits for the machine's slot and the
+    # timeout never orphans a holder that starts the training hours later).
+    (logs / "ps.txt").write_text("")
+    out = bash(["scripts/train_scheduler_v43.sh", "--smoke"],
+               {"V43_TRAIN_LOGDIR": str(logs), "V43_RUNS_DIR": str(logs / "runs"),
+                "V44_JOBSLOT_LOCK": str(logs / "jobslot.lock"),
+                "V43_JOBCAP_PS": str(logs / "ps.txt"), "V43_JOBCAP_SETTLE": "0"})
     assert out.returncode == 0, out.stdout[-3000:] + out.stderr[-3000:]
     assert "SMOKE ALL DONE" in out.stdout
     d = next(logs.glob("smoke_*"))
