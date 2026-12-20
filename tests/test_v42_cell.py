@@ -199,11 +199,16 @@ def _lock_checkpoints_here() -> bool:
 
 
 @pytest.mark.skipif(not _lock_checkpoints_here(), reason="the locked runs are not here")
-def test_the_final_shifts_are_refused_today():
+def test_the_final_shifts_are_refused_today(monkeypatch):
     """Until the cell lock, no cell has its visit times in it: every cell's final shifts are
     refused, the fair cell's too. (v42-integration with D6: every skill a cell learns is locked;
-    the presentation and the unload, scripted in every cell, need no lock.)"""
+    the presentation and the unload, scripted in every cell, need no lock.) From the cell lock
+    commit on, its visit times pass, and the state before it is checked with the lock emptied."""
     fair = vc.resolve("fair")
+    if vc.visit_times_lock("fair") is not None:          # (the cell lock commit and after)
+        assert [p for n in vc.cell_names() for p in vc.visit_times_problems(n)] == []
+        assert vc.final_problems(fair, _skills(fair), SEEDS, 30, "svf") == []
+    monkeypatch.setattr(vc, "DEFINITIONS", vc.DEFINITIONS | {"cell_lock": {"visit_times": {}}})
     problems = vc.final_problems(fair, _skills(fair), SEEDS, 30, "svf")
     assert vc.missing_locks() == []
     assert not any("not locked" in p for p in problems)
@@ -482,7 +487,9 @@ def test_the_report_judges_each_seed_against_the_fair_cell(monkeypatch):
     r = report.report(cells)
     c1 = r["C1"]["seed0"]
     assert c1["met"] and c1["v42"] == round(60 / 3900 * 3600, 2) and c1["shifts_above"] == "1 of 2"
-    assert r["C2"]["seed0"] == {"shifts": [2001, 2002], "v42": 1, "fair": 1, "met": True}
+    assert r["C2"]["seed0"] == {"shifts": [2001, 2002], "v42": 1, "fair": 1, "met": True,
+                                "beside": {k: {"v42": None, "fair": None}  # (no such kpis)
+                                           for k in ("not_tested_verdict", "never_tested")}}
     assert r["C1"]["seed1"]["met"] is False                    # (a tie is missed)
     assert r["C2"]["seed1"]["met"] is False                    # (2 against 1)
     assert r["C1"]["seed2"] == "PENDING" and r["C4"]["seed1"] == "PENDING"
@@ -529,6 +536,103 @@ def test_tray_forces_read_the_cells_one_watch_first():
     assert np.isclose(report._stats([1.0, 2.0, 3.0])["median"], 2.0)
 
 
+def _six(name: str, judged: list[int], nt: int = 0) -> dict:
+    """Six shifts 2001-2006 of 1800 s: a shift's rate is 2 x its judged modules per hour."""
+    return _result(name, {2001 + i: (j, 1800.0, nt) for i, j in enumerate(judged)})
+
+
+def _mock_cells(monkeypatch):
+    monkeypatch.setattr(report, "quality", lambda res: {})
+    monkeypatch.setattr(report, "job_times", lambda res: {
+        s: {"median_s": 1.0, "per_judged_s": 5.0} for s in report.JOBS})
+    monkeypatch.setattr(report, "integrity", lambda *a, **k: {"problems": [], "notes": []})
+
+
+def test_c4b_gives_the_paired_per_shift_interval_and_calls_the_noise(monkeypatch):
+    """C4 (b), approved 2026-12-12: the paired per-shift differences, their mean and the 95 %
+    t-interval (2.571 · sd / √6); "within the shifts' noise" when it contains 0."""
+    _mock_cells(monkeypatch)
+    cells = {"fair": _six("fair", [28] * 6),
+             "v42_seed0": _six("v42_seed0", [30, 31, 29, 30, 32, 30]),
+             "v41style_seed0": _six("v41style_seed0", [30] * 6)}
+    row = report.report(cells)["C4"]["seed0"]
+    p = row["paired_v42_minus_v41style"]
+    d = np.array([0, 2, -2, 0, 4, 0], float)
+    half = 2.5706 * d.std(ddof=1) / np.sqrt(6)
+    assert p["n"] == 6 and np.isclose(p["mean"], round(d.mean(), 2))
+    assert np.allclose(p["ci95"], [d.mean() - half, d.mean() + half], atol=0.006)
+    assert p["within_noise"] is True and p["excludes_0_above"] is False
+    q = row["paired_v41style_minus_fair"]                  # +4 /h on every shift: sd 0
+    assert q["ci95"] == [4.0, 4.0] and q["within_noise"] is False and q["excludes_0_above"]
+    assert row["robot_time_saved_per_judged_s"] == {"pick": 0.0, "place": 0.0, "total": 0.0}
+    one = report.paired(_six("a", [30]), _six("b", [29]), [2001])
+    assert one["ci95"] is None and one["within_noise"] is None      # (one shift: no interval)
+    nan = report.paired(_six("a", [30] * 6), _six("b", [30] * 6), list(range(2001, 2007)))
+    assert nan["within_noise"] is True and nan["ci95"] == [0.0, 0.0]   # (sd 0, mean 0)
+    a = _six("a", [30] * 6)
+    a["shifts"][2]["kpis"]["modules_per_hour"] = float("nan")
+    nan = report.paired(a, _six("b", [30] * 6), list(range(2001, 2007)))
+    assert nan["ci95"] is None and nan["within_noise"] is None       # (not "outside the noise")
+
+
+def test_c5_names_a_skill_only_if_it_adds_on_every_seed_beyond_the_noise(monkeypatch):
+    """C5, approved 2026-12-12: positive on all three seeds with each paired interval excluding
+    0, else "not shown"; both qualifying, the larger mean named. The verdict sits outside C5,
+    whose keys stay each seed's skills (the filler and the figure read them)."""
+    _mock_cells(monkeypatch)
+    base = [30, 31, 30, 32, 30, 31]
+
+    def cells(pick_loo, place_loo, drop=()):
+        c = {"fair": _six("fair", [28] * 6)}
+        for s in range(3):
+            c[f"v42_seed{s}"] = _six(f"v42_seed{s}", base)
+            c[f"loo_pick_seed{s}"] = _six(f"loo_pick_seed{s}", pick_loo[s])
+            c[f"loo_place_seed{s}"] = _six(f"loo_place_seed{s}", place_loo[s])
+        return {k: v for k, v in c.items() if k not in drop}
+
+    lower = [29, 29, 29, 30, 28, 30]          # v42 2-4 /h above on every shift
+    noisy = [31, 30, 30, 31, 31, 30]          # +0.33 /h pooled, the interval contains 0
+    much_lower = [27, 27, 27, 28, 26, 28]     # 6-8 /h above on every shift
+    r = report.report(cells([lower] * 3, [lower, lower, noisy]))
+    v = r["C5_verdict"]
+    assert v["skills"]["pick"]["moves_the_cell"] is True
+    assert v["skills"]["place"]["adds_per_hour"]["seed2"] > 0
+    assert v["skills"]["place"]["moves_the_cell"] is False       # (one seed within the noise)
+    assert v["named"] == "pick" and v["wording"] == "the learned pick moves the cell"
+    assert set(r["C5"]["seed0"]) == {"pick", "place"}
+    assert np.isclose(r["C1"]["seed0"]["v42_exact"], 184 / 10800 * 3600)
+    assert report.report(cells([lower] * 3, [much_lower] * 3))["C5_verdict"]["named"] == "place"
+    v = report.report(cells([noisy] * 3, [noisy] * 3))["C5_verdict"]
+    assert v["named"] is None and v["wording"] == "not shown on 6 shifts"
+    v = report.report(cells([lower] * 3, [lower] * 3))["C5_verdict"]   # (equal means: both)
+    assert v["named"] == "pick and place"
+    assert v["wording"] == "the learned pick and place move the cell"
+    v = report.report(cells([lower] * 3, [lower] * 3, drop=("loo_place_seed1",)))["C5_verdict"]
+    assert v["named"] == "PENDING" and v["skills"]["place"] == "PENDING"
+
+
+def test_the_report_checks_every_shift_ended_each_module():
+    """The end-of-shift invariant: every module judged, not tested or operator-cleared, and no
+    shift timed out; a problem for final shifts, a note under --dev."""
+    k = {"modules": 30, "taken": 30, "sorted": 26, "not_tested": 2, "not_sorted": 2,
+         "timed_out": False}
+    assert report.end_problem(k) is None
+    assert "= 28" in report.end_problem(k | {"not_sorted": 0})
+    assert "timed out" in report.end_problem(k | {"timed_out": True})
+    assert "lack" in report.end_problem({"sorted": 1})
+    shift = {"config": {"seed": 2001, "n": 30}, "modules": [],
+             "kpis": {"modules": 30, "taken": 30, "sorted": 1, "not_tested": 0,
+                      "not_sorted": 0, "shift_s": 100.0}}
+    c = {"git": {"commit": "c", "dirty": False}, "env": {"MUJOCO_GL": "egl"},
+         "args": {"final_shift": True}, "binding": True, "skills": {},
+         "cell": {"name": "fair", "conditions": {}, "non_binding": {}},
+         "visit_times": None, "shifts": [shift]}
+    assert any("did not end every module" in p for p in report.integrity({"fair": c})["problems"])
+    ig = report.integrity({"fair": c}, dev=True)
+    assert any("did not end every module" in n for n in ig["notes"])
+    assert not any("did not end every module" in p for p in ig["problems"])
+
+
 def test_the_report_counts_the_place_handoff_errors_and_the_outcome_by_bin():
     """Each place hand-off's in-hand belief error (the user's decision (a) of 2026-12-08):
     distribution, over 3 mm, outcome by bin, every place and the trays alone; a shift without
@@ -547,3 +651,364 @@ def test_the_report_counts_the_place_handoff_errors_and_the_outcome_by_bin():
     assert h["by_bin_trays"]["1-2 mm"] == {"places": 0, "ok": 0}
     assert report.handoff_errors({"shifts": [{"modules": [{"places": [{"ok": True}]}]}]}) == {
         "n": 0}
+
+
+def _picked(index: int, tester: str | None, *held: bool) -> dict:
+    """A module picked (for `tester`; None: unreadable) with one try per `held`, as
+    control/test_cell.fetch records it: the second try is for the first try's tester (the retry
+    fix of 2026-12-18; it was None before), and the module's `tester` is set only once a pick
+    held."""
+    picks = [{"try": k, "for": tester, "held": h} for k, h in enumerate(held)]
+    return {"index": index, "scan": {"read": tester is not None},
+            "tester": tester if held[-1] and tester else None, "picks": picks}
+
+
+def _pick_shift(seed: int, modules: list[dict]) -> dict:
+    """A shift whose events are those control/test_cell.fetch writes for `modules`: a "pick"
+    failure for each first try missed, an operator's "pick failed" for each module lost."""
+    events = [{"t": 0.0, "stage": "operator", "why": "tray swap", "module": None}]
+    for m in modules:
+        if m["picks"] and not m["picks"][0]["held"]:
+            events.append({"t": 1.0, "stage": "pick", "module": m["index"]})
+            if not m["picks"][-1]["held"]:
+                events.append({"t": 2.0, "stage": "operator", "why": "pick failed",
+                               "module": m["index"]})
+        events.append({"t": 3.0, "stage": "insert", "module": m["index"], "attempt": 0})
+    return {"config": {"seed": seed}, "events": events, "modules": modules,
+            "kpis": {"utilization": {"TA": 0.5, "TB": 0.5, "TC": 0.5}}}
+
+
+def test_the_report_gives_the_picks_failures_by_tester_and_the_unreadable_modules_picks():
+    """Descriptive (2026-12-18): first tries missed (failures_by_stage.pick), modules lost after
+    the second try (operator "pick failed") and recovered, by the tester the module was picked
+    for (the first pick's `for`: a lost module has no `tester`), pooled and per shift; and the
+    unreadable modules' picks, held or failed. No verdict, nothing else changes."""
+    res = {"shifts": [
+        _pick_shift(2001, [_picked(0, "TA", True), _picked(1, "TA", False, True),
+                           _picked(2, "TB", False, False), _picked(3, None, True),
+                           _picked(4, None, False, False), _picked(5, "TC", True),
+                           {"index": 6, "scan": None, "tester": None, "picks": []}]),
+        _pick_shift(2002, [_picked(0, "TA", False, False), _picked(1, None, False, True),
+                           _picked(2, "TC", False, True)])]}
+    pf = report.pick_failures(res)
+    row = lambda m, lo: {"first_try_missed": m, "lost": lo, "recovered": m - lo}  # noqa: E731
+    assert pf["per_shift"][2001] == {"TA": row(1, 0), "TB": row(1, 1), "TC": row(0, 0),
+                                     "unreadable": row(1, 1)}
+    assert pf["per_shift"][2002] == {"TA": row(1, 1), "TB": row(0, 0), "TC": row(1, 0),
+                                     "unreadable": row(1, 0)}
+    assert pf["pooled"] == {"TA": row(2, 1), "TB": row(1, 1), "TC": row(1, 0),
+                            "unreadable": row(2, 1)}
+    assert pf["total"] == row(6, 3) and pf["records_agree"] is True
+    # (the totals are the stage's and the operator's counts over the events)
+    events = [e for sh in res["shifts"] for e in sh["events"]]
+    assert pf["total"]["first_try_missed"] == sum(e["stage"] == "pick" for e in events)
+    assert pf["total"]["lost"] == sum(e.get("why") == "pick failed" for e in events)
+    u = report.unreadable_picks(res)
+    assert u["pooled"] == {"picked": 3, "held": 2, "failed": 1, "first_try_missed": 2}
+    assert u["per_shift"][2002] == {"picked": 1, "held": 1, "failed": 0, "first_try_missed": 1}
+    # an event the pick records do not bear out is flagged, not hidden
+    res["shifts"][1]["events"].append({"t": 9.0, "stage": "pick", "module": 2})
+    pf = report.pick_failures(res)
+    assert pf["records_agree"] is False and pf["pooled"]["TC"]["first_try_missed"] == 2
+    # the text: a row per cell, pooled missed/lost/recovered by tester, then per shift
+    text = "\n".join(report.pick_lines({"v42_seed0": {"pick_failures_by_tester": pf,
+                                                      "unreadable_picks": u},
+                                        "fair": {}}))
+    assert "| TA | TB | TC | unreadable | total | per shift |" in text
+    assert "| v42_seed0 | 2/1/1 | 1/1/0 | 2/0/2 | 2/1/1 | 7/3/4 |" in text
+    assert "(the pick records disagree)" in text
+    assert "| v42_seed0 | 3 | 2 | 1 | 2 | 2001: 2/1/1, 2002: 1/1/0 |" in text
+    assert "| fair |" not in text
+
+
+def _bin_place(t: float, ok: bool = True, skill: bool | None = None, s: float = 4.0,
+               before: int | None = None) -> dict:
+    """A place into the FAIL bin as control/test_cell.place_job records it: a learned place
+    (`skill` its own success; a failure is `not_released`, then the slot's set-down), else a
+    scripted one; `before`: the controller's `bin_before` (None: not recorded)."""
+    p = {"where": "fail_bin", "pocket": None, "t": t, "s": s, "ok": ok}
+    if skill is not None:
+        p["skill"] = {"success": skill, "failure": None if skill else "not_released"}
+        if not skill:
+            p |= {"released_by_slot": True, "hand_back": ["set_down", "carry"]}
+    if before is not None:
+        p["bin_before"] = before
+    return p
+
+
+def _bin_shift(seed: int, places: list[dict], emptied: int | None) -> dict:
+    """A shift with one module per place, listed in reverse (the report orders them by time),
+    and a PASS-tray place among them."""
+    mods = [{"index": i, "places": [p]} for i, p in enumerate(reversed(places))]
+    mods.append({"index": len(mods), "places": [{"where": "pass_tray", "t": 35.0, "s": 9.0,
+                                                 "ok": True}]})
+    kpis = {} if emptied is None else {"bin_emptied": emptied}
+    return {"config": {"seed": seed}, "kpis": kpis, "modules": mods}
+
+
+def test_the_report_gives_the_fail_bin_places_by_the_modules_already_in_it():
+    """Descriptive (2026-12-19, the bug hunt's F4): each place into the FAIL bin by the modules
+    already in it (0-3, the bin emptied at 4), every cell, learned or scripted place: places,
+    successes (the place's own: a learned place set down by the slot is not one), landed, set
+    down by the slot, mean time. The controller's `bin_before` where recorded; else replayed
+    from the places in time order, checked against kpis.bin_emptied."""
+    learned = {"shifts": [
+        _bin_shift(2001, [_bin_place(10.0, skill=True), _bin_place(20.0, skill=True),
+                          _bin_place(30.0, skill=True),
+                          _bin_place(40.0, skill=False, s=21.0),     # (3 in: set down, landed)
+                          _bin_place(50.0, ok=False, skill=False),   # (did not land: still 0)
+                          _bin_place(60.0, skill=True, s=6.0)], emptied=1),
+        _bin_shift(2002, [_bin_place(5.0, skill=True), _bin_place(15.0, skill=True)],
+                   emptied=0)]}
+    b = report.fail_bin_fill(learned)
+    row = lambda n, ok, landed, slot, mean: {  # noqa: E731
+        "places": n, "success": ok, "landed": landed, "set_down_by_slot": slot, "mean_s": mean}
+    assert b["fill_from"] == "replayed" and b["empties_agree"] is True and b["capacity"] == 4
+    assert b["pooled"] == {0: row(4, 3, 3, 1, 4.5), 1: row(2, 2, 2, 0, 4.0),
+                           2: row(1, 1, 1, 0, 4.0), 3: row(1, 0, 1, 1, 21.0)}
+    assert b["per_shift"][2002] == {0: row(1, 1, 1, 0, 4.0), 1: row(1, 1, 1, 0, 4.0),
+                                    2: row(0, 0, 0, 0, None), 3: row(0, 0, 0, 0, None)}
+    # (the pooled places are every FAIL-bin place, and the PASS place is not one)
+    assert sum(r["places"] for r in b["pooled"].values()) == 8
+    # a scripted place: no skill record, a success is a module landed
+    scripted = {"shifts": [_bin_shift(2001, [_bin_place(t, ok=t != 20.0) for t in
+                                             (10.0, 20.0, 30.0, 40.0, 50.0)], emptied=1)]}
+    s = report.fail_bin_fill(scripted)
+    assert s["pooled"] == {0: row(1, 1, 1, 0, 4.0), 1: row(2, 1, 1, 0, 4.0),
+                           2: row(1, 1, 1, 0, 4.0), 3: row(1, 1, 1, 0, 4.0)}
+    # the replay's emptyings checked against the controller's: a miss is flagged, not hidden
+    scripted["shifts"][0]["kpis"]["bin_emptied"] = 0
+    assert report.fail_bin_fill(scripted)["empties_agree"] is False
+    del scripted["shifts"][0]["kpis"]["bin_emptied"]
+    assert report.fail_bin_fill(scripted)["empties_agree"] is None
+    # the controller's own count, where recorded, is the fill (here a module the replay
+    # would count as in the bin had left it: the replay would put the 5th place at 0)
+    rec = {"shifts": [_bin_shift(2001, [_bin_place(10.0, before=0), _bin_place(20.0, before=1),
+                                        _bin_place(30.0, before=2), _bin_place(40.0, before=2),
+                                        _bin_place(50.0, before=3)], emptied=1)]}
+    r = report.fail_bin_fill(rec)
+    assert r["fill_from"] == "recorded" and r["empties_agree"] is True
+    assert [r["pooled"][k]["places"] for k in range(4)] == [1, 1, 2, 1]
+    assert [report.fail_bin_fill({"shifts": [_bin_shift(2001, [
+        {k: v for k, v in p.items() if k != "bin_before"} for m in rec["shifts"][0]["modules"]
+        for p in m["places"] if p["where"] == "fail_bin"], 1)]})["pooled"][k]["places"]
+        for k in range(4)] == [2, 1, 1, 1]
+    assert report.fail_bin_fill({"shifts": rec["shifts"] + learned["shifts"]})["fill_from"] \
+        == "mixed"
+    assert report.fail_bin_fill({"shifts": [_bin_shift(2001, [], 0)]})["fill_from"] is None
+    # the text: a row per cell, its place learned or scripted, successes/places by fill
+    text = "\n".join(report.bin_fill_lines({
+        "v42_seed0": {"learned": ["pick", "place"], "fail_bin_by_fill": b},
+        "fair": {"learned": [], "fail_bin_by_fill": report.fail_bin_fill(scripted)},
+        "loo_place_seed0": {"learned": ["pick"], "fail_bin_by_fill": r}, "other": {}}))
+    assert "| cell | place | fill | 0 in the bin | 1 in the bin | 2 in the bin | 3 in the bin |" \
+        in text
+    assert ("| v42_seed0 | learned | replayed | 3/4, 3 landed, 4.5 s | 2/2, 2 landed, 4.0 s | "
+            "1/1, 1 landed, 4.0 s | 0/1, 1 landed, 21.0 s |") in text
+    assert "| fair | scripted | replayed | 1/1, 1 landed, 4.0 s | 1/2, 1 landed, 4.0 s |" in text
+    assert "| loo_place_seed0 | scripted | recorded | 1/1, 1 landed, 4.0 s |" in text
+    assert "| other |" not in text
+    scripted["shifts"][0]["kpis"]["bin_emptied"] = 0
+    text = "\n".join(report.bin_fill_lines(
+        {"fair": {"learned": [], "fail_bin_by_fill": report.fail_bin_fill(scripted)}}))
+    assert "| fair | scripted | replayed, its emptyings disagree with kpis.bin_emptied |" in text
+
+
+def test_the_report_bin_capacity_is_the_controllers():
+    """The bin is emptied at 4 in every cell (unchanged, 2026-12-19): the report's replay uses
+    the controller's capacity."""
+    from polypanda.control.test_cell import TestCellController
+    assert report.BIN_CAPACITY == TestCellController.bin_capacity == 4
+
+
+def _full(name: str, judged: list[int], fail_places: list[list[dict]]) -> dict:
+    """A cell's result complete enough for `quality`: shifts 2001- of 1800 s with `judged`
+    modules and these FAIL-bin places."""
+    shifts = []
+    for i, (j, places) in enumerate(zip(judged, fail_places, strict=True)):
+        mods = [{"index": k, "scan": {"read": True}, "tester": "TA", "inserts": [
+            {"peak_force": 10.0 + k}], "unloads": [{"peak_force": 5.0}],
+            "picks": [{"try": 0, "for": "TA", "held": True}], "places": [p]}
+            for k, p in enumerate(places)]
+        shifts.append({"config": {"seed": 2001 + i}, "events": [], "modules": mods,
+                       "kpis": {"sorted": j, "shift_s": 1800.0, "not_tested": 1,
+                                "modules_per_hour": 2.0 * j, "utilization": {"TA": 0.5},
+                                "lead_time_median_s": 100.0, "bin_emptied": len(places) // 4}})
+    skills = {jb: {"n": 30, "median_s": 3.0 + k, "total_s": 100.0 + 7 * k}
+              for k, jb in enumerate(report.JOBS)}
+    summary = {"sorted": sum(judged), "modules": 30 * len(judged), "escapes": 0,
+               "false_rejects": 1, "false_rejects_by_reason": {"vision": 1},
+               "sort_correct_rate": 0.99, "not_sorted": 0, "not_tested": len(judged),
+               "not_tested_by_reason": {}, "operator_interventions": 0,
+               "failures_by_stage": {}, "activity_total_s": {}, "utilization_mean": 0.5,
+               "doors": {"moves": 0, "failed": 0, "slams": 0, "by_kind_command": {}},
+               "skills": skills, "insertion_first_try_rate": 1.0}
+    learned = ["pick", "place"] if name.startswith("v42") else (
+        ["pick"] if name.startswith("loo_place") else ["place"] if name.startswith("loo_pick")
+        else [])
+    return {"cell": {"name": name, "learned": learned}, "summary": summary, "shifts": shifts}
+
+
+def test_the_bin_fill_breakdown_leaves_c1_to_c5_byte_identical(monkeypatch):
+    """The FAIL bin's breakdown (2026-12-19) adds a C3 key and its lines, nothing else: every
+    cell's C1, C2, C4, C5 and the C5 verdict, C3's other keys, the JSON and the text are byte
+    for byte those of the report without it."""
+    monkeypatch.setattr(report, "integrity", lambda *a, **k: {"problems": [], "notes": []})
+    bins = [[_bin_place(10.0 * k, skill=k % 3 != 2, s=4.0 + k) for k in range(1, n)]
+            for n in (6, 3, 9, 5, 1, 4)]
+    cells = {"fair": _full("fair", [28] * 6, bins)}
+    for s in range(3):
+        cells[f"v42_seed{s}"] = _full(f"v42_seed{s}", [30, 31, 29 + s, 30, 32, 30], bins)
+        cells[f"v41style_seed{s}"] = _full(f"v41style_seed{s}", [30] * 6, bins)
+        cells[f"loo_pick_seed{s}"] = _full(f"loo_pick_seed{s}", [29, 29, 29, 30, 28, 30], bins)
+        cells[f"loo_place_seed{s}"] = _full(f"loo_place_seed{s}", [31, 30, 30, 31, 31, 30],
+                                            bins)
+    dump = lambda x: json.dumps(x, indent=1, default=str)  # noqa: E731
+    rep = report.report(cells)
+    text = report.markdown(rep, dev=True)
+    assert all("fail_bin_by_fill" in q for q in rep["C3"].values())
+    block = "\n".join(report.bin_fill_lines(rep["C3"]))
+    assert block.count("| learned |") == 6 and block.count("| scripted |") == 7
+    quality = report.quality
+    monkeypatch.setattr(report, "quality", lambda res: {
+        k: v for k, v in quality(res).items() if k != "fail_bin_by_fill"})
+    monkeypatch.setattr(report, "bin_fill_lines", lambda c3: [])
+    without = report.report(cells)
+    for k in ("integrity", "C1", "C2", "C4", "C5", "C5_verdict", "pending"):
+        assert dump(rep[k]) == dump(without[k]), k
+    assert dump({n: {k: v for k, v in q.items() if k != "fail_bin_by_fill"}
+                 for n, q in rep["C3"].items()}) == dump(without["C3"])
+    assert text.replace(block + "\n", "", 1) == report.markdown(without, dev=True)
+    assert text != report.markdown(without, dev=True)
+
+
+def test_a_module_knocked_out_of_the_fail_bin_is_reported_not_judged_its_place_landed():
+    """The knocked-out FAIL module (control/test_cell.clear_knocked_out, 63eaaf9, 2026-12-19),
+    through the cell's own KPIs (evaluation/test_cell.kpis, run_test_cell.pooled) into the
+    report: it is not judged (C1's judged and the end-of-shift invariant count it
+    operator-cleared, `not_sorted`), its failure and the operator's visit are C3's, the pick's
+    breakdown is untouched, and its place stays in the FAIL bin's breakdown as it was at the
+    time: landed, at the bin's fill then; the next place's fill is the controller's count
+    without it (a replay, blind to the knock-out, is flagged). Descriptive only: no C1-C5
+    rule changes."""
+    from types import SimpleNamespace
+
+    from polypanda.control.test_cell import ModuleRecord
+
+    recs = []
+    for k in range(6):                     # 0-3 bad (FAIL bin), 4-5 good (PASS tray)
+        r = ModuleRecord(k, f"M{k}", k >= 4, k >= 4, None if k >= 4 else "short")
+        bad = k < 4
+        r.scan, r.tester, r.t_taken = {"read": True, "tries": 1}, "TA", 10.0 * k
+        r.picks = [{"try": 0, "for": "TA", "held": True, "t": 10.0 * k, "s": 3.0}]
+        r.inserts = [{"attempt": 0, "seated": True, "s": 5.0, "peak_force": 10.0}]
+        r.test_result, r.verdict = ("fail", "fail") if bad else ("pass", "pass")
+        r.reject_reason = "test_fail" if bad else None
+        # the controller's FAIL-bin count at each place: module 0 is knocked out by module 2's
+        # drop (after its settle), so module 3 finds 2 in the bin, not 3
+        r.places = [{"where": "fail_bin" if bad else "pass_tray", "pocket": None if bad else k,
+                     "t": 100.0 * (k + 1), "s": 4.0, "ok": True}
+                    | ({"bin_before": (0, 1, 2, 2)[k]} if bad else {})]
+        r.sorted_to, r.t_sorted = ("fail_bin" if bad else "pass_tray"), 100.0 * (k + 1) + 4.0
+        recs.append(r)
+    recs[0].sorted_to = None                 # (clear_knocked_out, after module 2's settle)
+    recs[0].failures.append("sort_fail_bin")
+    events = [{"t": 304.0, "stage": "sort_fail_bin", "module": 0, "knocked_out": True},
+              {"t": 304.0, "stage": "operator", "why": "knocked out of the fail_bin",
+               "module": 0}]
+    ctl = SimpleNamespace(records=recs, t_start=0.0, t_end=1800.0, timeline=[],
+                          cell=SimpleNamespace(machines={"TA": None, "TB": None}),
+                          activities=[], events=events, timed_out=False, door_log=[],
+                          blocked=set(), tray_swaps=0, bin_emptied=0, rework_collected=0,
+                          ik_failures=0)
+    k = tc.kpis(ctl)
+    shift = {"config": {"seed": 2001}, "kpis": k, "modules": [r.as_dict() for r in recs],
+             "events": events, "doors": []}
+    res = {"cell": {"name": "fair", "learned": []}, "summary": runner.pooled([shift]),
+           "shifts": [shift]}
+    # C1/C2 and the end of the shift: not judged, operator-cleared, never "never tested"
+    assert (k["sorted"], k["not_sorted"], k["not_tested"]) == (5, 1, 0)
+    assert report.end_problem(k) is None
+    t = report.throughput(res, [2001])
+    assert t["judged"] == 5 and t["not_tested"] == 0
+    assert (t["not_tested_verdict"], t["never_tested"]) == (0, 0)
+    # C3: not judged, its failure and the operator's visit counted; the pick's breakdown as is
+    q = report.quality(res)
+    assert (q["judged"], q["not_sorted"], q["escapes"], q["false_rejects"]) == (5, 1, 0, 0)
+    assert q["sort_correct_rate"] == 1.0
+    assert q["failures_by_stage"] == {"sort_fail_bin": 1}
+    assert q["operator_by_reason"] == {"knocked out of the fail_bin": 1}
+    assert q["operator_interventions"] == 1
+    pf = q["pick_failures_by_tester"]
+    assert pf["records_agree"] is True and pf["total"] == {"first_try_missed": 0, "lost": 0,
+                                                          "recovered": 0}
+    assert q["unreadable_picks"]["pooled"]["picked"] == 0
+    # the FAIL bin's breakdown: the controller's fill, the knocked-out module's place landed
+    b = q["fail_bin_by_fill"]
+    row = lambda n, ok, landed, slot, mean: {  # noqa: E731
+        "places": n, "success": ok, "landed": landed, "set_down_by_slot": slot, "mean_s": mean}
+    assert b["fill_from"] == "recorded"
+    assert b["pooled"] == {0: row(1, 1, 1, 0, 4.0), 1: row(1, 1, 1, 0, 4.0),
+                           2: row(2, 2, 2, 0, 4.0), 3: row(0, 0, 0, 0, None)}
+    # (`empties_agree` is the replay's own check, as documented: the replay, blind to the
+    # knock-out, would empty the bin once, the controller never did; with the fill recorded
+    # the text does not flag it)
+    assert b["empties_agree"] is False
+    text = "\n".join(report.bin_fill_lines({"fair": q}))
+    assert ("| fair | scripted | recorded | 1/1, 1 landed, 4.0 s | 1/1, 1 landed, 4.0 s | "
+            "2/2, 2 landed, 4.0 s | - |") in text
+    # replayed without the controller's count: module 3 at 3, and the disagreement flagged
+    for m in shift["modules"]:
+        for p in m["places"]:
+            p.pop("bin_before", None)
+    b = report.fail_bin_fill(res)
+    assert b["fill_from"] == "replayed" and b["empties_agree"] is False
+    assert [b["pooled"][n]["places"] for n in range(4)] == [1, 1, 1, 1]
+    text = "\n".join(report.bin_fill_lines({"fair": {"learned": [], "fail_bin_by_fill": b}}))
+    assert "| fair | scripted | replayed, its emptyings disagree with kpis.bin_emptied |" in text
+
+
+def test_the_report_exits_1_on_an_integrity_problem(tmp_path, monkeypatch, capsys):
+    """An integrity problem exits 1 (the report, --json and --md still written, to be read);
+    none exits 0, notes included (the release rehearsal of 2026-12-19 on 242ca0d, D2: step 30's
+    "an integrity problem means stop" relied on reading the text). The report's sections are
+    stubbed: only main's exit code is under test."""
+    ig = {"problems": [], "notes": []}
+    monkeypatch.setattr(report, "report", lambda cells, dev=False: {
+        "integrity": {k: list(v) for k, v in ig.items()}, "cells": sorted(cells)})
+    monkeypatch.setattr(report, "markdown", lambda rep, dev: "\n".join(
+        [f"- PROBLEM: {p}" for p in rep["integrity"]["problems"]]
+        + [f"- note: {n}" for n in rep["integrity"]["notes"]]))
+    results = tmp_path / "final"
+    results.mkdir()
+    for name in ("fair", "v42_seed0"):
+        (results / f"{name}.json").write_text(json.dumps(_six(name, [30] * 6)))
+    out = [str(results), "--json", str(tmp_path / "r.json"), "--md", str(tmp_path / "r.md")]
+    assert report.main(out) == 0
+    ig["notes"] = ["a dev note"]
+    assert report.main(out) == 0
+    capsys.readouterr()
+    ig["problems"] = ["v42_seed0: not run from a clean tree"]
+    assert report.main(out) == 1
+    o = capsys.readouterr()
+    assert "- PROBLEM: v42_seed0: not run from a clean tree" in o.out
+    assert "1 integrity problem(s)" in o.err
+    assert json.loads((tmp_path / "r.json").read_text())["integrity"]["problems"] == [
+        "v42_seed0: not run from a clean tree"]
+    assert "- PROBLEM: v42_seed0: not run from a clean tree" in (tmp_path / "r.md").read_text()
+    # two results of one cell (load_cells' own problem, added by main) exit 1 too
+    ig["problems"] = []
+    (results / "fair_again.json").write_text(json.dumps(_six("fair", [30] * 6)))
+    assert report.main(out) == 1
+    assert "two results of fair" in capsys.readouterr().out
+
+
+def test_the_report_script_exits_1_on_an_integrity_problem(tmp_path):
+    """The script itself (not only main): a directory with no cell results is a problem."""
+    import subprocess
+
+    (tmp_path / "final").mkdir()
+    r = subprocess.run([sys.executable, str(ROOT / "scripts/v42_cell_report.py"),
+                        str(tmp_path / "final")], capture_output=True, text=True)
+    assert r.returncode == 1, r.stderr
+    assert "- PROBLEM: no cell results found" in r.stdout and "Traceback" not in r.stderr

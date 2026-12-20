@@ -459,6 +459,24 @@ Run once with the user's go, 13:10-14:00, at `5c5a7de` (its code that of the loc
   - It is reported as a training gap of the learned place, partly a geometry artefact of the cell (above).
 - **Training the place with filled bins** is left to v4.3/v4.4.
 
+*Noted 2026-12-20, in the cell lock commit, before any final result: C1-C5 clarified (the user's decisions of 2026-12-12; no target changed, nothing above reworded).*
+- **C1** is a point comparison, as `scripts/v42_cell_report.py` computes it. For each training seed separately, the v4.2 cell's pooled rate (to 0.01 /h) must be strictly higher than the fair cell's on the same shifts; equal is MISSED. There is no margin, no significance test and no correction across seeds, so MET says the pooled rate is higher, not that the difference is significant. The number of shifts on which it is higher is reported beside it, with no bar.
+- **C2** is judged for each training seed separately, as C1 and [v4_2_cell.md](v4_2_cell.md) section 9 say: the v4.2 cell's modules not tested, summed over the six shifts (the same 180 modules in both cells), at most the fair cell's. A tie is MET.
+- **C3** needs no note.
+- **C4 (a):** under outcome S (D6) the unload and the presentation run the fair script in both the v4.2 and the v4.1-style cell. So "the four v4.2 skills" in C4 reads "the two learned v4.2 skills, the pick and the place", and C4's difference is theirs alone, including how the scheduler uses them. Seconds per module map to the report's rates as follows. Shift time per judged module is T = 3600 / R, so the time saved per module is ΔT = 3600/R_v41style − 3600/R_v42, and R_v42 = 3600 / (3600/R_v41style − ΔT) ≈ R_v41style + R_v41style² · ΔT / 3600. At 60 /h, 1 s per module is about +1 /h. The robot time saved, Σ over pick and place of `per_judged_s` (v4.1-style minus v4.2), is reported beside it.
+- **C4 (b)** (the user's decision; descriptive, not a bar): beside each C4 and C5 difference, the paired per-shift differences (`shifts[].kpis.modules_per_hour`), their mean, and the 95 % t-interval across the six shifts (± 2.571 · sd / √6). A difference is "within the shifts' noise" when that interval contains 0.
+- **C5** (the user's decision; reported, no bar): under outcome S it has pick and place rows only. A skill is said to move the cell only if what it adds is positive on all three seeds, with the paired interval of C4 (b) excluding 0 on each. Otherwise the report says "not shown on six shifts". If both skills qualify, the larger mean is named, with both numbers given (equal means: both are named). The two rows need not sum to C4's difference.
+- `scripts/v42_cell_report.py` computes C4 (b) and C5 so from this commit on, and checks each final shift's end (every module taken ends judged, not tested or operator-cleared; none timed out).
+
+*Noted 2026-12-20: the cell lock.* Each cell's svf visit times were fitted from its own development shifts (seeds 4-6, 30 modules, lw; `scripts/fit_cell_visit_times.py`) at `242ca0d`, with one svf check shift each (seed 7, reported, not tuned on): 13 fits, their files and sha256 prefixes in `configs/v42_cells.yaml` `cell_lock.visit_times`, committed here with the 26 development results. In 5 of them a drive from the PASS tray to a tester was never logged in the cell's shifts and is estimated by [v4_2_cell.md](v4_2_cell.md) section 18's rule, as the fit's `estimated` states it:
+- `v42_seed0`: drive tray->TA = drive tray->TC - 0.9 m of rail; drive tray->TB = drive tray->TC - 0.45 m of rail
+- `v41style_seed0`: drive tray->TA = drive tray->TC - 0.9 m of rail; drive tray->TB = drive tray->TC - 0.45 m of rail
+- `v41style_seed1`: drive tray->TC = drive tray->TB + 0.45 m of rail
+- `loo_pick_seed0`: drive tray->TA = drive tray->TB - 0.45 m of rail; drive tray->TC = drive tray->TB + 0.45 m of rail
+- `loo_pick_seed1`: drive tray->TC = drive tray->TB + 0.45 m of rail
+
+Every fit also carries `_fill`'s older estimates (drives from the vision stop, the FAIL bin and home; the fetch from the vision stop; the REWORK-tray place if never logged), as the fair cell's always did. Check 7 (b) (the place-gap rule) is not needed: outcome S, the unload is scripted. The final shifts (2001-2006, 30 modules, svf) run once at this commit through `scripts/final_cell_v42.sh`, launched by `launch_cell_B.sh final`. No target changed.
+
 ## 7. Not targets
 
 - Barcode reading, judging the image (vision code), the rail drive, the electrical test and the operator's tray swap: not robot learning jobs (plan §1).
