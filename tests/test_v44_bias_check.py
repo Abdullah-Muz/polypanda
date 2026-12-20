@@ -222,9 +222,9 @@ def test_the_gate_reads_the_same_episodes_and_no_rehearsal(rbc):
     c = fake_check(rbc, 0)
     c["rows"][-1]["handoff_i"] = 7                            # one script row, another hand-off
     r = vg.read_bias_check([c])
-    assert r["verdict"] == "REFUSED" and "differ" in r["problems"][0]
+    assert r["verdict"] == "INCOMPLETE" and "differ" in r["problems"][0]
     r = vg.read_bias_check([fake_check(rbc, 0, rehearsal=True)])
-    assert r["verdict"] == "REFUSED" and "rehearsal" in r["problems"][0]
+    assert r["verdict"] == "INCOMPLETE" and "rehearsal" in r["problems"][0]
     r = vg.read_bias_check([fake_check(rbc, 0, off_x=0.8), fake_check(rbc, 1)])
     assert r["verdict"] == "PASS" and r["checks"][0]["pass"] is False
 

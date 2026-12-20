@@ -414,7 +414,14 @@ def event_from_reading(kind: str, reading: dict, skill=None, rnd=None, ref=None)
         raise ValueError(f"round {reading.get('round', 1)}'s pilot reading, not round {rnd}'s")
     v = reading.get("verdict")
     if v in ("INCOMPLETE", "REFUSED", "NOT_RUN"):
-        raise ValueError(f"the reading is {v}: {reading.get('problems')}; nothing is recorded")
+        # section 0 (0002): an INCOMPLETE reading is never a NO-GO, a miss or a round
+        raise ValueError(f"the reading is {v}: {reading.get('problems')}; nothing is recorded "
+                         "(section 0: INCOMPLETE is no verdict and not a round)")
+    if reading.get("problems"):
+        # a verdict beside problems is not one v44_gates writes (a reader with problems is
+        # INCOMPLETE); refused rather than counted
+        raise ValueError(f"the reading says {v!r} but lists problems {reading['problems']}: "
+                         "INCOMPLETE (section 0); nothing is recorded")
     e = {"kind": kind, "verdict": v}
     if skill is not None:
         e["skill"] = skill
