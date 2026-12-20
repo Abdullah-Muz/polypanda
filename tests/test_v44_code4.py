@@ -155,7 +155,7 @@ def test_b9_e2s_value_is_pinned_at_3_mm():
     env = pl.env_expected_r2(replace(CellPlaceConfig(), release_over_pocket=None), tmpl["change"])
     assert env.release_over_pocket == 0.003
     for v, why in ((2.5, "not e2's pinned 3.0 mm"), (4.0, "not e2's pinned 3.0 mm"),
-                   (0.0, "over 0"), ("3", "over 0")):
+                   (0.0, "over 0"), ("3", "not a number")):   # M7 (v44-code5)
         d = {**tmpl, "change": {**tmpl["change"], "release_over_pocket_mm": v}}
         assert any(why in b for b in pl.sheet_problems(d, 2)
                    if b.startswith("change.release_over_pocket_mm")), v

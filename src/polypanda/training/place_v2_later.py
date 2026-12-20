@@ -189,7 +189,10 @@ def sheet_problems(d: dict, rnd: int) -> list[str]:
         bad.append("change.what: the change, in words")
     if rnd == 2:
         v = ch.get("release_over_pocket_mm")
-        if not _number(v) or not v > 0:
+        if not _number(v):                 # the final check's M7 (v44-code5): say so
+            bad.append(f"change.release_over_pocket_mm {v!r}: not a number (e2's half-width "
+                       "around the believed pocket's centre, mm)")
+        elif not v > 0:
             bad.append(f"change.release_over_pocket_mm {v!r}: e2's half-width around the believed "
                        "pocket's centre, mm, over 0")
         elif v != E2_RELEASE_OVER_POCKET_MM:

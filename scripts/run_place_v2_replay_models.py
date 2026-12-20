@@ -135,8 +135,12 @@ def preflight(a, root: Path = ROOT) -> tuple[dict | None, list[str]]:
 
 
 def run_all(a, st: dict, runner=lr.subprocess_runner, count=lr.count_jobs,
-            python: str = sys.executable, root: Path = ROOT, sleep=lr.time.sleep) -> dict:
-    """The replays, then the table (after `preflight`)."""
+            python: str = sys.executable, root: Path = ROOT, sleep=lr.time.sleep,
+            v42=None) -> dict:
+    """The replays, then the table (after `preflight`). `v42`: lr.wait_slot's (default: the
+    machine's v4.2 rule when `count` is the machine's; v44-code5)."""
+    if v42 is None and count is lr.count_jobs:
+        v42 = lr.vr.stop_reason
     out = Path(a.out_dir)
     out.mkdir(parents=True, exist_ok=True)
     env = lr.child_env(root)
@@ -145,7 +149,7 @@ def run_all(a, st: dict, runner=lr.subprocess_runner, count=lr.count_jobs,
         if stp["out"].exists():
             status[stp["name"]] = "kept (finished before)"
             continue
-        lr.wait_slot(count, sleep)
+        lr.wait_slot(count, sleep, v42=v42)
         cmd = ["nice", "-n", str(a.nice), python, *stp["args"]]
         print("run:", " ".join(cmd), flush=True)
         rc = runner(cmd, out / f"{stp['name']}.log", env)
@@ -178,6 +182,9 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     a.out_dir = a.out_dir or str(out_dir_default(a.round))
     st, bad = preflight(a)
+    why = lr.vr.stop_reason()              # the user's rule beside a v4.2 stage (v44-code5)
+    if why:
+        bad.append(f"nothing starts now and nothing waits: {why}")
     if st is not None:
         for stp in plan(Path(a.out_dir), Path(a.lock_reads), st, a.seeds, a.models):
             print("step:", stp["name"], "nice -n", a.nice, sys.executable, *stp["args"])

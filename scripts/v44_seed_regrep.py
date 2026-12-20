@@ -86,6 +86,9 @@ OWN = (r"(^|/)v44_", r"(^|/)test_v44_", r"v4_4", r"place_v2", r"unload_v2",
        r"present_tolerance", r"replay_bias_check", r"draw_v44_sets", r"(^|/)unload_present\.py$",
        r"(^|/)test_unload_present", r"probe_unload_present", r"v4_x_learned_unload_proposal",
        r"results/v4/v44/",
+       # the final check's M6 (v44-code5): the bias check's runner, and the hand-off builder
+       # whose v4.4 streams v44_sets registers
+       r"(^|/)run_v44_bias_check\.py$", r"(^|/)make_cell_place_handoffs\.py$",
        r"eval_sets/(REHEARSAL_)?(unload_(dev|final|stretch)_v2|place_(dev|final|stretch)_v2|"
        r"place_offcentre_(dev|final)_v1|chain_final_v1)\.json$")
 TOKEN = re.compile(rb"(?<![0-9A-Za-z.])(\d{1,3}(?:_\d{3})+|\d+)(?![0-9A-Za-z]|\.\d)")

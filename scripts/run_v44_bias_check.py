@@ -49,6 +49,7 @@ from polypanda.evaluation import v44_bias as vb  # noqa: E402
 from polypanda.evaluation import v44_gates as vg  # noqa: E402
 from polypanda.evaluation import v44_ledger as vl  # noqa: E402
 from polypanda.training import v44_jobs as vj  # noqa: E402
+from polypanda.training import v44_v42rule as vr  # noqa: E402
 
 OUT_DIR = vl.LOGS / "v44" / "bias"
 READINGS = vl.LOGS / "v44" / "readings"
@@ -134,15 +135,28 @@ def preflight(a, text: str | None = None, root: Path = ROOT, jobs: int | None = 
                        "(polypanda.training.v44_jobs)")
         elif n >= MAX_JOBS:
             bad.append(f"{n} jobs running: at most {MAX_JOBS} at once with this one (section 9)")
+        if jobs == -1:                         # the machine's: the user's rule beside a v4.2 stage
+            why = vr.stop_reason()
+            if why:
+                bad.append(f"nothing starts now and nothing waits: {why}")
     return k, bad
 
 
 def subprocess_runner(cmd: list[str], log: Path, env: dict) -> int:
-    """The probe as one job: counted and started under the machine's slot lock (v44_jobs.run: it
-    waits for a slot; the waiting lines on stderr)."""
+    """One step as one job: planned under the user's rule beside a v4.2 stage and counted and
+    started under the machine's slot lock, shared with v4.3's and every v4.4 launcher
+    (v44_v42rule.run, v44-code5: with no v4.2 stage it waits for a slot; the waiting lines on
+    stderr; §9's 3.5 GB plus 3 GB free). A v4.2 stage with no room beside it: nothing starts and
+    nothing waits; this runner stops (exit 76) and is run again with --resume later."""
     with open(log, "w") as f:
-        return vj.run(cmd, label=Path(log).stem, stdout=f, stderr=subprocess.STDOUT,
-                      stdin=subprocess.DEVNULL, env=env, cwd=str(ROOT))
+        rc = vr.run(cmd, label=Path(log).stem, stdout=f, stderr=subprocess.STDOUT,
+                    stdin=subprocess.DEVNULL, env=env, cwd=str(ROOT))
+    if rc == vr.V42_STOP:
+        print(f"STOPPED: {Path(log).stem} NOT STARTED: a v4.2 stage runs and there is no room "
+              f"beside it ({vr.RULE}); the finished steps are kept: run again with --resume "
+              "later", flush=True)
+        raise SystemExit(vr.V42_STOP)
+    return rc
 
 
 def record_cmd(a, k: int) -> str:

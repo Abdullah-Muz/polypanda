@@ -34,6 +34,11 @@ def ev(name, n, fail=(), t=5.0, digest="d", **kw):
     return {"summary": {"set": name, "set_digest": digest}, "rows": rows(n, fail, t, **kw)}
 
 
+def sev(name, n, **kw):
+    """The unload script arm's rows, as U1's comparator ran them (B2's env; v44-code5)."""
+    return {**ev(name, n, **kw), "actor": {"unload": g.script_arm_record()}}
+
+
 # --- statistics ---------------------------------------------------------------------------------
 def test_mcnemar_and_wilson_match_v42():
     sys.path.insert(0, str(ROOT / "scripts"))
@@ -244,7 +249,7 @@ def unload_seed(s, dev_fail=(), lost=(), won=(), mism=(), model="C2", present_fa
         if r["success"]:
             r["present"] = {"success": r["i"] not in present_fail,
                             "failure": "off_front" if r["i"] in present_fail else None}
-    dev_s = ev(g.UNLOAD_DEV[0], 200)
+    dev_s = sev(g.UNLOAD_DEV[0], 200)
     for r in dev_s["rows"]:
         r["present"] = {"success": True, "failure": None}
     ok = [r for r in dev["rows"] if r["success"]]
@@ -359,10 +364,11 @@ def test_replay_fires_is_place_gap_replays_judge_seed():
 
 def test_unload_oneshot():
     u = g.UNLOAD_FINAL[0]
-    r = g.read_unload_oneshot({0: {"final": ev(u, 300, {1, 2, 3}), "final_script": ev(u, 300)},
-                               1: {"final": ev(u, 300, {1, 2, 3, 4}), "final_script": ev(u, 300)},
-                               2: {"final": ev(u, 300), "final_script": ev(u, 300)}})
+    r = g.read_unload_oneshot({0: {"final": ev(u, 300, {1, 2, 3}), "final_script": sev(u, 300)},
+                               1: {"final": ev(u, 300, {1, 2, 3, 4}), "final_script": sev(u, 300)},
+                               2: {"final": ev(u, 300), "final_script": sev(u, 300)}})
     assert [r["seeds"][s]["U1"]["holds"] for s in "012"] == [True, False, True]
+    assert r["verdict"] == "READ", r["problems"]
 
 
 # --- section 5: the chain -----------------------------------------------------------------------
@@ -408,7 +414,7 @@ def oneshot_readings(u1_miss=None, pv2_miss=None):
     U1 at seed `u1_miss` (296/300) and PV2 at seed `pv2_miss` (6 failures)."""
     u = g.UNLOAD_FINAL[0]
     U = g.read_unload_oneshot({s: {"final": ev(u, 300, set(range(4)) if s == u1_miss else ()),
-                                   "final_script": ev(u, 300)} for s in g.SEEDS})
+                                   "final_script": sev(u, 300)} for s in g.SEEDS})
     P = g.read_place_oneshot({s: place_final_seed(off_fail=set(range(6)) if s == pv2_miss
                                                   else ()) for s in g.SEEDS})
     return {"unload_oneshot": {"gate": "unload-oneshot", **U},

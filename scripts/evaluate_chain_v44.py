@@ -37,6 +37,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from polypanda.evaluation import v44_chain as vc  # noqa: E402
 from polypanda.evaluation import v44_ledger as vl  # noqa: E402
 from polypanda.evaluation import v44_sets as vs  # noqa: E402
+from polypanda.training import v44_v42rule as vr  # noqa: E402
 
 GO_FILE = Path("~/scratch/logs/v44/GO_V44").expanduser()
 
@@ -144,6 +145,8 @@ def main(argv: list[str] | None = None) -> int:
     bad = preflight(a, data)
     if a.present_judge != "render" and not data.get("rehearsal"):
         bad.append("the real set is judged by the rendered rule")
+    if not data.get("rehearsal"):            # one job, under the machine's slot (S5 v44-code5)
+        bad += vr.under_slot_problems(what="the chain's one-shot")
     if bad:
         print("REFUSE:\n  " + "\n  ".join(bad))
         return 2

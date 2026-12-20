@@ -46,6 +46,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from polypanda.evaluation import v44_ledger as vl  # noqa: E402
 from polypanda.evaluation import v44_place as vp  # noqa: E402
+from polypanda.training import v44_v42rule as vr  # noqa: E402
 
 MARKERS = vl.LOGS / "v44" / "oneshots"
 FINAL = "place_final_v2"
@@ -159,6 +160,8 @@ def main(argv=None) -> int:
     if vp.actor_kind(a.actor) == "v42" and a.v42_clamp is None:
         a.v42_clamp = vp.V42_CLAMP          # section 3: the comparator, x as v4.2's cell
     bad = problems(data, a)
+    if data["set"] in vp.ONE_SHOT and not data.get("rehearsal"):   # one job, under the slot
+        bad += vr.under_slot_problems(what=f"the one-shot {data['set']}")   # (S5 v44-code5)
     if bad:
         print("REFUSE:\n  " + "\n  ".join(bad))
         return 2

@@ -66,6 +66,7 @@ from polypanda.evaluation import v44_chain as vc  # noqa: E402
 from polypanda.evaluation import v44_gates as vg  # noqa: E402
 from polypanda.evaluation import v44_ledger as vl  # noqa: E402
 from polypanda.evaluation import v44_sets as vs  # noqa: E402
+from polypanda.training import v44_v42rule as vr  # noqa: E402
 
 UNLOAD_SET = "unload_final_v2"
 STRETCH_SET = "unload_stretch_v2"
@@ -285,6 +286,8 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     data = json.loads(Path(a.set).read_text())
     bad = run_problems(data, a)
+    if not data.get("rehearsal"):            # one job, under the machine's slot (S5 v44-code5)
+        bad += vr.under_slot_problems(what=f"the one-shot {data.get('set')}")
     if bad:
         print("REFUSE:\n  " + "\n  ".join(bad))
         return 2

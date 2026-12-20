@@ -357,6 +357,7 @@ def test_the_replay_and_check_feed_the_unload_lock_reader():
                         "rows": [{"i": i, "success": True, "time_s": 9.0, "failure": None,
                                   "present": shown} for i in range(200)]},
                 "dev_script": {"summary": {"set": "unload_dev_v2"},
+                               "actor": {"unload": vg.script_arm_record()},
                                "rows": [{"i": i, "success": True, "time_s": 9.5,
                                          "failure": None, "present": shown}
                                         for i in range(200)]},

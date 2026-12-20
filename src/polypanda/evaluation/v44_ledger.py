@@ -479,6 +479,60 @@ def may_start(st: dict, skill: str, rnd: int, step: str) -> str | None:
     return None
 
 
+REGREP_WHAT = "v4.4: the seed regrep"          # scripts/v44_seed_regrep.py's listings
+REPO = Path(__file__).resolve().parents[3]
+
+
+def _is_ancestor(repo: Path, a: str, b: str) -> bool | None:
+    """Whether commit `a` is `b` or an ancestor of it in `repo` (None: git cannot tell)."""
+    import subprocess
+    try:
+        r = subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor", a, b],
+                           capture_output=True, text=True)
+    except OSError:
+        return None
+    return {0: True, 1: False}.get(r.returncode)
+
+
+def regrep_problems(regrep: dict, ref: str, repo: Path = REPO) -> list[str]:
+    """Why `regrep` (scripts/v44_seed_regrep.py --record's output) does not show the seed regrep
+    read before the drawing at `ref` (empty: it does). Section 11 ("Every seed regrepped as unused
+    at the drawing commit") and §17 A7 ("a hit read as a use stops that set's drawing until the
+    user decides"; the reading recorded "before the set it concerns is drawn"): the user's
+    readings recorded on the listing, every hit read (none unread), none read as a use, and the
+    listing's drawing commit `ref` itself or an ancestor of it (v44-code5, the final check's S5)."""
+    if not isinstance(regrep, dict) or not str(regrep.get("what", "")).startswith(REGREP_WHAT):
+        return ["--regrep: not the seed regrep's output (scripts/v44_seed_regrep.py)"]
+    rd = regrep.get("readings")
+    if not isinstance(rd, dict):
+        return ["--regrep: the listing holds no readings: the user's reading is recorded first "
+                "(scripts/v44_seed_regrep.py --record <listing> --readings <file> --out <file>)"]
+    bad = []
+    counts = rd.get("counts") or {}
+    if rd.get("complete") is not True or counts.get("unread", 1) != 0:
+        bad.append(f"--regrep: {counts.get('unread', '?')} hit(s) unread: every hit is read "
+                   "before the drawing (§17 A7)")
+    if rd.get("stops"):
+        bad.append(f"--regrep: {len(rd['stops'])} hit(s) read as a use, e.g. "
+                   f"{rd['stops'][0].get('number')} at {rd['stops'][0].get('path')}: the drawing "
+                   "stops until the user decides (§17 A7)")
+    d = str(regrep.get("drawing_commit") or "")
+    if rd.get("drawing_commit") not in (None, d):
+        bad.append("--regrep: the readings' drawing commit is not the listing's")
+    if not d:
+        bad.append("--regrep: no drawing commit in the listing")
+    else:
+        anc = _is_ancestor(Path(repo), d, ref)
+        if anc is None:
+            bad.append(f"--regrep: git cannot tell whether the regrep's drawing commit {d[:12]} "
+                       f"is --ref {ref} or an ancestor of it (in {repo})")
+        elif not anc:
+            bad.append(f"--regrep: the regrep's drawing commit {d[:12]} is not --ref {ref} nor "
+                       "an ancestor of it: the regrep was not read at the commit the sets were "
+                       "drawn from")
+    return bad
+
+
 def read_ledger(path: Path) -> list[dict]:
     if not path.exists():
         return []
@@ -500,6 +554,9 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--ref", help="a commit or file the line points at (e.g. the drawing commit)")
     r.add_argument("--runs", type=Path, help="a LOCK: the runs dir holding the round's seed runs "
                                              "(their final checkpoints are recorded)")
+    r.add_argument("--regrep", type=Path, help="`drawn`: the seed regrep with the user's readings "
+                                               "(scripts/v44_seed_regrep.py --record's output)")
+    r.add_argument("--repo", type=Path, default=REPO, help="`drawn`: the repo --ref is in")
     m = sub.add_parser("may", help="whether the rules let a skill's pilot or seeds start now")
     m.add_argument("--ledger", type=Path, default=LEDGER)
     m.add_argument("--skill", choices=SKILLS, required=True)
@@ -542,7 +599,20 @@ def main(argv: list[str] | None = None) -> int:
         if not a.ref:
             print("REFUSE: `drawn` needs --ref <the drawing commit>")
             return 2
-        e = {"kind": "drawn", "verdict": None, "ref": a.ref}
+        if a.regrep is None:
+            print("REFUSE: `drawn` needs --regrep <the seed regrep with the user's readings> "
+                  "(section 11, §17 A7: the regrep read before the drawing)")
+            return 2
+        try:
+            raw = a.regrep.read_bytes()
+            bad = regrep_problems(json.loads(raw), a.ref, a.repo)
+        except (OSError, ValueError) as exc:
+            bad = [f"--regrep {a.regrep}: {exc}"]
+        if bad:
+            print("REFUSE:\n  " + "\n  ".join(bad))
+            return 2
+        e = {"kind": "drawn", "verdict": None, "ref": a.ref, "regrep": str(a.regrep),
+             "regrep_sha256": hashlib.sha256(raw).hexdigest()[:16]}
     else:
         if a.reading is None:
             print(f"REFUSE: `{a.kind}` is recorded from its reading (--reading)")

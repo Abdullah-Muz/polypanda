@@ -50,7 +50,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from polypanda.evaluation import v44_gates as vg  # noqa: E402
 from polypanda.evaluation import v44_ledger as vl  # noqa: E402
-from polypanda.training import v44_jobs as vj  # noqa: E402
+from polypanda.training import v44_v42rule as vr  # noqa: E402
 
 SEEDS = (0, 1, 2)
 SETS = {"place_dev": "eval_sets/place_dev_v2.json",
@@ -207,13 +207,20 @@ def child_env(root: Path = ROOT) -> dict:
 
 
 def subprocess_runner(cmd: list[str], log: Path, env: dict) -> int:
-    """One step as one job: counted and started under the machine's slot lock, shared with v4.3's
-    and every v4.4 launcher (v44_jobs.run: it waits for a slot; the waiting lines on stderr).
-    `wait_slot` before it is a first wait only; before 2026-12-19 it was the only one, and a
-    v4.3 start could take the slot between its count and this start."""
+    """One step as one job: planned under the user's rule beside a v4.2 stage and counted and
+    started under the machine's slot lock, shared with v4.3's and every v4.4 launcher
+    (v44_v42rule.run, v44-code5: with no v4.2 stage it waits for a slot; the waiting lines on
+    stderr; §9's 3.5 GB plus 3 GB free). A v4.2 stage with no room beside it: nothing starts and
+    nothing waits; this runner stops (exit 76) and is run again with --resume later."""
     with open(log, "w") as f:
-        return vj.run(cmd, label=Path(log).stem, stdout=f, stderr=subprocess.STDOUT,
-                      stdin=subprocess.DEVNULL, env=env, cwd=str(ROOT))
+        rc = vr.run(cmd, label=Path(log).stem, stdout=f, stderr=subprocess.STDOUT,
+                    stdin=subprocess.DEVNULL, env=env, cwd=str(ROOT))
+    if rc == vr.V42_STOP:
+        print(f"STOPPED: {Path(log).stem} NOT STARTED: a v4.2 stage runs and there is no room "
+              f"beside it ({vr.RULE}); the finished steps are kept: run again with --resume "
+              "later", flush=True)
+        raise SystemExit(vr.V42_STOP)
+    return rc
 
 
 def count_jobs(python: str = sys.executable) -> int | None:
@@ -223,9 +230,17 @@ def count_jobs(python: str = sys.executable) -> int | None:
     return int(first) if first.isdigit() else None
 
 
-def wait_slot(count=count_jobs, sleep=time.sleep, log=print) -> None:
-    """Fewer than MAX_JOBS jobs on the machine (section 9's cap, shared with v4.3)."""
+def wait_slot(count=count_jobs, sleep=time.sleep, log=print, v42=None) -> None:
+    """Fewer than MAX_JOBS jobs on the machine (section 9's cap, shared with v4.3): a first wait
+    (the runner plans and takes the slot itself). `v42()`: why nothing may start or wait now (a
+    v4.2 stage runs and there is no room beside it: the user's rule, v44_v42rule.stop_reason),
+    else None; then this runner stops (exit 76) instead of waiting (v44-code5)."""
     while True:
+        why = v42() if v42 is not None else None
+        if why:
+            print(f"STOPPED: nothing started: {why}; the finished steps are kept: run again with "
+                  "--resume later", flush=True)
+            raise SystemExit(vr.V42_STOP)
         n = count()
         if n is not None and n < MAX_JOBS:
             return
@@ -234,7 +249,11 @@ def wait_slot(count=count_jobs, sleep=time.sleep, log=print) -> None:
 
 
 def run_all(a, st: dict, runner=subprocess_runner, count=count_jobs, python=sys.executable,
-            root: Path = ROOT, sleep=time.sleep) -> dict:
+            root: Path = ROOT, sleep=time.sleep, v42=None) -> dict:
+    """The steps, then the lock reader. `v42`: wait_slot's (default: the machine's v4.2 rule when
+    `count` is the machine's, none for a stand-in count)."""
+    if v42 is None and count is count_jobs:
+        v42 = vr.stop_reason
     out = Path(a.out_dir)
     out.mkdir(parents=True, exist_ok=True)
     env = child_env(root)
@@ -243,7 +262,7 @@ def run_all(a, st: dict, runner=subprocess_runner, count=count_jobs, python=sys.
         if stp["out"].exists():
             status[stp["name"]] = "kept (finished before)"
             continue
-        wait_slot(count, sleep)
+        wait_slot(count, sleep, v42=v42)
         cmd = ["nice", "-n", str(a.nice), python, *stp["args"]]
         print("run:", " ".join(cmd), flush=True)
         rc = runner(cmd, out / f"{stp['name']}.log", env)
@@ -278,6 +297,9 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     a.out_dir = a.out_dir or str(out_dir_default(a.skill, a.round))
     st, bad = preflight(a)
+    why = vr.stop_reason()                 # the user's rule beside a v4.2 stage (v44-code5)
+    if why:
+        bad.append(f"nothing starts now and nothing waits: {why}")
     if st is not None:
         for stp in plan(a.skill, a.round, Path(a.out_dir), st,
                         Path(a.place_reads) if a.place_reads else Path("<place reads>")):

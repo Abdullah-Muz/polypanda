@@ -178,6 +178,10 @@ def preflight(a, text: str | None = None, root: Path = ROOT, jobs: int | None = 
         bad.append("the jobs on the machine cannot be counted (polypanda.training.v44_jobs)")
     elif n >= MAX_JOBS:
         bad.append(f"{n} jobs running: at most {MAX_JOBS} at once with this one (section 9)")
+    if jobs == -1:                         # the machine's: the user's rule beside a v4.2 stage
+        why = rpp.vr.stop_reason()
+        if why:
+            bad.append(f"nothing starts now and nothing waits: {why}")
     if not bad:
         bad += rpp.env_problems(run, root, names["env"])
     return bad

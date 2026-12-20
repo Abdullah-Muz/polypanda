@@ -203,6 +203,69 @@ def round_problems(r: PlaceV2Round) -> list[str]:
     if r.resources.max_trainings > 2 or r.resources.per_run_gb < 3.5 or r.resources.reserve_gb < 3:
         bad.append(f"resources {dataclasses.astuple(r.resources)}: at most 2 trainings, "
                    "at least 3.5 GB a run and 3 GB kept free")
+    bad += pinned_problems(r)
+    return bad
+
+
+# --- section 3's exact values (v44-code5, the final check's S5: the ranges above are not enough) --
+# Each as the pre-registration's section 3 states it (docs/v4_4_preregistration.md at 1abbdbc):
+# "1,200 hand-offs ... (share 0.5)", "450 rolled out and 150 top-ups", "the builder seeded at
+# 790000", "realized -7 to +22 mm along the fingers and +-5 mm along the pads", "150 [top-ups]
+# below -2 mm along the fingers", "1M steps" (pilot and seeds), item 2 "at least 95/100 placed,
+# z -4 mm and x 0 ... reset seeds 782000-782099, deterministic", "Reported, not gating: the corner
+# x -4 / z -3 mm, 50 episodes (782100-782149)", item 1 as round 2's section 3. Not pinned here:
+# the pad correction (section 2 lets it be fixed after a failed bias check: the sheet's value is
+# the bias check's) and the off-centre streams' start (the text gives the range only); the
+# digest and the C2 range come from the built pool.
+PINNED_STEPS = 1_000_000
+PINNED_ROUND2_GATE = "docs/v4_2_place_r2.md section 3"
+PINNED_LOW_Z = LowZGate(z_mm=-4.0, x_mm=0.0, min_placed=95, episodes=100,
+                        reset_seeds=(782000, 782099), deterministic=True)
+PINNED_CORNER = CornerProbe(x_mm=-4.0, z_mm=-3.0, episodes=50, reset_seeds=(782100, 782149),
+                            gates=False)
+PINNED_POOL = {"n": 1200, "seed": 790000, "offcentre_share": 0.5, "topups": 150,
+               "z_range_mm": (-7.0, 22.0), "x_range_mm": (-5.0, 5.0), "topup_below_z_mm": -2.0}
+PINNED_RESOURCES = Resources(per_run_gb=3.5, reserve_gb=3.0, max_trainings=2)
+
+
+def _same(a, b) -> bool:
+    """Equal as section 3 states it: numbers as numbers (1200 == 1200.0), tuples and lists alike;
+    a bool is never a number here."""
+    if isinstance(b, bool) or isinstance(a, bool):
+        return type(a) is type(b) and a == b
+    if isinstance(b, (tuple, list)):
+        return (isinstance(a, (tuple, list)) and len(a) == len(b)
+                and all(_same(x, y) for x, y in zip(a, b, strict=True)))
+    if isinstance(b, (int, float)):
+        return isinstance(a, (int, float)) and float(a) == float(b)
+    return a == b
+
+
+def pinned_problems(r: PlaceV2Round) -> list[str]:
+    """Where the sheet's value is not section 3's exact one (empty: none)."""
+    bad = []
+    p = r.pilot
+    if not _same(p.steps, PINNED_STEPS) or not _same(r.seeds.steps, PINNED_STEPS):
+        bad.append(f"steps: pilot {p.steps}, seeds {r.seeds.steps}, not section 3's 1M "
+                   f"({PINNED_STEPS})")
+    if p.round2_gate != PINNED_ROUND2_GATE:
+        bad.append(f"pilot.round2_gate {p.round2_gate!r}, not section 3's {PINNED_ROUND2_GATE!r}")
+    for what, got, want in (("pilot.low_z", p.low_z, PINNED_LOW_Z),
+                            ("pilot.corner", p.corner, PINNED_CORNER)):
+        for f in dataclasses.fields(want):
+            g, w = getattr(got, f.name), getattr(want, f.name)
+            if not _same(g, w):
+                bad.append(f"{what}.{f.name} {g!r}, not section 3's {w!r}"
+                           + (" (the corner is reported, not gating)"
+                              if what == "pilot.corner" and f.name == "gates" else ""))
+    for k, w in PINNED_POOL.items():
+        g = getattr(r.pool, k)
+        if not _same(g, w):
+            bad.append(f"pool.{k} {g!r}, not section 3's {w!r}")
+    for f in dataclasses.fields(PINNED_RESOURCES):
+        g, w = getattr(r.resources, f.name), getattr(PINNED_RESOURCES, f.name)
+        if not _same(g, w):
+            bad.append(f"resources.{f.name} {g!r}, not section 9's {w!r}")
     return bad
 
 

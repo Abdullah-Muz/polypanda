@@ -812,6 +812,7 @@ def read_unload_lock(per_seed: dict, place_locked: bool) -> dict:
         problems += bad
         script_ok, bad_s = _presented(US, f"seed {s} dev_script")
         problems += bad_s
+        problems += script_arm_env_problems(r["dev_script"], f"seed {s} dev_script")
         chk = r["check"] if isinstance(r.get("check"), dict) else {}
         mism = chk.get("mismatches")
         if chk.get("n") != CHECK_N or not isinstance(mism, list):
@@ -898,30 +899,58 @@ def _probe_problems(k: str, p: dict, probes: dict | None = None, run: str = UNLO
     return bad
 
 
-def _script_env_problems(k: str, s: dict) -> list[str]:
+def _script_env_problems(k: str, s: dict, who: str | None = None,
+                         how: str | None = None) -> list[str]:
     """Probe k's script arm ran as U1's comparator (section 4's pilot, the final review of
     2026-12-19): `summary.script_env` names B2's env for evaluation (UNLOAD_SCRIPT_ENV, its sha256
     B2's) and its `grip_high` is +20 mm. A probe run without `--script-env` (the script in the
-    pilot's own env, window G) is refused."""
+    pilot's own env, window G) is refused. `who`, `how`: the subject and the remedy, for another
+    script arm than a probe's (`script_arm_env_problems`)."""
+    field = "summary.script_env" if who is None else "actor.unload.script_env"
+    who = who or f"probe {k}"
     se = s.get("script_env")
     if not isinstance(se, dict):
-        return [f"probe {k}: no summary.script_env: the script arm's env is not recorded (run "
-                f"probes/ur2_pilot_reading.py with --script-env {UNLOAD_SCRIPT_ENV})"]
+        return [f"{who}: no {field}: the script arm's env is not recorded ("
+                + (how or f"run probes/ur2_pilot_reading.py with --script-env {UNLOAD_SCRIPT_ENV}")
+                + ")"]
     bad = []
     gh = se.get("grip_high_m")
     if not isinstance(gh, (int, float)) or abs(float(gh) - UNLOAD_SCRIPT_GRIP_HIGH_M) > 1e-9:
-        bad.append(f"probe {k}: the script arm's grip_high {gh!r} m, not "
+        bad.append(f"{who}: the script arm's grip_high {gh!r} m, not "
                    f"{UNLOAD_SCRIPT_GRIP_HIGH_M} (U1's comparator: B2's window, +20 mm)")
     cfg = str(se.get("config") or "")
     if Path(cfg).name != Path(UNLOAD_SCRIPT_ENV).name:
-        bad.append(f"probe {k}: the script arm ran in {cfg!r}, not {UNLOAD_SCRIPT_ENV} (U1's "
+        bad.append(f"{who}: the script arm ran in {cfg!r}, not {UNLOAD_SCRIPT_ENV} (U1's "
                    "comparator)")
     else:
         from polypanda.training.unload_v2_round import B2_ENV, B2_SHA256
         if se.get("sha256") != B2_SHA256[B2_ENV][:16]:
-            bad.append(f"probe {k}: the script arm's {cfg} has sha256 {se.get('sha256')!r}, not "
+            bad.append(f"{who}: the script arm's {cfg} has sha256 {se.get('sha256')!r}, not "
                        "B2's")
     return bad
+
+
+def script_arm_record() -> dict:
+    """`actor.unload` as U1's comparator's rows carry it (v44_chain.ChainRunner's record with
+    `script_unload_config`'s `script_env`): for rehearsals and tests."""
+    from polypanda.training.unload_v2_round import B2_ENV, B2_SHA256
+    return {"script": "ScriptedUnloadPolicy (env.standin_policy)", "fast_scripts": True,
+            "script_env": {"config": UNLOAD_SCRIPT_ENV, "sha256": B2_SHA256[B2_ENV][:16],
+                           "grip_high_m": UNLOAD_SCRIPT_GRIP_HIGH_M}}
+
+
+def script_arm_env_problems(run, who: str) -> list[str]:
+    """The script arm's rows `run` (an evaluator's JSON: scripts/evaluate_unload_v44.py or
+    evaluate_unload_final_v44.py with --actor script) ran as U1's comparator: `actor.unload`
+    is the script and its `script_env` B2's env for evaluation, +20 mm, as the pilot's probes
+    (`_script_env_problems`; v44-code5, the final check's S5)."""
+    actor = run.get("actor") if isinstance(run, dict) else None
+    u = actor.get("unload") if isinstance(actor, dict) else None
+    if not isinstance(u, dict) or "script" not in u:
+        return [f"{who}: actor.unload is not the script's (U1's comparator: its rows from "
+                "--actor script)"]
+    return _script_env_problems("", u, who=who,
+                                how="rerun with v44-code5's evaluator: ChainRunner records it")
 
 
 PROBE_AGREE_KEYS = ("success", "failure", "time_s", "grip_belief_mm")
@@ -1225,11 +1254,13 @@ def read_unload_oneshot(per_seed: dict) -> dict:
     """Section 4, U1 on the one-shot set: at least 297/300 out and held on `unload_final_v2`
     (every failure kind and the 15 s budget counted), not significantly worse than the script
     (`ScriptedUnloadPolicy`, `fast_scripts`; McNemar). U2, U3 recorded, no bar.
-    `per_seed[s]`: {"final", "final_script"}."""
+    `per_seed[s]`: {"final", "final_script"}. The script's rows must have run in B2's env for
+    evaluation (`script_arm_env_problems`; else INCOMPLETE)."""
     problems = _need_seeds(per_seed)
     seeds = {}
     for s, r in sorted(per_seed.items()):
         same_set(r["final"], r["final_script"])
+        problems += script_arm_env_problems(r["final_script"], f"seed {s} final_script")
         U, US = rows_of(r["final"], UNLOAD_FINAL), rows_of(r["final_script"], UNLOAD_FINAL)
         ok = len(U) - failures(U)
         vs = not_worse(U, US)

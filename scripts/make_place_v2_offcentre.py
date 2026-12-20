@@ -97,6 +97,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from polypanda.evaluation import v44_seeds  # noqa: E402
 from polypanda.evaluation import v44_sets as vs  # noqa: E402
+from polypanda.training import v44_v42rule as vr  # noqa: E402
 
 # --- section 3, as the code reads it ----------------------------------------------------------
 POOL_SEED = 790000                       # "the builder seeded at 790000"
@@ -647,6 +648,8 @@ def main(argv=None) -> int:
                 bad.append(f"the top-ups' x range {a.x_mm}, not section 3's {list(TOPUP_X_MM)}")
             if a.measure != "reset":
                 bad.append("the real top-ups' realized place is a reset of the place env")
+        if a.cmd != "merge":                 # one job, under the machine's slot (S5 v44-code5)
+            bad += vr.under_slot_problems(what=f"the real {a.cmd}")
     if bad:
         print("REFUSE:\n  " + "\n  ".join(bad))
         return 2

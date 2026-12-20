@@ -43,6 +43,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from polypanda.evaluation import v44_sets as vs  # noqa: E402
+from polypanda.training import v44_v42rule as vr  # noqa: E402
 
 GO_FILE = Path("~/scratch/logs/v44/GO_V44").expanduser()
 REHEARSAL_DIR = Path("~/scratch/claude/v44orch/rehearsal_sets").expanduser()
@@ -107,6 +108,7 @@ def main(argv: list[str] | None = None) -> int:
         if spec.kind == "offcentre" and not bias_passed(a.ledger):
             bad.append("no bias check PASS in the ledger (section 2: the grid uses "
                        "moved_handoff, which nothing may use before it)")
+        bad += vr.under_slot_problems(what=f"the draw of {a.name}")   # under the slot (S5)
     if bad:
         print("REFUSE:\n  " + "\n  ".join(bad))
         return 2

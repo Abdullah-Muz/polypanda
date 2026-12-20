@@ -64,8 +64,8 @@ def _filled_sheet(digest: str) -> dict:
     d = _yaml(TEMPLATE)
     d["pilot"]["low_z"]["z_mm"] = -4.0
     d["pilot"]["corner"]["gates"] = False
-    d["pool"].update(digest=digest, n=2, seed=790001, offcentre_share=0.5, topups=0,
-                     z_range_mm=[-7.0, 22.0])
+    d["pool"].update(digest=digest, n=1200, seed=790000, offcentre_share=0.5, topups=150,
+                     z_range_mm=[-7.0, 22.0])      # section 3's exact values (v44-code5)
     d["c2"]["zo_z_range_mm"] = list(REHEARSAL_Z_MM)
     return d
 
@@ -218,6 +218,46 @@ def test_a_filled_sheet_loads_and_a_wrong_one_does_not(tmp_path):
         p.write_text(yaml.safe_dump(bad))
         with pytest.raises(ValueError, match=why):
             pv.load_round(p)
+
+
+@pytest.mark.parametrize("path, value", [
+    (("pool", "n"), 1199), (("pool", "n"), 600), (("pool", "offcentre_share"), 0.45),
+    (("pool", "topups"), 149), (("pool", "topups"), 0), (("pool", "seed"), 790001),
+    (("pool", "z_range_mm"), [-6.5, 22.0]), (("pool", "x_range_mm"), [-4.0, 4.0]),
+    (("pool", "topup_below_z_mm"), -2.5),
+    (("pilot", "steps"), 999_999), (("pilot", "round2_gate"), "docs/v4_2_place_r2.md"),
+    (("pilot", "low_z", "z_mm"), -3.5), (("pilot", "low_z", "x_mm"), 0.5),
+    (("pilot", "low_z", "min_placed"), 90), (("pilot", "low_z", "episodes"), 99),
+    (("pilot", "low_z", "reset_seeds"), [782001, 782100]),
+    (("pilot", "low_z", "deterministic"), False),
+    (("pilot", "corner", "x_mm"), 4.0), (("pilot", "corner", "z_mm"), -2.0),
+    (("pilot", "corner", "episodes"), 49), (("pilot", "corner", "reset_seeds"), [782100, 782148]),
+    (("pilot", "corner", "gates"), True),
+    (("resources", "per_run_gb"), 4.0), (("resources", "reserve_gb"), 4),
+    (("resources", "max_trainings"), 1)])
+def test_the_sheet_holds_section_3s_exact_values(tmp_path, path, value):
+    """S5 (the final check): a value in range but not section 3's own is refused (v44-code5)."""
+    d = _filled_sheet("0123456789ab")
+    assert pv.pinned_problems(pv.from_dict(pv.PlaceV2Round, d)) == []
+    node = d
+    for k in path[:-1]:
+        node = node[k]
+    node[path[-1]] = value
+    if path == ("pilot", "steps"):
+        d["seeds"]["steps"] = value                  # the seeds' length follows: still refused
+    p = tmp_path / "r1.yaml"
+    p.write_text(yaml.safe_dump(d))
+    with pytest.raises(ValueError, match="not section [39]'s"):
+        pv.load_round(p)
+
+
+def test_the_sheets_exact_values_take_int_or_float():
+    d = _filled_sheet("0123456789ab")
+    d["pool"].update(n=1200.0, offcentre_share=0.50, z_range_mm=[-7, 22])
+    d["resources"]["reserve_gb"] = 3.0
+    assert pv.pinned_problems(pv.from_dict(pv.PlaceV2Round, d)) == []
+    d["pilot"]["corner"]["gates"] = 0                 # false, but not a bool: refused
+    assert pv.pinned_problems(pv.from_dict(pv.PlaceV2Round, d))
 
 
 def test_the_preregistration_text():

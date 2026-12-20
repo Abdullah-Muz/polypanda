@@ -1,15 +1,23 @@
 #!/bin/bash
 # v4.4 unload v2, round 1: guarded launcher of the pilot (and its probes and gate reading) and the
-# three seeds (NOT ARMED: the pre-registration is a CANDIDATE for the user's approval,
-# docs/v4_4_preregistration.md on v44-candidates; nothing may run against it until the user
-# approves it and a GO marker names its commit). Modelled on scripts/launch_place_v2.sh and on
+# three seeds. Nothing runs until the user approves docs/v4_4_preregistration.md (its first line)
+# and a GO marker names the commits (below); the text's CANDIDATE banner is refused. Modelled on
+# scripts/launch_place_v2.sh and on
 # v4.2's round-3 launchers (~/scratch/logs/v42_unload_r3/launch_r3b2_pilot.sh, launch_r3b_seeds.sh,
 # common.sh).
 #
 #   scripts/launch_unload_v2.sh pilot [--dry-run] [--nice N] [--job-pattern RE ...]
 #   scripts/launch_unload_v2.sh seeds [--dry-run] [--nice N] [--at-once 1|2] [--job-pattern RE ...]
+#   scripts/launch_unload_v2.sh rerun --run NAME [--round 1|2|3] [--dry-run] [--nice N]
 #   (--dry-run only: --repo DIR --branch NAME --logs DIR --runs DIR --python PY --mem-gb G
-#    --jobs N --go FILE --ledger FILE, to rehearse the checks on another tree or machine state)
+#    --jobs N --ps FILE (a `ps -eo pid=,ppid=,args=` listing: the v4.2 rule's) --go FILE
+#    --ledger FILE, to rehearse the checks on another tree or machine state)
+#
+# BESIDE A v4.2 STAGE and RERUN (v44-code5): as scripts/launch_place_v2.sh's header says, word for
+# word: the user's rule beside a v4.2 stage (polypanda.training.v44_v42rule; no launcher left
+# waiting: a training with no room beside a v4.2 stage is NOT STARTED, then started with `rerun`),
+# and section 0's rerun of a crashed training (`rerun --run NAME`, the GO's `rerun NAME <commit>`
+# line per rerun, the crashed run moved aside to NAME.crashed<k> and logged in reruns.log).
 #
 # pilot: configs/cell_unload_v2_ppo.yaml, seed 0, run cell_unload_v2_r1_pilot_seed0 (section 4:
 #        "seed 0 of round 1's configs, 4M steps, training stream only"); then, once it has its
@@ -70,8 +78,8 @@ HERE=""
 RUNS=$HOME/projects/polypanda/runs
 GO=""
 LEDGER=$HOME/scratch/logs/v44/ledger.jsonl
-PY_OVERRIDE=""; MEM_OVERRIDE=""; JOBS_OVERRIDE=""
-MODE=""; DRY=0; NICE=10; ATONCE=2; OVERRIDE=0; JOBPAT=(); RND=1
+PY_OVERRIDE=""; MEM_OVERRIDE=""; JOBS_OVERRIDE=""; PS_OVERRIDE=""
+MODE=""; DRY=0; NICE=10; ATONCE=2; OVERRIDE=0; JOBPAT=(); RND=1; RERUN=""
 # Memory, in MiB (MemAvailable): section 9, 3.5 GB a process plus 3 GB free, two at once at most
 # (v4.2's unload runs: 4 envs and the learner, as the place's).
 PER_RUN_MB=3584; RESERVE_MB=3072; MAX_JOBS=2
@@ -81,7 +89,9 @@ PREREG=docs/v4_4_preregistration.md; PREREG_DRAFT=docs/v4_4_preregistration_DRAF
 PROBES=scripts/run_unload_v2_pilot_probes.py
 while [ $# -gt 0 ]; do
   case "$1" in
-    pilot|seeds) MODE=$1; shift ;;
+    pilot|seeds|rerun) MODE=$1; shift ;;
+    --run) RERUN=$2; shift 2 ;;
+    --ps) PS_OVERRIDE=$2; OVERRIDE=1; shift 2 ;;
     --round) RND=$2; shift 2 ;;
     --dry-run) DRY=1; shift ;;
     --nice) NICE=$2; shift 2 ;;
@@ -99,8 +109,10 @@ while [ $# -gt 0 ]; do
     *) echo "unknown option $1"; exit 2 ;;
   esac
 done
-[ -n "$MODE" ] || { echo "usage: launch_unload_v2.sh pilot|seeds [--round 1|2|3] [--dry-run] [--nice N] [--at-once 1|2]"; exit 2; }
+[ -n "$MODE" ] || { echo "usage: launch_unload_v2.sh pilot|seeds|rerun [--run NAME] [--round 1|2|3] [--dry-run] [--nice N] [--at-once 1|2]"; exit 2; }
 case "$RND" in 1|2|3) ;; *) echo "--round is 1, 2 or 3"; exit 2 ;; esac
+if [ "$MODE" = rerun ]; then [ -n "$RERUN" ] || { echo "rerun needs --run NAME"; exit 2; }
+elif [ -n "$RERUN" ]; then echo "--run is rerun's"; exit 2; fi
 [ -n "$HERE" ] || HERE=$HOME/scratch/logs/v44_unload_v2_r$RND
 [ -n "$GO" ] || GO=$HOME/scratch/logs/v44/GO_UNLOAD_V2_R$RND
 PILOT_RUN=cell_unload_v2_r${RND}_pilot_seed0; SEEDRUN=cell_unload_v2_r${RND}_seed
@@ -118,8 +130,18 @@ else
   TRACKED="$SHEET $ENVF $CFG $GATE $BASE"
 fi
 CHILD=${V44_UNLOAD_CHILD:-0}
-STARTED="$HERE/$MODE.started"; CHAIN="$HERE/chain.log"
-if [ "$MODE" = pilot ]; then RUNNAMES=$PILOT_RUN; ATONCE=1
+ORIG=$MODE; RSEED=""   # rerun: the mode NAME was launched in and its seed (one config: $CFG)
+if [ "$MODE" = rerun ]; then
+  ATONCE=1
+  if [ "$RERUN" = "$PILOT_RUN" ]; then ORIG=pilot; RSEED=$PILOT_SEED
+  else
+    for s in $SEEDS; do [ "$RERUN" = "${SEEDRUN}$s" ] && { ORIG=seeds; RSEED=$s; }; done
+  fi
+  [ "$ORIG" = rerun ] && { echo "rerun --run $RERUN: not one of round $RND's runs ($PILOT_RUN, ${SEEDRUN}{0,1,2})"; exit 2; }
+fi
+STARTED="$HERE/$ORIG.started"; CHAIN="$HERE/chain.log"
+if [ "$MODE" = rerun ]; then RUNNAMES=$RERUN
+elif [ "$MODE" = pilot ]; then RUNNAMES=$PILOT_RUN; ATONCE=1
 else RUNNAMES=""; for s in $SEEDS; do RUNNAMES="$RUNNAMES ${SEEDRUN}$s"; done; fi
 
 # --- the detached part (after every check and the run-once marker) --------------------------------
@@ -131,40 +153,50 @@ njobs() {       # the jobs on the machine (polypanda.training.v44_jobs; $1 the p
         "${JOBPAT[@]}" 2> /dev/null | head -1)
   [[ "$n" =~ ^[0-9]+$ ]] && echo "$n" || echo "?"
 }
-wait_slot() {   # fewer than MAX_JOBS jobs, and PER_RUN_MB + RESERVE_MB available (a first wait,
-  local n avail # no lock: slot() takes the slot itself under the machine's lock)
-  while :; do
-    n=$(njobs "$REPO/.venv/bin/python")
-    avail=$(awk '/^MemAvailable:/ {printf "%d", $2 / 1024}' /proc/meminfo)
-    [ "$n" != "?" ] && [ "$n" -lt $MAX_JOBS ] && [ "$avail" -ge $((PER_RUN_MB + RESERVE_MB)) ] \
-      && return 0
-    log "waiting for a slot: $n jobs, $(gb $avail) GB available"; sleep 120
+PLAN_WHY=""
+wait_plan() {   # the user's rule and the cap (polypanda.training.v44_v42rule plan): 0 a slot now;
+  local out st  # 1 a v4.2 stage runs and there is no room beside it (PLAN_WHY): stop, never wait;
+  while :; do   # with no v4.2 stage and no slot, wait (a first wait: slot() plans again itself)
+    out=$(cd "$REPO" && PYTHONPATH="$REPO/src" .venv/bin/python -m polypanda.training.v44_v42rule \
+            plan --shell --per-mb $PER_RUN_MB --reserve-mb $RESERVE_MB "${JOBPAT[@]}" 2> /dev/null < /dev/null)
+    st=$?
+    PLAN_STATUS=""; PLAN_WHY="the plan cannot be made (polypanda.training.v44_v42rule)"
+    case $st in 0|1|2) eval "$out" ;; *) return 1 ;; esac
+    [ "$PLAN_STATUS" = 0 ] && return 0
+    [ "$PLAN_STATUS" = 2 ] && return 1
+    log "waiting for a slot: $PLAN_WHY"; sleep 120
   done
 }
-slot() {        # $1 the label, then the job: counted and started under the machine's slot lock
-  local what=$1  # (shared with v4.3; polypanda.training.v44_jobs slot), PER_RUN_MB + RESERVE_MB
-  shift          # available; run from $REPO, its python isolated (-I: the job's env is ours)
-  .venv/bin/python -I src/polypanda/training/v44_jobs.py slot --label "$what" --log "$CHAIN" \
-    --min-avail-mb $((PER_RUN_MB + RESERVE_MB)) "${JOBPAT[@]}" -- "$@"
+slot() {        # $1 the label, then the job, run from $REPO: the v4.2 rule, then the machine's slot
+  local what=$1  # lock (shared with v4.3; scripts/v44_slot.sh: `v44_jobs.py slot --no-wait`),
+  shift          # PER_RUN_MB + RESERVE_MB available (beside a v4.2 stage 7 GB); 75 no slot (the
+  #                slot was taken meanwhile: plan again), 76 a v4.2 stage and no room (stop)
+  bash scripts/v44_slot.sh --no-wait --python .venv/bin/python --label "$what" --log "$CHAIN" \
+    --per-mb $PER_RUN_MB --reserve-mb $RESERVE_MB "${JOBARG[@]}" -- "$@"
 }
 launched_at() { awk '{for (i = 1; i < NF; i++) if ($i == "at") print $(i + 1)}' "$STARTED" | head -1; }
 train() {       # $1 config, $2 seed, $3 run name
   local rc
-  wait_slot
-  [ "$(git -C "$REPO" rev-parse HEAD)" = "$(launched_at)" ] \
-    || { log "$3 NOT STARTED: HEAD moved since the launch"; return 1; }
-  [ -e "$RUNS/$3" ] && { log "$3 NOT STARTED: run dir exists"; return 1; }
-  log "$3 train start (once it has the slot: \"$3: a job slot\")"
-  ( cd "$REPO" && PYTHONPATH="$REPO/src" slot "$3" nice -n "$NICE" /usr/bin/time -v .venv/bin/python \
-      scripts/train.py --config "$1" --seed "$2" --name "$3" --runs-dir "$RUNS" \
-      > "$HERE/$3.log" 2>&1 < /dev/null )
-  rc=$?
+  while :; do
+    wait_plan || { log "$3 NOT STARTED: $PLAN_WHY (the user's rule beside a v4.2 stage: no waiting; start it later with: rerun --run $3)"; return 1; }
+    [ "$(git -C "$REPO" rev-parse HEAD)" = "$(launched_at)" ] \
+      || { log "$3 NOT STARTED: HEAD moved since the launch"; return 1; }
+    [ -e "$RUNS/$3" ] && { log "$3 NOT STARTED: run dir exists"; return 1; }
+    log "$3 train start (once it has the slot: \"$3: a job slot\")"
+    ( cd "$REPO" && PYTHONPATH="$REPO/src" slot "$3" nice -n "$NICE" /usr/bin/time -v .venv/bin/python \
+        scripts/train.py --config "$1" --seed "$2" --name "$3" --runs-dir "$RUNS" \
+        > "$HERE/$3.log" 2>&1 < /dev/null )
+    rc=$?
+    if [ $rc = 75 ] && [ ! -e "$RUNS/$3" ]; then log "$3: the slot was taken meanwhile; planning again"; sleep 120; continue; fi
+    if [ $rc = 76 ] && [ ! -e "$RUNS/$3" ]; then log "$3 NOT STARTED: a v4.2 stage runs and there is no room beside it (start it later with: rerun --run $3)"; return 1; fi
+    break
+  done
   log "$3 train ended exit $rc"
   [ -e "$RUNS/$3/final_model.zip" ] || { log "$3 NO final_model"; return 1; }
 }
-probes() {      # the pilot's probes, the consistency checks and its gate reading
-  local rc
-  wait_slot
+probes() {      # the pilot's probes, the consistency checks and its gate reading (the runner is no
+  local rc      # job itself: each of its steps plans and takes its own slot, v44_v42rule.run)
+  wait_plan || { log "pilot probes NOT STARTED: $PLAN_WHY (the user's rule beside a v4.2 stage; run $PROBES by hand later)"; return 1; }
   [ "$(git -C "$REPO" rev-parse HEAD)" = "$(launched_at)" ] \
     || { log "pilot probes NOT STARTED: HEAD moved since the launch"; return 1; }
   log "pilot probes start"
@@ -175,9 +207,17 @@ probes() {      # the pilot's probes, the consistency checks and its gate readin
   rc=$?
   log "pilot probes ended exit $rc (reading: $HERE/pilot_probes/reading.json)"
 }
+JOBARG=(); for ((k = 1; k < ${#JOBPAT[@]}; k += 2)); do JOBARG+=(--job-pattern "${JOBPAT[$k]}"); done
 if [ "$CHILD" = 1 ]; then
   [ $DRY = 0 ] && [ $OVERRIDE = 0 ] && [ -e "$STARTED" ] || { echo "child without its launch"; exit 1; }
-  if [ "$MODE" = pilot ]; then
+  if [ "$MODE" = rerun ]; then
+    if [ "$ORIG" = pilot ]; then
+      train $CFG $RSEED $RERUN && { [ -e "$HERE/pilot_probes" ] || probes; }
+    else
+      train $CFG $RSEED $RERUN
+    fi
+    log "RERUN $RERUN DONE"
+  elif [ "$MODE" = pilot ]; then
     train $CFG $PILOT_SEED $PILOT_RUN && probes
     log "PILOT DONE"
   elif [ "$ATONCE" = 2 ]; then
@@ -200,26 +240,51 @@ CHECKLOG=$(mktemp); trap 'rm -f "$CHECKLOG"' EXIT   # kept in $HERE only on a la
 say() { echo "$(date '+%F %T') $*" | tee -a "$CHECKLOG"; }
 bad() { say "  REFUSE: $*"; FAIL=1; }
 ok() { say "  ok: $*"; }
-say "unload v2 round $RND, $MODE$([ $DRY = 1 ] && echo ' (DRY RUN: nothing will be launched or written)'), repo $REPO, branch $BRANCH, logs $HERE, runs $RUNS, GO $GO, ledger $LEDGER"
-[ $OVERRIDE = 1 ] && [ $DRY = 0 ] && { say "REFUSED: --repo/--branch/--logs/--runs/--python/--mem-gb/--jobs/--go/--ledger are for --dry-run only"; exit 3; }
+say "unload v2 round $RND, $MODE${RERUN:+ $RERUN}$([ $DRY = 1 ] && echo ' (DRY RUN: nothing will be launched or written)'), repo $REPO, branch $BRANCH, logs $HERE, runs $RUNS, GO $GO, ledger $LEDGER"
+[ $OVERRIDE = 1 ] && [ $DRY = 0 ] && { say "REFUSED: --repo/--branch/--logs/--runs/--python/--mem-gb/--jobs/--ps/--go/--ledger are for --dry-run only"; exit 3; }
 [ "$ATONCE" = 1 ] || [ "$ATONCE" = 2 ] || { say "REFUSED: --at-once is 1 or 2"; exit 3; }
 [[ "$NICE" =~ ^[0-9]+$ ]] || { say "REFUSED: --nice is 0-19"; exit 3; }
 case "$HERE" in */v42_*|*/v43_*) say "REFUSED: the logs dir $HERE is an earlier release's"; exit 3 ;; esac
 
 # GO marker, run-once
-WANT=""; WANT_PR=""
+WANT=""; WANT_PR=""; RERUN_K=0
 if [ -f "$GO" ]; then
   ok "marker $GO"
-  WANT=$(awk -v s="$MODE" '$1 == s {print $2}' "$GO" | tail -1)
+  WANT=$(awk -v s="$ORIG" '$1 == s {print $2}' "$GO" | tail -1)
   WANT_PR=$(awk '$1 == "prereg" {print $2}' "$GO" | tail -1)
-  [[ "$WANT" =~ ^[0-9a-f]{40}$ ]] && ok "approved $MODE commit $WANT" || bad "$GO has no line '$MODE <full 40-hex commit>'"
+  [[ "$WANT" =~ ^[0-9a-f]{40}$ ]] && ok "approved $ORIG commit $WANT" || bad "$GO has no line '$ORIG <full 40-hex commit>'"
   [[ "$WANT_PR" =~ ^[0-9a-f]{40}$ ]] && ok "approved pre-registration commit $WANT_PR" \
     || bad "$GO has no line 'prereg <full 40-hex commit>'"
 else
   bad "no GO marker $GO (the user writes it; see the header)"
 fi
-[ -e "$STARTED" ] && bad "already launched once: $STARTED ($(head -1 "$STARTED"))" || ok "$MODE not launched before"
-if [ "$MODE" = seeds ]; then
+if [ "$MODE" = rerun ]; then   # section 0: a crashed training rerun from scratch, same seed and config
+  RERUN_K=$(( $(ls "$HERE/rerun_$RERUN".*.started 2> /dev/null | wc -l) + 1 ))   # this rerun's number
+  if [ -e "$STARTED" ]; then ok "$ORIG was launched: $(head -1 "$STARTED")"
+  else bad "$ORIG was never launched ($STARTED): a run is rerun only after its launch (start it with '$ORIG')"; fi
+  if [ -f "$GO" ]; then
+    nrr=$(awk -v r="$RERUN" '$1 == "rerun" && $2 == r && $3 ~ /^[0-9a-f]{40}$/' "$GO" | wc -l)
+    rr=$(awk -v r="$RERUN" '$1 == "rerun" && $2 == r {print $3}' "$GO" | tail -1)
+    [ "$nrr" -ge "$RERUN_K" ] && ok "the user's GO for rerun $RERUN_K of $RERUN ($nrr 'rerun $RERUN' line(s))" \
+      || bad "$GO has $nrr line(s) 'rerun $RERUN <40-hex commit>': rerun $RERUN_K of $RERUN needs $RERUN_K (one per rerun, the user's)"
+    if [ -n "$rr" ] && [ -n "$WANT" ] && [ "$rr" != "$WANT" ]; then bad "the GO's rerun line names $rr, not the $ORIG commit $WANT (the same config: the same commit)"; fi
+  fi
+  if [ -e "$RUNS/$RERUN/final_model.zip" ]; then
+    bad "$RUNS/$RERUN/final_model.zip exists: $RERUN finished; nothing is rerun because of its result (section 0)"
+  elif [ -e "$RUNS/$RERUN" ]; then
+    ok "$RERUN crashed: $RUNS/$RERUN has no final_model.zip ($(grep -E " $RERUN (train ended|NO final_model)" "$CHAIN" 2>/dev/null | tail -1 | cut -c1-120)); moved aside to $RERUN.crashed$RERUN_K at the launch"
+    RERUN_STATE=crashed
+  else
+    ok "$RERUN never started ($(grep -E " $RERUN NOT STARTED" "$CHAIN" 2>/dev/null | tail -1 | cut -c1-160)): started now, as launched"
+    RERUN_STATE="never started"
+  fi
+  [ -e "$RUNS/$RERUN.crashed$RERUN_K" ] && bad "$RUNS/$RERUN.crashed$RERUN_K exists"
+  others=$(ps -eo pid=,ppid=,args= | awk -v me=$$ '$1 != me && $2 != me && $0 ~ /launch_unload_v2\.sh (pilot|seeds|rerun)( |$)/' | grep -v ' awk ' | head -2)
+  [ -z "$others" ] && ok "no launch of unload v2 running" || bad "an unload v2 launch is running: $(echo "$others" | tr '\n' ';' | cut -c1-200)"
+else
+  [ -e "$STARTED" ] && bad "already launched once: $STARTED ($(head -1 "$STARTED"))" || ok "$MODE not launched before"
+fi
+if [ "$ORIG" = seeds ]; then
   [ -e "$HERE/pilot.started" ] && ok "the pilot was launched" || bad "the pilot was never launched ($HERE/pilot.started)"
   grep -q ' PILOT DONE$' "$CHAIN" 2>/dev/null && ok "the pilot's chain is done" || bad "the pilot's chain is not done ($CHAIN)"
   [ -e "$RUNS/$PILOT_RUN/final_model.zip" ] && ok "the pilot's final checkpoint exists" \
@@ -235,7 +300,11 @@ if ! cd "$REPO" 2>/dev/null; then say "REFUSED: no worktree $REPO"; exit 3; fi
 HEAD=$(git rev-parse HEAD 2>/dev/null) || { say "REFUSED: $REPO is not a git worktree"; exit 3; }
 [ "$(git branch --show-current)" = "$BRANCH" ] && ok "on $BRANCH" || bad "the worktree is on '$(git branch --show-current)', not $BRANCH"
 if [ -n "$WANT" ]; then
-  [ "$HEAD" = "$WANT" ] && ok "HEAD is the approved $MODE commit" || bad "HEAD $HEAD is not the approved $WANT"
+  [ "$HEAD" = "$WANT" ] && ok "HEAD is the approved $ORIG commit" || bad "HEAD $HEAD is not the approved $WANT"
+fi
+if [ "$MODE" = rerun ] && [ -e "$STARTED" ]; then   # the same config and seed: the launch's commit
+  at=$(launched_at)
+  [ "$HEAD" = "$at" ] && ok "HEAD is the commit $ORIG was launched at" || bad "HEAD $HEAD is not the commit $ORIG was launched at ($at): a rerun runs the same config"
 fi
 dirty=$(git status --porcelain --untracked-files=no)
 [ -z "$dirty" ] && ok "tracked tree clean" || bad "the tree is dirty: $(echo "$dirty" | head -5 | tr '\n' ';')"
@@ -288,7 +357,7 @@ for f in $TRACKED $PROBES; do
   git ls-files --error-unmatch "$f" > /dev/null 2>&1 && ok "committed: $f" || bad "not committed: $f"
 done
 if [ -n "$PY" ] && [ "$RND" = 1 ]; then
-  out=$(PYTHONPATH="$REPO/src" nice -n 19 "$PY" -m polypanda.training.unload_v2_round check --repo . --mode "$MODE" 2>&1)
+  out=$(PYTHONPATH="$REPO/src" nice -n 19 "$PY" -m polypanda.training.unload_v2_round check --repo . --mode "$ORIG" 2>&1)
   echo "$out" | sed 's/^/  /' | while IFS= read -r l; do say "$l"; done
   echo "$out" | grep -q '^ok: ' || FAIL=1
   g_reading=$(PYTHONPATH="$REPO/src" "$PY" -c 'import sys, yaml; print(yaml.safe_load(open(sys.argv[1]))["g"]["reading"])' "$SHEET" 2>/dev/null)
@@ -315,17 +384,22 @@ fi
 # round; the seeds only after the pilot's GO; the sets and the pool drawn before a pilot)
 if [ -n "$PY" ]; then
   out=$(PYTHONPATH="$REPO/src" nice -n 19 "$PY" -m polypanda.evaluation.v44_ledger may --ledger "$LEDGER" \
-        --skill unload_v2 --round "$RND" --step "$MODE" 2>&1)
+        --skill unload_v2 --round "$RND" --step "$ORIG" 2>&1)
   echo "$out" | sed 's/^/  /' | while IFS= read -r l; do say "$l"; done
   echo "$out" | grep -q '^ok: ' || FAIL=1
 fi
 
-# run dirs and logs (this round's names only: nothing of v4.2's can match)
+# run dirs and logs (this round's names only: nothing of v4.2's can match; a rerun's moved aside)
 for n in $RUNNAMES; do
   case "$n" in cell_unload_v2_r${RND}_*) ;; *) bad "run name $n"; continue ;; esac
+  [ "$MODE" = rerun ] && continue
   [ -e "$RUNS/$n" ] && bad "run dir $RUNS/$n exists" || ok "no run dir $n yet"
   [ -e "$HERE/$n.log" ] && bad "log $HERE/$n.log exists" || ok "no log $n.log yet"
 done
+if [ "$MODE" = rerun ] && [ "$ORIG" = pilot ]; then
+  for s in $SEEDS; do [ -e "$RUNS/${SEEDRUN}$s" ] && bad "a seed's run dir exists: the pilot is not rerun after its seeds (${SEEDRUN}$s)"; done
+  [ -e "$HERE/pilot_probes" ] && bad "$HERE/pilot_probes exists: the pilot's training finished before (its probes: $PROBES --resume)"
+fi
 if [ "$MODE" = pilot ]; then
   for s in $SEEDS; do [ -e "$RUNS/${SEEDRUN}$s" ] && bad "a seed's run dir exists before the pilot: ${SEEDRUN}$s"; done
   [ -e "$HERE/pilot_probes" ] && bad "$HERE/pilot_probes exists before the pilot"
@@ -345,11 +419,41 @@ what="$(gb $PER_RUN_MB) a run x $ATONCE + $(gb $RESERVE_MB) free"
   || bad "$n jobs running and $ATONCE more would be over $MAX_JOBS at once$([ "$MODE" = seeds ] && echo ' (--at-once 1?)')"
 [ "$avail" -ge "$need" ] && ok "$(gb $avail) GB available, $(gb $need) needed ($what)" \
   || bad "$(gb $avail) GB available, $(gb $need) needed ($what)"
+# beside a v4.2 stage (the user's rule; v4.3's jobcap_plan; polypanda.training.v44_v42rule): at most
+# one v4.3/v4.4 job beside it, 7 GB available, no launcher left waiting: refused now, not waited for
+if [ -n "$PY" ]; then
+  if [ -n "$PS_OVERRIDE" ] || [ -z "$JOBS_OVERRIDE" ]; then
+    popt=(--want "$ATONCE" --per-mb $PER_RUN_MB --reserve-mb $RESERVE_MB)
+    [ -n "$PS_OVERRIDE" ] && popt+=(--ps "$PS_OVERRIDE")
+    [ -n "$MEM_OVERRIDE" ] && popt+=(--avail-mb "$avail")
+    pout=$(PYTHONPATH="$REPO/src" nice -n 19 "$PY" -m polypanda.training.v44_v42rule plan --shell "${popt[@]}" "${JOBPAT[@]}" 2>&1 < /dev/null)
+    pst=$?
+    PLAN_STATUS=""; PLAN_V42=""; PLAN_JOBS=0; PLAN_WHY=""
+    case $pst in 0|1|2) eval "$pout" ;; *) bad "the v4.2 rule cannot be read (polypanda.training.v44_v42rule): $(echo "$pout" | tail -1)" ;; esac
+    if [ "$PLAN_V42" = 1 ]; then
+      if [ "$PLAN_STATUS" = 2 ]; then
+        bad "a v4.2 stage runs: $PLAN_WHY; nothing starts beside it now and nothing waits (the user's rule: at most one v4.3/v4.4 job beside a v4.2 stage, 7 GB available, no launcher left waiting)"
+      elif [ "$PLAN_JOBS" -lt "$ATONCE" ]; then
+        bad "a v4.2 stage runs: at most one job beside it, not $ATONCE at once (--at-once 1; the user's rule)"
+      else
+        ok "a v4.2 stage runs; one job fits beside it now ($PLAN_AVAIL_MB MB available, at least 7 GB); each training is planned again when its turn comes and stopped, not left waiting, if there is no room then"
+      fi
+    elif [ -n "$PLAN_V42" ]; then
+      ok "no v4.2 stage running (dev_cell_v42.sh, final_cell_v42.sh, run_v42_cell.py)"
+    fi
+  else
+    ok "the v4.2 rule not read: a rehearsal's --jobs without --ps"
+  fi
+fi
 
 # the exact commands
-say "the commands (from $REPO, PYTHONPATH=$REPO/src, nice $NICE; each after a slot: < $MAX_JOBS jobs, $(gb $((PER_RUN_MB + RESERVE_MB))) GB available, counted and started under the machine's slot lock):"
-cmd() { echo "    PYTHONPATH=$REPO/src .venv/bin/python -I src/polypanda/training/v44_jobs.py slot --label $3 --log $CHAIN --min-avail-mb $((PER_RUN_MB + RESERVE_MB))${JOBPAT[*]:+ ${JOBPAT[*]}} -- nice -n $NICE /usr/bin/time -v .venv/bin/python scripts/train.py --config $1 --seed $2 --name $3 --runs-dir $RUNS > $HERE/$3.log 2>&1 < /dev/null"; }
-if [ "$MODE" = pilot ]; then
+say "the commands (from $REPO, PYTHONPATH=$REPO/src, nice $NICE; each after a slot: < $MAX_JOBS jobs, $(gb $((PER_RUN_MB + RESERVE_MB))) GB available, beside a v4.2 stage one job and 7 GB, planned (v44_v42rule) and started under the machine's slot lock):"
+cmd() { echo "    PYTHONPATH=$REPO/src bash scripts/v44_slot.sh --no-wait --python .venv/bin/python --label $3 --log $CHAIN --per-mb $PER_RUN_MB --reserve-mb $RESERVE_MB${JOBARG[*]:+ ${JOBARG[*]}} -- nice -n $NICE /usr/bin/time -v .venv/bin/python scripts/train.py --config $1 --seed $2 --name $3 --runs-dir $RUNS > $HERE/$3.log 2>&1 < /dev/null"; }
+if [ "$MODE" = rerun ]; then
+  [ "${RERUN_STATE:-}" = crashed ] && echo "  first: mv $RUNS/$RERUN $RUNS/$RERUN.crashed$RERUN_K; mv $HERE/$RERUN.log $HERE/$RERUN.crashed$RERUN_K.log (logged in $HERE/reruns.log)"
+  cmd $CFG $RSEED $RERUN
+  [ "$ORIG" = pilot ] && echo "  then: PYTHONPATH=$REPO/src MUJOCO_GL=${MUJOCO_GL:-egl} .venv/bin/python $PROBES --run $RUNS/$PILOT_RUN --round $RND${GATE:+ --gate $GATE} --out-dir $HERE/pilot_probes --nice $NICE > $HERE/pilot_probes.log 2>&1"
+elif [ "$MODE" = pilot ]; then
   cmd $CFG $PILOT_SEED $PILOT_RUN
   echo "  then: PYTHONPATH=$REPO/src MUJOCO_GL=${MUJOCO_GL:-egl} .venv/bin/python $PROBES --run $RUNS/$PILOT_RUN --round $RND${GATE:+ --gate $GATE} --out-dir $HERE/pilot_probes --nice $NICE > $HERE/pilot_probes.log 2>&1"
 elif [ "$ATONCE" = 2 ]; then
@@ -364,11 +468,29 @@ if [ $DRY = 1 ]; then say "DRY RUN: every check passed; nothing launched"; exit 
 mkdir -p "$HERE"
 exec 9> "$HERE/.launch.lock"
 flock -n 9 || { say "REFUSED: another launch holds $HERE/.launch.lock"; exit 3; }
+if [ "$MODE" = rerun ]; then   # section 0: from scratch, the crashed run moved aside and logged
+  RSTARTED="$HERE/rerun_$RERUN.$RERUN_K.started"
+  ( set -o noclobber; echo "$(date '+%F %T') rerun $RERUN_K of $RERUN ($RERUN_STATE) at $HEAD ($BRANCH, $REPO) prereg $PR nice $NICE" > "$RSTARTED" ) 2>/dev/null \
+    || { say "REFUSED: $RSTARTED appeared meanwhile"; exit 3; }
+  note="rerun $RERUN_K of $RERUN ($RERUN_STATE) at $HEAD, seed $RSEED, config $CFG, from scratch"
+  if [ "$RERUN_STATE" = crashed ]; then
+    mv "$RUNS/$RERUN" "$RUNS/$RERUN.crashed$RERUN_K" || { say "REFUSED: cannot move $RUNS/$RERUN aside"; rm -f "$RSTARTED"; exit 3; }
+    [ -e "$HERE/$RERUN.log" ] && mv "$HERE/$RERUN.log" "$HERE/$RERUN.crashed$RERUN_K.log"
+    note="$note; the crashed run moved to $RUNS/$RERUN.crashed$RERUN_K, its log to $HERE/$RERUN.crashed$RERUN_K.log"
+  fi
+  echo "$(date '+%F %T') $note" >> "$HERE/reruns.log"
+  cp "$CHECKLOG" "$HERE/rerun_${RERUN}_${RERUN_K}_check_$(date +%Y%m%d_%H%M%S).log"
+  log "RERUN: $note"
+  setsid -f env V44_UNLOAD_CHILD=1 bash "$SELF" rerun --run "$RERUN" --round "$RND" --nice "$NICE" "${JOBARG[@]}" \
+    > "$HERE/rerun_$RERUN.$RERUN_K.out" 2>&1 < /dev/null 9>&-
+  say "LAUNCHED rerun $RERUN_K of $RERUN detached: progress $CHAIN, logged in $HERE/reruns.log"
+  say "for the round's doc (section 0: the rerun is logged there; the user's step): $(date +%F) $note"
+  exit 0
+fi
 ( set -o noclobber; echo "$(date '+%F %T') $MODE at $HEAD ($BRANCH, $REPO) prereg $PR nice $NICE at-once $ATONCE" > "$STARTED" ) 2>/dev/null \
   || { say "REFUSED: $STARTED appeared meanwhile"; exit 3; }
 cp "$CHECKLOG" "$HERE/${MODE}_check_$(date +%Y%m%d_%H%M%S).log"
 log "$MODE launched at $HEAD prereg $PR"
-PASS=(); for ((k = 1; k < ${#JOBPAT[@]}; k += 2)); do PASS+=(--job-pattern "${JOBPAT[$k]}"); done
-setsid -f env V44_UNLOAD_CHILD=1 bash "$SELF" "$MODE" --round "$RND" --nice "$NICE" --at-once "$ATONCE" "${PASS[@]}" \
+setsid -f env V44_UNLOAD_CHILD=1 bash "$SELF" "$MODE" --round "$RND" --nice "$NICE" --at-once "$ATONCE" "${JOBARG[@]}" \
   > "$HERE/$MODE.out" 2>&1 < /dev/null 9>&-
 say "LAUNCHED $MODE detached: progress $CHAIN, output $HERE/$MODE.out, logs $HERE/<run>.log"

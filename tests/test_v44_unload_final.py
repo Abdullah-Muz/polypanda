@@ -237,7 +237,8 @@ def _rows(n, fail=()):
 def test_the_output_is_what_the_oneshot_reader_reads(ev):
     d = _real()
     pol = {"summary": ev.summarize(_rows(300, fail={4, 9}), d), "rows": _rows(300, fail={4, 9})}
-    scr = {"summary": ev.summarize(_rows(300), d), "rows": _rows(300)}
+    scr = {"summary": ev.summarize(_rows(300), d), "rows": _rows(300),
+           "actor": {"unload": vg.script_arm_record()}}         # B2's env (v44-code5)
     s = pol["summary"]
     assert (s["set"], s["n"], s["success"], s["failures"]) == ("unload_final_v2", 300, 298, 2)
     assert s["presentation_reported"]["presented"] == 298

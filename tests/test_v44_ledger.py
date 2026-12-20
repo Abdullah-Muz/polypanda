@@ -224,7 +224,11 @@ def test_cli_records_and_never_writes_a_go(tmp_path, capsys):
     rd.write_text(json.dumps({"gate": "bias", "verdict": "PASS"}))
     assert L.main(["record", "--ledger", str(led), "--kind", "bias", "--reading", str(rd)]) == 0
     assert L.main(["record", "--ledger", str(led), "--kind", "drawn"]) == 2
-    assert L.main(["record", "--ledger", str(led), "--kind", "drawn", "--ref", "f00"]) == 0
+    assert L.main(["record", "--ledger", str(led), "--kind", "drawn", "--ref", "f00"]) == 2
+    repo, first, second = _two_commits(tmp_path)
+    rg = _regrep(tmp_path, first)
+    assert L.main(["record", "--ledger", str(led), "--kind", "drawn", "--ref", second,
+                   "--regrep", str(rg), "--repo", str(repo)]) == 0
     p = tmp_path / "pilot_reading.json"
     p.write_text(json.dumps({"gate": "pilot", "verdict": "GO"}))
     assert L.main(["record", "--ledger", str(led), "--kind", "lock", "--skill", "place_v2",
@@ -239,6 +243,67 @@ def test_cli_records_and_never_writes_a_go(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "WAITING for the user's GO v44_place_v2_r1/GO_PLACE_V2_R1:seeds" in out
     assert not [f for f in tmp_path.rglob("GO*")]
+
+
+# --- the drawing needs the regrep read (v44-code5, the final check's S5; §11, §17 A7) -------------
+def _two_commits(tmp_path):
+    import subprocess
+    repo = tmp_path / "repo"
+    repo.mkdir()
+
+    def git(*a):
+        return subprocess.run(["git", "-C", str(repo), *a], check=True, capture_output=True,
+                              text=True).stdout.strip()
+    git("init", "-q")
+    git("config", "user.email", "rehearsal@example.invalid")
+    git("config", "user.name", "rehearsal")
+    shas = []
+    for k in (1, 2):
+        (repo / f"f{k}").write_text(str(k))
+        git("add", f"f{k}")
+        git("commit", "-q", "-m", f"c{k}")
+        shas.append(git("rev-parse", "HEAD"))
+    return repo, shas[0], shas[1]
+
+
+def _regrep(tmp_path, drawing, unread=0, stops=(), readings=True, name=None):
+    d = {"what": "v4.4: the seed regrep at the drawing commit (scripts/v44_seed_regrep.py)",
+         "verdict": None, "drawing_commit": drawing,
+         "readings": ({"drawing_commit": drawing, "complete": unread == 0,
+                       "counts": {"use": len(stops), "not a use": 3, "unread": unread},
+                       "stops": list(stops), "stop": "stop" if stops else None}
+                      if readings else None)}
+    p = tmp_path / (name or f"regrep_{len(list(tmp_path.glob('regrep_*.json')))}.json")
+    p.write_text(json.dumps(d))
+    return p
+
+
+def test_drawn_needs_the_regrep_read_at_or_before_the_drawing(tmp_path, capsys):
+    repo, first, second = _two_commits(tmp_path)
+    led = tmp_path / "ledger.jsonl"
+    led.write_text(json.dumps(BIAS) + "\n")
+
+    def rec(rg, ref=second):
+        return L.main(["record", "--ledger", str(led), "--kind", "drawn", "--ref", ref,
+                       "--regrep", str(rg), "--repo", str(repo)])
+    for bad, why in ((_regrep(tmp_path, first, readings=False), "no readings"),
+                     (_regrep(tmp_path, first, unread=2), "unread"),
+                     (_regrep(tmp_path, first, stops=[{"number": 780001, "path": "x.py"}]),
+                      "read as a use"),
+                     (_regrep(tmp_path, second), "not --ref")):
+        capsys.readouterr()
+        assert rec(bad, ref=first) == 2, why
+        assert why in capsys.readouterr().out
+    other = tmp_path / "listing.json"
+    other.write_text(json.dumps({"what": "something else", "readings": {}}))
+    assert rec(other) == 2
+    assert L.read_ledger(led) == [BIAS]                           # nothing recorded
+    good = _regrep(tmp_path, first)
+    assert rec(good, ref=first) == 0                               # at the drawing commit itself
+    e = L.read_ledger(led)[-1]
+    assert e["kind"] == "drawn" and e["ref"] == first and e["regrep"] == str(good)
+    assert len(e["regrep_sha256"]) == 16
+    assert L.regrep_problems(json.loads(good.read_text()), second, repo) == []   # a descendant
 
 
 # --- the lock's checkpoints ----------------------------------------------------------------------

@@ -199,8 +199,13 @@ def test_the_builder_refuses_before_any_physics(mcph, tmp_path, monkeypatch, go)
     with pytest.raises(SystemExit) as e:
         mcph.main(["--fast", "--seed", "780000", "--n", "1", "--out", str(out)])
     assert e.value.code == 2 and not out.exists()
-    # approved and GO'd (stand-ins): the guard lets it through to the physics
+    # approved and GO'd (stand-ins) but not started under the slot: refused (v44-code5, S5)
     monkeypatch.setattr(mcph, "prereg_at_head", lambda root=mcph.ROOT: APPROVED)
+    with pytest.raises(SystemExit) as e:
+        mcph.main(["--fast", "--seed", str(d), "--n", "1", "--out", str(out), "--go", str(go)])
+    assert e.value.code == 2 and not out.exists()
+    # ... and under the slot (a stand-in): the guard lets it through to the physics
+    monkeypatch.setattr(mcph.vr, "under_slot_problems", lambda **k: [])
     with pytest.raises(AssertionError, match="physics reached"):
         mcph.main(["--fast", "--seed", str(d), "--n", "1", "--out", str(out), "--go", str(go)])
     # a v4.2 seed goes straight to the physics, as before (no text, no GO)
@@ -302,10 +307,11 @@ def test_the_slot_command_is_a_slot_holder_running_the_script_as_its_job(tmp_pat
     argv = ss.slot_argv(script, ["--out", "x"], label="measure_unload_g", no_wait=True,
                         ps=tmp_path / "ps.txt", python="/usr/bin/python3")
     holder, job = argv[:argv.index("--")], argv[argv.index("--") + 1:]
-    assert holder[:4] == ["/usr/bin/python3", "-I", str(ss.JOBS_PY), "slot"]
+    # v44-code5: the wrapper (bash: the v4.2 rule, then v44_jobs' slot), never a job itself
+    assert holder[:4] == ["bash", str(ss.WRAPPER), "--python", "/usr/bin/python3"]
     assert "--no-wait" in holder and holder[holder.index("--ps") + 1] == str(tmp_path / "ps.txt")
     assert job == ["/usr/bin/python3", str(script.resolve()), "--out", "x", ss.IN_SLOT]
-    assert vj.is_slot_holder(" ".join(argv))                  # the waiter is never a job
+    assert not vj.is_python(" ".join(argv))                   # the waiter is never a job
     pats = vj.patterns_from(None, env={})
     procs = [vj.Proc(10, 1, " ".join(argv), "/home/u/projects/polypanda_x"),
              vj.Proc(11, 10, " ".join(job), "/home/u/projects/polypanda_x")]
@@ -384,7 +390,8 @@ def test_no_slot_starts_nothing(name, tmp_path):
     assert r.returncode == vj.NO_SLOT, r.stdout + r.stderr
     assert "no job slot: 2 jobs" in r.stderr and f"{name}: " in r.stderr
     assert not out.exists() and not Path(str(out) + ".part").exists()
-    assert (tmp_path / "jobslot.lock").exists()
+    # v44-code5: scripts/v44_slot.sh's plan finds no slot first (no v4.2 stage on the listing:
+    # with --no-wait, exit 75), before the lock is ever taken
 
 
 def test_the_slots_job_sees_its_slot_holder_parent(tmp_path):
@@ -396,7 +403,8 @@ def test_the_slots_job_sees_its_slot_holder_parent(tmp_path):
     job.write_text("import sys\nfrom polypanda.training import v44_selfslot as ss\n"
                    "bad = ss.in_slot_problems(ss.parent_args())\nprint(bad)\n"
                    "sys.exit(3 if bad or sys.argv[1:] != ['--x', ss.IN_SLOT] else 0)\n")
-    r = subprocess.run(ss.slot_argv(job, ["--x"], label="t10", ps=ps), capture_output=True,
+    r = subprocess.run(ss.slot_argv(job, ["--x"], label="t10", ps=ps, per_mb=1, reserve_mb=1),
+                       capture_output=True,
                        text=True, env=_env(tmp_path), timeout=120)
     assert r.returncode == 0, r.stdout + r.stderr
     assert "t10: a job slot: 0 jobs" in r.stderr

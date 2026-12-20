@@ -36,8 +36,11 @@ def slot_fn(rel: str) -> str:
 def test_a_shell_launchers_trainings_start_through_the_slot(rel):
     text = (ROOT / rel).read_text()
     fn = slot_fn(rel)
-    assert ".venv/bin/python -I src/polypanda/training/v44_jobs.py slot" in fn
-    assert '--min-avail-mb $((PER_RUN_MB + RESERVE_MB)) "${JOBPAT[@]}" -- "$@"' in fn
+    # v44-code5: through scripts/v44_slot.sh (the user's rule beside a v4.2 stage, then
+    # `v44_jobs.py slot --no-wait`; 75 no slot, 76 a v4.2 stage and no room)
+    assert "bash scripts/v44_slot.sh --no-wait --python .venv/bin/python" in fn
+    assert ('--per-mb $PER_RUN_MB --reserve-mb $RESERVE_MB "${JOBARG[@]}" -- "$@"'
+            in fn)
     assert '--log "$CHAIN"' in fn
     code = [ln for ln in text.splitlines() if not ln.lstrip().startswith("#")]
     starts = [ln for ln in code if re.search(r"/usr/bin/time -v \.venv/bin/python", ln)
@@ -56,12 +59,14 @@ def test_the_shell_launchers_slot_runs_the_job_with_our_environment(rel, tmp_pat
     repo = tmp_path / "polypanda_rig"
     (repo / ".venv" / "bin").mkdir(parents=True)
     (repo / ".venv" / "bin" / "python").symlink_to(sys.executable)
-    (repo / "src" / "polypanda" / "training").mkdir(parents=True)
-    (repo / "src" / "polypanda" / "training" / "v44_jobs.py").symlink_to(
-        ROOT / "src" / "polypanda" / "training" / "v44_jobs.py")
+    (repo / "src").symlink_to(ROOT / "src")
+    (repo / "scripts").mkdir()
+    (repo / "scripts" / "v44_slot.sh").symlink_to(ROOT / "scripts" / "v44_slot.sh")
+    (tmp_path / "ps.txt").write_text("")           # an empty machine (no v4.2 stage)
     out = tmp_path / "env.txt"
     src = (f"set -u\nCHAIN={tmp_path}/chain.log\nPER_RUN_MB=1; RESERVE_MB=1\n"
-           r"JOBPAT=(--pattern 'no_such_script_v44\.py')" + "\n" + slot_fn(rel)
+           r"JOBARG=(--job-pattern 'no_such_script_v44\.py' "
+           f"--ps {tmp_path}/ps.txt --avail-mb 100000)" + "\n" + slot_fn(rel)
            + f'cd {repo} && PYTHONPATH=/the/launchers/src slot lbl sh -c '
            f'\'echo "$PYTHONPATH $PWD" > {out}; exit 4\'')
     p = subprocess.run(["bash", "-c", src], capture_output=True, text=True, timeout=60,
@@ -76,8 +81,9 @@ def test_the_shell_launchers_slot_runs_the_job_with_our_environment(rel, tmp_pat
 def test_a_python_runners_steps_start_through_the_slot(mod, tmp_path, monkeypatch):
     m = importlib.import_module(mod)
     src = inspect.getsource(m.subprocess_runner)
-    assert "vj.run(cmd" in src and "subprocess.run(" not in src
+    assert "vr.run(cmd" in src and "subprocess.run(" not in src    # the v4.2 rule (v44-code5)
     monkeypatch.setenv(J.LOCK_ENV, str(tmp_path / "jobslot.lock"))
+    monkeypatch.setattr(J, "mem_available_mb", lambda: 100_000)
     monkeypatch.setattr(J, "machine_ps", lambda: [])               # an empty machine
     log = tmp_path / "step_a.log"
     rc = m.subprocess_runner(["sh", "-c", "echo ran in $PWD; exit 3"], log, dict(os.environ))

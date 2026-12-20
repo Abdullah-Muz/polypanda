@@ -49,6 +49,7 @@ def unload_seed(s, mism=(), dev_fail=(), lost=()):
         if r["success"]:
             r["present"] = {"success": True, "failure": None}
     dev_s = ev(g.UNLOAD_DEV[0], 200)
+    dev_s["actor"] = {"unload": g.script_arm_record()}   # B2's env (v44-code5)
     for r in dev_s["rows"]:
         r["present"] = {"success": True, "failure": None}
     ok = [r for r in dev["rows"] if r["success"]]

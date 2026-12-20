@@ -238,6 +238,8 @@ def main(argv=None) -> None:
         if not a.rehearsal and is_real_pool(a.out):
             bad += approval_problems(a.go)
             bad += real_pool_problems(a.scripted, a.offcentre, a.share, a.n, a.seed)
+            from polypanda.training import v44_v42rule as vr  # under the slot (S5)
+            bad += vr.under_slot_problems(what="the real pool's build")
         if bad:
             raise ValueError("REFUSE: " + "; ".join(bad))
         pool = build(a.scripted, a.offcentre, a.share, a.n, a.seed)

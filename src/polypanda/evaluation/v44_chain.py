@@ -5,7 +5,8 @@ polypanda.evaluation.v44_gates.read_chain / read_baseline read (`chain_output`).
 
 **The actors** (`ChainActors.parse`):
 - unload: "script" (the env's speed-matched compliant unload, ScriptedUnloadPolicy with
-  fast_scripts: U1's comparator) or "run:<path>[@final]" (a learned unload, deterministic, its
+  fast_scripts: U1's comparator, in B2's env for evaluation, `script_unload_config`) or
+  "run:<path>[@final]" (a learned unload, deterministic, its
   own run's env for evaluation, which must be the cell's distribution and the script's budget);
 - place: "script" (the FAIR scripted place with fast_scripts, told the cell's belief UNCLIPPED),
   "run:<path>[@final]" (place v2: told C2's belief, x clipped to its own training pool's range in
@@ -234,6 +235,32 @@ def sha16(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:16]
 
 
+# U1's comparator's env (section 4; section 16's revision 3: "the speed-matched
+# ScriptedUnloadPolicy in B2's env for evaluation (cell_unload_r3b2.yaml, +20 mm), as on
+# unload_dev_v2, unload_final_v2, in the scripted chain and in G's sweep"). Before v44-code5 the
+# script ran in CellUnloadConfig()'s defaults for evaluation, which differ from B2's in
+# action.grip_speed (None, not 0.015: a command rule the script meets) and in training-only fields.
+UNLOAD_SCRIPT_ENV = "configs/cell_unload_r3b2.yaml"
+REPO = Path(__file__).resolve().parents[3]
+
+
+def script_unload_config(stretch: bool = False, root: Path = REPO):
+    """(the script arm's CellUnloadConfig, its record): B2's env for evaluation with fast_scripts,
+    checked to be the cell's distribution and the 15 s budget (`_check_unload_config`); for the
+    stretch set the stretch's distribution put in (v44_sets.unload_config(True)), as a learned
+    unload's. The record (`script_env`: its config, the file's sha256, 16 hex, and its window's
+    upper edge in m) is what v44_gates checks on the script's rows."""
+    from polypanda.environments.cell_unload import CellUnloadConfig
+    from polypanda.evaluation.v44_sets import unload_config
+    path = Path(root) / UNLOAD_SCRIPT_ENV
+    cfg = replace(CellUnloadConfig.from_yaml(path).for_evaluation(), fast_scripts=True)
+    ChainRunner._check_unload_config(cfg)
+    if stretch:
+        cfg = replace(cfg, variation=unload_config(True).variation)
+    return cfg, {"config": UNLOAD_SCRIPT_ENV, "sha256": sha16(path),
+                 "grip_high_m": cfg.action.grip_high}
+
+
 # --- the physics ----------------------------------------------------------------------------------
 def _quat(R) -> list[float]:
     import mujoco
@@ -348,11 +375,11 @@ class ChainRunner:
         self.record: dict = {}
         # the unload
         if unload_kind(actors.unload) == "script":
-            ucfg = replace(unload_config(unload_stretch), fast_scripts=True)
+            ucfg, env_rec = script_unload_config(unload_stretch)
             self.uenv = CellUnloadEnv(ucfg)
             self.uact = self.uenv.standin_policy
             self.record["unload"] = {"script": "ScriptedUnloadPolicy (env.standin_policy)",
-                                     "fast_scripts": True}
+                                     "fast_scripts": True, "script_env": env_rec}
         else:
             ua = PolicyUnload(actors.unload)
             ucfg = ua.env_config()

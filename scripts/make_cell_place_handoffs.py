@@ -79,6 +79,7 @@ from polypanda.environments.grasp import GRIPPER_CLOSED  # noqa: E402
 from polypanda.evaluation import v44_seeds as vss  # noqa: E402
 from polypanda.evaluation import v44_sets as vs  # noqa: E402
 from polypanda.simulation.test_cell import STOPS, TestCell  # noqa: E402
+from polypanda.training import v44_v42rule as vr  # noqa: E402
 
 GO_FILE = Path("~/scratch/logs/v44/GO_V44").expanduser()   # v4.4's GO file (read, never written)
 V44_GO_KEY = "draw"                                          # runbook G2: the sets' GO
@@ -236,6 +237,8 @@ def main(argv: list[str] | None = None) -> None:
         merge(a.merge, a.out)
         return
     v44_set, bad = v44_problems(a.seed, a.fast, go=a.go)
+    if v44_set is not None:                # one job, under the machine's slot (S5 v44-code5)
+        bad += vr.under_slot_problems(what=f"{v44_set}'s hand-off stream")
     if bad:
         print("REFUSE:\n  " + "\n  ".join(bad), flush=True)
         raise SystemExit(2)
