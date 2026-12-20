@@ -900,13 +900,14 @@ def _probe_problems(k: str, p: dict, probes: dict | None = None, run: str = UNLO
 
 
 def _script_env_problems(k: str, s: dict, who: str | None = None,
-                         how: str | None = None) -> list[str]:
+                         how: str | None = None, field: str | None = None) -> list[str]:
     """Probe k's script arm ran as U1's comparator (section 4's pilot, the final review of
     2026-12-19): `summary.script_env` names B2's env for evaluation (UNLOAD_SCRIPT_ENV, its sha256
     B2's) and its `grip_high` is +20 mm. A probe run without `--script-env` (the script in the
-    pilot's own env, window G) is refused. `who`, `how`: the subject and the remedy, for another
-    script arm than a probe's (`script_arm_env_problems`)."""
-    field = "summary.script_env" if who is None else "actor.unload.script_env"
+    pilot's own env, window G) is refused. `who`, `how`, `field`: the subject, the remedy and the
+    record's field, for another script arm than a probe's (`script_arm_env_problems`,
+    `scripted_chain_env_problems`)."""
+    field = field or ("summary.script_env" if who is None else "actor.unload.script_env")
     who = who or f"probe {k}"
     se = s.get("script_env")
     if not isinstance(se, dict):
@@ -951,6 +952,37 @@ def script_arm_env_problems(run, who: str) -> list[str]:
                 "--actor script)"]
     return _script_env_problems("", u, who=who,
                                 how="rerun with v44-code5's evaluator: ChainRunner records it")
+
+
+def scripted_chain_record() -> dict:
+    """The fields the scripted chain's output carries (scripts/evaluate_chain_v44.py --unload
+    script --place script: `actor` from ChainActors.record(), `envs` from ChainRunner.record):
+    for rehearsals and tests."""
+    return {"actor": {"unload": "script", "place": "script", "arm": "scripted", "learned": False},
+            "envs": {"unload": {**script_arm_record(), "distribution": "cell"}}}
+
+
+def scripted_chain_env_problems(run, who: str) -> list[str]:
+    """The scripted chain's rows `run` (scripts/evaluate_chain_v44.py's output, the comparator of
+    section 5's win and of the baseline arm's paired time) ran with U1's comparator's unload:
+    `actor.arm` "scripted" (both scripts), and `envs.unload` the script in B2's env for
+    evaluation, +20 mm, in the cell's distribution (the review of v44-code5, SF2; §16 B1: "as
+    ... in the scripted chain")."""
+    actor = run.get("actor") if isinstance(run, dict) else None
+    if not isinstance(actor, dict) or actor.get("arm") != "scripted":
+        return [f"{who}: actor.arm is not \"scripted\" (the scripted chain: --unload script "
+                "--place script)"]
+    envs = run.get("envs")
+    u = envs.get("unload") if isinstance(envs, dict) else None
+    if not isinstance(u, dict) or "script" not in u:
+        return [f"{who}: no envs.unload record of the script (rerun with v44-code5's evaluator: "
+                "ChainRunner records it)"]
+    bad = _script_env_problems("", u, who=who, field="envs.unload.script_env",
+                               how="rerun with v44-code5's evaluator: ChainRunner records it")
+    if u.get("distribution") != "cell":
+        bad.append(f"{who}: the scripted chain's unload ran in the {u.get('distribution')!r} "
+                   "distribution, not the cell's")
+    return bad
 
 
 PROBE_AGREE_KEYS = ("success", "failure", "time_s", "grip_belief_mm")
@@ -1336,6 +1368,8 @@ def read_chain(per_seed: dict, oneshots: dict | None = None) -> dict:
     seeds = {}
     for s, r in sorted(per_seed.items()):
         same_set(r["chain"], r["scripted"])
+        # the win is paired against the scripted chain: its unload must be U1's comparator's
+        problems += scripted_chain_env_problems(r["scripted"], f"seed {s} scripted")
         C, SC = rows_of(r["chain"], CHAIN), rows_of(r["scripted"], CHAIN)
         f = failures(C)
         floor = f <= CHAIN_MAX_FAIL
@@ -1382,9 +1416,12 @@ def read_baseline(per_seed: dict) -> dict:
     bar, never the learned result: this reading has no verdict and no headline.
     `per_seed[s]`: {"arm", "scripted"} (and optionally "chain", the learned chain, for the
     paired comparison, reported). The arm's place must be the locked v4.2 place seed s by its
-    recorded bytes (`baseline_problems`), else ValueError."""
-    out = {}
+    recorded bytes (`baseline_problems`), else ValueError. The scripted chain's rows must carry
+    U1's comparator's unload env (`scripted_chain_env_problems`): else the reading is INCOMPLETE
+    (its `problems`; with none, its verdict stays None)."""
+    out, problems = {}, []
     for s, r in sorted(per_seed.items()):
+        problems += scripted_chain_env_problems(r["scripted"], f"seed {s} scripted")
         A, SC = rows_of(r["arm"], CHAIN), rows_of(r["scripted"], CHAIN)
         meta = r["arm"].get("actor") or {} if isinstance(r["arm"], dict) else {}
         if meta.get("learned") is True:
@@ -1397,8 +1434,9 @@ def read_baseline(per_seed: dict) -> dict:
                        "paired_time_vs_scripted": paired_time(A, SC),
                        **({"paired_time_vs_learned_chain": paired_time(
                            A, rows_of(r["chain"], CHAIN))} if r.get("chain") else {})}
-    return {"rule": f"{PREREG} section 5 (the baseline arm)", "verdict": None,
-            "note": "the locked v4.2 place + the z input-only clamp: reported, no bar, never "
+    return {"rule": f"{PREREG} section 5 (the baseline arm)",
+            "verdict": "INCOMPLETE" if problems else None, "problems": problems,
+            "note":"the locked v4.2 place + the z input-only clamp: reported, no bar, never "
                     "the learned result", "seeds": out}
 
 

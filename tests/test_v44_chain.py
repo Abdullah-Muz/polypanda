@@ -106,7 +106,8 @@ def test_the_output_is_what_the_chain_reader_reads():
     for s in vg.SEEDS:
         learned = vc.chain_output(_rows(1200, fail_at=range(0, 15 + s * 3), t=19.0), data,
                                   vc.ChainActors("run:runs/u", "run:runs/p", s))
-        scripted = vc.chain_output(_rows(1200, t=20.0), data, vc.ChainActors("script", "script"))
+        scripted = vc.chain_output(_rows(1200, t=20.0), data, vc.ChainActors("script", "script"),
+                                   {"envs": vg.scripted_chain_record()["envs"]})
         per_seed[str(s)] = {"chain": json.loads(json.dumps(learned)),
                             "scripted": json.loads(json.dumps(scripted)),
                             "U1": True, "PV1": True, "PV2": True, "time_bar": True}
@@ -123,7 +124,8 @@ def test_the_baseline_arm_is_read_as_not_learned_and_a_learned_arm_is_refused_th
     envs = {"envs": {"place": {"which": "final", "model_sha256": m, "vecnormalize_sha256": n}}}
     arm = vc.chain_output(_rows(1200, fail_at=(5,), stage="unload"), data,
                           vc.ChainActors("run:runs/u", "baseline-zo:" + V42, 0), envs)
-    sc = vc.chain_output(_rows(1200), data, vc.ChainActors("script", "script"))
+    sc = vc.chain_output(_rows(1200), data, vc.ChainActors("script", "script"),
+                         {"envs": vg.scripted_chain_record()["envs"]})
     res = vg.read_baseline({"0": {"arm": arm, "scripted": sc}})
     assert res["verdict"] is None and res["seeds"]["0"]["failures_by_stage"] == {"unload": 1}
     # tools6: the arm's place bytes are read (configs/cell_locks.yaml's for seed 0)

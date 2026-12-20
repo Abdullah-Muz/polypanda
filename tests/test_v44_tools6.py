@@ -109,7 +109,7 @@ def chain_arm(s, sha=None, kind="baseline", seed=None, which="final"):
 
 
 def test_baseline_arm_is_the_v42_lock():
-    sc = ev(g.CHAIN[0], 1200)
+    sc = {**ev(g.CHAIN[0], 1200), **g.scripted_chain_record()}
     r = g.read_baseline({s: {"arm": chain_arm(s), "scripted": sc} for s in g.SEEDS})
     assert r["verdict"] is None and r["seeds"]["2"]["failures"] == 1
     for bad in (dict(sha=("0" * 16, "1" * 16)), dict(kind="v42"), dict(seed=2),

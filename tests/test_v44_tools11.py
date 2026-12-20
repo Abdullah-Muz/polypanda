@@ -343,7 +343,8 @@ def test_every_bar_reads_the_unrounded_values():
 def test_the_chain_win_reads_the_unrounded_median():
     """Section 5: a median of -0.4996 s is not "at least 0.5 s shorter", rounded or not."""
     n = g.CHAIN[1]
-    seeds = {s: {"chain": ev(g.CHAIN[0], n, t=4.5004), "scripted": ev(g.CHAIN[0], n),
+    seeds = {s: {"chain": ev(g.CHAIN[0], n, t=4.5004),
+                 "scripted": {**ev(g.CHAIN[0], n), **g.scripted_chain_record()},
                  "U1": True, "PV1": True, "PV2": True, "time_bar": True} for s in (0, 1, 2)}
     r = g.read_chain(seeds)
     assert r["verdict"] == "READ" and all(v["verdict"] == "tie" for v in r["seeds"].values())

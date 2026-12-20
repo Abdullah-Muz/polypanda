@@ -376,7 +376,7 @@ def chain_seed(fail=(), dt=-1.0, guards=True, n=1200):
     c = g.CHAIN[0]
     jitter = np.random.default_rng(5).normal(0, 0.1, n)
     out = {"chain": ev(c, n, fail, 20.0, stage="place", dt=dt + jitter),
-           "scripted": ev(c, n, (), 20.0, stage="place")}
+           "scripted": {**ev(c, n, (), 20.0, stage="place"), **g.scripted_chain_record()}}
     out.update({k: guards for k in ("U1", "PV1", "PV2", "time_bar")})
     return out
 
@@ -455,7 +455,8 @@ def test_chain_guards_are_read_from_the_oneshot_readings():
 
 
 def test_baseline_never_the_learned_result():
-    b = {"arm": ev(g.CHAIN[0], 1200, {3}), "scripted": ev(g.CHAIN[0], 1200)}
+    b = {"arm": ev(g.CHAIN[0], 1200, {3}),
+         "scripted": {**ev(g.CHAIN[0], 1200), **g.scripted_chain_record()}}
     r = g.read_baseline({0: b})
     assert r["verdict"] is None and "headline" not in r and r["seeds"]["0"]["failures"] == 1
     b["arm"]["actor"] = {"learned": True}
