@@ -264,9 +264,13 @@ def _compare(a: dict, b: dict) -> dict:
     common = sorted(set(shift_seeds(a)) & set(shift_seeds(b)))
     x, y = throughput(a, common), throughput(b, common)
     above = sum(x["per_shift"][s] > y["per_shift"][s] for s in common)
+    exact = (100 * (x["per_hour"] / y["per_hour"] - 1)
+             if x["per_hour"] and y["per_hour"] else None)
+    # change_pct is rounded for reading; a bar is compared with the unrounded change
+    # (2026-12-19: rounded first, -3.004 % read "no gap" against C6's 3 %)
     return {"shifts": common, "a": x, "b": y,
-            "change_pct": round(100 * (x["per_hour"] / y["per_hour"] - 1), 2)
-            if x["per_hour"] and y["per_hour"] else None,
+            "change_pct": round(exact, 2) if exact is not None else None,
+            "change_pct_unrounded": exact,
             "shifts_above": f"{above} of {len(common)}"}
 
 
@@ -317,10 +321,11 @@ def report(cells: dict[str, dict], bars: dict, dev: bool = False,
             gap = bars.get("C6_gap_pct")
             row = {"shifts": cmp_["shifts"], "allrl": cmp_["a"]["per_hour"],
                    "v42_svf": cmp_["b"]["per_hour"], "change_pct": cmp_["change_pct"],
+                   "change_pct_unrounded": cmp_["change_pct_unrounded"],
                    "shifts_above": cmp_["shifts_above"],
                    "not_tested": [cmp_["a"]["not_tested"], cmp_["b"]["not_tested"]],
                    "gap_margin_pct": gap,
-                   "gap_found": (cmp_["change_pct"] < -gap) if verdicts else None,
+                   "gap_found": (cmp_["change_pct_unrounded"] < -gap) if verdicts else None,
                    "model_prediction": (model or {}).get(key, "PENDING (the one-shot)")}
             out["C6"][key] = row
     out["tilt_descriptive"] = v43_tilt.report(cells, dev)     # (no bar: never in a verdict)

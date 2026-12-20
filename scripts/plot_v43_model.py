@@ -9,15 +9,17 @@ one-shot. The learned scheduler is the headline; the rules are the baselines bes
   cell's bar (decision 4) marked. From `results/v4/v43_baselines/dev.json`.
 - **Figure 6.1** (`--runs`), per judged scenario: per training seed and round, the policy against
   svf on the validation stream at every validation, pooled over the evaluation cells (mean, 95 %
-  t-interval) and its weakest cell's mean (the binding unit is every cell), from each run's
+  t-interval) and its weakest cell's mean (the binding unit lets no cell be worse), from each run's
   `eval/paired_svf.json[l]` (training/scheduler_eval.py, on by `eval_paired_svf`). Development
   readings, never a result.
-- **Figure 7.1** (`--rules --policy`), the binding unit, **every cell** (decided 2026-12-11,
+- **Figure 7.1** (`--rules --policy`), the binding unit, **hybrid**: no cell worse, the win
+  pooled (decided by the user on 2026-12-19, superseding every cell of 2026-12-11;
   docs/v4_3_targets.md section 5.3; Table 7.1): per judged scenario, per evaluation cell and
   training seed, the mean per-shift paired difference against that cell's bar, 100 (policy / bar
   - 1) % in judged modules per hour, with its 95 % t-interval and the cell's verdict (S1-S3, as
   scheduler_v43_report pairs them: scheduling/v43_eval.judge_seed); the S1 (-0.5 %) and S2
-  (+0.5 %) margins marked; each seed's weakest cell, which decides its verdict, marked.
+  (+0.5 %) margins marked; each seed's weakest cell (a cell failing S1 or S3 makes the seed's
+  verdict a miss) marked, and the seed's pooled mean and interval (the pooled S2 decides a win).
 - **Figure 7.2**, where the policy differs from svf: (a) per seed and judged scenario, the share
   of its decisions svf would make (Wilson 95 %), pooled over the cells; (b) modules loaded per
   tester per shift (A lid, B drawer, C pneumatic), svf-imm and each seed, per judged scenario,
@@ -37,7 +39,7 @@ Each figure's numbers are also written as JSON beside it.
 - 7.1-7.3: runs that are not the one-shot's, or not paired (set, digest, cells, lock, variants:
   scheduler_v43_report.pairing_problems); a set digest not the committed one; the stretch set
   (no bar); a policy run whose seed is not its name's; outputs without the per-tester loads
-  (scheduling/v43_eval.Loads); a lock whose judged unit is not every_cell.
+  (scheduling/v43_eval.Loads); a lock whose judged unit is not the binding one (hybrid).
 - All: PLACEHOLDER timing or a smoke baseline unless `--smoke`, and `--smoke` writing under the
   repository's docs/ (stand-in figures are never committed as results).
 
@@ -76,7 +78,6 @@ BASELINES = ROOT / "results" / "v4" / "v43_baselines" / "dev.json"
 TESTERS = ("A", "B", "C")
 LABEL = {"s45": "S-45", "v43": "S-v43 (5 % false fails)"}
 VERDICT_COLOR = {"win": "tab:green", "tie": "tab:blue", "miss": "tab:red"}
-RANK = {"miss": 0, "tie": 1, "win": 2}
 QUANTILES = (1, 5, 25, 50, 75, 95, 99)
 SMOKE = "SMOKE / stand-in data: NOT a result"
 
@@ -106,7 +107,7 @@ def problems(rules: dict, policies: dict[str, dict]) -> list[str]:
     unit = (rules.get("lock") or {}).get("judged_unit")
     if unit != ev.JUDGED_UNIT:
         out.append(f"the lock's judged unit is {unit!r}, not {ev.JUDGED_UNIT!r} (decided "
-                   "2026-12-11): Figure 7.1 draws the binding unit")
+                   "2026-12-19): Figure 7.1 draws the binding unit")
     for name, pol in policies.items():
         out += [f"{name}: {x}" for x in pairing_problems(rules, pol)]
         if name != f"seed{pol.get('policy_seed')}":
@@ -133,9 +134,10 @@ def _quantiles(d: np.ndarray) -> dict:
 
 
 def weakest(cells: dict) -> str:
-    """The cell that decides a seed's every-cell verdict: the worst verdict, then the lowest
-    lower end of the 95 % interval (S1's check)."""
-    return min(cells, key=lambda c: (RANK[cells[c]["verdict"]], cells[c]["ci95_%"][0]))
+    """The cell nearest to deciding a seed's miss under the binding unit (no cell worse): a cell
+    that misses (S1 or S3 fails) first, then the lowest lower end of the 95 % interval (S1's
+    check). (A per-cell tie or win no longer matters: the win is judged pooled.)"""
+    return min(cells, key=lambda c: (cells[c]["verdict"] != "miss", cells[c]["ci95_%"][0]))
 
 
 def fig71_data(rules: dict, policies: dict[str, dict]) -> dict:
@@ -151,14 +153,20 @@ def fig71_data(rules: dict, policies: dict[str, dict]) -> dict:
                 cells[c] = {"bar": pc["bar"], "n": s1["n"], "mean_%": s1["mean_%"],
                             "ci95_%": s1["ci95_%"], "better": s1["better"],
                             "worse": s1["worse"], "sign_test_p": s1["sign_test_p"],
+                            "worse_share_p": s1["worse_share_p"],
+                            "worse_share_limit": s1["worse_share_limit"],
                             "S1": s1["met"], "S2": pc["S2"]["met"], "S3": pc["S3"]["met"],
                             "skipped_per_shift": pc["S3"]["skipped_per_shift"],
                             "bar_skipped_per_shift": pc["S3"]["bar_skipped_per_shift"],
                             "verdict": pc["verdict"],
                             "quantiles_%": _quantiles(_diffs(rules, pol, v, c))}
             w = weakest(cells)
-            out[v][name] = {"verdict": j["every_cell"]["verdict"], "weakest_cell": w,
-                            "cells": cells}
+            u = j[ev.JUDGED_UNIT]
+            out[v][name] = {"verdict": u["verdict"], "weakest_cell": w, "cells": cells,
+                            "every_cell_verdict": j["every_cell"]["verdict"],
+                            "pooled_mean_%": u["pooled_mean_%"],
+                            "pooled_ci95_%": u["pooled_ci95_%"], "pooled_S2": u["pooled_S2"],
+                            "pooled_S3": u["pooled_S3"]}
     return {"unit": ev.JUDGED_UNIT, "margins_%": {"S1": ev.S1_MARGIN, "S2": ev.S2_MARGIN},
             "scenarios": out}
 
@@ -257,10 +265,13 @@ def plot71(data: dict, out: Path, tag: str = "") -> None:
         ax.set_xlabel("difference against the cell's bar (% judged/h): mean per shift, 95 % t")
         ax.set_title(f"{LABEL.get(v, v)}: each cell its own check, {n} paired shifts per cell\n"
                      + "; ".join(f"{s}: {by_seed[s]['verdict']} (weakest "
-                                 f"{by_seed[s]['weakest_cell']})" for s in seeds), fontsize=8)
+                                 f"{by_seed[s]['weakest_cell']}; pooled "
+                                 f"{by_seed[s]['pooled_mean_%']:+.2f} %)" for s in seeds),
+                     fontsize=8)
         ax.legend(loc="lower left", fontsize=6.5)
     fig.suptitle("Figure 7.1: the learned scheduler against the bar, every cell\n(the binding "
-                 "unit: a seed's verdict is its weakest cell's, boxed)" + tag, fontsize=10)
+                 "unit: a miss if any cell misses, the weakest boxed; the win judged pooled)"
+                 + tag, fontsize=10)
     fig.tight_layout()
     fig.savefig(out, dpi=150, bbox_inches="tight")
     plt.close(fig)
@@ -557,7 +568,7 @@ def main_7(a) -> int:
         for n, s in seeds.items():
             w = s["cells"][s["weakest_cell"]]
             p = d73["scenarios"][v][n]
-            print(f"7.1 {v} {n}: {s['verdict']} (every cell; weakest {s['weakest_cell']} "
+            print(f"7.1 {v} {n}: {s['verdict']} ({ev.JUDGED_UNIT}; weakest {s['weakest_cell']} "
                   f"{w['mean_%']:+.3f} % {w['ci95_%']}); 7.3 pooled {p['mean_%']:+.3f} % "
                   f"{p['ci95_%']}")
     print(f"wrote {a.out_dir}/v43_fig7_1.png, v43_fig7_2.png, v43_fig7_3.png (+ .json)")

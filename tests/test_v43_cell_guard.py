@@ -138,7 +138,7 @@ def _entry(run: Path, defs: dict) -> dict:
             "seeds": {0: sha, 1: sha, 2: sha}, "timings": {c: vt[c]["sha256"] for c in EVAL_CELLS},
             "training_timings": {}, "baselines": {"file": "x.json", "sha256": "c" * 16},
             "sets": {"final": DIGESTS["final"], "stretch": DIGESTS["stretch"]},
-            "judged_unit": "every_cell"}
+            "judged_unit": "hybrid"}
 
 
 def test_the_scheduler_check(run, tmp_path):

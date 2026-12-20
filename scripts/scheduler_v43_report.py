@@ -6,14 +6,18 @@ Per seed and judged scenario (S-45; S-v43 at 5 % false fails), paired shift by s
 cell's bar (decision 4: fixed on the development set before training, from the lock's
 baselines):
 - S1 throughput, non-inferiority: the mean per-shift difference in judged modules per hour,
-  100 (policy / bar - 1), its 95 % t-interval's lower end above -0.5 %, and not significantly
-  more shifts worse than better (exact two-sided sign test on the shifts that differ: more worse
-  and p < 0.05 misses); the share of differing shifts the policy wins, with its Wilson interval;
+  100 (policy / bar - 1), its 95 % t-interval's lower end above -0.5 %, and the share of the
+  differing shifts that are worse not significantly above 55 % (one-sided exact binomial test at
+  2.5 %; the margin decided by the user on 2026-12-19); the two-sided sign test and the share of
+  differing shifts the policy wins, with its Wilson interval, reported;
 - S2 win: the mean at least +0.5 %, the interval wholly above 0;
 - S3 quality: skipped retests per shift at most the bar's + 0.05 (the share of shifts with a
   skip, Wilson);
 - the verdict: win (S1, S2, S3), tie (S1, S3), miss (S1 or S3 fails), **pooled** over every cell
-  and both lengths and **in every cell**; the lock's `judged_unit` says which is binding;
+  and both lengths, **in every cell** (a win only if every cell wins) and **hybrid** (a miss if
+  any cell fails S1 or S3; a win if none does and the pooled S2 and S3 hold): the lock's
+  `judged_unit` says which is binding (`hybrid`, decided by the user on 2026-12-19); every unit
+  and every cell are reported;
 - S4, reported: against svf as v4.2 runs it, lw, the best rule picked on this set, the 8- and
   32-future look-aheads and the offline best (on their subset); per cell and per length; the
   share of choices svf would make (Wilson), invalid choices, decisions per shift, tester
@@ -94,8 +98,9 @@ def main(argv=None) -> None:
             pr = r["pooled"]
             print(f"{name} {v:13s} {pr['S1']['mean_%']:+.3f} % {pr['S1']['ci95_%']} "
                   f"better/worse {pr['S1']['better']}/{pr['S1']['worse']} "
-                  f"p {pr['S1']['sign_test_p']}: pooled {pr['verdict']}, every cell "
-                  f"{r['every_cell']['verdict']}")
+                  f"p(worse > 55 %) {pr['S1']['worse_share_p']}: pooled {pr['verdict']}, "
+                  f"every cell {r['every_cell']['verdict']}, hybrid {r['hybrid']['verdict']} "
+                  f"(binding: {out['judged_unit']})")
     ev.dump(a.out, out)
     print(f"wrote {a.out}")
 

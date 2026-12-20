@@ -1,6 +1,6 @@
 # v4.3 targets, set before any v4.3 training
 
-*SKELETON, drafted 2026-12-10 on branch `v43-eval`, NOT YET FOR APPROVAL. Its structure is [v4_3_plan.md](v4_3_plan.md) section 7 with the user's decisions (sections 12-13). Every number that depends on the cells' Timing files is left as a placeholder marked **(after baselines on dev)**: the baselines run only once the v4.2 cell lock exists (`scripts/v43_baselines.py`, [v4_3_tooling.md](v4_3_tooling.md)). When they are in, the placeholders are filled (the judged unit is already settled: every cell, section 5.3, decided by the user on 2026-12-11), and this file goes to the user; the approval is recorded as a first line in v4.2's form ("Approved by the user on <date>"), and only then can a training round launch (`scripts/scheduler_round_check.py` refuses the file while any placeholder is left or without the approval line, and `scripts/v43_physics_report.py` gives no verdict then; both look for the placeholders' marker word anywhere in the file, so this header names none).*
+*SKELETON, drafted 2026-12-10 on branch `v43-eval`, NOT YET FOR APPROVAL. Its structure is [v4_3_plan.md](v4_3_plan.md) section 7 with the user's decisions (sections 12-13). Every number that depends on the cells' Timing files is left as a placeholder marked **(after baselines on dev)**: the baselines run only once the v4.2 cell lock exists (`scripts/v43_baselines.py`, [v4_3_tooling.md](v4_3_tooling.md)). When they are in, the placeholders are filled (the judged unit is already settled: no cell worse, the win pooled, section 5.3, decided by the user on 2026-12-19, superseding every cell of 2026-12-11), and this file goes to the user; the approval is recorded as a first line in v4.2's form ("Approved by the user on <date>"), and only then can a training round launch (`scripts/scheduler_round_check.py` refuses the file while any placeholder is left or without the approval line, and `scripts/v43_physics_report.py` gives no verdict then; both look for the placeholders' marker word anywhere in the file, so this header names none).*
 
 v4.3 makes the last rule in the test cell learned: **which tester the robot serves next, and what it loads there** ([v4_3_plan.md](v4_3_plan.md) section 4). With the v4.2 skills, every decision and every motion of the robot in the cell is then learned **except the presentation and the unload** (both scripted: amendment 1; amendment 2 with v4.2's outcome S, the unload not locked; noted 2026-12-19).
 
@@ -15,7 +15,7 @@ The project's usual rules hold:
 
 ## 0. The short version
 
-- **What the learned scheduler must do (decision 2):** be **as good as the best rule** an integrator would write (the bar, decision 4: chosen per cell on the development set before training), within **0.5 %** of judged modules per hour (S1); a win (S2) is a bonus. A tie is reported as a tie.
+- **What the learned scheduler must do (decision 2):** be **as good as the best rule** an integrator would write (the bar, decision 4: chosen per cell on the development set before training), within **0.5 %** of judged modules per hour (S1) **in every cell**; a win (S2) is a bonus, **judged pooled** over the cells (section 5.3, the rule of 2026-12-19). A tie is reported as a tie.
 - **Where it is judged precisely:** the cell model, on 2,000 paired shifts per length per judged scenario (S-45; S-v43 at 5 % false fails).
 - **Where it is checked:** the physics cell (the v4.2 cell, 45 s tests) on fresh shifts 3001-3006, as the gap check (C6, 3 %) beside the all-RL cell's comparison with the scripted cell (C1, C2), which the learned skills carry.
 - **Honest expectation (plan section 8):** a tie in S-45, a tie or a small win (or a real risk of a miss) in S-v43, no measurable difference from svf in physics.
@@ -52,11 +52,13 @@ The project's usual rules hold:
 | U1 | The training mix: each leave-one-out cell drawn with weight 0.75 against an evaluation cell's (`loo_weight`) | plan §13, 2026-12-11, 1 |
 | U2 | The costly baselines' subsets: the 32-future look-ahead on 25 shifts per length (50), the offline best and the 8-future look-ahead on 100 (200) | plan §13, 2026-12-11, 2 |
 | U3 | The decision log's training range: the committed defaults (each seed's own scheduler, 300 training shifts, the training env config) | plan §13, 2026-12-11, 3 |
-| U4 | **The binding judged unit: every cell;** pooled reported | plan §13, 2026-12-11, 4; section 5.3 |
+| U4 | **The binding judged unit: every cell;** pooled reported. *Superseded on 2026-12-19 by U9 (decided by the user)* | plan §13, 2026-12-11, 4; section 5.3 |
 | U5 | The validation paired with svf (Figure 6.1's input): `eval_paired_svf` 10 shifts per judged length in both PPO templates, logging only | plan §13, 2026-12-11, 5 |
 | U6 | The raw-observation ablation runs against the locked round (`scripts/train_scheduler_raw_v43.sh --round <the lock's round>`), not round 1 by default | [v4_3_training_readiness.md](v4_3_training_readiness.md) section 6; plan §13, 2026-12-19 records, 2 |
 | U7 | The strict two-job cap: at most two heavy PolyPanda jobs at once on the machine, of any release, every v4.3 launcher starting its jobs through the one shared slot | plan §13, 2026-12-19 records, 3 |
 | U8 | The tilt after a failed insertion: two descriptive readings of the physics shifts, bins fixed, no bar, never in C1-C6 | plan §13, 2026-12-19 (the tilt note) |
+| U9 | **The verdict rule (option (e), 2026-12-19, before any v4.3 data and before approval; supersedes U4, adds to decision 9):** S1's sign clause against a **55 %** margin (one-sided exact binomial test at 2.5 %); the binding unit **no cell worse, the win pooled** (`hybrid`): a miss if any cell fails S1 or S3, a win if none does and the pooled S2 and S3 hold; every cell and the pooled reading reported | plan §13, 2026-12-19 (the verdict rule); sections 5.1, 5.3 |
+| U10 | C6 compared on the unrounded change; its false-flag rate stated in its row (2026-12-19) | plan §13, 2026-12-19 (the verdict rule); section 5.4 |
 
 ## 2. The sets (drawn and committed before any training)
 
@@ -117,24 +119,29 @@ Per seed and judged scenario (S-45; S-v43 at 5 %). The per-shift difference is 1
 
 | # | Check | Bar |
 |---|---|---|
-| S1 | **Throughput, non-inferiority** | the mean paired difference's 95 % t-interval's lower end above **−0.5 %** (decision 9), **and** not significantly more shifts worse than better (exact two-sided sign test on the shifts that differ: more worse and p < 0.05 misses); the share of differing shifts won reported with its Wilson interval |
+| S1 | **Throughput, non-inferiority** | the mean paired difference's 95 % t-interval's lower end above **−0.5 %** (decision 9), **and** the share of the differing shifts that are worse not significantly above **55 %** (one-sided exact binomial test at 2.5 % on the shifts that differ; with 4,000 differing shifts, 2,263 or more worse misses; U9, 2026-12-19); the exact two-sided sign test and the share of differing shifts won reported, the share with its Wilson interval |
 | S2 | **Throughput, win** (the bonus) | the mean at least **+0.5 %**, its 95 % interval wholly above 0 (decision 9) |
 | S3 | **Quality** | skipped retests per shift no more than the bar's **+ 0.05**; the share of shifts with a skip (Wilson); escapes and false rejects reported |
 | S4 | reported, no bar | against svf exactly as v4.2 runs it, lw, the best rule picked on the final set, the 8-future look-ahead and the offline best (200-shift subset) and the 32-future look-ahead (50-shift subset, U2); per cell and per length; tester utilisation, robot waiting, decisions per shift, the share of choices svf would make (Wilson), invalid choices; S-v43 at 2 % and 10 %; the stretch set |
 
-**Verdict per seed and judged scenario:** **win** (S1, S2 and S3), **tie** (S1 and S3, no S2), **miss** (S1 or S3 fails).
+**Verdict per seed and judged scenario** (the binding unit, section 5.3): **win** (S1 and S3 in every cell, and S2 and S3 pooled over the cells), **tie** (S1 and S3 in every cell, no pooled S2), **miss** (S1 or S3 fails in any cell). Each cell's own S1-S3 and verdict, and the pooled S1-S3 and verdict, are reported beside it.
+
+*Noted 2026-12-19 (U9, decided by the user before any v4.3 data and before this file's approval):* as first written, S1's sign clause was "not significantly more shifts worse than better (exact two-sided sign test on the shifts that differ: more worse and p < 0.05 misses)" and the verdict was the same checks in each cell, the seed's verdict its weakest cell's (a win only if every cell won). That sign clause had no margin: with 4,000 differing shifts a cell missed once 51.6 % of them were worse, so a scheduler exactly level with every bar showed at least one false miss among the 6 verdicts about 56 % of the time (48-64 %), and a win in every cell came about 5 % of the time (0.8-12 %) even at a true +0.5 % in every cell, never with uneven gains. With the 55 % margin and the win pooled, a level scheduler is falsely missed under 0.2 % of the time over the 6 verdicts, a cell beyond −0.5 % is still caught over 99.9 % of the time, even when gains elsewhere hide it, and the win holds about half the time at exactly +0.5 % on average, over 99.9 % at +0.6 % (plan §13, 2026-12-19, the verdict rule).
 
 ### 5.2 What the development set's readings are
 
 The same checks on the development set (`scripts/evaluate_scheduler_dev.py`) after each round: development readings that steer the rounds, never a result.
 
-### 5.3 The judged unit: every cell (decided by the user, 2026-12-11)
+### 5.3 The judged unit: no cell worse, the win pooled (decided by the user, 2026-12-19; every cell decided 2026-12-11, superseded)
 
-The plan judges "per seed and judged scenario", with the bar per cell, but does not say whether the cells (and the two lengths) are pooled. Both readings are always computed and reported:
+The plan judges "per seed and judged scenario", with the bar per cell, but does not say whether the cells (and the two lengths) are pooled. Every reading is always computed and reported:
 - **pooled:** each judged scenario over every evaluation cell and both lengths together, each (cell, shift) a paired unit against its own cell's bar (7 × 4,000 = 28,000 paired shifts per scenario);
-- **every_cell:** the verdict's checks in each cell separately (4,000 paired shifts each); the seed's verdict the weakest cell's.
+- **every_cell:** the verdict's checks in each cell separately (4,000 paired shifts each); the seed's verdict the weakest cell's (a win only if every cell wins);
+- **hybrid** (added 2026-12-19): S1 and S3 in each cell separately, S2 and S3 pooled; a miss if any cell fails S1 or S3, a win if none does and the pooled S2 and S3 hold, otherwise a tie. The pooled S1 (with the 55 % margin) is reported and is not part of this verdict: in a test on 28,000 units it would bring back the point test the margin removes.
 
 **Binding: every_cell** (decided by the user on 2026-12-11, U4): each seed's verdict per judged scenario is its weakest cell's; pooled is computed and reported beside it (the write-up's Table 7.2). Recorded in the scheduler lock's `judged_unit` (`every_cell`; `scheduling/v43_lock` refuses another value). The options weighed and their costs: [v4_3_training_readiness.md](v4_3_training_readiness.md) section 3 (d).
+
+*2026-12-19, decided by the user before any v4.3 data and before this file's approval (U9; plan §13, the verdict rule), superseding the paragraph above, which is kept as the record:* **Binding: hybrid, no cell worse and the win pooled** (option (e) of the verdict-rule analysis, `v4_3_verdict_rule_options.md`): in every cell and every seed the learned scheduler may be no worse than the cell's bar by more than 0.5 % and may not lose clearly more shifts than it wins (S1 with the 55 % margin, section 5.1), and its skipped retests stay within the allowance (S3); a win is S2 and S3 pooled over the seven cells. Every cell's own S1-S3 and verdict, the every-cell verdict and the pooled verdict are reported beside it (Table 7.2). Recorded in the scheduler lock's `judged_unit` (`hybrid`; `scheduling/v43_lock` refuses another value; `v43_eval.JUDGED_UNIT`). The analysis's rates (base setting; the range over its correlation and spread settings in brackets): a scheduler exactly level with every bar is falsely missed in at least one of the 6 verdicts under 0.2 % of the time (every cell as first written: 56 %, 48-64 %); one cell at −1 % behind six at +0.5 % is caught over 99.9 % of the time (pooled alone passes it every time); the win holds about 50 % of the time at exactly +0.5 % on average, over 99.9 % at +0.6 % and with uneven gains (the fair cell +1.5 %, six at +0.4 %), where every cell as first written gave 0 %.
 
 ### 5.4 In physics (the all-RL cell), per training seed, pooled over the final shifts
 
@@ -143,7 +150,7 @@ The plan judges "per seed and judged scenario", with the bar per cell, but does 
 | C1 | Throughput, the all-RL cell against the fair scripted cell (svf) | higher, pooled, each seed separately |
 | C2 | Modules not tested | no more than the scripted cell's, pooled |
 | C3 | Quality (reported) | escapes, false rejects, sort correctness, force watches, failures by stage, robot time per job, tester utilisation, lead time |
-| C6 | **The scheduler in physics (the gap check):** the all-RL cell against the v4.2 cell (svf) | reported beside the model's prediction (the final set's S-45 paired difference against svf on the seed's own v4.2 cell `v42_seedS`, 30-module shifts, read after the scheduler lock by `scripts/v43_physics_report.py --model-rules --model-policy`); **a gap is found** if a seed's pooled throughput is more than **3 %** below svf's (decision 10); the decision log's range check (each observation feature, and the observed visit durations against the Timing's means) and the share of choices svf would make, against the model's |
+| C6 | **The scheduler in physics (the gap check):** the all-RL cell against the v4.2 cell (svf) | reported beside the model's prediction (the final set's S-45 paired difference against svf on the seed's own v4.2 cell `v42_seedS`, 30-module shifts, read after the scheduler lock by `scripts/v43_physics_report.py --model-rules --model-policy`); **a gap is found** if a seed's pooled throughput is more than **3 %** below svf's (decision 10), compared on the unrounded change; *its false-flag rate (noted 2026-12-19, U10):* with 6 shifts per arm, a seed exactly level with svf shows a gap about 4-19 % of the time (per-shift spread 3 % to 5.9 %; 12-47 % for any of the 3 seeds), and a true gap of 3 % is found half the time (80 % only at about 4.5-5.9 %), so C6 is a flag, reported and diagnosed; the decision log's range check (each observation feature, and the observed visit durations against the Timing's means) and the share of choices svf would make, against the model's |
 
 ## 6. Training rules
 
@@ -169,6 +176,6 @@ Written once, after the rounds, in `configs/scheduler_locks.yaml` (the form is t
 ## 9. Order
 
 1. The v4.2 cell lock (its Timing files, its skills' locks).
-2. The baselines on the development set; this file's placeholders filled (the judged unit was chosen on 2026-12-11: every cell); **the user's approval**.
+2. The baselines on the development set; this file's placeholders filled (the judged unit was chosen on 2026-12-11, every cell, and revised by the user on 2026-12-19 before any v4.3 data: no cell worse, the win pooled, U9); **the user's approval**.
 3. Round 1's config committed; the round launched (`scripts/train_scheduler_v43.sh`, armed by the user's go); rounds 2-3 if needed.
 4. The scheduler lock; the model's final set (and stretch) once; the physics development shifts (100-101 per seed); the physics final shifts once; the report.

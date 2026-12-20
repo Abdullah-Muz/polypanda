@@ -5,7 +5,8 @@ there) and the checks every binding v4.3 run makes against it: the one-shot mode
 - `load_entry`: the `scheduler` entry, or None (no lock yet);
 - `entry_problems`: the entry's form (every field, three training seeds, sha256 prefixes, the
   held-out sets' digests the committed ones, the judged unit the binding one, `JUDGED_UNIT`:
-  every_cell, decided by the user on 2026-12-11);
+  hybrid, no cell worse and the win pooled, decided by the user on 2026-12-19, superseding
+  every_cell of 2026-12-11);
 - `policy_problems`: a run is the lock's run for training seed S and its final checkpoint is the
   lock's (sha256 of the model and the normalization);
 - `timing_problems`: the cells run are the lock's (`timings`: the seven evaluation cells), each
@@ -96,7 +97,8 @@ def entry_problems(entry: dict) -> list[str]:
         out.append(f"judged_unit {entry['judged_unit']!r}: one of {UNITS}")
     elif entry["judged_unit"] != JUDGED_UNIT:
         out.append(f"judged_unit {entry['judged_unit']!r}: the binding unit is {JUDGED_UNIT!r} "
-                   "(decided by the user on 2026-12-11, docs/v4_3_targets.md section 5.3)")
+                   "(decided by the user on 2026-12-19, superseding every_cell of 2026-12-11; "
+                   "docs/v4_3_targets.md section 5.3)")
     return out
 
 

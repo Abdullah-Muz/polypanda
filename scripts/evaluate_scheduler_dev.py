@@ -135,7 +135,7 @@ def main(argv=None) -> None:
         print(f"{v:9s} pooled {pr['S1']['mean_%']:+.3f} % {pr['S1']['ci95_%']}  "
               f"better/worse {pr['S1']['better']}/{pr['S1']['worse']}  S1 {pr['S1']['met']} "
               f"S2 {pr['S2']['met']} S3 {pr['S3']['met']} -> {pr['verdict']}; every cell: "
-              f"{r['every_cell']['verdict']}")
+              f"{r['every_cell']['verdict']}; hybrid (binding): {r['hybrid']['verdict']}")
     ev.dump(a.out, {
         "what": f"the scheduler {spec} (deterministic) on the model's development set, paired "
                 "with the baselines' bar: a DEVELOPMENT reading, not a result"
