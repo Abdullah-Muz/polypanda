@@ -12,7 +12,10 @@ them.
   fitted for that cell from binding shifts). `CellLockMissing` says what is missing.
 - `read_timing(path)`: a Timing file. **PLACEHOLDER** files (a name or an `observed` field that
   says so) exist only as test fixtures (tests/data/); they are refused unless
-  `allow_placeholder` is set, which only tests do.
+  `allow_placeholder` is set, which only tests do. A drive between two testers the fit lacks
+  is filled and recorded in the Timing's `estimated`, with the rule that supplied it
+  (`cell.complete_tester_drives`: the reverse drive, a rail estimate, or the physics
+  controller's fallback).
 - `load_timings(cells, files)`: both, as (name, Timing) pairs.
 """
 
@@ -21,6 +24,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
+from polypanda.scheduling.cell import complete_tester_drives
 from polypanda.scheduling.timing import Timing
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -36,9 +40,12 @@ def is_placeholder(tm: Timing) -> bool:
 
 
 def read_timing(path: str | Path, allow_placeholder: bool = False) -> Timing:
+    """The Timing file `path`, with every drive between two testers its fit lacks filled and
+    recorded in its `estimated` (cell.complete_tester_drives: which rule supplied each)."""
     tm = Timing.read(path)
     if is_placeholder(tm) and not allow_placeholder:
         raise ValueError(f"{path}: a PLACEHOLDER timing (a test fixture), not a cell's fit")
+    complete_tester_drives(tm)
     return tm
 
 

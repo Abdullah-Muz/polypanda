@@ -39,7 +39,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from polypanda.scheduling.cell import CONV, NONE, Cell
+from polypanda.scheduling.cell import CONV, NONE, Cell, drive_s
 from polypanda.scheduling.timing import KIND, PLACES, TESTERS, Timing
 
 OBS_SCHEMA = "cell-schedule-v1"          # (+ "-raw" without the expected visit times)
@@ -181,13 +181,13 @@ def expected_visit(s: SchedState, tm: Timing, k: int, src: int) -> float:
     test's expected end, the door, the unload, the camera and a PASS sort (the likely case), the
     fetch, the load phase and the close. svf's number: the model's `rules.visit_time` and the
     physics controller's `TestCellController.visit_time`, on the abstract state (a drive the
-    Timing lacks falls back as the physics controller's does)."""
+    Timing lacks as the model's `cell.drive_s` estimates it, so the physics cell's policy sees
+    the numbers the model's did; the physics controller's own svf plans such a drive as the
+    longest drive from the PASS tray)."""
     name = TESTERS[k]
     tv = s.testers[k]
     op, ld, cl = _means(tm)[name]
-    drive = tm.drive.get(s.loc, {}).get(name)
-    if drive is None:
-        drive = max(tm.drive.get("tray", {}).values())
+    drive = drive_s(tm, s.loc, name)
     ready = s.t if (tv.needs or tv.latch is None) else tv.latch + tv.nominal
     t = max(s.t + drive, ready) - s.t
     loc = name
