@@ -429,6 +429,46 @@ def test_a_tie_is_decided_by_the_reports_unrounded_rate(tree, exact, written):
         fw.rate(rep["C1"]["seed1"], "v42")
 
 
+def archive(where: Path, names, name: str = "polypanda-models-v4.2.tar.gz",
+            manifest: bytes | None = b'{"tag": "v4.2", "files": {}}') -> Path:
+    """A stand-in model archive: one byte per member, and runs/MANIFEST.json (None: none)."""
+    where.mkdir(parents=True, exist_ok=True)
+    arc = where / name
+    with tarfile.open(arc, "w:gz") as tf:
+        for n, data in [(n, b"x") for n in names] + (
+                [("runs/MANIFEST.json", manifest)] if manifest is not None else []):
+            ti = tarfile.TarInfo(n)
+            ti.size = len(data)
+            tf.addfile(ti, io.BytesIO(data))
+    return arc
+
+
+def test_only_the_v42_archive_fills(tree, capsys):
+    """An --archive not named polypanda-models-v4.2.tar.gz, or whose runs/MANIFEST.json is not
+    tag v4.2 (or is missing or unreadable), is refused and nothing is written: given v4.1's
+    archive, the filler wrote v4.1's size into the README (rehearsal of 2026-12-19, D4)."""
+    before = texts(tree)
+    cases = [(archive(tree / "in/a", PLACE + PICK, "polypanda-models-v4.1.tar.gz"),
+              "is not polypanda-models-v4.2.tar.gz"),
+             (archive(tree / "in/b", PLACE + PICK, manifest=b'{"tag": "v4.1", "files": {}}'),
+              "has tag 'v4.1', not 'v4.2'"),
+             (archive(tree / "in/c", PLACE + PICK, manifest=None), "has no runs/MANIFEST.json"),
+             (archive(tree / "in/d", PLACE + PICK, manifest=b"{not json"), "is not a manifest"),
+             (archive(tree / "in/e", PLACE + PICK, "a.tar.gz"),
+              "is not polypanda-models-v4.2.tar.gz")]
+    for arc, why in cases:
+        assert run(tree, "--archive", str(arc), cell=cell_report(), apply=True,
+                   archive=False)[0] == 2, arc
+        err = capsys.readouterr().err
+        assert "REFUSED, nothing written" in err and why in err, (arc, err)
+    assert texts(tree) == before
+    code, out = run(tree, "--archive", str(archive(tree / "in/f", PLACE + PICK)), apply=True,
+                    archive=False)
+    assert code == 0
+    assert {x["fill"] for x in out["actions"] if x["status"] == "filled"} == {
+        "archive size", "place card: archive", "pick card: archive"}
+
+
 def test_archive_needs_its_listing_for_the_cards(tree):
     code, _ = run(tree, "--archive-sha256", SHA, "--archive-bytes", "361972051", apply=True,
                   archive=False)
@@ -437,14 +477,7 @@ def test_archive_needs_its_listing_for_the_cards(tree):
     assert "(362.0 MB)" in t["README.md"]
     assert t["docs/model_cards.md"].count("TODO(release)") == 2
     # the archive itself: its sha256, size and members read from the file
-    arc = tree / "in/a.tar.gz"
-    arc.parent.mkdir(exist_ok=True)
-    with tarfile.open(arc, "w:gz") as tf:
-        for name in PLACE:                                 # the pick's runs are missing
-            data = b"x"
-            ti = tarfile.TarInfo(name)
-            ti.size = len(data)
-            tf.addfile(ti, io.BytesIO(data))
+    arc = archive(tree / "in", PLACE)                      # the pick's runs are missing
     code, out = run(tree, "--archive", str(arc), apply=True, archive=False)
     assert code == 0
     cards = texts(tree)["docs/model_cards.md"]

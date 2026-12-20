@@ -16,7 +16,9 @@ Inputs (each optional):
   and nothing PENDING, and each seed's verdict follows from its U1-U3.
 - the model archive: --archive PATH (its sha256, size and members read from the file), or
   --archive-sha256 and --archive-bytes as printed by scripts/package_models.py, with
-  --archive-list (a `tar -tzf` listing) to confirm which run directories it holds.
+  --archive-list (a `tar -tzf` listing) to confirm which run directories it holds. An --archive
+  is refused unless it is named polypanda-models-v4.2.tar.gz and its runs/MANIFEST.json has
+  tag v4.2 (an earlier release's archive would write its own size into the README).
 
 What --apply fills: only table cells, verdict cells and number lists, copied from the inputs and
 written as the neighbouring numbers are (rates to 1 decimal like "60.4 judged modules per hour",
@@ -63,7 +65,9 @@ SEEDS = ("seed0", "seed1", "seed2")
 FINAL_SHIFTS = [2001, 2002, 2003, 2004, 2005, 2006]
 UNLOAD_SET = "unload_final_v1"
 UNLOAD_N = 300
-ARCHIVE_NAME = "polypanda-models-v4.2.tar.gz"
+TAG = "v4.2"
+ARCHIVE_NAME = f"polypanda-models-{TAG}.tar.gz"    # scripts/package_models.py --tag v4.2
+MANIFEST = "runs/MANIFEST.json"                    # its {"tag": ..., "files": ...}
 DASH = "–"                     # the en dash the docs use in ranges
 # each outcome's cells (scripts/v42_cell_report.py's C3 keys and C5 skills; configs/v42_cells.yaml
 # on v42-integration since D6 is S's): S the unload scripted, 13 cells; L the unload learned, 16
@@ -264,10 +268,26 @@ def check_unload_report(rep: dict) -> list[str]:
     return out
 
 
+def archive_tag(t: tarfile.TarFile, name: str) -> str:
+    """The tag in the archive's runs/MANIFEST.json (scripts/package_models.py writes it)."""
+    try:
+        f = t.extractfile(MANIFEST)
+        tag = json.loads(f.read().decode("utf-8")).get("tag") if f else None
+    except KeyError:
+        raise Refused(f"{name} has no {MANIFEST}: not a scripts/package_models.py "
+                      "archive") from None
+    except (ValueError, AttributeError) as exc:
+        raise Refused(f"{name}'s {MANIFEST} is not a manifest ({exc!r})") from None
+    return tag
+
+
 def load_archive(a) -> dict | None:
     sha, size, members = a.archive_sha256, a.archive_bytes, None
     if a.archive:
         p = Path(a.archive)
+        if p.name != ARCHIVE_NAME:
+            raise Refused(f"--archive {p.name} is not {ARCHIVE_NAME}: only the {TAG} model "
+                          "archive fills the write-up")
         h = hashlib.sha256()
         with p.open("rb") as f:
             for block in iter(lambda: f.read(1 << 20), b""):
@@ -279,6 +299,9 @@ def load_archive(a) -> dict | None:
         sha, size = h.hexdigest(), p.stat().st_size
         with tarfile.open(p, "r:gz") as t:
             members = t.getnames()
+            tag = archive_tag(t, p.name)
+        if tag != TAG:
+            raise Refused(f"{p.name}'s {MANIFEST} has tag {tag!r}, not {TAG!r}")
     if a.archive_list:
         listed = [x.strip() for x in Path(a.archive_list).read_text().splitlines() if x.strip()]
         if members is not None and set(listed) != set(members):
