@@ -11,8 +11,9 @@ per cell, the realized offset (truth minus the belief, after the reset) and the 
 median within `--median-tol-mm` and its p10 and p90 within `--spread-tol-mm` of 0.
 
 The defaults are the pre-registration's bias check (docs/v4_4_preregistration.md section 2,
-the text at HEAD; written against the DRAFT at 7c9c485): cells x -5, 0, +5 (z 0),
-z -4 (x 0) and x -5 / +5 with z -4; tolerances 0.3 and 0.75 mm; 20 episodes per cell.
+the text at HEAD): cells x -5, 0, +5 (z 0), z -4 (x 0) and x -5 / +5 with z -4; tolerances 0.3
+and 0.75 mm; 20 episodes per cell; the pad correction -0.8 mm ("from v4.4 it puts it at
+u - 0.8 mm"; v4.2's replay used 0).
 
 The envs (`--envs`, default both):
   place   the locked place's training env (`--env-config`, configs/cell_place_r2.yaml) for
@@ -22,20 +23,32 @@ The envs (`--envs`, default both):
           (`--env-config`'s), not place_dev_v1's: a probe draws no set's hand-off.
 
 No place is run (no policy, no script): each episode is a reset only, under belief model E (the
-belief is the episode's own, so the realized offset is truth minus belief). Episode i (the same
-in every cell and env) is the env's own draw from its training pool by
-default_rng([seed, i, DRAW_KEY]); its reset seed is seed + i (a different stream: gymnasium seeds
-the reset from the integer itself). The seed is the caller's (`--seed`, no default); every seed
-range the draft reserves is refused but the bias check's own, 780000-780199
-(polypanda.evaluation.v44_seeds). Writes only `--out` (refused if it exists).
+belief is the episode's own, so the realized offset is truth minus belief). Episode i is drawn
+once, by the place env (`--env-config`'s training pool) with default_rng([seed, i, DRAW_KEY]),
+and the same episode is reset in every cell and in both envs (section 2: "the same 20
+training-stream episodes in every cell and in both envs"; until v44-tools9 each env drew its own,
+and the two envs' target weights differ, so an episode could differ between them). Its reset seed
+is seed + i (a different stream: gymnasium seeds the reset from the integer itself). Each row
+records the episode's target, tester and base hand-off (`where`, `tester`, `handoff_i`), which
+v44_gates compares across cells and envs.
 
-  uv run python probes/replay_bias_check.py --seed <s> --pad-correction-mm <c> --out <json>
+The seed is the caller's (`--seed`, no default); every seed range v44_seeds reserves is refused
+but the bias check's own, 780000-780199. A check on those seeds is real and runs only as
+polypanda.evaluation.v44_bias allows: section 2's parameters whole (its 20 seeds the k-th block
+780000 + 20k), the approved pre-registration at HEAD, the user's GO line "bias <40-hex commit>"
+in ~/scratch/logs/v44/GO_V44 (read, never written), and the ledger's next check. A seed free of
+every range is a rehearsal (its output marked "rehearsal"). Writes only `--out` (refused if it
+exists). Runbook step 1 runs it through scripts/run_v44_bias_check.py (the seeds from the ledger,
+the spec of every check, the gate's reading).
+
+  python probes/replay_bias_check.py --seed <s> --out <json>
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 import time
 from dataclasses import replace
@@ -48,10 +61,13 @@ sys.path.insert(0, str(ROOT / "probes"))
 
 import place_gap_replay as pgr  # noqa: E402
 
+from polypanda.evaluation import v44_bias as vb  # noqa: E402
+from polypanda.evaluation import v44_ledger as vl  # noqa: E402
 from polypanda.evaluation.v44_seeds import BIAS_CHECK, check_seeds  # noqa: E402
 
-ENV_CONFIG = "configs/cell_place_r2.yaml"     # the locked place's training env (round 2)
+ENV_CONFIG = vb.ENV_CONFIG                    # the locked place's training env (round 2)
 ENVS = ("place", "script")
+PAD_CORRECTION_MM = -0.8                      # section 2: "puts it at u - 0.8 mm"
 # the draft's six cells (u_x, u_z) mm
 CELLS = ((-5.0, 0.0), (0.0, 0.0), (5.0, 0.0), (0.0, -4.0), (-5.0, -4.0), (5.0, -4.0))
 MEDIAN_TOL_MM = 0.3
@@ -160,32 +176,75 @@ def realized(env, ep: dict, seed: int) -> list[float]:
     return [round(1000.0 * float(x), 4) for x in truth - belief]
 
 
-def run(a) -> dict:
-    from polypanda.environments.cell_place import CellPlaceEnv
+def draw_episodes(seed: int, n: int, path: str, make_env=None) -> list[dict]:
+    """The n episodes of a check, drawn once by the place env (`path`'s training pool), episode i
+    on default_rng([seed, i, DRAW_KEY]): the same episodes in every cell and env (section 2)."""
+    if make_env is None:
+        from polypanda.environments.cell_place import CellPlaceEnv as make_env
+    env = make_env(env_config("place", path))
+    try:
+        return [env.draw_episode(draw_rng(seed, i)) for i in range(n)]
+    finally:
+        env.close()
+
+
+def episode_id(ep: dict) -> dict:
+    """What identifies a drawn episode in the rows: its target, tester and base hand-off."""
+    h = ep["handoff"]
+    return {"where": ep["target"]["where"], "tester": h.get("tester"), "handoff_i": h.get("i")}
+
+
+def run(a, make_env=None) -> dict:
+    if make_env is None:
+        from polypanda.environments.cell_place import CellPlaceEnv as make_env
     rows, t0 = [], time.time()
+    eps = draw_episodes(a.seed, a.n, a.env_config, make_env)
     for which in a.envs:
-        env = CellPlaceEnv(env_config(which, a.env_config))
+        env = make_env(env_config(which, a.env_config))
         try:
-            eps = [env.draw_episode(draw_rng(a.seed, i)) for i in range(a.n)]
             for ux, uz in a.cells:
                 u = [ux, 0.0, uz]
                 for i, ep in enumerate(eps):
                     e = {**ep, "handoff": pgr.moved_handoff(ep["handoff"], u, "E",
                                                             a.pad_correction_mm)}
                     rows.append({"env": which, "i": i, "reset_seed": a.seed + i,
-                                 "where": ep["target"]["where"],
-                                 "tester": ep["handoff"].get("tester"), "u_mm": u,
+                                 **episode_id(ep), "u_mm": u,
                                  "realized_mm": realized(env, e, a.seed + i)})
                 print(which, cell_key(u), f"{time.time() - t0:.0f}s", flush=True)
         finally:
             env.close()
     return {"what": "v4.4 plumbing: the place-gap replay's realized against intended in-hand "
                     "offset (reset only, belief model E; not pre-registered)",
-            "env_config": a.env_config, "envs": list(a.envs), "seed": a.seed, "n": a.n,
-            "draw": f"default_rng([seed, i, {DRAW_KEY}])", "reset_seed": "seed + i",
+            "git": git_head(), "env_config": a.env_config, "envs": list(a.envs),
+            "seed": a.seed, "n": a.n,
+            "draw": f"default_rng([seed, i, {DRAW_KEY}]) in the place env, once: the same "
+                    "episodes in every cell and env",
+            "draw_env": "place", "reset_seed": "seed + i",
             "pad_correction_mm": a.pad_correction_mm, "cells": [list(c) for c in a.cells],
+            **({"rehearsal": True} if not vb.is_real(a.seed, a.n) else {}),
+            "episodes": [{"i": i, **episode_id(ep)} for i, ep in enumerate(eps)],
             "wall_s": round(time.time() - t0),
             "summary": summarize(rows, a.median_tol_mm, a.spread_tol_mm), "rows": rows}
+
+
+def git_head() -> str | None:
+    r = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True,
+                       text=True)
+    return r.stdout.strip() or None if r.returncode == 0 else None
+
+
+def real_problems(a, text: str | None = None) -> list[str]:
+    """Why a check on the bias check's own seeds may not run (empty: it may; a rehearsal: always
+    empty): polypanda.evaluation.v44_bias.real_problems, the text read at HEAD by default."""
+    if not vb.is_real(a.seed, a.n):
+        return []
+    if text is None:
+        from polypanda.evaluation.v44_place import prereg_at_head
+        text = prereg_at_head(ROOT)
+    return vb.real_problems(seed=a.seed, n=a.n, pad_correction_mm=a.pad_correction_mm,
+                            envs=a.envs, cells=a.cells, median_tol_mm=a.median_tol_mm,
+                            spread_tol_mm=a.spread_tol_mm, env_config=a.env_config, text=text,
+                            go=Path(a.go), ledger=Path(a.ledger), root=ROOT)
 
 
 def main(argv=None) -> None:
@@ -195,10 +254,13 @@ def main(argv=None) -> None:
     p.add_argument("--cells", type=parse_cell, nargs="+", default=list(CELLS),
                    help="x,z mm each (default: the draft's six)")
     p.add_argument("--envs", nargs="+", choices=ENVS, default=list(ENVS))
-    p.add_argument("--pad-correction-mm", type=float, default=pgr.PAD_CORRECTION_MM)
+    p.add_argument("--pad-correction-mm", type=float, default=PAD_CORRECTION_MM)
     p.add_argument("--median-tol-mm", type=float, default=MEDIAN_TOL_MM)
     p.add_argument("--spread-tol-mm", type=float, default=SPREAD_TOL_MM)
     p.add_argument("--env-config", default=ENV_CONFIG)
+    p.add_argument("--go", default=str(vb.GO_FILE),
+                   help="the GO file a real check needs (line 'bias <commit>'; read only)")
+    p.add_argument("--ledger", default=str(vl.LEDGER), help="the v4.4 ledger (read only)")
     p.add_argument("--out", required=True)
     a = p.parse_args(argv)
     if a.n < 1:
@@ -207,6 +269,10 @@ def main(argv=None) -> None:
     out = Path(a.out)
     if out.exists():
         p.error(f"{out} exists")
+    bad = real_problems(a)
+    if bad:
+        print("REFUSE (the bias check's seeds, section 2):\n  " + "\n  ".join(bad))
+        return 2
     res = run(a)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, indent=1))
@@ -220,7 +286,8 @@ def main(argv=None) -> None:
                       f"{'PASS' if c['verdict'][ax] else 'FAIL'}")
     print(f"bias check (median within ±{s['median_tol_mm']} mm, p10 and p90 within "
           f"±{s['spread_tol_mm']} mm, every cell and axis): {'PASS' if s['pass'] else 'FAIL'}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

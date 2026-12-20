@@ -14,7 +14,12 @@ Collisions (section 6: "no two streams of any set, the pool or a probe collide")
 - every set's streams carry a non-empty spawn key, so none is the stream of a bare integer seed
   (the pool's 790000-799999 and every probe's reset seeds are bare seeds: `env.reset(seed=n)`);
 - every noise seed lies in [1e9, 2**31) (never a reserved reset seed, all < 1e6 or the set seeds
-  2026xxxx), unique within its set and across the sets already drawn (`noise_collisions`).
+  2026xxxx), unique within its set and across the sets already drawn (`noise_collisions`);
+- (v44-tools10) the table lists the streams a tool derives without the set file recording them
+  (`DERIVED_STREAMS`: the one-shot unload sets' `noise_present`, section 6 and section 16 S5);
+  the scripted hand-off streams' derived builder seeds (`handoff_seeds`) are distinct, in
+  [1e9, 2**31), and no noise seed of any set, and no two sets' noise seeds coincide, all computed
+  before any draw (`handoff_collisions`).
 
 The drawing (`draw_unload_set`, `draw_place_set`, `draw_chain_set`) is refused while the
 pre-registration carries a DRAFT or CANDIDATE banner or lacks its approval line
@@ -101,14 +106,32 @@ def spawn_key(stream: str) -> tuple[int, int]:
 
 
 def stream_names(spec: SetSpec) -> list[str]:
+    """The named streams the set file records (its header's `streams`)."""
     extra = ("noise_present",) if spec.present else ()
     return [f"{spec.name}/{s}" for s in (*STREAMS[spec.kind], *extra)]
 
 
+# Streams of a set that a tool derives from its set seed and a named key but the set file does not
+# record. Section 6's table: unload_final_v2's presentation noise seed of episode i "is the i-th
+# seed of the named spawn key `unload_final_v2/noise_present` under the set seed, fixed by the set
+# seed and the key before the draw (the one-shot evaluator derives it; the set file does not store
+# it)", and unload_stretch_v2's "likewise on `unload_stretch_v2/noise_present`" (section 16, S5;
+# scripts/evaluate_unload_final_v44.present_seeds). They are the set's streams all the same, so
+# section 6's collision test ("no two streams of any set, the pool or a probe collide") lists them.
+DERIVED_STREAMS = {"unload_final_v2": ("noise_present",),
+                   "unload_stretch_v2": ("noise_present",)}
+
+
+def derived_stream_names(spec: SetSpec) -> list[str]:
+    return [f"{spec.name}/{s}" for s in DERIVED_STREAMS.get(spec.name, ())]
+
+
 def stream_table(specs=None) -> list[tuple[str, int, tuple[int, int]]]:
-    """(stream name, set seed, spawn key) of every named stream of `specs` (default: SETS)."""
+    """(stream name, set seed, spawn key) of every named stream of `specs` (default: SETS): the
+    ones the set file records and the ones a tool derives (DERIVED_STREAMS)."""
     specs = SETS.values() if specs is None else specs
-    return [(name, s.seed, spawn_key(name)) for s in specs for name in stream_names(s)]
+    return [(name, s.seed, spawn_key(name)) for s in specs
+            for name in (*stream_names(s), *derived_stream_names(s))]
 
 
 def key_collisions(table) -> list[str]:
@@ -144,6 +167,99 @@ def derived_seed(seed: int, stream: str) -> int:
     [1e9, 2**31): outside every reserved range."""
     rng = np.random.default_rng(np.random.SeedSequence(seed, spawn_key=spawn_key(stream)))
     return int(rng.integers(NOISE_LOW, NOISE_HIGH))
+
+
+# --- the scripted hand-off streams (section 6) ---------------------------------------------------
+# Section 6's table: each scripted place set's "new scripted hand-off stream" (`<set>/handoffs`)
+# and each off-centre set's grid base, "the set's own scripted hand-off stream (named key
+# `<set>/grid`), made as place_dev_v2's (make_cell_place_handoffs.py --fast ...)". That v4.2
+# builder takes a plain --seed and draws hand-off i from np.random.default_rng([seed, i, k]), so
+# the stream is spent under the derived seed (`derived_seed`), not under a named spawn key. These
+# seeds are registered here so that:
+# - the builder refuses to spend one before the approval and the draw's GO (section 6's sets are
+#   drawn at G2, the runbook's `GO_V44: draw`), as every other v4.4 drawing tool does
+#   (scripts/make_cell_place_handoffs.py, `handoff_owner`);
+# - section 6's collision test covers them (`handoff_collisions`): each lies in [1e9, 2**31), so
+#   it is no reserved reset seed (v44_seeds) and no v4.2 pool seed (20261220-20261223); no two sets
+#   share one; and none is a noise seed of any set. A noise seed is spent as env.reset(seed=s),
+#   the stream of the bare seed s, and numpy pads a short entropy with zeros, so the builder's
+#   default_rng([s, 0, 0]) (hand-off 0's first draw) IS default_rng(s): a shared value would be a
+#   shared stream.
+HANDOFF_STREAM = {"place": "handoffs", "offcentre": "grid"}
+
+
+def handoff_stream(name: str) -> str | None:
+    """The set's scripted hand-off stream ("<set>/handoffs" or "<set>/grid"), None if it has
+    none."""
+    s = HANDOFF_STREAM.get(SETS[name].kind)
+    return None if s is None else f"{name}/{s}"
+
+
+def handoff_seed(name: str, seed: int | None = None) -> int:
+    """The builder's --seed for set `name`'s hand-off stream under `seed` (default: section 6's
+    set seed; a rehearsal gives its throwaway seed)."""
+    stream = handoff_stream(name)
+    if stream is None:
+        raise ValueError(f"{name} has no scripted hand-off stream")
+    return derived_seed(SETS[name].seed if seed is None else int(seed), stream)
+
+
+def handoff_seeds(specs=None) -> dict[int, str]:
+    """{the builder's --seed: its stream} for every real set with a hand-off stream."""
+    specs = SETS.values() if specs is None else specs
+    return {handoff_seed(s.name): handoff_stream(s.name) for s in specs
+            if s.kind in HANDOFF_STREAM}
+
+
+def handoff_owner(seed) -> str | None:
+    """The real v4.4 set whose hand-off stream the builder's --seed `seed` would spend, or None
+    (v4.2's pools, a rehearsal's throwaway set seed's)."""
+    try:
+        stream = handoff_seeds().get(int(seed))
+    except (TypeError, ValueError):
+        return None
+    return None if stream is None else stream.split("/")[0]
+
+
+def set_noise_seeds(specs=None) -> list[tuple[int, str]]:
+    """(noise seed, stream) of every noise stream of every set of `specs` (default: SETS), whole:
+    the recorded ones and the derived ones (DERIVED_STREAMS), each `noise_seeds(set seed, stream,
+    n)`. Fixed by the set seeds and the keys, so known before any draw."""
+    specs = SETS.values() if specs is None else specs
+    return [(x, name) for s in specs
+            for name in (*stream_names(s), *derived_stream_names(s))
+            if name.split("/")[-1].startswith("noise")
+            for x in noise_seeds(s.seed, name, s.n)]
+
+
+def handoff_collisions(specs=None) -> list[str]:
+    """Section 6's collision test for the scripted hand-off streams' seeds (the block comment
+    above) and for the sets' noise seeds among themselves: empty if none collides."""
+    from polypanda.evaluation import v44_seeds as vss
+    out = []
+    owners: dict[int, str] = {}
+    specs = list(SETS.values() if specs is None else specs)
+    for s in specs:
+        if s.kind not in HANDOFF_STREAM:
+            continue
+        d, stream = handoff_seed(s.name), handoff_stream(s.name)
+        if not NOISE_LOW <= d < NOISE_HIGH:
+            out.append(f"{stream}: derived seed {d} outside [1e9, 2**31)")
+        why = vss.reserved_by(d)
+        if why is not None:
+            out.append(f"{stream}: derived seed {d} is reserved: {why}")
+        if d in owners:
+            out.append(f"{stream} and {owners[d]}: the same derived seed {d}")
+        owners[d] = stream
+    noise: dict[int, str] = {}
+    for x, stream in set_noise_seeds(specs):
+        if x in noise:
+            out.append(f"{stream} and {noise[x]}: the same noise seed {x}")
+        noise.setdefault(x, stream)
+    for d, stream in owners.items():
+        if d in noise:
+            out.append(f"{stream}'s derived seed {d} is a noise seed of {noise[d]}")
+    return out
 
 
 def noise_collisions(new: dict, drawn: list[dict]) -> list[str]:
@@ -243,6 +359,15 @@ def go_problems(go_file: Path, key: str, root: Path = ROOT) -> list[str]:
                        capture_output=True)
     return [] if r.returncode == 0 else [f"{go_file}: {key} {want[-1][:12]} is not HEAD or an "
                                          "ancestor of it"]
+
+
+def approved_go_problems(text: str | None, go_file: Path, key: str, root: Path = ROOT
+                         ) -> list[str]:
+    """The guard the real v4.4 drawings and readings share (empty: they may run): the approved
+    pre-registration (`text`, the document at HEAD; "" or None if there is none) and the user's
+    GO line "<key> <commit>" (HEAD or an ancestor)."""
+    bad = prereg_problems(text) if text else [f"no {PREREG} at HEAD"]
+    return bad + go_problems(Path(go_file), key, root)
 
 
 def rehearsal_problems(seed: int) -> list[str]:
@@ -360,13 +485,19 @@ def draw_unload_set(spec: SetSpec, seed: int, n: int, rehearsal: bool) -> dict:
             "digest": digest_of(eps), "episodes": eps}
 
 
-def check_handoff_pool(pool: dict, want_seed: int) -> dict:
+def check_handoff_pool(pool: dict, want_seed: int, real_set: str | None = None) -> dict:
     """A place set's own hand-off pool (scripts/make_cell_place_handoffs.py --fast, its seed the
-    set's derived `handoffs` seed): its seed, the speed-matched upstream, an intact digest."""
+    set's derived `handoffs` seed): its seed, the speed-matched upstream, an intact digest; for
+    the real set (`real_set`), built by the guarded builder (its `v44_set`: the approved text and
+    the draw's GO were checked before the stream was spent)."""
     hs = pool["handoffs"]
     if pool.get("seed") != want_seed:
         raise ValueError(f"the hand-off pool's seed {pool.get('seed')} is not the set's derived "
                          f"hand-off seed {want_seed}")
+    if real_set is not None and pool.get("v44_set") != real_set:
+        raise ValueError(f"the hand-off pool records v44_set {pool.get('v44_set')!r}, not "
+                         f"{real_set!r}: not built by the guarded builder (scripts/"
+                         "make_cell_place_handoffs.py, v44-tools10)")
     if not pool.get("fast"):
         raise ValueError("the hand-off pool is not from the speed-matched scripts (--fast)")
     if digest_of(hs) != pool["digest"]:
@@ -395,7 +526,8 @@ def draw_place_set(spec: SetSpec, seed: int, n: int, rehearsal: bool, pool: dict
     """A scripted-hand-off place set: the 13 targets in turn, each episode's hand-off drawn from
     the set's own pool on the episode's own `handoffs` generator."""
     from polypanda.environments.cell_place import CellPlaceEnv
-    head = check_handoff_pool(pool, derived_seed(seed, f"{spec.name}/handoffs"))
+    head = check_handoff_pool(pool, derived_seed(seed, f"{spec.name}/handoffs"),
+                              None if rehearsal else spec.name)
     cfg = place_config(spec.stretch, pool_path)
     env = CellPlaceEnv(cfg)
     try:
@@ -471,7 +603,8 @@ def draw_offcentre_set(spec: SetSpec, seed: int, n: int, rehearsal: bool, pool: 
     from polypanda.evaluation.v44_place import grid_handoff
     n_roll, n_grid = offcentre_split(n)
     head_r = check_set_rollouts(rollouts, spec, seed, n_roll, rehearsal)
-    head_g = check_handoff_pool(pool, derived_seed(seed, f"{spec.name}/grid"))
+    head_g = check_handoff_pool(pool, derived_seed(seed, f"{spec.name}/grid"),
+                                None if rehearsal else spec.name)
     base = pool["handoffs"]
     if len(base) < n_grid:
         raise ValueError(f"the grid's base pool holds {len(base)} hand-offs, not the {n_grid} the "

@@ -10,7 +10,9 @@ The real draw (writes eval_sets/<name>.json, once):
 - only if section 6 gives the set the code's size and seed, and no noise seed of it is one of a
   set already in eval_sets/;
 - a place set (`place_{dev,final,stretch}_v2`) with its own hand-off pool (--handoffs: made by
-  scripts/make_cell_place_handoffs.py --fast --seed <the set's derived seed: --handoff-seed>);
+  scripts/make_cell_place_handoffs.py --fast --seed <the set's derived seed: --handoff-seed>,
+  which on that seed refuses without the approved text and this GO line; the real draw takes
+  only a pool that records its `v44_set`, v44-tools10);
 - an off-centre set (`place_offcentre_{dev,final}_v1`) with its roll-outs (--rollouts:
   scripts/make_place_v2_offcentre.py set-rollouts --set <name>) and its grid's base hand-offs
   (--handoffs: make_cell_place_handoffs.py --fast --seed <--handoff-seed: "<set>/grid">), and the

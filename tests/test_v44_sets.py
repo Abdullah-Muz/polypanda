@@ -45,7 +45,8 @@ APPROVED = "Approved by the user on 2027-01-02.\n\n" + SECTION6
 
 def test_every_stream_of_every_set_has_its_own_seed_and_key():
     table = vs.stream_table()
-    assert len(table) == sum(len(vs.STREAMS[s.kind]) + s.present for s in vs.SETS.values())
+    assert len(table) == sum(len(vs.STREAMS[s.kind]) + s.present
+                             + len(vs.DERIVED_STREAMS.get(s.name, ())) for s in vs.SETS.values())
     assert [s.name for s in vs.SETS.values() if s.present] == ["unload_dev_v2"]
     assert "unload_dev_v2/noise_present" in {n for n, _, _ in table}
     assert vs.key_collisions(table) == []
