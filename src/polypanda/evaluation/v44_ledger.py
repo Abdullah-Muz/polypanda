@@ -184,6 +184,19 @@ def verify_locked(st: dict, skill: str, seed: int, run_dir: Path) -> list[str]:
 
 
 # --- the state ------------------------------------------------------------------------------------
+def later_base_round(st: dict, skill: str, rnd: int) -> int:
+    """The round whose committed configs round `rnd` of `skill` builds on (section 0; §17 B7,
+    decided by the user on 2026-12-19: later rounds are not cumulative across a failed round):
+    the last round before `rnd` whose pilot was GO, else round 1. A round that ended at a NO-GO
+    pilot has its change dropped; a round whose pilot was GO keeps its change even when its
+    seeds did not lock. Round 1's configs are the floor (round 2 always builds on them)."""
+    pilots = st[skill]["pilot"]
+    for r in range(int(rnd) - 1, 1, -1):
+        if str(pilots.get(r, "")).split(" ")[0] == "GO":
+            return r
+    return 1
+
+
 def _skill_state() -> dict:
     return {"round": 1, "rounds_used": 0, "pilot": {}, "lock": {}, "status": "open"}
 
@@ -357,6 +370,9 @@ def next_steps(st: dict, have_go=lambda token: False) -> list[dict]:
                 what += " (round 2's change: the release interlock (e2))"
             elif r == 3:
                 what += " (round 3's change committed before it trains)"
+            if r > 1:
+                what += (f"; its configs are round {later_base_round(st, name, r)}'s with its one "
+                         "change (section 0, §17 B7: a NO-GO round's change is dropped)")
             step(what, go_point("pilot", name, r), f"runbook {name} pilot", "sections 0, 3, 4")
         elif s["pilot"][r].startswith("GO") and r not in s["lock"]:
             if name == "unload_v2" and p["status"] != "locked":

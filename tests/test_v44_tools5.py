@@ -49,6 +49,14 @@ def _nogo(rnd):
     return {**NOGO, "round": rnd}
 
 
+def _go(rnd):
+    return {**NOGO, "round": rnd, "verdict": "GO"}
+
+
+def _nolock(rnd):
+    return {"kind": "lock", "skill": "place_v2", "round": rnd, "verdict": "NO_LOCK"}
+
+
 def _state(*events):
     return vl.replay([BIAS, DRAWN, *events])
 
@@ -203,7 +211,9 @@ def _write_r2(repo, sheet=None):
 def _r3(repo, head, fields=("ppo.total_timesteps",), steps=1_200_000, env_extra=None):
     f2, f3 = pl.files(2), pl.files(3)
     d = _yaml(ROOT / f3["sheet_template"])
+    d["base"]["round"] = 2                     # §17 B7: on round 2's configs (its pilot GO)
     for k in ("env", "ppo", "pilot"):
+        d["base"][k] = f2[k]
         d["base"][f"{k}_sha256"] = pl.sha256_of(repo / f2[k])
     d["change"] = {"what": "rehearsal: a longer run", "fields": list(fields), "code_commit": head}
     d["approval"] = "approved by the user on 2026-12-21 (rehearsal)"
@@ -247,11 +257,12 @@ def test_round_2s_files_pass_and_each_break_is_refused(rig):
     d["horizon"] += 1
     p.write_text(yaml.safe_dump(d))
     assert any("differs in ['horizon']" in b for b in pl.repo_problems(repo, 2, None))
-    _write_r2(repo, _r2_sheet(repo, release_over_pocket_mm=4.0))
-    p.write_text(pl.implied(repo, "env").replace("release_over_pocket: 0.004",
-                                                 "release_over_pocket: 0.003"))
+    _write_r2(repo)
+    p.write_text(pl.implied(repo, "env").replace("release_over_pocket: 0.003",
+                                                 "release_over_pocket: 0.004"))
     assert any("release_over_pocket" in b for b in pl.repo_problems(repo, 2, None))
     for change, why in ((dict(release_over_pocket_mm=0.0), "over 0"),
+                        (dict(release_over_pocket_mm=4.0), "not e2's pinned 3.0 mm"),
                         (dict(why=""), "change.why")):
         (repo / pl.files(2)["sheet"]).write_text(yaml.safe_dump(_r2_sheet(repo, **change)))
         assert any(why in b for b in pl.repo_problems(repo, 2, None)), why
@@ -295,8 +306,12 @@ def test_round_3_is_a_placeholder_until_its_change_is_committed(rig):
     assert "a template" in pl.repo_problems(repo, 3, None)[0]
     d = _r3(repo, rig["head"])
     assert pl.repo_problems(repo, 3, None) == []
-    st3 = _state(_nogo(1), _nogo(2))
+    # §17 B7 (decided by the user on 2026-12-19): on round 2's configs only if round 2's pilot
+    # was GO; after a NO-GO round 2 the base is round 1 (tests/test_v44_code4.py)
+    st3 = _state(_nogo(1), _go(2), _nolock(2))
     assert pl.repo_problems(repo, 3, st3) == []
+    assert any("builds on round 1's configs, not round 2's" in b
+               for b in pl.repo_problems(repo, 3, _state(_nogo(1), _nogo(2))))
     assert any("current round is 2" in b for b in pl.repo_problems(repo, 3, _state(_nogo(1))))
     # a field the configs do not have: its code is not committed
     _r3(repo, rig["head"], fields=("env.reward.no_such_term",))
@@ -608,3 +623,78 @@ def test_the_runner_main_refuses_here_and_prints_its_plan(pp, tmp_path, capsys):
     assert rc == 2 and "REFUSE:" in out
     assert "step: low_z" in out and "step: flipped_rows" in out
     assert "then: v44_gates wrap seed0=782150 n=24" in out
+
+
+# --- §17 B7 (decided by the user on 2026-12-19): later rounds are not cumulative across a failed
+# round; a later round builds on the last round whose pilot was GO (else round 1) ----------------
+def _r3_on(repo, head, base_rnd, steps=1_200_000):
+    """Round 3's files on round `base_rnd`'s configs, its change a longer run."""
+    fb, f3 = pl.files(base_rnd), pl.files(3)
+    d = _yaml(ROOT / f3["sheet_template"])
+    d["base"]["round"] = base_rnd
+    for k in ("env", "ppo", "pilot"):
+        d["base"][k] = fb[k]
+        d["base"][f"{k}_sha256"] = pl.sha256_of(repo / fb[k])
+    d["change"] = {"what": "rehearsal: a longer run", "fields": ["ppo.total_timesteps"],
+                   "code_commit": head}
+    d["approval"] = "approved by the user on 2026-12-21 (rehearsal)"
+    d["pilot"]["steps"] = d["seeds"]["steps"] = steps
+    (repo / f3["sheet"]).write_text(yaml.safe_dump(d))
+    (repo / f3["env"]).write_text((repo / fb["env"]).read_text())
+    for k in ("ppo", "pilot"):
+        t = _yaml(repo / fb[k])
+        t["env_config"], t["total_timesteps"] = f3["env"], steps
+        (repo / f3[k]).write_text(yaml.safe_dump(t))
+    return d
+
+
+def test_b7_the_templates_name_the_base_round():
+    assert _yaml(ROOT / pl.files(2)["sheet_template"])["base"]["round"] == 1
+    base3 = _yaml(ROOT / pl.files(3)["sheet_template"])["base"]
+    for k in ("round", "env", "ppo", "pilot"):              # filled after round 2 (the ledger's)
+        assert str(base3[k]).startswith("[[AFTER ROUND 2"), k
+
+
+def test_b7_the_sheet_names_a_base_round_and_its_files(rig):
+    repo = rig["repo"]
+    d = _r2_sheet(repo)
+    assert pl.sheet_problems(d, 2) == []
+    for br in (0, 2, 3, "1", True, None):                  # round 2 builds on round 1 only
+        d["base"]["round"] = br
+        assert any(b.startswith("base.round") for b in pl.sheet_problems(d, 2)), br
+    d3 = _r3_on(repo, rig["head"], 1)
+    assert pl.sheet_problems(d3, 3) == []
+    d3["base"]["round"] = 2                                 # round 2 named, round 1's files given
+    assert any("not round 2's" in b for b in pl.sheet_problems(d3, 3))
+
+
+def test_b7_round_3_builds_on_the_last_round_whose_pilot_was_go(rig):
+    repo, head = rig["repo"], rig["head"]
+    after_nogo2 = _state(_nogo(1), _nogo(2))                # round 2 ended at a NO-GO pilot
+    after_go2 = _state(_nogo(1), _go(2), _nolock(2))        # round 2's pilot GO, its seeds NO_LOCK
+    assert vl.later_base_round(after_nogo2, "place_v2", 3) == 1
+    assert vl.later_base_round(after_go2, "place_v2", 3) == 2
+    # round 2's pilot NO-GO: its change (e2) is dropped; round 3 is round 1's configs + its own
+    _r3_on(repo, head, 1)
+    assert pl.repo_problems(repo, 3, after_nogo2) == []
+    env3 = CellPlaceConfig.from_yaml(repo / pl.files(3)["env"])
+    assert env3.release_over_pocket is None
+    assert env3 == CellPlaceConfig.from_yaml(repo / pl.files(1)["env"])
+    bad = pl.repo_problems(repo, 3, after_go2)
+    assert any("builds on round 2's configs, not round 1's" in b for b in bad), bad
+    # round 2's pilot GO (its seeds did not lock): round 3 keeps e2
+    _r3_on(repo, head, 2)
+    assert pl.repo_problems(repo, 3, after_go2) == []
+    assert CellPlaceConfig.from_yaml(repo / pl.files(3)["env"]).release_over_pocket == 0.003
+    bad = pl.repo_problems(repo, 3, after_nogo2)
+    assert any("builds on round 1's configs, not round 2's" in b for b in bad), bad
+    # e2 carried onto round 1's base after a NO-GO round 2 is a second change: refused
+    _r3_on(repo, head, 1)
+    (repo / pl.files(3)["env"]).write_text((repo / pl.files(2)["env"]).read_text())
+    bad = pl.repo_problems(repo, 3, after_nogo2)
+    assert any("beyond change.fields" in b and "release_over_pocket" in b for b in bad), bad
+    # the base's bytes are checked whichever round it is
+    _r3_on(repo, head, 1)
+    p = repo / pl.files(1)["ppo"]
+    p.write_text(p.read_text() + "\n# edited\n")
+    assert any("round 1's configs changed" in b for b in pl.repo_problems(repo, 3, after_nogo2))

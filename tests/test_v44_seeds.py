@@ -17,6 +17,7 @@ NAMED = {
     "PROBE_B": (780700, 780729),
     "BIAS_CHECK": (780000, 780199),
     "POOL_STREAMS": (790000, 799999),
+    "UNLOAD_ROUND3": (780730, 780999),          # §17 B8 (decided by the user on 2026-12-19)
 }
 BANNED = [1, 2, 3, 7, 99, 1001, 1006, 2001, 2006, 3001, 3006, 4001, 100, 119, 200, 219,
           730000, 730099, 739999, 740000, 740029, 749999, 700000, 760000, 20261290, 20261299]
@@ -47,15 +48,18 @@ def test_a_share_inside_a_named_range():
 
 def test_own_must_lie_inside_one_named_range():
     for own in ((780200, 780300), (780250, 780260), (780590, 780610), (730000, 730099),
-                (551000, 551010), (780260, 780299), (780730, 780999), (4, 99)):
+                (551000, 551010), (780260, 780299), (781020, 781999), (780700, 780740),
+                (4, 99)):
         with pytest.raises(ValueError, match="own range"):
             s.check_seeds([own[0]], own=own)
 
 
 def test_the_unassigned_gaps_stay_reserved():
-    for seed in (780260, 780299, 780490, 780499, 780730, 780999, 781020, 781999, 782300,
-                 782399):
+    for seed in (780260, 780299, 780490, 780499, 781020, 781999, 782300, 782399):
         assert "unassigned" in s.reserved_by(seed), seed
+    # §17 B8: 780730-780999, unassigned before, is unload v2 round 3's
+    for seed in (780730, 780999):
+        assert s.reserved_by(seed).startswith("v4.4 unload round-3"), seed
 
 
 @pytest.mark.parametrize("seed", BANNED)

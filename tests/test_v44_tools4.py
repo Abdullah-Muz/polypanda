@@ -90,8 +90,11 @@ def test_the_gate_templates_and_a_filled_round_2_gate():
     bad = copy.deepcopy(d)
     bad["run"] = "cell_unload_v2_r1_pilot_seed0"
     assert any("not cell_unload_v2_r2_pilot_seed0" in b for b in g.pilot_gate_problems(bad))
+    # §17 B8 (decided by the user on 2026-12-19): round 3's seeds are 780730-780999, so a round 3
+    # gate on round 2's seeds is refused, and round 3's template, filled, is read
     r3 = {**copy.deepcopy(d), "round": 3, "run": "cell_unload_v2_r3_pilot_seed0"}
-    assert any("assigns no" in b for b in g.pilot_gate_problems(r3))
+    assert any("outside round 3's 780730-780999" in b for b in g.pilot_gate_problems(r3))
+    assert g.pilot_gate_problems(_gate(3)) == []
     assert "round 1's is section 4's" in g.pilot_gate_problems({**d, "round": 1})[0]
 
 
@@ -325,6 +328,7 @@ def test_round_3_is_a_placeholder_until_its_change_is_committed(rig):
     assert "a template" in ul.repo_problems(repo, 3, None)[0]
     f2, f3 = ul.files(2), ul.files(3)
     d = _yaml(ROOT / f3["sheet_template"])
+    d["base"].update(round=2, env=f2["env"], ppo=f2["ppo"])         # §17 B7: round 2's pilot GO
     d["base"]["env_sha256"] = ul.sha256_of(repo / f2["env"])
     d["base"]["ppo_sha256"] = ul.sha256_of(repo / f2["ppo"])
     d["change"] = {"what": "rehearsal", "fields": ["reward.no_such_term"],
@@ -339,7 +343,7 @@ def test_round_3_is_a_placeholder_until_its_change_is_committed(rig):
         {**_gate(), "round": 3, "run": "cell_unload_v2_r3_pilot_seed0"}))
     bad = ul.repo_problems(repo, 3, _state(NOGO1))
     assert any("not fields of the env's config" in b for b in bad), bad
-    assert any("assigns no reset or presentation seeds" in b for b in bad), bad
+    assert any("outside round 3's 780730-780999" in b for b in bad), bad      # §17 B8
     assert any("only after place v2 locks" in b for b in bad), bad
     d["change"]["fields"] = ["reward.success"]
     (repo / f3["sheet"]).write_text(yaml.safe_dump(d))
@@ -551,3 +555,90 @@ def test_the_lock_reads_run_niced_one_at_a_time_and_never_record(lr, tmp_path, c
     res = lr.run_all(a, {}, runner=runner, count=lambda: 0)
     assert len(calls) == 11 and set(res["steps"].values()) == {"kept (finished before)"}
     assert "--kind lock --skill place_v2 --round 1" in lr.record_command(a)
+
+
+# --- §17 B7 (decided by the user on 2026-12-19): later rounds are not cumulative across a failed
+# round; a later round builds on the last round whose pilot was GO (else round 1) ----------------
+def _u_state(pilot2, lock2=None):
+    """Unload v2 at round 3 after round 2's pilot `pilot2` (and lock `lock2`), place v2 locked (a
+    stand-in state: section 4 lets round 3 run only then)."""
+    st = _state(NOGO1)
+    st["place_v2"]["status"] = "locked"
+    st["unload_v2"]["pilot"][2] = pilot2
+    if lock2:
+        st["unload_v2"]["lock"][2] = lock2
+    st["unload_v2"]["round"] = 3
+    return st
+
+
+def _u_r3_on(repo, head, base_rnd):
+    """Round 3's files on round `base_rnd`'s configs, its change a reward term's weight."""
+    fb, f3 = ul.files(base_rnd), ul.files(3)
+    d = _yaml(ROOT / f3["sheet_template"])
+    d["base"].update(round=base_rnd, env=fb["env"], ppo=fb["ppo"],
+                     env_sha256=ul.sha256_of(repo / fb["env"]),
+                     ppo_sha256=ul.sha256_of(repo / fb["ppo"]))
+    d["change"] = {"what": "rehearsal", "fields": ["reward.success"], "code_commit": head}
+    d["approval"] = "approved by the user on 2026-12-21 (rehearsal)"
+    (repo / f3["sheet"]).write_text(yaml.safe_dump(d))
+    env = _yaml(repo / fb["env"])
+    env["reward"]["success"] = float(env["reward"]["success"]) + 1.0
+    (repo / f3["env"]).write_text(yaml.safe_dump(env))
+    ppo = _yaml(repo / fb["ppo"])
+    ppo["env_config"] = f3["env"]
+    (repo / f3["ppo"]).write_text(yaml.safe_dump(ppo))
+    (repo / f3["gate"]).write_text(yaml.safe_dump(_gate(3)))
+    return d
+
+
+def test_b7_the_unload_templates_name_the_base_round():
+    assert _yaml(ROOT / ul.files(2)["sheet_template"])["base"]["round"] == 1
+    base3 = _yaml(ROOT / ul.files(3)["sheet_template"])["base"]
+    for k in ("round", "env", "ppo"):                       # filled after round 2 (the ledger's)
+        assert str(base3[k]).startswith("[[AFTER ROUND 2"), k
+
+
+def test_b7_the_unload_sheet_names_a_base_round_and_its_files(rig):
+    repo = rig["repo"]
+    d = _r2_sheet(repo)
+    assert ul.sheet_problems(d, 2) == []
+    for br in (0, 2, 3, "1", True, None):                  # round 2 builds on round 1 only
+        d["base"]["round"] = br
+        assert any(b.startswith("base.round") for b in ul.sheet_problems(d, 2)), br
+    d3 = _u_r3_on(repo, rig["head"], 1)
+    assert ul.sheet_problems(d3, 3) == []
+    d3["base"]["round"] = 2                                 # round 2 named, round 1's files given
+    assert any("not round 2's" in b for b in ul.sheet_problems(d3, 3))
+
+
+def test_b7_unload_round_3_builds_on_the_last_round_whose_pilot_was_go(rig):
+    repo, head = rig["repo"], rig["head"]
+    nogo2, go2 = _u_state("NO-GO"), _u_state("GO", "NO_LOCK")
+    assert vl.later_base_round(nogo2, "unload_v2", 3) == 1
+    assert vl.later_base_round(go2, "unload_v2", 3) == 2
+    # round 2's pilot NO-GO: its change (the narrower window) is dropped
+    _u_r3_on(repo, head, 1)
+    assert ul.repo_problems(repo, 3, nogo2) == []
+    a = CellUnloadConfig.from_yaml(repo / ul.files(3)["env"]).action
+    assert a.grip_pad is None and a.grip_low == -0.005
+    bad = ul.repo_problems(repo, 3, go2)
+    assert any("builds on round 2's configs, not round 1's" in b for b in bad), bad
+    # round 2's pilot GO (its seeds did not lock): round 3 keeps the window
+    _u_r3_on(repo, head, 2)
+    assert ul.repo_problems(repo, 3, go2) == []
+    a = CellUnloadConfig.from_yaml(repo / ul.files(3)["env"]).action
+    assert (a.grip_low, a.grip_pad) == (-0.004, 0.003)
+    bad = ul.repo_problems(repo, 3, nogo2)
+    assert any("builds on round 1's configs, not round 2's" in b for b in bad), bad
+    # the window carried onto round 1's base after a NO-GO round 2 is a second change: refused
+    _u_r3_on(repo, head, 1)
+    env = _yaml(repo / ul.files(2)["env"])
+    env["reward"]["success"] = float(env["reward"]["success"]) + 1.0
+    (repo / ul.files(3)["env"]).write_text(yaml.safe_dump(env))
+    bad = ul.repo_problems(repo, 3, nogo2)
+    assert any("beyond change.fields" in b and "action.grip" in b for b in bad), bad
+    # the base's bytes are checked whichever round it is
+    _u_r3_on(repo, head, 1)
+    p = repo / uv.PPO
+    p.write_text(p.read_text() + "\n# edited\n")
+    assert any("round 1's configs changed" in b for b in ul.repo_problems(repo, 3, nogo2))

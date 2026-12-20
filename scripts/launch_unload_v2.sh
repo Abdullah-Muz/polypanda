@@ -54,8 +54,9 @@
 # Rounds 2 and 3 (--round 2|3; section 0: one change per round, committed before it trains; the
 # ledger's round counter decides what may start): the same launcher on that round's files
 # (polypanda.training.unload_v2_later): the sheet configs/cell_unload_v2_r<R>_sheet.yaml, the env
-# configs/cell_unload_v2_r<R>.yaml and PPO configs/cell_unload_v2_r<R>_ppo.yaml (the previous
-# round's but the round's one change, its sha256 recorded), the pilot gate
+# configs/cell_unload_v2_r<R>.yaml and PPO configs/cell_unload_v2_r<R>_ppo.yaml (the base
+# round's but the round's one change, its sha256 recorded; §17 B7: the base is the last round
+# whose pilot was GO, else round 1), the pilot gate
 # configs/cell_unload_v2_r<R>_pilot_gate.yaml (written and approved before the round runs), all
 # committed; round 2's source rows committed; round 3 refused until its change's code and the
 # user's approval are in. Runs cell_unload_v2_r<R>_{pilot_seed0,seed<s>}; GO marker
@@ -110,8 +111,10 @@ if [ "$RND" = 1 ]; then
 else
   CFG=configs/cell_unload_v2_r${RND}_ppo.yaml; ENVF=configs/cell_unload_v2_r$RND.yaml
   SHEET=configs/cell_unload_v2_r${RND}_sheet.yaml; GATE=configs/cell_unload_v2_r${RND}_pilot_gate.yaml
-  if [ "$RND" = 2 ]; then BASE="configs/cell_unload_v2.yaml configs/cell_unload_v2_ppo.yaml"
-  else BASE="configs/cell_unload_v2_r2.yaml configs/cell_unload_v2_r2_ppo.yaml"; fi
+  # round 3's base is round 2's configs or round 1's (§17 B7: the last round whose pilot was GO;
+  # the sheet's base.round, checked against the ledger by unload_v2_later check): both tracked
+  BASE="configs/cell_unload_v2.yaml configs/cell_unload_v2_ppo.yaml"
+  [ "$RND" = 3 ] && BASE="$BASE configs/cell_unload_v2_r2.yaml configs/cell_unload_v2_r2_ppo.yaml"
   TRACKED="$SHEET $ENVF $CFG $GATE $BASE"
 fi
 CHILD=${V44_UNLOAD_CHILD:-0}

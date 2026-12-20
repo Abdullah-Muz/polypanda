@@ -3,18 +3,25 @@
 # longer run is a later round's one change"; "a later round's pilot takes fresh reset seeds from
 # 782400-782999, committed with its configs". The text names no round-3 change: this sheet is
 # refused (polypanda.training.place_v2_later) until the change's fields exist (its code committed
-# at change.code_commit, an ancestor of HEAD), the configs are round 2's with only those fields
-# changed, the user's approval is written, and the ledger's round counter is at round 3.
+# at change.code_commit, an ancestor of HEAD), the configs are its base round's with only those
+# fields changed, the user's approval is written, and the ledger's round counter is at round 3.
 skill: cell_place_v2
 round: 3
 preregistration: docs/v4_4_preregistration.md
-base:                               # round 2's committed configs (one change per round)
-  env: configs/cell_place_v2_r2.yaml
-  ppo: configs/cell_place_v2_r2_ppo.yaml
-  pilot: configs/cell_place_v2_r2_ppo_pilot.yaml
-  env_sha256: "[[AFTER ROUND 2: sha256 of configs/cell_place_v2_r2.yaml as committed]]"
-  ppo_sha256: "[[AFTER ROUND 2: sha256 of configs/cell_place_v2_r2_ppo.yaml as committed]]"
-  pilot_sha256: "[[AFTER ROUND 2: sha256 of configs/cell_place_v2_r2_ppo_pilot.yaml as committed]]"
+base:                               # the base round's committed configs (one change per round)
+  # §17 B7 (decided by the user on 2026-12-19): not cumulative across a failed round. Round 3
+  # builds on round 2's configs if round 2's pilot was GO, else on round 1's (a NO-GO round's
+  # change is dropped: e2 is then not in round 3). check --ledger refuses any other base.
+  round: "[[AFTER ROUND 2: 2 if round 2's pilot was GO, else 1 (v44_ledger.later_base_round)]]"
+  env: "[[AFTER ROUND 2: configs/cell_place_v2_r2.yaml if base.round is 2, else
+    configs/cell_place_v2.yaml]]"
+  ppo: "[[AFTER ROUND 2: configs/cell_place_v2_r2_ppo.yaml if base.round is 2, else
+    configs/cell_place_v2_ppo.yaml]]"
+  pilot: "[[AFTER ROUND 2: configs/cell_place_v2_r2_ppo_pilot.yaml if base.round is 2, else
+    configs/cell_place_v2_ppo_pilot.yaml]]"
+  env_sha256: "[[AFTER ROUND 2: sha256 of the base env as committed]]"
+  ppo_sha256: "[[AFTER ROUND 2: sha256 of the base PPO config as committed]]"
+  pilot_sha256: "[[AFTER ROUND 2: sha256 of the base pilot PPO config as committed]]"
 configs:
   env: configs/cell_place_v2_r3.yaml
   ppo: configs/cell_place_v2_r3_ppo.yaml

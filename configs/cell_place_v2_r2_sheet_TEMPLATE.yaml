@@ -15,6 +15,7 @@ skill: cell_place_v2
 round: 2
 preregistration: docs/v4_4_preregistration.md
 base:                               # round 1's committed configs (one change per round)
+  round: 1                          # round 2 always builds on round 1 (section 0, §17 B7)
   env: configs/cell_place_v2.yaml
   ppo: configs/cell_place_v2_ppo.yaml
   pilot: configs/cell_place_v2_ppo_pilot.yaml
@@ -29,8 +30,8 @@ change:                             # section 3, round 2's one change: e2
   what: the release interlock over the pocket (e2) - over a tray, a release also needs the module
     believed within release_over_pocket_mm of the believed pocket's centre along each of the
     believed tray's axes; the bin's rule unchanged
-  release_over_pocket_mm: "[[FOR THE USER: e2's half-width, mm ('within a few mm of the believed
-    pocket's centre'; the text gives no number). env.release_over_pocket = this / 1000]]"
+  release_over_pocket_mm: 3.0         # e2's half-width, mm, pinned (section 3; §17 B9, decided by
+  #                                     the user on 2026-12-19); env.release_over_pocket = 0.003
   why: "[[AFTER ROUND 1: the failure kinds in round 1's pilot or dev reads that the change answers
     (docs/future_place_tolerance.md (e2): a candidate 'only if (a)'s first round shows wall-top
     releases'; the pre-registration names it without that condition)]]"

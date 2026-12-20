@@ -1156,8 +1156,9 @@ def read_unload_pilot(cells: list[dict] | None, probe_a: dict | None, probe_b: d
 
 
 # a later round's pilot gate (unload v2 rounds 2 and 3; section 4: "its pilot gate written
-# before it runs"; section 6: round 2's pilot and probes on 783000-789999; round 3 has none)
-LATER_PILOT_SEEDS = {2: (783000, 789999)}
+# before it runs"; section 6: round 2's pilot and probes on 783000-789999; round 3's on
+# 780730-780999, §17 B8, decided by the user on 2026-12-19: v44_seeds.UNLOAD_ROUND3)
+LATER_PILOT_SEEDS = {2: (783000, 789999), 3: (780730, 780999)}
 GATE_PROBE_KEYS = ("n", "seed0", "tester", "min_success", "present0", "max_present_failed")
 
 

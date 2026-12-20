@@ -60,8 +60,9 @@
 # from 782400-782999 committed with its configs): the same launcher on that round's files
 # (polypanda.training.place_v2_later): the sheet configs/cell_place_v2_r<R>_sheet.yaml, the env
 # configs/cell_place_v2_r<R>.yaml, the PPO configs/cell_place_v2_r<R>_ppo.yaml and the pilot's
-# configs/cell_place_v2_r<R>_ppo_pilot.yaml (the previous round's but the round's one change, their
-# sha256 recorded), all committed; round 3 refused until its change's code and the user's
+# configs/cell_place_v2_r<R>_ppo_pilot.yaml (the base round's but the round's one change, their
+# sha256 recorded; §17 B7: the base is the last round whose pilot was GO, else round 1), all
+# committed; round 3 refused until its change's code and the user's
 # approval are in. Runs cell_place_v2_r<R>_{pilot_seed0,seed<s>}; GO marker
 # ~/scratch/logs/v44/GO_PLACE_V2_R<R> (v44_ledger.go_point); logs ~/scratch/logs/v44_place_v2_r<R>/.
 set -u
@@ -119,8 +120,10 @@ if [ "$RND" = 1 ]; then
 else
   PILOT_CFG=configs/cell_place_v2_r${RND}_ppo_pilot.yaml; SEED_CFG=configs/cell_place_v2_r${RND}_ppo.yaml
   SHEET=configs/cell_place_v2_r${RND}_sheet.yaml; ENVF=configs/cell_place_v2_r$RND.yaml
-  if [ "$RND" = 2 ]; then BASE="configs/cell_place_v2.yaml configs/cell_place_v2_ppo.yaml configs/cell_place_v2_ppo_pilot.yaml"
-  else BASE="configs/cell_place_v2_r2.yaml configs/cell_place_v2_r2_ppo.yaml configs/cell_place_v2_r2_ppo_pilot.yaml"; fi
+  # round 3's base is round 2's configs or round 1's (§17 B7: the last round whose pilot was GO;
+  # the sheet's base.round, checked against the ledger by place_v2_later check): both tracked
+  BASE="configs/cell_place_v2.yaml configs/cell_place_v2_ppo.yaml configs/cell_place_v2_ppo_pilot.yaml"
+  [ "$RND" = 3 ] && BASE="$BASE configs/cell_place_v2_r2.yaml configs/cell_place_v2_r2_ppo.yaml configs/cell_place_v2_r2_ppo_pilot.yaml"
   TRACKED="$SHEET $ENVF $SEED_CFG $PILOT_CFG $BASE configs/cell_place_v2_r1.yaml $POOL"
 fi
 TRACKED="$TRACKED $PROBES probes/place_v2_low_z.py probes/pr1_probe_ckpt.py"

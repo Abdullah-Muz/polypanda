@@ -22,6 +22,13 @@ TOLERANCE_PRESENT = (780430, 780489)     # section 8: the tolerance reading's pr
 G_SWEEP = (780500, 780599)               # section 4 item 1: G's sweep, 100 training-stream resets
 PROBE_A = (780600, 780699)               # section 4: unload v2 round 1's pilot, probe A's resets
 PROBE_B = (780700, 780729)               # section 4: probe B's resets (the drawer TB)
+# §17 B8 (decided by the user on 2026-12-19): unload v2 round 3's pilot and probes take the next
+# free block of the reserved range, the unassigned 780730-780999 (270 seeds: first fit for round
+# 1's layout of 260, after round 1's probes; no literal use outside v4.4's own files on any local
+# branch, regrep 2026-12-19). The template configs/cell_unload_v2_r3_pilot_gate_TEMPLATE.yaml lays
+# it out as round 1's: resets A 780730-780829, B 780830-780859; presentations A 780860-780959, B
+# 780960-780989 (780990-780999 spare); the committed gate decides (v44_gates.LATER_PILOT_SEEDS).
+UNLOAD_ROUND3 = (780730, 780999)
 R1_REGRIP = (781000, 781019)             # held for R1's re-grip timing (not used)
 PLACE_PILOT = (782000, 782149)           # section 3: item 2 782000-782099, the corner -782149
 PLACE_PILOT_PROBES = (782150, 782299)    # section 3: the flipped and other bin, the 100 fresh
@@ -51,7 +58,7 @@ RESERVED: tuple[tuple[int, int, str], ...] = (
     (*G_SWEEP, "v4.4 unload v2 round 1: G's sweep"),
     (*PROBE_A, "v4.4 unload v2 round-1 pilot: probe A reset seeds"),
     (*PROBE_B, "v4.4 unload v2 round-1 pilot: probe B reset seeds"),
-    (780730, 780999, "v4.4 unassigned"),
+    (*UNLOAD_ROUND3, "v4.4 unload round-3 pilot and probe streams (§17 B8)"),
     (*R1_REGRIP, "v4.4 R1 re-grip time"),
     (781020, 781999, "v4.4 unassigned"),
     (*PLACE_PILOT, "v4.4 place v2 pilot"),

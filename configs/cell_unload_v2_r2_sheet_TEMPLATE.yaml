@@ -13,6 +13,7 @@ skill: cell_unload_v2
 round: 2
 preregistration: docs/v4_4_preregistration.md
 base:                               # round 1's committed configs (one change per round)
+  round: 1                          # round 2 always builds on round 1 (section 0, §17 B7)
   env: configs/cell_unload_v2.yaml
   ppo: configs/cell_unload_v2_ppo.yaml
   env_sha256: "[[AFTER ROUND 1: sha256 of configs/cell_unload_v2.yaml as committed]]"

@@ -4,10 +4,16 @@ unload v2's rounds 2 and 3, their round sheets and the content checks scripts/la
 drawn or measured here. Round 1 is polypanda.training.unload_v2_round's.
 
 **One change per round, committed before it trains** (section 0). Each later round's configs are
-the previous round's committed configs (`base`, sha256 recorded in the sheet) with that round's
-one change and nothing else; its PPO config is the previous round's but the env path; its pilot
-is seed 0 of its configs at the same 4M steps; its seeds 0, 1, 2. The ledger's round counter
-(v44_ledger may) decides whether its pilot or seeds may start; the launcher asks it.
+its base round's committed configs (`base`: its round, and the sha256 recorded in the sheet) with
+that round's one change and nothing else; its PPO config is the base round's but the env path;
+its pilot is seed 0 of its configs at the same 4M steps; its seeds 0, 1, 2. The ledger's round
+counter (v44_ledger may) decides whether its pilot or seeds may start; the launcher asks it.
+**The base round** (§17 B7, decided by the user on 2026-12-19: later rounds are not cumulative
+across a failed round) is the last earlier round whose pilot was GO, else round 1
+(`v44_ledger.later_base_round`): a round that ended at a NO-GO pilot has its change dropped, so
+round 3 builds on round 1 (without round 2's narrower window) when round 2's pilot was NO-GO,
+and on round 2 when round 2's pilot was GO (its seeds then failed to lock). Round 2 always builds
+on round 1. The sheet's `base.round` names it; `check --ledger` refuses any other.
 
 **Round 2** (section 4): "the rest of the narrower grip window (its lower edge along the fingers,
 today -5 mm, and aimed along the pads at the camera estimate; the upper edge is round 1's G), its
@@ -29,8 +35,9 @@ the pilot's probe rows; its pilot gate written before it runs; probes on 783000-
 reward from place v2's critic at the hand-off". A placeholder: its sheet names the change's
 fields (dotted CellUnloadConfig paths), the commit holding its code and the user's approval; it
 is refused while any of them is missing, while a field does not exist in the env's config (the
-change's code is not committed), or while the env differs from round 2's anywhere else; its pilot
-gate needs seeds section 6 does not assign (refused until it does).
+change's code is not committed), or while the env differs from its base round's anywhere else.
+Its pilot gate's seeds lie in 780730-780999 (§17 B8, decided by the user on 2026-12-19:
+v44_seeds.UNLOAD_ROUND3, the next unassigned block, laid out as round 1's).
 
   python -m polypanda.training.unload_v2_later check --repo . --round 2|3 [--ledger L]
   python -m polypanda.training.unload_v2_later env --repo . --round 2   (the env round 2's
@@ -93,6 +100,29 @@ def sha256_of(path) -> str:
 
 
 # --- the sheet -----------------------------------------------------------------------------------
+B7_RULE = ("section 0, §17 B7: the last earlier round whose pilot was GO, else round 1; a NO-GO "
+           "round's change is dropped")
+
+
+def base_round_of(d: dict, rnd: int) -> int | None:
+    """The sheet's `base.round` (the round whose committed configs round `rnd` builds on), or None
+    if it is not a whole number from 1 to rnd - 1."""
+    br = (d.get("base") or {}).get("round")
+    ok = isinstance(br, int) and not isinstance(br, bool) and 1 <= br < int(rnd)
+    return br if ok else None
+
+
+def base_ledger_problems(d: dict, st: dict, rnd: int) -> list[str]:
+    """§17 B7: the sheet's base round is the one the ledger implies (later_base_round)."""
+    from polypanda.evaluation.v44_ledger import later_base_round
+    want = later_base_round(st, "unload_v2", rnd)
+    br = base_round_of(d, rnd)
+    if br == want:
+        return []
+    return [f"the ledger: round {rnd} builds on round {want}'s configs, not round {br}'s "
+            f"({B7_RULE})"]
+
+
 def sheet_problems(d: dict, rnd: int) -> list[str]:
     """What in a loaded later round's sheet disagrees with sections 0 and 4 (structure only; the
     files it names are `repo_problems`')."""
@@ -101,19 +131,25 @@ def sheet_problems(d: dict, rnd: int) -> list[str]:
         return ["the round sheet has unfilled placeholders (a template, not a sheet): "
                 + "; ".join(left)]
     bad = []
-    f, fb = files(rnd), files(rnd - 1)
+    f = files(rnd)
     if (d.get("skill"), d.get("round")) != (SKILL, rnd):
         bad.append(f"skill/round {d.get('skill')}/{d.get('round')}, not {SKILL}/{rnd}")
     if d.get("preregistration") != r1.PREREG:
         bad.append(f"preregistration {d.get('preregistration')}, not {r1.PREREG}")
     b = d.get("base") or {}
-    if (b.get("env"), b.get("ppo")) != (fb["env"], fb["ppo"]):
-        bad.append(f"base {b.get('env')} {b.get('ppo')}, not round {rnd - 1}'s {fb['env']} "
-                   f"{fb['ppo']} (one change per round, on the previous round's configs)")
+    br = base_round_of(d, rnd)
+    if br is None:
+        bad.append(f"base.round {b.get('round')!r}: the round whose committed configs round {rnd} "
+                   f"builds on, 1 to {rnd - 1} ({B7_RULE})")
+    else:
+        fb = files(br)
+        if (b.get("env"), b.get("ppo")) != (fb["env"], fb["ppo"]):
+            bad.append(f"base {b.get('env')} {b.get('ppo')}, not round {br}'s {fb['env']} "
+                       f"{fb['ppo']} (one change per round, on the base round's configs)")
     for k in ("env_sha256", "ppo_sha256"):
         v = b.get(k)
         if not (isinstance(v, str) and len(v) == 64):
-            bad.append(f"base.{k}: the previous round's committed file's full sha256")
+            bad.append(f"base.{k}: the base round's committed file's full sha256")
     c = d.get("configs") or {}
     if (c.get("env"), c.get("ppo")) != (f["env"], f["ppo"]):
         bad.append(f"configs {c.get('env')} {c.get('ppo')}, not {f['env']} {f['ppo']}")
@@ -209,8 +245,9 @@ def env_fields() -> set[str]:
 
 
 def env_problems(env, base_env, d: dict, rnd: int) -> list[str]:
-    """The round's env is the previous round's with its one change and nothing else."""
+    """The round's env is its base round's with its one change and nothing else."""
     ch = d["change"]
+    br = base_round_of(d, rnd) or rnd - 1
     if rnd == 2:
         bad = []
         if ch["grip_low_mm"] / 1000.0 >= base_env.action.grip_high:
@@ -232,19 +269,23 @@ def env_problems(env, base_env, d: dict, rnd: int) -> list[str]:
                 "not committed)"]
     diff = env_diff(env, base_env)
     if not diff:
-        return [f"{files(3)['env']} is round 2's env unchanged: round 3 has no change"]
+        return [f"{files(3)['env']} is round {br}'s env (its base) unchanged: round 3 has no "
+                "change"]
     extra = [k for k in diff if k not in fields]
-    return [f"{files(3)['env']} differs from round 2's beyond change.fields: {extra[:6]}"] \
-        if extra else []
+    return [f"{files(3)['env']} differs from round {br}'s (its base) beyond change.fields: "
+            f"{extra[:6]}"] if extra else []
 
 
-def ppo_problems(t, base_t, rnd: int) -> list[str]:
+def ppo_problems(t, base_t, rnd: int, base_rnd: int | None = None) -> list[str]:
+    """The round's PPO config is its base round's (`base_rnd`; the previous round if not given)
+    but the env path."""
+    br = base_rnd or rnd - 1
     bad = []
     if t.env_config != files(rnd)["env"]:
         bad.append(f"{files(rnd)['ppo']}: env_config {t.env_config}, not {files(rnd)['env']}")
     if replace(t, env_config=base_t.env_config) != base_t:
-        bad.append(f"{files(rnd)['ppo']} differs from round {rnd - 1}'s PPO config in more than "
-                   "the env path")
+        bad.append(f"{files(rnd)['ppo']} differs from round {br}'s PPO config (its base) in more "
+                   "than the env path")
     return bad
 
 
@@ -286,7 +327,7 @@ def repo_problems(repo, rnd: int, ledger_state: dict | None = None) -> list[str]
     if rnd not in ROUNDS:
         return [f"round {rnd}: this module checks rounds {ROUNDS} (round 1: unload_v2_round)"]
     root = Path(repo)
-    f, fb = files(rnd), files(rnd - 1)
+    f = files(rnd)
     bad: list[str] = []
     if not (root / f["sheet"]).exists():
         return [f"no {f['sheet']}" + (f" (only its template {f['sheet_template']})"
@@ -295,12 +336,16 @@ def repo_problems(repo, rnd: int, ledger_state: dict | None = None) -> list[str]
         d = load_sheet(root / f["sheet"], rnd)
     except (ValueError, yaml.YAMLError) as e:
         return [f"round sheet {f['sheet']} does not load: {e}"]
+    br = base_round_of(d, rnd)                    # load_sheet refuses a sheet without one
+    fb = files(br)
+    if ledger_state is not None:
+        bad += base_ledger_problems(d, ledger_state, rnd)
     for k in ("env", "ppo"):
         p = root / fb[k]
         if not p.exists():
-            bad.append(f"no {fb[k]} (round {rnd - 1}'s, the base)")
+            bad.append(f"no {fb[k]} (round {br}'s, the base)")
         elif sha256_of(p) != d["base"][f"{k}_sha256"]:
-            bad.append(f"{fb[k]}: sha256 is not the sheet's base (round {rnd - 1}'s configs "
+            bad.append(f"{fb[k]}: sha256 is not the sheet's base (round {br}'s configs "
                        "changed)")
 
     def load(what, fn, rel):
@@ -316,7 +361,7 @@ def repo_problems(repo, rnd: int, ledger_state: dict | None = None) -> list[str]
     if env is not None and base_env is not None:
         bad += env_problems(env, base_env, d, rnd)
     if ppo is not None and base_ppo is not None:
-        bad += ppo_problems(ppo, base_ppo, rnd)
+        bad += ppo_problems(ppo, base_ppo, rnd, br)
     gp = root / f["gate"]
     if not gp.exists():
         bad.append(f"no pilot gate {f['gate']} (section 4: written before the round runs)")

@@ -5,9 +5,15 @@ drawn or measured here. Round 1 is polypanda.training.place_v2_round's. Mirrors
 polypanda.training.unload_v2_later (docs/v4_4_code_notes_tools5.md).
 
 **One change per round, committed before it trains** (section 0). Each later round's configs are
-the previous round's committed configs (`base`, sha256 of the env, the PPO config and the pilot's
-PPO config recorded in the sheet) with that round's one change and nothing else: its env the
-previous env but the change, its PPO and pilot configs the previous ones but the env path; its
+its base round's committed configs (`base`: its round, and the sha256 of the env, the PPO config
+and the pilot's PPO config recorded in the sheet) with that round's one change and nothing else:
+its env the base env but the change, its PPO and pilot configs the base ones but the env path.
+**The base round** (§17 B7, decided by the user on 2026-12-19: later rounds are not cumulative
+across a failed round) is the last earlier round whose pilot was GO, else round 1
+(`v44_ledger.later_base_round`): a round that ended at a NO-GO pilot has its change dropped, so
+round 3 builds on round 1 when round 2's pilot was NO-GO, and on round 2 when round 2's pilot was
+GO (its seeds then failed to lock). Round 2 always builds on round 1. The sheet's `base.round`
+names it; `check --ledger` refuses any other. Its
 pilot seed 0 of its configs, its seeds 0, 1, 2 at the pilot's length (section 3: "the seeds train
 the pilot's length"); the training pool the same file with round 1's digest. The ledger's round
 counter (v44_ledger may) decides whether its pilot or seeds may start; the launcher asks it.
@@ -17,13 +23,14 @@ user 2026-12-12; section 0: "place v2's round 2 change stays the pre-named inter
 env's `release_over_pocket` (CellPlaceConfig; None before) set to the sheet's
 `change.release_over_pocket_mm` / 1000. e2 as docs/v4_2_place_r2.md section 9 item 1 names it: "the
 tray's interlock could also require the module believed within a few mm of the believed pocket's
-centre in x and y". "A few mm" is not a number: the value is the user's (the sheet's marker).
+centre in x and y". Its value is pinned at 3.0 mm (E2_RELEASE_OVER_POCKET_MM; section 3, §17 B9,
+decided by the user on 2026-12-19): the sheet must carry exactly that value.
 
 **Round 3** (section 3: "round 3's change is committed before it trains"): a placeholder. Its
 sheet names the change's fields (dotted, `env.<CellPlaceConfig field>` or `ppo.<TrainConfig
 field>`; section 3: "a longer run is a later round's one change"), the commit holding its code and
 the user's approval; refused while any is missing, while a field does not exist (its code is not
-committed), or while the configs differ from round 2's anywhere else.
+committed), or while the configs differ from its base round's anywhere else.
 
 **Its pilot** (section 3: "a later round's pilot takes fresh reset seeds from 782400-782999,
 committed with its configs"): section 3's own gate (items 1 and 2: the validations, the flipped
@@ -57,6 +64,10 @@ SKILL = "cell_place_v2"
 ROUNDS = (2, 3)
 SEEDS = r1.SEEDS
 E2_FIELD = "release_over_pocket"         # CellPlaceConfig: round 2's change (e2)
+# e2's half-width, pinned before approval (section 3; §17 B9, decided by the user on 2026-12-19):
+# the pocket's 1 mm clearance plus its 1.5 mm chamfer put the wall's flat top at about 2.5-6.5 mm
+# off centre; 3 mm blocks almost all wall-top releases and leaves 0.5 mm for in-hand belief error
+E2_RELEASE_OVER_POCKET_MM = 3.0
 PILOT_GATE = "section 3"                 # the round's pilot gate is section 3's own
 HEX40 = re.compile(r"[0-9a-f]{40}")
 HEX64 = re.compile(r"[0-9a-f]{64}")
@@ -85,6 +96,29 @@ def sha256_of(path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+B7_RULE = ("section 0, §17 B7: the last earlier round whose pilot was GO, else round 1; a NO-GO "
+           "round's change is dropped")
+
+
+def base_round_of(d: dict, rnd: int) -> int | None:
+    """The sheet's `base.round` (the round whose committed configs round `rnd` builds on), or None
+    if it is not a whole number from 1 to rnd - 1."""
+    br = (d.get("base") or {}).get("round")
+    ok = isinstance(br, int) and not isinstance(br, bool) and 1 <= br < int(rnd)
+    return br if ok else None
+
+
+def base_ledger_problems(d: dict, st: dict, rnd: int) -> list[str]:
+    """§17 B7: the sheet's base round is the one the ledger implies (later_base_round)."""
+    from polypanda.evaluation.v44_ledger import later_base_round
+    want = later_base_round(st, "place_v2", rnd)
+    br = base_round_of(d, rnd)
+    if br == want:
+        return []
+    return [f"the ledger: round {rnd} builds on round {want}'s configs, not round {br}'s "
+            f"({B7_RULE})"]
+
+
 def pilot_gate(d: dict) -> dict:
     """The sheet's pilot block as the gate v44_gates `pilot` reads it (`gate` in its spec)."""
     p = d.get("pilot") or {}
@@ -106,19 +140,25 @@ def sheet_problems(d: dict, rnd: int) -> list[str]:
         return ["the round sheet has unfilled placeholders (a template, not a sheet): "
                 + "; ".join(left)]
     bad = []
-    f, fb = files(rnd), files(rnd - 1)
+    f = files(rnd)
     if (d.get("skill"), d.get("round")) != (SKILL, rnd):
         bad.append(f"skill/round {d.get('skill')}/{d.get('round')}, not {SKILL}/{rnd}")
     if d.get("preregistration") != r1.PREREG:
         bad.append(f"preregistration {d.get('preregistration')}, not {r1.PREREG}")
     b = d.get("base") or {}
-    if (b.get("env"), b.get("ppo"), b.get("pilot")) != (fb["env"], fb["ppo"], fb["pilot"]):
-        bad.append(f"base {b.get('env')} {b.get('ppo')} {b.get('pilot')}, not round {rnd - 1}'s "
-                   f"{fb['env']} {fb['ppo']} {fb['pilot']} (one change per round, on the previous "
-                   "round's configs)")
+    br = base_round_of(d, rnd)
+    if br is None:
+        bad.append(f"base.round {b.get('round')!r}: the round whose committed configs round {rnd} "
+                   f"builds on, 1 to {rnd - 1} ({B7_RULE})")
+    else:
+        fb = files(br)
+        if (b.get("env"), b.get("ppo"), b.get("pilot")) != (fb["env"], fb["ppo"], fb["pilot"]):
+            bad.append(f"base {b.get('env')} {b.get('ppo')} {b.get('pilot')}, not round {br}'s "
+                       f"{fb['env']} {fb['ppo']} {fb['pilot']} (one change per round, on the base "
+                       "round's configs)")
     for k in ("env_sha256", "ppo_sha256", "pilot_sha256"):
         if not HEX64.fullmatch(str(b.get(k))):
-            bad.append(f"base.{k}: the previous round's committed file's full sha256")
+            bad.append(f"base.{k}: the base round's committed file's full sha256")
     c = d.get("configs") or {}
     if (c.get("env"), c.get("ppo"), c.get("pilot")) != (f["env"], f["ppo"], f["pilot"]):
         bad.append(f"configs {c.get('env')} {c.get('ppo')} {c.get('pilot')}, not {f['env']} "
@@ -152,6 +192,9 @@ def sheet_problems(d: dict, rnd: int) -> list[str]:
         if not _number(v) or not v > 0:
             bad.append(f"change.release_over_pocket_mm {v!r}: e2's half-width around the believed "
                        "pocket's centre, mm, over 0")
+        elif v != E2_RELEASE_OVER_POCKET_MM:
+            bad.append(f"change.release_over_pocket_mm {v!r}: not e2's pinned "
+                       f"{E2_RELEASE_OVER_POCKET_MM} mm (section 3, §17 B9)")
         if not ch.get("why"):
             bad.append("change.why: what in round 1 the change answers (its failure kinds)")
     else:
@@ -214,8 +257,9 @@ def _fields(d: dict, kind: str) -> list[str]:
 
 
 def env_problems(env, base_env, d: dict, rnd: int) -> list[str]:
-    """The round's env is the previous round's with its one change and nothing else."""
+    """The round's env is its base round's with its one change and nothing else."""
     rel = files(rnd)["env"]
+    br = base_round_of(d, rnd) or rnd - 1
     if rnd == 2:
         bad = []
         if getattr(base_env, E2_FIELD) is not None:
@@ -231,13 +275,15 @@ def env_problems(env, base_env, d: dict, rnd: int) -> list[str]:
         return [f"change.fields env.{unknown}: not fields of the env's config (the change's code "
                 "is not committed)"]
     extra = [k for k in diff(env, base_env) if k not in fields]
-    return [f"{rel} differs from round 2's beyond change.fields: {extra[:6]}"] if extra else []
+    return [f"{rel} differs from round {br}'s (its base) beyond change.fields: {extra[:6]}"] \
+        if extra else []
 
 
 def ppo_problems(t, base_t, d: dict, rnd: int, which: str) -> list[str]:
-    """The round's PPO (or pilot) config is the previous one's but the env path (round 3: and its
+    """The round's PPO (or pilot) config is its base round's but the env path (round 3: and its
     change's ppo fields)."""
     rel = files(rnd)[which]
+    br = base_round_of(d, rnd) or rnd - 1
     bad = []
     if t.env_config != files(rnd)["env"]:
         bad.append(f"{rel}: env_config {t.env_config}, not {files(rnd)['env']}")
@@ -247,7 +293,7 @@ def ppo_problems(t, base_t, d: dict, rnd: int, which: str) -> list[str]:
         return bad + [f"change.fields ppo.{unknown}: not fields of the PPO config"]
     extra = [k for k in diff(t, base_t) if k != "env_config" and k not in fields]
     if extra:
-        bad.append(f"{rel} differs from round {rnd - 1}'s in more than the env path"
+        bad.append(f"{rel} differs from round {br}'s (its base) in more than the env path"
                    + (" and change.fields" if fields else "") + f": {extra[:6]}")
     return bad
 
@@ -295,7 +341,7 @@ def repo_problems(repo, rnd: int, ledger_state: dict | None = None) -> list[str]
     if rnd not in ROUNDS:
         return [f"round {rnd}: this module checks rounds {ROUNDS} (round 1: place_v2_round)"]
     root = Path(repo)
-    f, fb = files(rnd), files(rnd - 1)
+    f = files(rnd)
     if not (root / f["sheet"]).exists():
         return [f"no {f['sheet']}" + (f" (only its template {f['sheet_template']})"
                                      if (root / f["sheet_template"]).exists() else "")]
@@ -303,13 +349,17 @@ def repo_problems(repo, rnd: int, ledger_state: dict | None = None) -> list[str]
         d = load_sheet(root / f["sheet"], rnd)
     except (ValueError, yaml.YAMLError) as e:
         return [f"round sheet {f['sheet']} does not load: {e}"]
+    br = base_round_of(d, rnd)                    # load_sheet refuses a sheet without one
+    fb = files(br)
     bad: list[str] = []
+    if ledger_state is not None:
+        bad += base_ledger_problems(d, ledger_state, rnd)
     for k in ("env", "ppo", "pilot"):
         p = root / fb[k]
         if not p.exists():
-            bad.append(f"no {fb[k]} (round {rnd - 1}'s, the base)")
+            bad.append(f"no {fb[k]} (round {br}'s, the base)")
         elif sha256_of(p) != d["base"][f"{k}_sha256"]:
-            bad.append(f"{fb[k]}: sha256 is not the sheet's base (round {rnd - 1}'s configs "
+            bad.append(f"{fb[k]}: sha256 is not the sheet's base (round {br}'s configs "
                        "changed)")
 
     def load(what, fn, rel):
@@ -330,7 +380,8 @@ def repo_problems(repo, rnd: int, ledger_state: dict | None = None) -> list[str]
     if rnd == 3 and env is not None and base_env is not None and all(cfg.values()) \
             and all(base.values()) and not diff(env, base_env) and not any(
             [k for k in diff(cfg[w], base[w]) if k != "env_config"] for w in ("ppo", "pilot")):
-        bad.append("round 3's configs are round 2's unchanged: round 3 has no change")
+        bad.append(f"round 3's configs are round {br}'s (its base) unchanged: round 3 has no "
+                   "change")
     steps = {"pilot": d["pilot"]["steps"], "ppo": d["seeds"]["steps"]}
     for k, want in steps.items():
         if cfg[k] is not None and cfg[k].total_timesteps != want:
