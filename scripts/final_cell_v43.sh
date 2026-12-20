@@ -21,17 +21,25 @@
 # all-RL cell's scheduler the scheduler lock's run of its seed by sha256 with the lock's Timing
 # files the cell lock's; the dev phase: binding cells, the scheduler the lock's, seeds 100-101).
 # The whole plan is checked before anything runs: one refused cell refuses the launch.
-# Memory-aware, at most MAX_JOBS shifts at once. Logs in ~/scratch/logs/v43_cell_<phase>/.
-# THE MACHINE'S JOB CAP (shared with v4.4, scripts/v43_jobcap.sh): each cell is one job (its
-# parallel shifts are its workers) and starts only with a slot, fewer than two PolyPanda jobs on the
-# machine (counted by polypanda.training.v44_jobs, whichever release started them), and the memory
-# above; until then it waits. A count that cannot be made refuses the launch.
+# Memory-aware, at most MAX_JOBS shifts asked for at once. Logs in ~/scratch/logs/v43_cell_<phase>/.
+# THE MACHINE'S JOB CAP (shared with v4.4, scripts/v43_jobcap.sh; counted by
+# polypanda.training.v44_jobs, whichever release started the jobs): each parallel shift of a cell is
+# a job of its own (§17 B2 of the v4.4 text, pending the user's approval). Before each cell,
+# jobcap_plan sets its --jobs: the fewest of MAX_JOBS (and the phase's shifts), the free slots and
+# the shifts the memory allows, so never more than the cap (2); with one slot free the cell's
+# shifts run one at a time. The cell takes that many slots at once under the shared lock
+# (`slot --slots N --no-wait`, with the memory floor); a slot found taken is planned again. With no
+# slot or memory it waits (every PLAN_POLL seconds), except while a v4.2 stage runs: then at most
+# one shift beside it, only with 7 GB available, and no waiting: the launcher stops (exit 7) and
+# keeps the results so far (rerun later with --resume-after-crash if any exists). The seeds and the
+# outputs are the same at every --jobs. A count that cannot be made refuses the launch.
 set -u
 export MUJOCO_GL=egl OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 PER_JOB_GB=2
 RESERVE_GB=3
 MAX_JOBS=3
+PLAN_POLL=${V43_PLAN_POLL:-120}
 PY=${V43_PY:-$REPO/.venv/bin/python}
 
 PHASE=""; RESUME=0; DRY=0; CELLS=""
@@ -85,7 +93,7 @@ n=$(jobcap_count)
 if [ "$n" = "?" ]; then
   say "REFUSED: the jobs on the machine cannot be counted (polypanda.training.v44_jobs)"; REFUSED=1
 else
-  say "jobs on the machine now: $n (each cell waits for fewer than $JOBCAP_CAP)"
+  say "jobs on the machine now: $n (each parallel shift is a job; at most $JOBCAP_CAP at once)"
 fi
 say "v4.3 $PHASE shifts at $(git rev-parse HEAD) (branch $(git branch --show-current)); cells: $CELLS"
 for c in $CELLS; do
@@ -104,31 +112,41 @@ done
 if [ $REFUSED = 1 ]; then say "REFUSED: nothing run"; exit 3; fi
 [ $DRY = 1 ] && { say "dry run: every check passed; nothing run"; exit 0; }
 
-wait_for_memory() {   # and a job slot seen (no lock: jobcap_run below takes the slot under the
-                      # machine's lock, with this memory floor); prints the parallel shifts
-  local need=$((PER_JOB_GB + RESERVE_GB)) avail jobs n
-  while true; do
-    avail=$(free -g | awk '/^Mem:/ {print $7}')
-    n=$(jobcap_count)
-    if [ "$avail" -ge "$need" ] && jobcap_fits "$n"; then
-      jobs=$(( (avail - RESERVE_GB) / PER_JOB_GB )); [ $jobs -gt $MAX_JOBS ] && jobs=$MAX_JOBS
-      echo $jobs; return
-    fi
-    echo "$(date '+%F %T') waiting for memory and a job slot: ${avail} GB available, ${need} GB needed; $n jobs on the machine, at most $JOBCAP_CAP at once" >> "$LOG"
-    sleep 120
-  done
+# The shifts a cell asks for: MAX_JOBS, never more than the phase's shifts (the runner forks at
+# most one per seed). jobcap_plan lowers it to the free slots and the memory, cell by cell.
+WANT=$MAX_JOBS
+NSHIFTS=$(wc -w <<< "$SEEDS"); [ "$NSHIFTS" -lt $WANT ] && WANT=$NSHIFTS
+
+stop_beside_v42() {   # $1 the cell not started, $2 why: no launcher waits beside a v4.2 stage
+  say "STOPPED before $1: $2. No launcher waits beside a v4.2 stage: nothing started, the results so far kept; rerun when there is room (with --resume-after-crash if a result of this phase exists)"
+  exit 7
 }
 
 # --- the runs (each cell once; in the foreground) --------------------------------------------
 for c in $CELLS; do
   out="$OUTDIR/${c}_$TAG.json"
   [ -f "$out" ] && continue
-  jobs=$(wait_for_memory)
-  say "START $c with $jobs parallel shifts (once it has the job slot)"
-  t0=$(date +%s)
-  JOBCAP_LABEL="$c" JOBCAP_MIN_AVAIL_MB=$(( (PER_JOB_GB + RESERVE_GB) * 1024 )) \
-    jobcap_run $PY scripts/run_v43_cell.py --cell "$c" --seeds $SEEDS --n 30 $FLAG --jobs "$jobs" --out "$out" > "$LOGDIR/$c.log" 2>&1
-  rc=$?
+  while true; do
+    st=0; jobcap_plan "$WANT" "$PER_JOB_GB" "$RESERVE_GB" || st=$?
+    if [ $st = 2 ]; then stop_beside_v42 "$c" "$JOBCAP_PLAN_WHY"; fi
+    if [ $st != 0 ]; then
+      echo "$(date '+%F %T') $c waits: $JOBCAP_PLAN_WHY" >> "$LOG"
+      sleep "$PLAN_POLL"; continue
+    fi
+    jobs=$JOBCAP_PLAN_JOBS
+    say "START $c with $jobs parallel shift(s) of $NSHIFTS ($JOBCAP_PLAN_SLOTS job slot(s), $(( JOBCAP_PLAN_FLOOR_MB / 1024 )) GB available needed$([ $JOBCAP_PLAN_V42 = 1 ] && echo '; beside a v4.2 stage'))"
+    t0=$(date +%s)
+    JOBCAP_LABEL="$c" JOBCAP_SLOTS=$JOBCAP_PLAN_SLOTS JOBCAP_NO_WAIT=1 JOBCAP_MIN_AVAIL_MB=$JOBCAP_PLAN_FLOOR_MB \
+      jobcap_run $PY scripts/run_v43_cell.py --cell "$c" --seeds $SEEDS --n 30 $FLAG --jobs "$jobs" --out "$out" > "$LOGDIR/$c.log" 2>&1
+    rc=$?
+    if [ $rc = "$JOBCAP_NO_SLOT" ] && [ ! -s "$LOGDIR/$c.log" ] && [ ! -f "$out" ]; then
+      # nothing started: the slot found the room taken under the lock (its line is in $LOG)
+      if [ $JOBCAP_PLAN_V42 = 1 ]; then stop_beside_v42 "$c" "the slot found no room"; fi
+      say "  $c not started: the slot found no room; planned again in $PLAN_POLL s"
+      sleep "$PLAN_POLL"; continue
+    fi
+    break
+  done
   say "END $c rc=$rc in $(( ($(date +%s) - t0) / 60 )) min (log $LOGDIR/$c.log)"
   tail -3 "$LOGDIR/$c.log" | cut -c1-400 | tee -a "$LOG"
   if [ $rc -ne 0 ] || [ ! -f "$out" ]; then
