@@ -260,17 +260,30 @@ def model_prediction(rules: dict, policies: dict[str, dict]) -> tuple[dict, list
 
 
 # --------------------------------------------------------------------------- the report
+def _exact_rate(res: dict, seeds: list[int]) -> float | None:
+    """The pooled rate unrounded (throughput()'s per_hour before its rounding to 2 decimals),
+    so the write-up can round a tie such as 59.85 from the real number
+    (scripts/fill_v43_writeup.py)."""
+    sh = [s for s in res["shifts"] if s["config"]["seed"] in seeds]
+    span = sum(s["kpis"]["shift_s"] for s in sh)
+    return sum(s["kpis"]["sorted"] for s in sh) / span * 3600.0 if span else None
+
+
 def _compare(a: dict, b: dict) -> dict:
     common = sorted(set(shift_seeds(a)) & set(shift_seeds(b)))
     x, y = throughput(a, common), throughput(b, common)
+    ea, eb = _exact_rate(a, common), _exact_rate(b, common)
     above = sum(x["per_shift"][s] > y["per_shift"][s] for s in common)
     exact = (100 * (x["per_hour"] / y["per_hour"] - 1)
              if x["per_hour"] and y["per_hour"] else None)
     # change_pct is rounded for reading; a bar is compared with the unrounded change
-    # (2026-12-19: rounded first, -3.004 % read "no gap" against C6's 3 %)
-    return {"shifts": common, "a": x, "b": y,
+    # (2026-12-19: rounded first, -3.004 % read "no gap" against C6's 3 %).
+    # *_exact (the write-up's tie-break, scripts/fill_v43_writeup.py): the same change and
+    # rates from the rates before their rounding to 2 decimals; reported, never a bar.
+    return {"shifts": common, "a": x, "b": y, "a_exact": ea, "b_exact": eb,
             "change_pct": round(exact, 2) if exact is not None else None,
             "change_pct_unrounded": exact,
+            "change_pct_exact": 100 * (ea / eb - 1) if ea and eb else None,
             "shifts_above": f"{above} of {len(common)}"}
 
 
@@ -309,6 +322,8 @@ def report(cells: dict[str, dict], bars: dict, dev: bool = False,
             a, b = cmp_["a"], cmp_["b"]
             out["C1"][key] = {"shifts": cmp_["shifts"], "allrl": a["per_hour"],
                               "fair": b["per_hour"], "change_pct": cmp_["change_pct"],
+                              "allrl_exact": cmp_["a_exact"], "fair_exact": cmp_["b_exact"],
+                              "change_pct_exact": cmp_["change_pct_exact"],
                               "shifts_above": cmp_["shifts_above"],
                               "met": (a["per_hour"] > b["per_hour"]) if verdicts else None}
             out["C2"][key] = {"shifts": cmp_["shifts"], "allrl": a["not_tested"],
@@ -322,6 +337,8 @@ def report(cells: dict[str, dict], bars: dict, dev: bool = False,
             row = {"shifts": cmp_["shifts"], "allrl": cmp_["a"]["per_hour"],
                    "v42_svf": cmp_["b"]["per_hour"], "change_pct": cmp_["change_pct"],
                    "change_pct_unrounded": cmp_["change_pct_unrounded"],
+                   "allrl_exact": cmp_["a_exact"], "v42_svf_exact": cmp_["b_exact"],
+                   "change_pct_exact": cmp_["change_pct_exact"],
                    "shifts_above": cmp_["shifts_above"],
                    "not_tested": [cmp_["a"]["not_tested"], cmp_["b"]["not_tested"]],
                    "gap_margin_pct": gap,
