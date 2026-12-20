@@ -400,3 +400,18 @@ Recorded in [v4_3_targets.md](v4_3_targets.md) sections 0, 1 (U9, U10; U4 marked
 4. **The video's development shift is seed 100** (decision 12's "a v4.3 development seed"; the first gap-check shift, already in the development phase), with training seed 0 as declared. Declared in `evaluation/v43_cell.py` (`VIDEO_DEV_SEED = 100`, `VIDEO_TRAINING_SEED = 0`); the video's launcher on `v43-video` (`scripts/render_cell_video.py`, not merged into this branch) already defaults to seed 100 and is to take its binding seed from that constant when merged.
 
 Recorded in [v4_3_targets.md](v4_3_targets.md) section 1 (U11-U14), sections 5.1 and 6, each with its date; pinned by `tests/test_v43_decisions.py`.
+
+### 2026-12-20: a drive between two testers that a cell lock's fit lacks (decided by the user)
+
+*Added 2026-12-20, before any v4.3 data; decided by the user on 2026-12-20. Sections 0-13 above are left as written.*
+
+Four of the v4.2 cell lock's 13 fits (27b1b08) lack a drive between two testers that their development shifts never made: `v41style_seed0` TB->TA; `v41style_seed1` TA->TC and TB->TA; `loo_pick_seed0` TB->TA; `loo_pick_seed1` TA->TC and TB->TA. dcb1c45 took such a drive as the longest drive from the PASS tray (7.05-7.575 s), the physics controller's planning rule. That is about 5 s longer than the fitted drives between testers (1.5-2.45 s) and than the same drives in those cells' own physics svf shifts (1.5 s and 2.45 s).
+
+From `ad43c1c` (the merge of v43-drive-estimate 9d4a0c6), the cell model, svf, ect and the observation take such a drive X->Y from the fit's own drives:
+- (a) the fitted Y->X (the rail drive is symmetric);
+- (b) else the fit's drives between two testers at the nearest rail distance, plus the rail time of the difference (docs/v4_2_cell.md section 18's style);
+- (c) else the longest drive from the PASS tray, as before.
+
+The loaded Timing records each such drive and its rule in `estimated`. On 27b1b08 all six take (a): TB->TA 1.60 s and TA->TC 2.35 s. In leave-one-out over the 66 fitted drives between testers, (a)'s error is at most 0.1 s. The model's svf throughput in those cells moves by +0.1 to +0.5 judged/h.
+
+The physics controller's own svf (`TestCellController.visit_time`, v4.2's) is unchanged and still plans such a drive with the fallback. The physics svf baseline is v4.2's svf as v4.2 ran it, and in these 4 cells it may choose differently from the model's svf, about once per shift. The policy's observation is the same in the model and in physics.
