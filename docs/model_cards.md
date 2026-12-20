@@ -241,6 +241,19 @@ Both warm-started from `grasp_anypose6`, 1M steps, on the development sets only 
 | Limitations | **simulation only.** Seed 1 slams most (4 of 400 one-shot, exactly at the 1 % bar; 7 of 400 on development). The fingers have no give (rigid grasp assist, as v4.0). Whether it still does v4.0's lids as well as v4.0's round 5 (D5, no forgetting) is *pending*. In the cell: *results pending (v4.1 Part III)*. Contact forces are a simulator's estimate; their size on hardware is not known |
 | Load | `from polypanda.evaluation.policies import load_run_policy; act = load_run_policy("runs/door_v3_ppo_r3_seed1@final")`; evaluate: `uv run python scripts/evaluate_door.py --policy run:runs/door_v3_ppo_r3_seed1@final --set eval_sets/door_dev_v2.json` (the run's task picks `DoorV2Env`) |
 
+## Choose which tester to serve next, and what to load there: v4.3 (TODO(v4.3 model): the locked runs)
+
+<!-- TODO(v4.3 prose): delete this banner at the v4.3 tag. The v4.3 write-up skeleton (branch v43-writeup-tools): filled by scripts/fill_v43_writeup.py from the committed model report, physics report and model archive, and by hand where it is prose (docs/v4_3_release_checklist.md). -->
+
+- **What it does:** at each decision point of the test cell (the robot free, a tester's state changed), picks the tester the robot serves next and what it loads there ([v4_3_plan.md](v4_3_plan.md) section 4). One scheduler per training seed for every cell; the cell's motions are the locked skills.
+- **Observation, action:** what a real cell controller knows, with each tester's expected visit time from the cell's Timing (`scheduling/observation.py`); a discrete choice, invalid choices masked to the env's fallback (`environments/cell_scheduler.py`). Pure PPO, no demonstrations, no initialisation from a rule.
+- **Checkpoints:** the final checkpoint of each seed's last round, as `configs/scheduler_locks.yaml` locks it: TODO(v4.3 model): the sha256 prefixes per seed.
+- **Judged** in the cell model on the final set, against each cell's bar, every cell binding ([v4_3_targets.md](v4_3_targets.md) section 5): TODO(v4.3 model): the card's verdicts.
+- **In the physics cell** (the all-RL cell): TODO(v4.3 physics): the card's C1 and C6.
+- **Scope and limitations:** TODO(v4.3 prose): the cells it was trained and judged on (the seven evaluation cells, with the leave-one-out cells for training only), the scenarios (S-45; S-v43 judged at 5 % false fails, the v4.3 tester change in the model only), the shift lengths (trained on 20-60 modules, judged at 30 and 40), and what it was never tested on.
+
+Use it with the v4.3 test cell's `scheduler="policy"` (`control/cell_scheduler.py`), on a cell whose Timing file is the cell lock's ([v4_3_targets.md](v4_3_targets.md) section 7). TODO(v4.3 release): its run directories in the v4.3 model archive (`scripts/package_models.py --tag v4.3`).
+
 ## v4.1 development runs, not adopted
 
 - **Insertion round 1** (`insertion_ppo_r1_seed{0,1,2}`): pure PPO from scratch on round 1's env, stopped by the user at about 200–250k steps when every seed hovered above the nest, never touching it or releasing. Published without checkpoints: configs and validation history only.
