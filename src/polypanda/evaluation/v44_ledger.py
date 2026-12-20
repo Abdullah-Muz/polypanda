@@ -39,6 +39,12 @@ The rules (cited by section):
        checkpoint they load against it, `verify_locked`)
   python -m polypanda.evaluation.v44_ledger may --skill S --round R --step pilot|seeds \\
       [--ledger L]        (a launcher's check: exit 0 if the rules let that step start now)
+  python -m polypanda.evaluation.v44_ledger record --kind regrep-decision --hit <id> \\
+      --decision "<the user's text>" --date YYYY-MM-DD --regrep <regrep_read.json> [--ledger L]
+      (§17 A7, the user's D2 of 2026-12-20: a seed regrep hit read as a use stops the drawing
+       until the user decides; this records that decision, dated, for one hit of the listing's
+       `stops`, before the drawing. `record --kind drawn` then accepts a hit read as a use only
+       with such a decision, and its line cites it. The code reads no meaning into the text.)
 """
 
 from __future__ import annotations
@@ -46,7 +52,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
+from datetime import date as _date
 from pathlib import Path
 
 MAX_ROUNDS = 3
@@ -69,6 +77,9 @@ KINDS = {
     "place_oneshot": ("READ",),
     "chain": ("READ",),
     "baseline": (None,),
+    # the user's dated decision on a regrep hit read as a use (§17 A7: "until the user decides";
+    # the user's D2 of 2026-12-20), recorded before the drawing; `drawn` cites it
+    "regrep-decision": (None,),
 }
 # the reading's gate (v44_gates) each kind is read from
 GATE_OF = {"bias": "bias", "pilot": "pilot", "unload_oneshot": "unload-oneshot",
@@ -205,7 +216,7 @@ def replay(events: list[dict]) -> dict:
     """The state after the ledger's lines, or ValueError at the first line the rules refuse."""
     st = {"bias": None, "bias_checks": 0, "drawn": False,
           "place_v2": _skill_state(), "unload_v2": _skill_state(),
-          "oneshots": [], "stopped": None}
+          "oneshots": [], "stopped": None, "regrep_decisions": {}}
     # section 4, revision 2: unload v2's round 1 has its own pilot; pilot 2 is not one (it was
     # read here as round 1's pilot, GO post hoc, before revision 2)
     for n, e in enumerate(events, 1):
@@ -225,6 +236,16 @@ def refusal(st: dict, e: dict) -> str | None:
         return f"verdict {v!r} is not one of {KINDS[k]}"
     if st["stopped"]:
         return f"v4.4 stopped: {st['stopped']}"
+    if k == "regrep-decision":
+        if st["drawn"]:
+            return "already drawn: a decision on a regrep hit is recorded before the drawing " \
+                   "(§17 A7)"
+        bad = regrep_decision_problems(e)
+        if bad:
+            return "; ".join(bad)
+        if e["hit"] in st["regrep_decisions"]:
+            return f"hit {e['hit']} already has the user's decision (one per hit)"
+        return None
     if k == "bias":
         if st["bias"] == "PASS":
             return "the bias check already passed (a pass ends the checks)"
@@ -235,7 +256,15 @@ def refusal(st: dict, e: dict) -> str | None:
         return "the bias check has not passed: nothing that uses moved_handoff runs and " \
                "nothing is drawn (section 2)"
     if k == "drawn":
-        return "already drawn" if st["drawn"] else None
+        if st["drawn"]:
+            return "already drawn"
+        for c in e.get("regrep_decisions") or []:
+            d = st["regrep_decisions"].get(c.get("hit")) if isinstance(c, dict) else None
+            if d is None or any(d.get(f) != c.get(f) for f in ("date", "decision")):
+                return (f"the drawing cites a decision on regrep hit "
+                        f"{c.get('hit') if isinstance(c, dict) else c!r} that the ledger does not "
+                        "hold")
+        return None
     if not st["drawn"]:
         return "the sets and the pool are not drawn and committed (section 0: sets before the " \
                "skill they measure trains; section 3: the pool's digest before the pilot)"
@@ -290,6 +319,10 @@ def refusal(st: dict, e: dict) -> str | None:
 
 def apply(st: dict, e: dict) -> None:
     k, v = e["kind"], e.get("verdict")
+    if k == "regrep-decision":
+        st["regrep_decisions"][e["hit"]] = {f: e.get(f) for f in ("date", "decision", "number",
+                                                                   "path", "regrep")}
+        return
     if k == "bias":
         st["bias_checks"] += 1
         st["bias"] = v
@@ -494,13 +527,68 @@ def _is_ancestor(repo: Path, a: str, b: str) -> bool | None:
     return {0: True, 1: False}.get(r.returncode)
 
 
-def regrep_problems(regrep: dict, ref: str, repo: Path = REPO) -> list[str]:
+HIT_ID_RE = re.compile(r"^[0-9a-f]{12}$")     # v44_seed_regrep.hit_id
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def regrep_decision_problems(e: dict, today: _date | None = None) -> list[str]:
+    """Why ledger line `e` is not a well-formed decision of the user's on a regrep hit read as a
+    use (empty: it is): `hit` a regrep hit id (12 hex), `decision` the user's text (one non-empty
+    line), `date` a real YYYY-MM-DD (with `today`, not after it). Anything else is refused, not
+    guessed (the user's D2, 2026-12-20)."""
+    bad = []
+    if not isinstance(e.get("hit"), str) or not HIT_ID_RE.match(e["hit"]):
+        bad.append(f"--hit {e.get('hit')!r} is not a regrep hit id (12 hex, the listing's `id`)")
+    dec = e.get("decision")
+    if not isinstance(dec, str) or not dec.strip() or "\n" in dec or "\r" in dec:
+        bad.append("--decision is the user's decision as one non-empty line")
+    d = e.get("date")
+    try:
+        when = _date.fromisoformat(d) if isinstance(d, str) and DATE_RE.match(d) else None
+    except ValueError:
+        when = None
+    if when is None:
+        bad.append(f"--date {d!r} is not a date YYYY-MM-DD")
+    elif today is not None and when > today:
+        bad.append(f"--date {d} is after today ({today.isoformat()})")
+    return bad
+
+
+def regrep_hit_problems(regrep: dict, hit: str) -> list[str]:
+    """Why `hit` is not a hit read as a use on `regrep` (scripts/v44_seed_regrep.py --record's
+    output; empty: it is): a decision names exactly such a hit, never a guess."""
+    if not isinstance(regrep, dict) or not str(regrep.get("what", "")).startswith(REGREP_WHAT):
+        return ["--regrep: not the seed regrep's output (scripts/v44_seed_regrep.py)"]
+    rd = regrep.get("readings")
+    stops = rd.get("stops") if isinstance(rd, dict) else None
+    if not isinstance(stops, list) or not any(isinstance(h, dict) and h.get("id") == hit
+                                              for h in stops):
+        return [f"--regrep: hit {hit} is not among the listing's hits read as a use (`stops`)"]
+    return []
+
+
+def _commits_between(repo: Path, a: str, b: str) -> list[str] | None:
+    """The commits after `a` up to `b` in `repo` (`git log --oneline a..b`), None if git cannot
+    tell."""
+    import subprocess
+    try:
+        r = subprocess.run(["git", "-C", str(repo), "log", "--format=%h %s", f"{a}..{b}"],
+                           capture_output=True, text=True)
+    except OSError:
+        return None
+    return r.stdout.splitlines() if r.returncode == 0 else None
+
+
+def regrep_problems(regrep: dict, ref: str, repo: Path = REPO,
+                    decisions: dict | None = None) -> list[str]:
     """Why `regrep` (scripts/v44_seed_regrep.py --record's output) does not show the seed regrep
     read before the drawing at `ref` (empty: it does). Section 11 ("Every seed regrepped as unused
     at the drawing commit") and §17 A7 ("a hit read as a use stops that set's drawing until the
     user decides"; the reading recorded "before the set it concerns is drawn"): the user's
-    readings recorded on the listing, every hit read (none unread), none read as a use, and the
-    listing's drawing commit `ref` itself or an ancestor of it (v44-code5, the final check's S5)."""
+    readings recorded on the listing, every hit read (none unread), every hit read as a use
+    decided by the user (a dated `regrep-decision` line in the ledger, `decisions` by hit id; the
+    user's D2 of 2026-12-20), and the listing's drawing commit `ref` itself or an ancestor of it
+    (v44-code5, the final check's S5)."""
     if not isinstance(regrep, dict) or not str(regrep.get("what", "")).startswith(REGREP_WHAT):
         return ["--regrep: not the seed regrep's output (scripts/v44_seed_regrep.py)"]
     rd = regrep.get("readings")
@@ -512,10 +600,18 @@ def regrep_problems(regrep: dict, ref: str, repo: Path = REPO) -> list[str]:
     if rd.get("complete") is not True or counts.get("unread", 1) != 0:
         bad.append(f"--regrep: {counts.get('unread', '?')} hit(s) unread: every hit is read "
                    "before the drawing (§17 A7)")
-    if rd.get("stops"):
-        bad.append(f"--regrep: {len(rd['stops'])} hit(s) read as a use, e.g. "
-                   f"{rd['stops'][0].get('number')} at {rd['stops'][0].get('path')}: the drawing "
-                   "stops until the user decides (§17 A7)")
+    stops = rd.get("stops") or []
+    if not isinstance(stops, list):
+        stops = [stops]
+    undecided = [h if isinstance(h, dict) else {} for h in stops
+                 if not isinstance(h, dict) or h.get("id") not in (decisions or {})]
+    if undecided:
+        h = undecided[0]
+        bad.append(f"--regrep: {len(undecided)} hit(s) read as a use with no dated decision of "
+                   f"the user's, e.g. {h.get('number')} at {h.get('path')} (id {h.get('id')}): "
+                   "the drawing stops until the user decides (§17 A7); record it first with "
+                   "`v44_ledger record --kind regrep-decision --hit <id> --decision \"<text>\" "
+                   "--date YYYY-MM-DD --regrep <this file>`")
     d = str(regrep.get("drawing_commit") or "")
     if rd.get("drawing_commit") not in (None, d):
         bad.append("--regrep: the readings' drawing commit is not the listing's")
@@ -557,6 +653,9 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--regrep", type=Path, help="`drawn`: the seed regrep with the user's readings "
                                                "(scripts/v44_seed_regrep.py --record's output)")
     r.add_argument("--repo", type=Path, default=REPO, help="`drawn`: the repo --ref is in")
+    r.add_argument("--hit", help="`regrep-decision`: the regrep hit's id (the listing's `id`)")
+    r.add_argument("--decision", help="`regrep-decision`: the user's decision, one line")
+    r.add_argument("--date", help="`regrep-decision`: the decision's date, YYYY-MM-DD")
     m = sub.add_parser("may", help="whether the rules let a skill's pilot or seeds start now")
     m.add_argument("--ledger", type=Path, default=LEDGER)
     m.add_argument("--skill", choices=SKILLS, required=True)
@@ -579,7 +678,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if a.cmd == "status":
         print(json.dumps({k: st[k] for k in ("bias", "bias_checks", "drawn", "stopped",
-                                             "oneshots")}, indent=1))
+                                             "oneshots", "regrep_decisions")}, indent=1))
         for name in SKILLS:
             x = st[name]
             print(f"{name}: {x['status']}, round {x['round']}, rounds used {x['rounds_used']}/"
@@ -595,7 +694,37 @@ def main(argv: list[str] | None = None) -> int:
         if st["stopped"]:
             print(f"STOPPED: {st['stopped']}")
         return 0
-    if a.kind == "drawn":
+    given = [f"--{f}" for f in ("hit", "decision", "date") if getattr(a, f) is not None]
+    if a.kind != "regrep-decision" and given:
+        print(f"REFUSE: {', '.join(given)} are `regrep-decision`'s, not `{a.kind}`'s")
+        return 2
+    if a.kind == "regrep-decision":
+        others = [f"--{f}" for f in ("reading", "ref", "runs", "skill", "round")
+                  if getattr(a, f) is not None]
+        if others:
+            print(f"REFUSE: {', '.join(others)} are not `regrep-decision`'s")
+            return 2
+        if a.regrep is None:
+            print("REFUSE: `regrep-decision` needs --regrep <the seed regrep with the user's "
+                  "readings>: the hit is one of its hits read as a use")
+            return 2
+        e = {"kind": "regrep-decision", "verdict": None, "hit": a.hit, "decision": a.decision,
+             "date": a.date}
+        bad = regrep_decision_problems(e, today=_date.today())
+        if not bad:
+            try:
+                raw = a.regrep.read_bytes()
+                regrep = json.loads(raw)
+                bad = regrep_hit_problems(regrep, a.hit)
+            except (OSError, ValueError) as exc:
+                bad = [f"--regrep {a.regrep}: {exc}"]
+        if bad:
+            print("REFUSE:\n  " + "\n  ".join(bad))
+            return 2
+        h = next(h for h in regrep["readings"]["stops"] if h.get("id") == a.hit)
+        e.update({"number": h.get("number"), "path": h.get("path"), "regrep": str(a.regrep),
+                  "regrep_sha256": hashlib.sha256(raw).hexdigest()[:16]})
+    elif a.kind == "drawn":
         if not a.ref:
             print("REFUSE: `drawn` needs --ref <the drawing commit>")
             return 2
@@ -605,7 +734,8 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         try:
             raw = a.regrep.read_bytes()
-            bad = regrep_problems(json.loads(raw), a.ref, a.repo)
+            regrep = json.loads(raw)
+            bad = regrep_problems(regrep, a.ref, a.repo, st["regrep_decisions"])
         except (OSError, ValueError) as exc:
             bad = [f"--regrep {a.regrep}: {exc}"]
         if bad:
@@ -613,6 +743,20 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         e = {"kind": "drawn", "verdict": None, "ref": a.ref, "regrep": str(a.regrep),
              "regrep_sha256": hashlib.sha256(raw).hexdigest()[:16]}
+        cited = sorted({h["id"] for h in regrep["readings"].get("stops") or []})
+        if cited:              # every hit read as a use has the user's dated decision: cited
+            e["regrep_decisions"] = [{"hit": i, "date": st["regrep_decisions"][i]["date"],
+                                      "decision": st["regrep_decisions"][i]["decision"]}
+                                     for i in cited]
+            for c in e["regrep_decisions"]:
+                print(f"hit {c['hit']} read as a use: the user's decision of {c['date']}: "
+                      f"{c['decision']}")
+        between = _commits_between(a.repo, str(regrep["drawing_commit"]), a.ref)
+        if between is not None:       # the review's M4: the commits since the regrep, shown
+            e["regrep_commits_to_ref"] = len(between)
+            print(f"the regrep's drawing commit is {len(between)} commit(s) before --ref"
+                  + "".join(f"\n  {c}" for c in between[:20])
+                  + ("\n  ..." if len(between) > 20 else ""))
     else:
         if a.reading is None:
             print(f"REFUSE: `{a.kind}` is recorded from its reading (--reading)")
