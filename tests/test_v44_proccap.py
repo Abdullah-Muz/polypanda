@@ -89,14 +89,16 @@ def test_what_is_not_a_job(args):
 
 # --- each job once ------------------------------------------------------------------------------
 def test_uv_run_and_its_python_child_count_once():
-    """The v4.2 dev stage as it runs: bash -> uv run -> the .venv's Python -> three forked shift
-    workers (same command line): one job."""
+    """The v4.2 dev stage as it runs: bash -> uv run -> the .venv's Python -> three forked shifts
+    (same command line): the wrapper never, the forks each a job (§17 B2, pending the user's
+    approval; one job, the runner, before it), the runner alone one job while it has none."""
     cmd = "scripts/run_v42_cell.py --cell v41style_seed0 --seeds 4 5 6 --n 30 --jobs 3"
     procs = [P(100, 1, "bash -l scripts/dev_cell_v42.sh --cells fair v42_seed0", PP),
              P(101, 100, f"uv run python {cmd}", PP),
              P(102, 101, f"{VENV} {cmd}", PP),
              *(P(103 + k, 102, f"{VENV} {cmd}", PP) for k in range(3))]
-    assert pids(procs) == [102]
+    assert pids(procs) == [103, 104, 105]
+    assert pids(procs[:3]) == [102]
 
 
 def test_time_wrapper_and_vecenv_workers_count_with_their_training():
