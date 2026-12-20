@@ -178,7 +178,8 @@ def test_every_runners_preflight_reads_the_rule(mod):
 # --- S4: scripts/v44_slot.sh (the launchers, the hand-run steps, the readings) --------------------
 def _env(tmp_path) -> dict:
     return {**os.environ, "PYTHONPATH": f"{ROOT / 'src'}:{ROOT / 'scripts'}",
-            vj.LOCK_ENV: str(tmp_path / "jobslot.lock"), "OMP_NUM_THREADS": "1"}
+            vj.LOCK_ENV: str(tmp_path / "jobslot.lock"), "OMP_NUM_THREADS": "1",
+            vr.TEST_ENV: "1"}
 
 
 def wrapped(tmp_path, listing: str, *opts: str, cmd=None, avail="100000"):
@@ -312,7 +313,7 @@ def test_a_crashed_pilot_is_rerun_from_scratch_under_the_users_go(tmp_path):
     rc, out = p1.dry(r, "rerun", "--run", PILOT)
     assert rc == 0, out
     assert f"ok: {PILOT} crashed: " in out and "the user's GO for rerun 1 of" in out
-    assert f"first: mv {r['runs']}/{PILOT} {r['runs']}/{PILOT}.crashed1" in out
+    assert f"first: mv -n -T {r['runs']}/{PILOT} {r['runs']}/{PILOT}.crashed1" in out
     assert f"--seed 0 --name {PILOT} --runs-dir" in out                  # the same seed
     assert "configs/cell_place_v2_ppo_pilot.yaml" in out                 # the same config
     assert (r["runs"] / PILOT).exists() and not (r["logs"] / "reruns.log").exists()   # dry

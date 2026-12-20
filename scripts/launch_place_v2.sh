@@ -30,12 +30,15 @@
 # config, logged in its round's doc"; nothing is rerun because of its result): one run of a mode
 # launched before (<mode>.started), at the same commit (HEAD = the launch's), the same config and
 # seed, from scratch, only if it has no final_model.zip: either crashed (its run dir without
-# final_model.zip) or never started (its run dir absent: NOT STARTED beside a v4.2 stage, or the
-# chain stopped). Needs the GO marker's lines as the mode's, plus one line `rerun NAME <40-hex
-# commit: HEAD>` per rerun of NAME (the k-th rerun needs k such lines), no place v2 training and no
-# launch of this round running. The crashed run dir is moved aside to $RUNS/NAME.crashed<k> and its
-# log to $HERE/NAME.crashed<k>.log, both logged in $HERE/reruns.log and chain.log; the line for
-# the round's doc is printed (the user's step). A rerun pilot runs its probes after, as the pilot.
+# final_model.zip), crashed before its run dir (no run dir, its last chain event a `train ended
+# exit`: train.py died before making it) or never started (its run dir absent: NOT STARTED beside
+# a v4.2 stage, or the chain stopped). Needs the GO marker's lines as the mode's, plus one line
+# `rerun NAME <40-hex commit: HEAD>` per rerun of NAME (the k-th rerun needs k such lines), no
+# place v2 training and no launch of this round running. The crashed run dir is moved aside to
+# $RUNS/NAME.crashed<k>; the earlier log, whenever non-empty (its traceback, even with no run
+# dir), to $HERE/NAME.crashed<k>.log (crashed) or NAME.before_rerun<k>.log (never started), never
+# over an existing file (mv -n; refused if the target exists); both logged in $HERE/reruns.log and
+# chain.log; the line for the round's doc is printed (the user's step). A rerun pilot runs its probes after, as the pilot.
 #
 # pilot: configs/cell_place_v2_ppo_pilot.yaml, seed 0, run cell_place_v2_r1_pilot_seed0; then,
 #        once it has its final checkpoint, the pilot's probes and its gate reading
@@ -178,6 +181,15 @@ njobs() {       # the jobs on the machine (polypanda.training.v44_jobs; $1 the p
   [[ "$n" =~ ^[0-9]+$ ]] && echo "$n" || echo "?"
 }
 PLAN_WHY=""
+# the plan's stdout (never its stderr), eval'd only if every line is a PLAN_*=<shlex-quoted>
+# assignment (the review's M2: a Python warning is never run as shell)
+PLAN_LINE_RE="^PLAN_[A-Z0-9_]+=([A-Za-z0-9@%+=:,./_-]*|'([^']|'\"'\"')*')\$"
+plan_eval() {
+  local l
+  [ -n "$1" ] || return 1
+  while IFS= read -r l; do [[ $l =~ $PLAN_LINE_RE ]] || return 1; done <<< "$1"
+  eval "$1"
+}
 wait_plan() {   # the user's rule and the cap (polypanda.training.v44_v42rule plan): 0 a slot now;
   local out st  # 1 a v4.2 stage runs and there is no room beside it (PLAN_WHY): stop, never wait;
   while :; do   # with no v4.2 stage and no slot, wait (a first wait: slot() plans again itself)
@@ -185,7 +197,7 @@ wait_plan() {   # the user's rule and the cap (polypanda.training.v44_v42rule pl
             plan --shell --per-mb $PER_RUN_MB --reserve-mb $RESERVE_MB "${JOBPAT[@]}" 2> /dev/null < /dev/null)
     st=$?
     PLAN_STATUS=""; PLAN_WHY="the plan cannot be made (polypanda.training.v44_v42rule)"
-    case $st in 0|1|2) eval "$out" ;; *) return 1 ;; esac
+    case $st in 0|1|2) plan_eval "$out" || { PLAN_WHY="the plan's output is not PLAN_* assignments"; return 1; } ;; *) return 1 ;; esac
     [ "$PLAN_STATUS" = 0 ] && return 0
     [ "$PLAN_STATUS" = 2 ] && return 1
     log "waiting for a slot: $PLAN_WHY"; sleep 120
@@ -257,7 +269,7 @@ fi
 
 # --- the checks -----------------------------------------------------------------------------------
 FAIL=0
-CHECKLOG=$(mktemp); trap 'rm -f "$CHECKLOG"' EXIT   # kept in $HERE only on a launch
+CHECKLOG=$(mktemp); trap 'rm -f "$CHECKLOG" "$CHECKLOG.plan"' EXIT   # kept in $HERE only on a launch
 say() { echo "$(date '+%F %T') $*" | tee -a "$CHECKLOG"; }
 bad() { say "  REFUSE: $*"; FAIL=1; }
 ok() { say "  ok: $*"; }
@@ -268,7 +280,7 @@ say "place v2 round $RND, $MODE${RERUN:+ $RERUN}$([ $DRY = 1 ] && echo ' (DRY RU
 case "$HERE" in */v42_*|*/v43_*) say "REFUSED: the logs dir $HERE is an earlier release's"; exit 3 ;; esac
 
 # GO marker, run-once
-WANT=""; WANT_PR=""; RERUN_K=0
+WANT=""; WANT_PR=""; RERUN_K=0; OLDLOG=""
 if [ -f "$GO" ]; then
   ok "marker $GO"
   WANT=$(awk -v s="$ORIG" '$1 == s {print $2}' "$GO" | tail -1)
@@ -295,11 +307,24 @@ if [ "$MODE" = rerun ]; then   # section 0: a crashed training rerun from scratc
   elif [ -e "$RUNS/$RERUN" ]; then
     ok "$RERUN crashed: $RUNS/$RERUN has no final_model.zip ($(grep -E " $RERUN (train ended|NO final_model)" "$CHAIN" 2>/dev/null | tail -1 | cut -c1-120)); moved aside to $RERUN.crashed$RERUN_K at the launch"
     RERUN_STATE=crashed
-  else
-    ok "$RERUN never started ($(grep -E " $RERUN NOT STARTED" "$CHAIN" 2>/dev/null | tail -1 | cut -c1-160)): started now, as launched"
-    RERUN_STATE="never started"
+  else   # no run dir: crashed before train.py made it (its last event a train end), else never started
+    last=$(grep -E " $RERUN (train ended exit|NOT STARTED)|RERUN: rerun [0-9]+ of $RERUN \(" "$CHAIN" 2>/dev/null | tail -1)
+    case "$last" in
+      *" $RERUN train ended exit"*)
+        ok "$RERUN crashed before its run dir ($(echo "$last" | cut -c1-120)): started again from scratch"
+        RERUN_STATE="crashed before its run dir" ;;
+      *)
+        ok "$RERUN never started ($(grep -E " $RERUN NOT STARTED" "$CHAIN" 2>/dev/null | tail -1 | cut -c1-160)): started now, as launched"
+        RERUN_STATE="never started" ;;
+    esac
   fi
   [ -e "$RUNS/$RERUN.crashed$RERUN_K" ] && bad "$RUNS/$RERUN.crashed$RERUN_K exists"
+  OLDLOG=""   # the earlier attempt's log (its traceback) is kept, never truncated by the rerun
+  if [ -s "$HERE/$RERUN.log" ]; then
+    case "$RERUN_STATE" in crashed*) OLDLOG=$HERE/$RERUN.crashed$RERUN_K.log ;; *) OLDLOG=$HERE/$RERUN.before_rerun$RERUN_K.log ;; esac
+    [ -e "$OLDLOG" ] && bad "$OLDLOG exists: the earlier log is never overwritten" \
+      || ok "its log $HERE/$RERUN.log kept: moved aside to $OLDLOG at the launch"
+  fi
   others=$(ps -eo pid=,ppid=,args= | awk -v me=$$ '$1 != me && $2 != me && $0 ~ /launch_place_v2\.sh (pilot|seeds|rerun)( |$)/' | grep -v ' awk ' | head -2)
   [ -z "$others" ] && ok "no launch of place v2 running" || bad "a place v2 launch is running: $(echo "$others" | tr '\n' ';' | cut -c1-200)"
 else
@@ -437,10 +462,14 @@ if [ -n "$PY" ]; then
     popt=(--want "$ATONCE" --per-mb $PER_RUN_MB --reserve-mb $RESERVE_MB)
     [ -n "$PS_OVERRIDE" ] && popt+=(--ps "$PS_OVERRIDE")
     [ -n "$MEM_OVERRIDE" ] && popt+=(--avail-mb "$avail")
-    pout=$(PYTHONPATH="$REPO/src" nice -n 19 "$PY" -m polypanda.training.v44_v42rule plan --shell "${popt[@]}" "${JOBPAT[@]}" 2>&1 < /dev/null)
+    pout=$(PYTHONPATH="$REPO/src" nice -n 19 "$PY" -m polypanda.training.v44_v42rule plan --shell "${popt[@]}" "${JOBPAT[@]}" 2> "$CHECKLOG.plan" < /dev/null)
     pst=$?
     PLAN_STATUS=""; PLAN_V42=""; PLAN_JOBS=0; PLAN_WHY=""
-    case $pst in 0|1|2) eval "$pout" ;; *) bad "the v4.2 rule cannot be read (polypanda.training.v44_v42rule): $(echo "$pout" | tail -1)" ;; esac
+    case $pst in
+      0|1|2) plan_eval "$pout" || bad "the v4.2 rule's output is not PLAN_* assignments (polypanda.training.v44_v42rule): $(echo "$pout" | head -1 | cut -c1-160)" ;;
+      *) bad "the v4.2 rule cannot be read (polypanda.training.v44_v42rule): $(tail -1 "$CHECKLOG.plan")" ;;
+    esac
+    rm -f "$CHECKLOG.plan"
     if [ "$PLAN_V42" = 1 ]; then
       if [ "$PLAN_STATUS" = 2 ]; then
         bad "a v4.2 stage runs: $PLAN_WHY; nothing starts beside it now and nothing waits (the user's rule: at most one v4.3/v4.4 job beside a v4.2 stage, 7 GB available, no launcher left waiting)"
@@ -461,7 +490,10 @@ fi
 say "the commands (from $REPO, PYTHONPATH=$REPO/src, nice $NICE; each after a slot: < $MAX_TRAININGS jobs, $(gb $((PER_RUN_MB + RESERVE_MB))) GB available, beside a v4.2 stage one job and 7 GB, planned (v44_v42rule) and started under the machine's slot lock):"
 cmd() { echo "    PYTHONPATH=$REPO/src bash scripts/v44_slot.sh --no-wait --python .venv/bin/python --label $3 --log $CHAIN --per-mb $PER_RUN_MB --reserve-mb $RESERVE_MB${JOBARG[*]:+ ${JOBARG[*]}} -- nice -n $NICE /usr/bin/time -v .venv/bin/python scripts/train.py --config $1 --seed $2 --name $3 --runs-dir $RUNS > $HERE/$3.log 2>&1 < /dev/null"; }
 if [ "$MODE" = rerun ]; then
-  [ "${RERUN_STATE:-}" = crashed ] && echo "  first: mv $RUNS/$RERUN $RUNS/$RERUN.crashed$RERUN_K; mv $HERE/$RERUN.log $HERE/$RERUN.crashed$RERUN_K.log (logged in $HERE/reruns.log)"
+  first=""
+  [ "${RERUN_STATE:-}" = crashed ] && first="mv -n -T $RUNS/$RERUN $RUNS/$RERUN.crashed$RERUN_K"
+  [ -n "${OLDLOG:-}" ] && first="${first:+$first; }mv -n $HERE/$RERUN.log $OLDLOG"
+  [ -n "$first" ] && echo "  first: $first (logged in $HERE/reruns.log)"
   cmd $RCFG $RSEED $RERUN
   [ "$ORIG" = pilot ] && echo "  then: PYTHONPATH=$REPO/src .venv/bin/python $PROBES --run $RUNS/$PILOT_RUN --round $RND --out-dir $HERE/pilot_probes --nice $NICE > $HERE/pilot_probes.log 2>&1"
 elif [ "$MODE" = pilot ]; then
@@ -484,10 +516,15 @@ if [ "$MODE" = rerun ]; then   # section 0: from scratch, the crashed run moved 
   ( set -o noclobber; echo "$(date '+%F %T') rerun $RERUN_K of $RERUN ($RERUN_STATE) at $HEAD ($BRANCH, $REPO) prereg $PR nice $NICE" > "$RSTARTED" ) 2>/dev/null \
     || { say "REFUSED: $RSTARTED appeared meanwhile"; exit 3; }
   note="rerun $RERUN_K of $RERUN ($RERUN_STATE) at $HEAD, seed $RSEED, config $RCFG, from scratch"
+  if [ -n "$OLDLOG" ]; then   # the earlier log first (SF1: kept even with no run dir; mv -n: M3)
+    { [ ! -e "$OLDLOG" ] && mv -n "$HERE/$RERUN.log" "$OLDLOG" && [ ! -e "$HERE/$RERUN.log" ]; } \
+      || { say "REFUSED: cannot move $HERE/$RERUN.log aside to $OLDLOG"; rm -f "$RSTARTED"; exit 3; }
+    note="$note; its earlier log moved to $OLDLOG"
+  fi
   if [ "$RERUN_STATE" = crashed ]; then
-    mv "$RUNS/$RERUN" "$RUNS/$RERUN.crashed$RERUN_K" || { say "REFUSED: cannot move $RUNS/$RERUN aside"; rm -f "$RSTARTED"; exit 3; }
-    [ -e "$HERE/$RERUN.log" ] && mv "$HERE/$RERUN.log" "$HERE/$RERUN.crashed$RERUN_K.log"
-    note="$note; the crashed run moved to $RUNS/$RERUN.crashed$RERUN_K, its log to $HERE/$RERUN.crashed$RERUN_K.log"
+    { [ ! -e "$RUNS/$RERUN.crashed$RERUN_K" ] && mv -n -T "$RUNS/$RERUN" "$RUNS/$RERUN.crashed$RERUN_K" && [ ! -e "$RUNS/$RERUN" ]; } \
+      || { say "REFUSED: cannot move $RUNS/$RERUN aside"; rm -f "$RSTARTED"; exit 3; }
+    note="$note; the crashed run moved to $RUNS/$RERUN.crashed$RERUN_K"
   fi
   echo "$(date '+%F %T') $note" >> "$HERE/reruns.log"
   cp "$CHECKLOG" "$HERE/rerun_${RERUN}_${RERUN_K}_check_$(date +%Y%m%d_%H%M%S).log"

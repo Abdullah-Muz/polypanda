@@ -189,6 +189,9 @@ def run(cmd: list[str], *, per_mb: int = PER_MB, reserve_mb: int = RESERVE_MB, w
                        **popen)
         if proc is not None:
             return proc.wait()
+        if p.v42:                                 # beside a v4.2 stage: stop now, no pause (M1)
+            say(f"{what}NOT STARTED: the slot beside the v4.2 stage was taken meanwhile ({RULE})")
+            return V42_STOP
         if not wait:
             return vj.NO_SLOT
         sleep(poll)                               # the slot was taken under the lock: plan again
@@ -214,12 +217,44 @@ def ancestors(pid: int | None = None) -> list[str]:
     return out
 
 
-def under_slot_problems(chain: list[str] | None = None, what: str = "this step") -> list[str]:
+TEST_ENV = "V44_SLOT_TEST"         # the wrapper's --ps/--avail-mb: only with this =1 under pytest
+TEST_OPTS = ("--ps", "--avail-mb")
+
+
+def overrides_allowed(env=None) -> bool:
+    """Whether a wrapper's --ps/--avail-mb (a stand-in listing and MemAvailable, which would hide
+    a v4.2 stage or the cap) are allowed: only under pytest with the test-only switch set."""
+    env = os.environ if env is None else env
+    return env.get(TEST_ENV) == "1" and bool(env.get("PYTEST_CURRENT_TEST"))
+
+
+def wrapper_test_opts(args: str) -> list[str]:
+    """The wrapper's own --ps/--avail-mb on the command line `args` (before its `--`; CMD's
+    arguments after it are not the wrapper's)."""
+    words = args.split()
+    at = next((i for i, w in enumerate(words) if WRAPPER_RE.search(f" {w} ")), None)
+    if at is None:
+        return []
+    opts = words[at + 1:]
+    opts = opts[:opts.index("--")] if "--" in opts else opts
+    return [o for o in opts if o in TEST_OPTS or o.startswith(tuple(f"{t}=" for t in TEST_OPTS))]
+
+
+def under_slot_problems(chain: list[str] | None = None, what: str = "this step",
+                        env=None) -> list[str]:
     """Why this process is not a hand-run step started under the slot (empty: it is): one of its
     ancestors (`chain`, default: read from /proc) is scripts/v44_slot.sh (the v4.2 rule and the
-    cap) and one is v44_jobs' slot holder (the count and the start under the shared lock)."""
+    cap) and one is v44_jobs' slot holder (the count and the start under the shared lock). A
+    wrapper that carries --ps or --avail-mb (a test's stand-in for the machine, the review's SF3)
+    does not count, unless `overrides_allowed(env)`."""
     chain = ancestors() if chain is None else chain
-    if any(WRAPPER_RE.search(a) for a in chain) and any(vj.is_slot_holder(a) for a in chain):
+    wrappers = [a for a in chain if WRAPPER_RE.search(a)]
+    rehearsed = sorted({o for a in wrappers for o in wrapper_test_opts(a)})
+    if rehearsed and not overrides_allowed(env):
+        return [f"{what}: the slot wrapper above it carries {', '.join(rehearsed)} (a test's "
+                "stand-in for the machine, which hides a v4.2 stage or the cap): start it as "
+                "`bash scripts/v44_slot.sh --label <name> -- <this command>`"]
+    if wrappers and any(vj.is_slot_holder(a) for a in chain):
         return []
     return [f"{what} runs as one job under the machine's slot (§9; the user's rule beside a v4.2 "
             f"stage): start it as `bash scripts/v44_slot.sh --label <name> -- <this command>`"]

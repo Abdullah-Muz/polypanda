@@ -70,7 +70,8 @@ def test_the_shell_launchers_slot_runs_the_job_with_our_environment(rel, tmp_pat
            + f'cd {repo} && PYTHONPATH=/the/launchers/src slot lbl sh -c '
            f'\'echo "$PYTHONPATH $PWD" > {out}; exit 4\'')
     p = subprocess.run(["bash", "-c", src], capture_output=True, text=True, timeout=60,
-                       env={**os.environ, J.LOCK_ENV: str(tmp_path / "jobslot.lock")})
+                       env={**os.environ, J.LOCK_ENV: str(tmp_path / "jobslot.lock"),
+                            "V44_SLOT_TEST": "1"})    # --ps: a test's only (SF3)
     assert p.returncode == 4, p.stderr
     assert out.read_text().split() == ["/the/launchers/src", str(repo)]
     log = (tmp_path / "chain.log").read_text()

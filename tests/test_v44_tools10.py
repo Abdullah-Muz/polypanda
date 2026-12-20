@@ -373,7 +373,8 @@ def test_in_slot_by_hand_is_refused_before_any_physics(name, tmp_path, monkeypat
 
 def _env(tmp_path) -> dict:
     return {**os.environ, "PYTHONPATH": f"{ROOT / 'src'}:{ROOT / 'scripts'}",
-            "V44_JOBSLOT_LOCK": str(tmp_path / "jobslot.lock"), "OMP_NUM_THREADS": "1"}
+            "V44_JOBSLOT_LOCK": str(tmp_path / "jobslot.lock"), "OMP_NUM_THREADS": "1",
+            "V44_SLOT_TEST": "1"}       # the wrapper's --ps: a test's only (the review's SF3)
 
 
 @pytest.mark.parametrize("name", sorted(READINGS))

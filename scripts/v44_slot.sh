@@ -18,8 +18,14 @@
 # This wrapper is bash, never a job (v44_jobs counts Python processes only), so it may wait; it
 # re-reads the v4.2 rule at every look. Memory: §9's 3.5 GB a job plus 3 GB free by default.
 # PY: --python, else $V44_SLOT_PY, else this checkout's .venv/bin/python, else python3. The
-# lines (waiting, starting, NOT STARTED) go to --log, else stderr. --ps / --avail-mb: a rehearsal's
-# process listing and MemAvailable (tests); the slot reads --ps too, and the real MemAvailable.
+# lines (waiting, starting, NOT STARTED) go to --log, else stderr. --ps / --avail-mb: a test's
+# process listing and MemAvailable (the slot reads --ps too, and the real MemAvailable). They would
+# hide a v4.2 stage or the cap, so they are refused (exit 2, nothing started) unless the test-only
+# switch V44_SLOT_TEST=1 is set under pytest (PYTEST_CURRENT_TEST set); a hand-run step under a
+# wrapper that carries them refuses its real set anyway (v44_v42rule.under_slot_problems).
+# The plan's output is eval'd only if its stdout is nothing but PLAN_*=<shlex-quoted> lines (its
+# stderr is never captured into it); beside a v4.2 stage a slot found taken under the lock stops
+# at once (76), never waits for a re-plan.
 #
 # The hand-run steps (docs/v4_4_RUN_ORDER.md: the set and pool builds, the one-shots, the chain) run
 # under it, and refuse their real sets otherwise (v44_v42rule.under_slot_problems); so do the
@@ -28,7 +34,7 @@ set -u
 HERE_DIR=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 REPO=$(dirname "$HERE_DIR")
 PY=${V44_SLOT_PY:-}
-LABEL=""; LOG=""; PER=3584; RESERVE=3072; POLL=120; NOWAIT=0; PSF=""; AVAIL=""; PAT=()
+LABEL=""; LOG=""; PER=3584; RESERVE=3072; POLL=120; NOWAIT=0; PSF=""; AVAIL=""; PAT=(); TESTOPT=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --label) LABEL=$2; shift 2 ;;
@@ -39,13 +45,25 @@ while [ $# -gt 0 ]; do
     --no-wait) NOWAIT=1; shift ;;
     --python) PY=$2; shift 2 ;;
     --job-pattern) PAT+=(--pattern "$2"); shift 2 ;;
-    --ps) PSF=$2; shift 2 ;;
-    --avail-mb) AVAIL=$2; shift 2 ;;
+    --ps) PSF=$2; TESTOPT="$TESTOPT --ps"; shift 2 ;;
+    --avail-mb) AVAIL=$2; TESTOPT="$TESTOPT --avail-mb"; shift 2 ;;
     --) shift; break ;;
     *) echo "v44_slot.sh: unknown option $1 (CMD goes after --)" >&2; exit 2 ;;
   esac
 done
 [ $# -gt 0 ] || { echo "usage: v44_slot.sh [options] -- CMD ..." >&2; exit 2; }
+if [ -n "$TESTOPT" ] && { [ "${V44_SLOT_TEST:-}" != 1 ] || [ -z "${PYTEST_CURRENT_TEST:-}" ]; }; then
+  echo "v44_slot.sh: REFUSED:$TESTOPT: a test's stand-in for the machine (it would hide a v4.2 stage or the cap); only with V44_SLOT_TEST=1 under pytest. Nothing started." >&2
+  exit 2
+fi
+# the plan's stdout, eval'd only if every line is a PLAN_*=<shlex-quoted> assignment
+PLAN_LINE_RE="^PLAN_[A-Z0-9_]+=([A-Za-z0-9@%+=:,./_-]*|'([^']|'\"'\"')*')\$"
+plan_eval() {
+  local l
+  [ -n "$1" ] || return 1
+  while IFS= read -r l; do [[ $l =~ $PLAN_LINE_RE ]] || return 1; done <<< "$1"
+  eval "$1"
+}
 if [ -z "$PY" ]; then
   if [ -x "$REPO/.venv/bin/python" ]; then PY=$REPO/.venv/bin/python; else PY=python3; fi
 fi
@@ -63,13 +81,14 @@ OPT=(--per-mb "$PER" --reserve-mb "$RESERVE")
 [ -n "$AVAIL" ] && OPT+=(--avail-mb "$AVAIL")
 while :; do
   out=$(PYTHONPATH="$REPO/src" "$PY" -m polypanda.training.v44_v42rule plan --shell "${OPT[@]}" \
-          "${PAT[@]}" < /dev/null 2>&1)
+          "${PAT[@]}" < /dev/null)        # stdout only: its stderr (a warning) goes to ours
   st=$?
-  PLAN_STATUS=""; PLAN_WHY=""; PLAN_SLOTS=""; PLAN_FLOOR_MB=""
+  PLAN_STATUS=""; PLAN_WHY=""; PLAN_SLOTS=""; PLAN_FLOOR_MB=""; PLAN_V42=""
   case $st in
-    0|1|2) eval "$out" ;;
-    *) say "NOT STARTED: the plan cannot be made: $(echo "$out" | tail -1)"; exit 2 ;;
+    0|1|2) plan_eval "$out" || { say "NOT STARTED: the plan's output is not PLAN_* assignments: $(echo "$out" | head -1 | cut -c1-160)"; exit 2; } ;;
+    *) say "NOT STARTED: the plan cannot be made (exit $st; its error on stderr)"; exit 2 ;;
   esac
+  [ "$PLAN_STATUS" = "$st" ] || { say "NOT STARTED: the plan's status $PLAN_STATUS is not its exit $st"; exit 2; }
   if [ "$PLAN_STATUS" = 2 ]; then
     say "NOT STARTED: $PLAN_WHY (the user's rule beside a v4.2 stage: at most one v4.3/v4.4 job beside it, 7 GB available, no launcher left waiting)"
     exit 76
@@ -86,6 +105,10 @@ while :; do
   "$PY" -I "$REPO/src/polypanda/training/v44_jobs.py" slot "${SLOT[@]}" "${PAT[@]}" -- "$@"
   rc=$?
   if [ $rc = 75 ]; then           # the slot was taken under the lock: plan again
+    if [ "$PLAN_V42" = 1 ]; then  # beside a v4.2 stage: stop now, no pause before a re-plan (M1)
+      say "NOT STARTED: the slot beside the v4.2 stage was taken meanwhile (the user's rule beside a v4.2 stage: at most one v4.3/v4.4 job beside it, no launcher left waiting)"
+      exit 76
+    fi
     [ $NOWAIT = 1 ] && exit 75
     sleep "$POLL"
     continue
