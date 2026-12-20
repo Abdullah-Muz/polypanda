@@ -15,6 +15,8 @@
 #
 # scheduler:
 #   run: "runs/cell_scheduler_r<R>_seed{seed}@final"   # the last round's final checkpoint (4.5)
+#   # (R the LAST round run, never the best on dev: decided by the user on 2026-12-19;
+#   # scheduling/v43_lock.last_round_problems refuses a round with a later round's run beside it)
 #   doc: "docs/v4_3_targets.md, #### The scheduler lock (<date>, approved by the user)"
 #   task: cell_scheduler                               # (the raw ablation is never locked)
 #   observation_schema: "<the run's metadata.yaml observation_schema>"

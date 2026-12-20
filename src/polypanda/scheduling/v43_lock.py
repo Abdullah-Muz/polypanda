@@ -12,7 +12,10 @@ there) and the checks every binding v4.3 run makes against it: the one-shot mode
 - `timing_problems`: the cells run are the lock's (`timings`: the seven evaluation cells), each
   Timing file the one the lock records (`training_timings`, the leave-one-out cells trained on
   only, are checked against the cell lock by the physics guard, evaluation/v43_cell.py);
-- `baselines_problems`: the bar's file is the lock's (sha256).
+- `baselines_problems`: the bar's file is the lock's (sha256);
+- `last_round_problems`: the lock's round is the last round run, not the best (decided by the
+  user on 2026-12-19, before any v4.3 data), checked by every binding consumer with the lock's
+  other checks (the one-shot, the physics final shifts' scheduler check).
 """
 
 from __future__ import annotations
@@ -105,6 +108,45 @@ def entry_problems(entry: dict) -> list[str]:
 def run_of(entry: dict, seed: int) -> tuple[str, str]:
     path, _, which = str(entry["run"]).format(seed=seed).partition("@")
     return path, which or "final"
+
+
+_LOCK_RUN = re.compile(r"cell_scheduler_(r\d+)_seed\{seed\}")
+_ROUND_RUN = re.compile(r"cell_scheduler_(r\d+)_seed\d+")
+
+
+def round_of(entry: dict) -> str | None:
+    """The training round the lock's `run` names (runs/cell_scheduler_r<R>_seed{seed}), or
+    None."""
+    m = _LOCK_RUN.fullmatch(Path(str(entry.get("run", "")).partition("@")[0]).name)
+    return m.group(1) if m else None
+
+
+def rounds_run(runs_dir: Path) -> list[str]:
+    """The scheduler's training rounds with a run directory in `runs_dir` (never the raw
+    ablation's, cell_scheduler_raw_r<R>), in order."""
+    found = {m.group(1) for p in Path(runs_dir).glob("cell_scheduler_r*_seed*")
+             if p.is_dir() and (m := _ROUND_RUN.fullmatch(p.name))}
+    return sorted(found, key=lambda r: int(r[1:]))
+
+
+def last_round_problems(entry: dict, root: Path = ROOT) -> list[str]:
+    """The lock takes the LAST round run, not the best (decided by the user on 2026-12-19,
+    before any v4.3 data; plan 4.5): why the round the lock's `run` names is not the last
+    round with a run directory beside it (empty: it is)."""
+    rnd = round_of(entry)
+    if rnd is None:
+        return [f"the lock's run {entry.get('run')!r} names no training round "
+                "(runs/cell_scheduler_r<R>_seed{seed}@final): the lock takes the last round run"]
+    runs = (root / str(entry["run"]).partition("@")[0]).parent
+    ran = rounds_run(runs)
+    if rnd not in ran:
+        return [f"the lock names round {rnd}, which was never run (no cell_scheduler_{rnd}_seed<S> "
+                f"in {runs})"]
+    later = [r for r in ran if int(r[1:]) > int(rnd[1:])]
+    if later:
+        return [f"the lock names round {rnd}, but {later} ran after it ({runs}): the lock takes "
+                "the last round run, not the best (decided by the user on 2026-12-19)"]
+    return []
 
 
 def policy_problems(entry: dict, seed: int | None, run_dir: str | Path,

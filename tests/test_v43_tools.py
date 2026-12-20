@@ -221,7 +221,11 @@ def test_the_raw_ablation_checks(tmp_path):
     _git(tmp_path, "commit", "-qm", "x")
     got = "\n".join(rc.raw_problems("r1", 5_000_000, tmp_path, build=False))
     for msg in ("task 'cell_scheduler', the ablation's is cell_scheduler_raw",
-                "init_from 'runs/cell_scheduler_r1_seed{seed}': only an earlier round of the raw",
+                # from scratch even if the locked round warm-started (the user, 2026-12-19)
+                "init_from 'runs/cell_scheduler_r1_seed{seed}': the raw ablation trains from "
+                "scratch",
+                # R the lock's round (the guard of 2026-12-19); no lock in this repository
+                "no scheduler lock in configs/scheduler_locks.yaml",
                 "cell_scheduler_raw_ppo_r1.yaml differs from configs/cell_scheduler_ppo_r1.yaml "
                 "in ['ppo']",
                 "visit_features True, the ablation's is false",

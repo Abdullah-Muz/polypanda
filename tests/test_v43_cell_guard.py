@@ -133,7 +133,7 @@ def _entry(run: Path, defs: dict) -> dict:
     meta = yaml.safe_load((run / "metadata.yaml").read_text())
     sha = [sha16(run / "final_model.zip"), sha16(run / "final_vecnormalize.pkl")]
     vt = defs["cell_lock"]["visit_times"]
-    return {"run": str(run.parent / "smoke") + "{seed}@final", "doc": "test",
+    return {"run": str(run.parent / "cell_scheduler_r1_seed") + "{seed}@final", "doc": "test",
             "task": "cell_scheduler", "observation_schema": meta["observation_schema"],
             "seeds": {0: sha, 1: sha, 2: sha}, "timings": {c: vt[c]["sha256"] for c in EVAL_CELLS},
             "training_timings": {}, "baselines": {"file": "x.json", "sha256": "c" * 16},
@@ -143,12 +143,16 @@ def _entry(run: Path, defs: dict) -> dict:
 
 def test_the_scheduler_check(run, tmp_path):
     defs, _ = _world(tmp_path)
-    alias = run.parent / "smoke0"                  # (the lock's run for seed 0: a copy)
+    alias = run.parent / "cell_scheduler_r1_seed0"     # (the lock's run for seed 0: a copy)
     if not alias.exists():
         shutil.copytree(run, alias)
     entry = _entry(run, defs)
     assert v43.scheduler_problems(None, 0, alias)[0].startswith("no scheduler lock")
     assert v43.scheduler_problems(entry, 0, alias, defs=defs) == []
+    later = run.parent / "cell_scheduler_r2_seed0"     # a later round run: the lock takes it
+    later.mkdir()
+    assert any("ran after it" in p for p in v43.scheduler_problems(entry, 0, alias, defs=defs))
+    later.rmdir()
     assert any("not the lock's run" in p for p in v43.scheduler_problems(entry, 0, run,
                                                                          defs=defs))
     e = copy.deepcopy(entry)

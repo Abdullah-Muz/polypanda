@@ -16,7 +16,8 @@ reported with no bar. Each cell's Timing unchanged.
 
 **Refuses** (every reason at once): the dev set (scripts/evaluate_scheduler_dev.py is the
 rounds'); without `--one-shot`; without a scheduler lock (configs/scheduler_locks.yaml) or with
-a malformed one; a set whose file digest is not the committed one or the lock's; cells or
+a malformed one; a lock whose round is not the last round run (2026-12-19: the last, not the
+best); a set whose file digest is not the committed one or the lock's; cells or
 Timing files not the lock's (sha256, through the v4.2 cell lock), or PLACEHOLDER; the lock's
 baselines (the bar) missing, changed (sha256) or not the dev set's complete binding run; a
 policy that is not the lock's run for its seed, or whose final checkpoint's model or
@@ -77,6 +78,7 @@ def problems(a, entry: dict | None, root: Path = ROOT) -> tuple[list[str], dict]
     bad = lk.entry_problems(entry)
     if bad:
         return out + bad, {}
+    out += lk.last_round_problems(entry, root)        # the last round run (2026-12-19)
     got: dict = {}
     try:
         got["data"] = ev.load_set(a.set)

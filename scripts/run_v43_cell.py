@@ -54,6 +54,7 @@ def scheduler_record(run_dir: str, entry: dict | None, seed: int) -> dict:
     from polypanda.scheduling.v43_eval import policy_record
     rec = policy_record(f"run:{run_dir}@final")
     rec["locked"] = bool(entry is not None and not lk.entry_problems(entry)
+                         and not lk.last_round_problems(entry)
                          and not lk.policy_problems(entry, seed, run_dir))
     return rec
 

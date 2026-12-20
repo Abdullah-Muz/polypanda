@@ -35,6 +35,10 @@ part of the verdict). All three are always computed; which one is binding is fix
 v4_3_targets.md and the scheduler lock (`judged_unit`): `JUDGED_UNIT`, "hybrid" (option (e) of
 the verdict-rule analysis, decided by the user on 2026-12-19 before any v4.3 data and before
 the targets' approval; it supersedes "every_cell", decided on 2026-12-11).
+
+Decision 3's gate (`gate3_seed`, `gate3`; decided by the user on 2026-12-19, before any v4.3
+data): the same hybrid rule, against svf-imm instead of the bar, in S-v43 at 5 %, on the final
+set, with decision 3's +1 % as S2's margin; met only if every training seed meets it.
 """
 
 from __future__ import annotations
@@ -106,6 +110,16 @@ UNITS = ("pooled", "every_cell", "hybrid")
 # pooled); every cell and pooled are computed and reported. Decided by the user on 2026-12-19,
 # superseding "every_cell" (2026-12-11, U4).
 JUDGED_UNIT = "hybrid"
+# decision 3's gate (the v4.3 tester change built into physics only if the learned scheduler
+# beats svf in S-v43 by at least +1 %, interval above 0, every seed), made computable by the user
+# on 2026-12-19 before any v4.3 data: judged with the binding hybrid rule (`units_of`), against
+# svf-imm in every cell (not the bar), in S-v43 at 5 % (`v43`), on the final set, S2's margin
+# decision 3's +1 % (S1's and S3's decision 9's); met only if every training seed wins it
+# (`gate3_seed`, `gate3`; scripts/scheduler_v43_report.py)
+GATE3_VARIANT = "v43"
+GATE3_AGAINST = SVF
+GATE3_MARGIN = 1.0
+GATE3_SET = "final"
 
 
 def scenario_of(variant: str, n: int, stretch: bool = False) -> Scenario:
@@ -446,16 +460,17 @@ def paired(pol: Sequence[float], base: Sequence[float]) -> dict:
             if diff else None}
 
 
-def judge(pol_jph, bar_jph, pol_skipped, bar_skipped) -> dict:
+def judge(pol_jph, bar_jph, pol_skipped, bar_skipped, s2_margin: float = S2_MARGIN) -> dict:
     """S1, S2, S3 and the verdict (plan 7.2, the margins of decision 9; S1's sign clause with
-    the 55 % margin of 2026-12-19)."""
+    the 55 % margin of 2026-12-19). `s2_margin`: decision 9's +0.5 % (decision 3's gate passes
+    its +1 %)."""
     pr = paired(pol_jph, bar_jph)
     lo = pr["ci95_%"][0]
     diff = pr["better"] + pr["worse"]
     wp = worse_share_p(pr["worse"], diff)
     sign_ok = wp > S1_SIGN_ALPHA                 # p <= 2.5 %: significantly above 55 %
     s1 = lo > S1_MARGIN and sign_ok
-    s2 = pr["mean_%"] >= S2_MARGIN and lo > 0
+    s2 = pr["mean_%"] >= s2_margin and lo > 0
     n = len(pol_skipped)
     sp, sb = float(np.sum(pol_skipped)) / n, float(np.sum(bar_skipped)) / n
     shifts_skip = int(np.sum(np.asarray(pol_skipped) > 0))
@@ -467,7 +482,7 @@ def judge(pol_jph, bar_jph, pol_skipped, bar_skipped) -> dict:
                    worse_share_limit(diff) if diff else None,
                    "interval_met": bool(lo > S1_MARGIN), "sign_met": bool(sign_ok),
                    "met": bool(s1)},
-            "S2": {"mean_%": pr["mean_%"], "ci95_%": pr["ci95_%"], "margin_%": S2_MARGIN,
+            "S2": {"mean_%": pr["mean_%"], "ci95_%": pr["ci95_%"], "margin_%": s2_margin,
                    "met": bool(s2)},
             "S3": {"skipped_per_shift": round(sp, 4), "bar_skipped_per_shift": round(sb, 4),
                    "allowance": S3_SKIP, "shifts_with_a_skip": shifts_skip,
@@ -581,6 +596,43 @@ def units_of(per_cell: dict, pooled: dict) -> dict:
                        "pooled_S3": bool(pooled["S3"]["met"]),
                        "pooled_mean_%": pooled["S2"]["mean_%"],
                        "pooled_ci95_%": pooled["S2"]["ci95_%"]}}
+
+
+def gate3_seed(policy: dict, rules: dict, variant: str = GATE3_VARIANT) -> dict:
+    """Decision 3's gate for one training seed (decided by the user on 2026-12-19): the binding
+    hybrid rule (`units_of`) with svf-imm in place of the bar in every cell and S2's margin
+    +1 % (`GATE3_MARGIN`): a miss if any cell fails S1 or S3 against svf; met ("win") if none
+    does and the pooled mean against svf is at least +1 % with its interval above 0 and the
+    pooled S3 holds. `policy`, `rules`: as `judge_seed`'s (the one-shot's final-set results)."""
+    pol_j, svf_j, pol_s, svf_s = [], [], [], []
+    per_cell: dict = {}
+    for c, pol in policy[variant].items():
+        base = rules[variant][c][GATE3_AGAINST]
+        pj, bj = _aligned(pol, base, "jph")
+        ps, bs = _aligned(pol, base, "skipped")
+        pol_j += pj
+        svf_j += bj
+        pol_s += ps
+        svf_s += bs
+        per_cell[c] = judge(pj, bj, ps, bs, s2_margin=GATE3_MARGIN)
+    pooled = judge(pol_j, svf_j, pol_s, svf_s, s2_margin=GATE3_MARGIN)
+    hybrid = units_of(per_cell, pooled)["hybrid"]
+    return {"variant": variant, "against": GATE3_AGAINST, "unit": "hybrid",
+            "s2_margin_%": GATE3_MARGIN, "verdict": hybrid["verdict"],
+            "met": hybrid["verdict"] == "win", "hybrid": hybrid, "pooled": pooled,
+            "per_cell": per_cell}
+
+
+def gate3(per_seed: dict[str, dict], n_seeds: int = 3) -> dict:
+    """Decision 3's gate over the training seeds: met only if each of the `n_seeds` seeds
+    meets it (`gate3_seed`); a seed not reported is not met."""
+    every = len(per_seed) == n_seeds
+    return {"met": bool(every and all(s["met"] for s in per_seed.values())),
+            "every_seed_reported": every, "n_seeds": n_seeds,
+            "seeds": {k: s["verdict"] for k, s in per_seed.items()},
+            "rule": f"decision 3's gate (2026-12-19): the hybrid rule against {GATE3_AGAINST} in "
+                    f"{GATE3_VARIANT} on the {GATE3_SET} set, S2 at +{GATE3_MARGIN} %, "
+                    "every seed"}
 
 
 def _per_length(pol_v: dict, rules_v: dict, bar_v: dict) -> dict:

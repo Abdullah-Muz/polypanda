@@ -22,7 +22,11 @@ baselines):
   32-future look-aheads and the offline best (on their subset); per cell and per length; the
   share of choices svf would make (Wilson), invalid choices, decisions per shift, tester
   utilisation and robot waiting; S-v43 at 2 % and 10 %.
-On the stretch set every number is reported, with no bar.
+- decision 3's gate (the v4.3 tester change built into physics; decided by the user on
+  2026-12-19, before any v4.3 data): on the final set only, per seed the same hybrid rule
+  against svf-imm (not the bar) in S-v43 at 5 %, S2's margin +1 % (`v43_eval.gate3_seed`); met
+  only if every one of the three training seeds meets it (`v43_eval.gate3`).
+On the stretch set every number is reported, with no bar and no gate.
 
   uv run python scripts/scheduler_v43_report.py --rules <json> --policy seed0=<json> \
       seed1=<json> seed2=<json> --out <json>
@@ -36,6 +40,7 @@ import sys
 from pathlib import Path
 
 from polypanda.scheduling import v43_eval as ev
+from polypanda.scheduling import v43_lock as lk
 
 
 def pairing_problems(rules: dict, pol: dict) -> list[str]:
@@ -65,9 +70,11 @@ def report(rules: dict, policies: dict[str, dict]) -> dict:
     bar = stretch_bar(rules) if stretch else rules["bar"]
     judged = () if stretch else ev.JUDGED
     unit = rules["lock"]["judged_unit"]
+    gated = not stretch and rules["set"] == ev.GATE3_SET and ev.GATE3_VARIANT in rules["variants"]
     out = {"set": rules["set"], "set_digest": rules["set_digest"], "bars_apply": not stretch,
            "judged_unit": unit, "bar": bar, "cells": rules["cells"],
            "rules_git": rules["git"], "seeds": {}}
+    gates = {}
     for name, pol in policies.items():
         bad = pairing_problems(rules, pol)
         if bad:
@@ -78,6 +85,13 @@ def report(rules: dict, policies: dict[str, dict]) -> dict:
         out["seeds"][name] = {"policy": pol["policy"], "git": pol["git"],
                               "verdict": {v: verdicts[v] for v in judged},
                               "judgement": j}
+        if gated:
+            gates[name] = out["seeds"][name]["gate3"] = ev.gate3_seed(pol["results"],
+                                                                      rules["results"])
+    out["gate3"] = (ev.gate3(gates, len(lk.SEEDS)) if gated else
+                    {"met": None, "judged": False,
+                     "why": f"decision 3's gate is judged on the {ev.GATE3_SET} set's "
+                            f"{ev.GATE3_VARIANT} only (2026-12-19)"})
     return out
 
 
@@ -101,6 +115,14 @@ def main(argv=None) -> None:
                   f"p(worse > 55 %) {pr['S1']['worse_share_p']}: pooled {pr['verdict']}, "
                   f"every cell {r['every_cell']['verdict']}, hybrid {r['hybrid']['verdict']} "
                   f"(binding: {out['judged_unit']})")
+        if "gate3" in s:
+            g = s["gate3"]
+            print(f"{name} decision 3's gate ({g['variant']} against {g['against']}, "
+                  f"+{g['s2_margin_%']} %): pooled {g['pooled']['S2']['mean_%']:+.3f} % "
+                  f"{g['pooled']['S2']['ci95_%']}, hybrid {g['verdict']}")
+    g = out["gate3"]
+    said = {True: "MET", False: "not met", None: "not judged"}[g["met"]]
+    print(f"decision 3's gate: {said} ({g['seeds'] if 'seeds' in g else g['why']})")
     ev.dump(a.out, out)
     print(f"wrote {a.out}")
 

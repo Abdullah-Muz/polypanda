@@ -9,6 +9,9 @@
 # trains (section 4.5; scripts/scheduler_round_check.py --raw). The PPO settings are the feasibility prototype's (section 10:
 # the ones shown to learn, nothing tuned), with plain observations as it ran them; 5 M decisions
 # per seed is section 5.1's budget (about 2 CPU-hours).
+# Decided by the user on 2026-12-19: R must be the scheduler lock's round (the round check refuses
+# another), and the ablation trains these 5 M steps FROM SCRATCH (no init_from) even if round R
+# warm-started from an earlier round; the budget difference is disclosed beside its reading.
 algorithm: ppo
 task: cell_scheduler_raw
 env_config: configs/cell_scheduler_raw_v1.yaml

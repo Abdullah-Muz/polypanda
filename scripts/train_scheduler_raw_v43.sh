@@ -15,8 +15,11 @@
 # eval_sets); another raw ablation training running; no /usr/bin/time; and every reason of
 # scripts/scheduler_round_check.py --raw --round R --steps $STEPS: every check of round R itself
 # (its config committed, pure PPO, $STEPS steps, the cells from the v4.2 cell lock and buildable,
-# the targets approved, the baselines committed on the same Timing files), and the ablation's
-# config committed, task cell_scheduler_raw, every other PPO setting round R's, its env config
+# the targets approved, the baselines committed on the same Timing files), R the round the
+# scheduler lock names (the lock must exist: the ablation runs against the locked round, decided
+# by the user on 2026-12-11, guarded since 2026-12-19), and the ablation's config committed, task
+# cell_scheduler_raw, from scratch (no init_from: the same 5 M steps even if round R warm-started,
+# the budget difference disclosed; 2026-12-19), every other PPO setting round R's, its env config
 # committed with visit_features false and every other setting the round's env config's, and
 # building on the v4.2 cell lock. Every check runs in the foreground; then it writes its marker
 # and re-runs itself detached (setsid -f), which skips the checks. It can run beside a round
@@ -73,6 +76,9 @@ if [ "$CHILD" != 1 ]; then
     for x in "${P[@]}"; do echo "  - $x"; done
     refuse "the raw ablation of $ROUND: ${#P[@]} check(s) failed"
   fi
+  # the budget difference if round R warm-started (2026-12-19: disclosed beside the reading)
+  note=$(echo "$checks" | grep '^DISCLOSE' || true)
+  [ -n "$note" ] && { echo "$note"; echo "raw_$ROUND $note $(date '+%F %T')" >> "$L/chain.log"; }
   if [ $DRY = 1 ]; then echo "dry run: every check passed; nothing run"; exit 0; fi
   date > "$L/raw_$ROUND.started"
   echo "raw_$ROUND start $(date '+%F %T') git $(git rev-parse --short HEAD)" >> "$L/chain.log"

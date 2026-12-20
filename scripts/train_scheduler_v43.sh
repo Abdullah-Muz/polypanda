@@ -14,7 +14,9 @@
 # configs, scripts, tests, docs, eval_sets); another scheduler training running; the round's
 # checks (scripts/scheduler_round_check.py: the config committed, pure PPO, $STEPS steps, the
 # cells from the v4.2 cell lock with decision 8's list and buildable, the targets approved, the
-# baselines committed on the same Timing files); no /usr/bin/time. Every check runs in the
+# baselines committed on the same Timing files; round 2 or 3 only if the round before it missed
+# on the development set, read from its seeds' dev_*.json in $L: decided by the user on
+# 2026-12-19); no /usr/bin/time. Every check runs in the
 # foreground; then it writes its marker and re-runs itself detached (setsid -f), which skips the
 # checks. Seeds 0, 1 and 2 start 60 s apart (one core each, n_envs 1).
 #
@@ -94,7 +96,7 @@ if [ "$CHILD" != 1 ]; then
   dirty=$(git status --porcelain -- src configs scripts tests docs eval_sets)
   [ -n "$dirty" ] && P+=("the tree is not clean: $(echo $dirty | head -c 300)")
   test -x /usr/bin/time || P+=("no /usr/bin/time")
-  checks=$($PY scripts/scheduler_round_check.py --round "$ROUND" --steps $STEPS 2>&1) || P+=("$checks")
+  checks=$($PY scripts/scheduler_round_check.py --round "$ROUND" --steps $STEPS --dev-dir "$L" 2>&1) || P+=("$checks")
   n=$(jobcap_count)
   [ "$n" = "?" ] && P+=("the jobs on the machine cannot be counted (polypanda.training.v44_jobs)")
   echo "jobs on the machine now: $n (each training and dev evaluation waits for fewer than $JOBCAP_CAP)"

@@ -35,6 +35,12 @@ FINAL_SEEDS = (3001, 3002, 3003, 3004, 3005, 3006)      # decision 11: fresh, ru
 FINAL_MODULES = 30
 DEV_SEEDS = range(100, 120)                              # decision 11: v4.3's development range
 GAP_DEV_SEEDS = (100, 101)                               # 2 per training seed (phase 4)
+# the full-process video (plan section 9, decision 12): training seed 0, declared 2026-12-10, and
+# its development shift seed 100, declared by the user on 2026-12-19 before any v4.3 data (the
+# first gap-check shift, already in the development phase; the video's launcher, when merged,
+# takes its binding seed from here)
+VIDEO_TRAINING_SEED = 0
+VIDEO_DEV_SEED = 100
 KINDS = ("fair", "v42", "allrl")
 
 
@@ -85,6 +91,7 @@ def scheduler_problems(entry: dict | None, seed: int, run_dir: str | Path,
     out = lk.entry_problems(entry)
     if out:
         return out
+    out += lk.last_round_problems(entry, root)        # the last round run (2026-12-19)
     out += lk.policy_problems(entry, seed, run_dir, root)
     defs = defs or vc.DEFINITIONS
     for cell, sha in sorted({**entry["timings"], **entry["training_timings"]}.items()):
