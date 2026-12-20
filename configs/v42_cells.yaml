@@ -87,4 +87,17 @@ candidates:
 # file (scheduling/timing.Timing JSON, by scripts/fit_cell_visit_times.py) and its sha256 prefix
 # (16 hex digits). A final shift refuses a cell without an entry here.
 cell_lock:
-  visit_times: {}
+  visit_times:
+    fair: {file: results/v4/v42_cell/visit_times/fair.json, sha256: '23c3feefc5c8f76e'}
+    v42_seed0: {file: results/v4/v42_cell/visit_times/v42_seed0.json, sha256: 'e919369801fbbbd7'}
+    v42_seed1: {file: results/v4/v42_cell/visit_times/v42_seed1.json, sha256: '40703f612fc16197'}
+    v42_seed2: {file: results/v4/v42_cell/visit_times/v42_seed2.json, sha256: 'd5dcb990bc89efd6'}
+    v41style_seed0: {file: results/v4/v42_cell/visit_times/v41style_seed0.json, sha256: '9975f7e252c8741b'}
+    v41style_seed1: {file: results/v4/v42_cell/visit_times/v41style_seed1.json, sha256: 'a92b96f79f27a5b4'}
+    v41style_seed2: {file: results/v4/v42_cell/visit_times/v41style_seed2.json, sha256: '9f89e62a5b5cc0e4'}
+    loo_pick_seed0: {file: results/v4/v42_cell/visit_times/loo_pick_seed0.json, sha256: '92df6b2e2f262aa2'}
+    loo_pick_seed1: {file: results/v4/v42_cell/visit_times/loo_pick_seed1.json, sha256: '7d6e63caa4eaeb77'}
+    loo_pick_seed2: {file: results/v4/v42_cell/visit_times/loo_pick_seed2.json, sha256: '58ba1933632d78f7'}
+    loo_place_seed0: {file: results/v4/v42_cell/visit_times/loo_place_seed0.json, sha256: 'c71bbc14de230bee'}
+    loo_place_seed1: {file: results/v4/v42_cell/visit_times/loo_place_seed1.json, sha256: 'f7903ef2eb38c7cb'}
+    loo_place_seed2: {file: results/v4/v42_cell/visit_times/loo_place_seed2.json, sha256: '651d47927f39f63f'}
