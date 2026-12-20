@@ -25,8 +25,13 @@ from polypanda.training.config import TrainConfig
 ROOT = Path(__file__).resolve().parents[1]
 LAUNCHER = ROOT / "scripts" / "launch_place_v2.sh"
 TEMPLATE = ROOT / "configs" / "cell_place_v2_r1_TEMPLATE.yaml"
-APPROVED = ("# v4.4 pre-registration: place v2, unload v2 and the chain\n\n"
-            "*Approved by the user on 2026-12-20, as drafted.*\n\n## 0. Rules\n\nBinding.\n")
+# section 11 (0002): the literal first line, above the title, without emphasis
+APPROVED = ("Approved by the user on 2026-12-20, as drafted.\n\n"
+            "# v4.4 pre-registration: place v2, unload v2 and the chain\n\n"
+            "## 0. Rules\n\nBinding.\n")
+# v4.2's form, an italic line under the title: refused by every guard (tools11)
+ITALIC = ("# v4.4 pre-registration: place v2, unload v2 and the chain\n\n"
+          "*Approved by the user on 2026-12-20, as drafted.*\n\n## 0. Rules\n\nBinding.\n")
 REHEARSAL_Z_MM = (-4.0, -0.5)      # the rehearsal pool's belief z (mm)
 DRAFT_TEXT = ("# v4.4 pre-registration DRAFT: place v2\n\n> **DRAFT: not yet pre-registered; "
               "nothing may run against it.**\n\n- level `[[AFTER READINGS: R2]]`\n")
@@ -401,6 +406,16 @@ def test_refuses_a_candidate_preregistration(rig, approved):
     out = refused(rig, "a CANDIDATE heading or banner")
     assert "has a DRAFT or CANDIDATE heading or banner: only the user-approved final runs" in out
     assert ("no 'Approved by the user" in out) != approved
+
+
+def test_refuses_the_italic_approval_line_under_the_title(rig):
+    """Section 11 (0002): one form, the literal first line above the title, without emphasis;
+    v4.2's italic line under the title, which this launcher used to take, is refused (as the set
+    drawing refuses it: tests/test_v44_approval_line.py)."""
+    (rig["repo"] / pv.PREREG).write_text(ITALIC)
+    head = _commit(rig["repo"], "italic approval")
+    (rig["logs"] / "GO_PLACE_V2_R1").write_text(f"prereg {head}\npilot {head}\n")
+    refused(rig, "no 'Approved by the user on YYYY-MM-DD' as its first line")
 
 
 def test_the_superseded_draft_pointer_beside_the_final_passes(rig):

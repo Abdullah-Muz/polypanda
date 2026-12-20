@@ -302,20 +302,19 @@ def grid_cells(n_grid: int) -> list[tuple[float, float]]:
 
 # --- the pre-registration -------------------------------------------------------------------------
 BANNER = re.compile(r"^#.*\b(DRAFT|CANDIDATE)\b|\*\*(DRAFT|CANDIDATE)", re.M)
-APPROVED = re.compile(r"^Approved by the user on \S")
 MARKER = "[[FOR THE USER"
 
 
 def prereg_problems(text: str) -> list[str]:
     """Why the text is not the approved pre-registration (empty: it is): a DRAFT or CANDIDATE
     banner or heading (scripts/launch_place_v2.sh's pattern), no first line "Approved by the user
-    on <date>", a marker left for the user."""
+    on YYYY-MM-DD" (section 11's one form, `v44_approval`: the launchers read the same), a marker
+    left for the user."""
+    from polypanda.evaluation.v44_approval import approval_problems
     out = []
     if BANNER.search(text):
         out.append("a DRAFT or CANDIDATE banner or heading")
-    first = text.lstrip("﻿").splitlines()[0] if text.strip() else ""
-    if not APPROVED.match(first):
-        out.append("no first line 'Approved by the user on <date>'")
+    out += approval_problems(text)
     if MARKER in text:
         out.append("a marker for the user is left")
     return out
@@ -600,6 +599,7 @@ def draw_offcentre_set(spec: SetSpec, seed: int, n: int, rehearsal: bool, pool: 
     so that the module's centre is cell k mod 15 in the TCP frame (v44_place.grid_handoff: the
     corrected moved_handoff, model I's belief, the cell with y 0)."""
     from polypanda.environments.cell_place import CellPlaceEnv
+    from polypanda.evaluation.v44_grid_range import check_grid
     from polypanda.evaluation.v44_place import grid_handoff
     n_roll, n_grid = offcentre_split(n)
     head_r = check_set_rollouts(rollouts, spec, seed, n_roll, rehearsal)
@@ -614,6 +614,7 @@ def draw_offcentre_set(spec: SetSpec, seed: int, n: int, rehearsal: bool, pool: 
         if not (OFFCENTRE_BOUND_X_MM[0] <= x <= OFFCENTRE_BOUND_X_MM[1]
                 and OFFCENTRE_BOUND_Z_MM[0] <= z <= OFFCENTRE_BOUND_Z_MM[1]):
             raise ValueError(f"grid cell z {z} x {x} outside the pool's bounds")
+    in_range = check_grid(cells, rehearsal)      # section 6 (0002): place v2's belief range
     env = CellPlaceEnv(place_config(spec.stretch, pool_path))
     try:
         eps = draw_place_targets(env, seed, f"{spec.name}/episodes", n)
@@ -638,7 +639,7 @@ def draw_offcentre_set(spec: SetSpec, seed: int, n: int, rehearsal: bool, pool: 
         raise RuntimeError(f"two of {spec.name}'s seeds are the same")
     caps = [e["offcentre"]["capture"] for e in eps if e["offcentre"]["part"] == "rollout"]
     return {**header(spec, seed, n, rehearsal), "variation": _variation(place_config(spec.stretch)),
-            "rollouts": head_r, "grid_base": head_g,
+            "rollouts": head_r, "grid_base": head_g, "grid_in_pool_belief_range": in_range,
             "quarters": {"rollout": n_roll, "grid": n_grid},
             "capture_verdicts_reported": {
                 "what": "each roll-out's capture verdict under section 5's rule (reported, not a "

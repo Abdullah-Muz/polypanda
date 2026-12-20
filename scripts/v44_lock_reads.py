@@ -297,6 +297,10 @@ def main(argv: list[str] | None = None) -> int:
     if r.get("verdict") in ("LOCK", "NO_LOCK"):
         print(f"commit {a.out_dir} (the rows; section 3: the lock commit names each checkpoint), "
               f"then, the user's step:\n  {record_command(a)}")
+    elif r.get("verdict") == "INCOMPLETE":
+        # section 0 (0002); section 4 (b): a `check --n 40` mismatch goes to the user
+        print("INCOMPLETE (section 0): no verdict, nothing to record, not a round; the problems "
+              "above go to the user, the inputs are fixed or rerun and the lock read again")
     return 0 if res["reading"] is not None else 2
 
 

@@ -99,12 +99,12 @@ def test_bias_fail_then_recheck_then_user():
 
 
 def test_bias_refuses_other_parameters():
-    assert g.read_bias_check([bias_check(seed=780040)])["verdict"] == "REFUSED"   # not next
-    assert g.read_bias_check([bias_check(corr=0.0)])["verdict"] == "REFUSED"
+    assert g.read_bias_check([bias_check(seed=780040)])["verdict"] == "INCOMPLETE"   # not next
+    assert g.read_bias_check([bias_check(corr=0.0)])["verdict"] == "INCOMPLETE"
     c = bias_check()
     c["envs"] = ["place"]
-    assert g.read_bias_check([c])["verdict"] == "REFUSED"
-    assert g.read_bias_check([bias_check(), bias_check(1)])["verdict"] == "REFUSED"
+    assert g.read_bias_check([c])["verdict"] == "INCOMPLETE"
+    assert g.read_bias_check([bias_check(), bias_check(1)])["verdict"] == "INCOMPLETE"
 
 
 # --- section 3: the pilot -----------------------------------------------------------------------
@@ -272,7 +272,7 @@ def test_unload_lock():
             2: unload_seed(2)}
     r = g.read_unload_lock(edge, True)
     assert r["verdict"] == "LOCK" and r["seeds"]["0"]["b_replay"]["net_loss"] == 3
-    for kw in (dict(dev_fail={1, 2, 3}), dict(lost={1, 2, 3, 4}), dict(mism=[{"i": 0}])):
+    for kw in (dict(dev_fail={1, 2, 3}), dict(lost={1, 2, 3, 4})):
         r = g.read_unload_lock({0: unload_seed(0), 1: unload_seed(1, **kw), 2: unload_seed(2)},
                                True)
         assert r["verdict"] == "NO_LOCK", kw

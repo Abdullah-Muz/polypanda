@@ -127,7 +127,10 @@ def wilson(k: int, n: int, z: float = 1.959964) -> tuple[float, float]:
 
 
 def mcnemar_exact(b: int, c: int) -> float:
-    """Two-sided exact McNemar on the discordant pairs (scripts/place_v42_report.py's)."""
+    """Section 0 (0002): "Exact two-sided McNemar on discordant pairs (more failures with
+    p < 0.05 fails; p = 2 · P(X ≤ min(b, c)) for X ~ Binomial(b + c, 1/2), capped at 1, as
+    scripts/place_v42_report.py and v44_gates.mcnemar_exact)". 5:0 gives 0.0625 (holds), 6:0
+    0.03125; b + c = 0 gives 1."""
     n = b + c
     if n == 0:
         return 1.0
@@ -155,18 +158,52 @@ def not_worse(a: list[dict], b: list[dict]) -> dict:
 
 
 def paired_time(a: list[dict], b: list[dict]) -> dict:
-    """Section 0's paired time: the median of (a - b) over the episodes both succeed on; its 95 %
-    CI a paired bootstrap of 10,000 resamples with a fresh numpy default_rng(20261204) (as
-    scripts/place_v42_report.py's first use of it)."""
+    """Section 0's paired time (0002): the median of (a - b) over the episodes both succeed on, in
+    episode order; "its 95 % CI is a paired bootstrap of 10,000 resamples of the both-success
+    differences in episode order (the 2.5th and 97.5th percentiles of the 10,000 resampled
+    medians, numpy's default interpolation; 'CI below 0' means its upper end below 0), with a
+    fresh numpy.random.default_rng(20261204) for each interval" (as scripts/place_v42_report.py's
+    first use of it). `median_s` and `ci95_s` are rounded to 1 ms for the report; `exact` holds
+    the same two unrounded, and every bar reads those (`time_at_most`, `ci_below_zero`), so that
+    no value is rounded onto or off a border (the whole review's nit)."""
     discordant(a, b)                                  # the same episodes
     d = np.array([x["time_s"] - y["time_s"] for x, y in zip(a, b, strict=True)
                   if x["success"] and y["success"]], dtype=float)
     if not len(d):
-        return {"n": 0, "median_s": None, "ci95_s": None}
+        return {"n": 0, "median_s": None, "ci95_s": None,
+                "exact": {"median_s": None, "ci95_s": None}}
     rng = np.random.default_rng(BOOT_SEED)
     meds = np.median(d[rng.integers(len(d), size=(BOOT_N, len(d)))], axis=1)
-    return {"n": int(len(d)), "median_s": round(float(np.median(d)), 3),
-            "ci95_s": [round(float(x), 3) for x in np.percentile(meds, [2.5, 97.5])]}
+    med = float(np.median(d))
+    ci = [float(x) for x in np.percentile(meds, [2.5, 97.5])]
+    return {"n": int(len(d)), "median_s": round(med, 3), "ci95_s": [round(x, 3) for x in ci],
+            "exact": {"median_s": med, "ci95_s": ci}}
+
+
+def _exact(t: dict, key: str):
+    """A paired time's unrounded value (`exact`), or its reported one when it has no `exact`
+    (a reading made before tools11, or a probe's own summary)."""
+    e = t.get("exact") if isinstance(t, dict) else None
+    return e.get(key) if isinstance(e, dict) else (t or {}).get(key)
+
+
+FLOAT_NOISE_DECIMALS = 9      # 1 ns: drops float noise (5.2 - 5.0 = 0.20000000000000018) only
+
+
+def time_at_most(t: dict, bar_s: float) -> bool:
+    """The paired median at most `bar_s` on the point estimate (section 3's time bar, +0.2 s;
+    section 5's win, -0.5 s), unrounded (to 1 ns, float noise only, never to 1 ms); False with
+    no both-success episode."""
+    m = _exact(t, "median_s")
+    return m is not None and round(float(m), FLOAT_NOISE_DECIMALS) <= bar_s
+
+
+def ci_below_zero(t: dict) -> bool:
+    """Section 0 (0002): "'CI below 0' means its upper end below 0", unrounded (to 1 ns, float
+    noise only)."""
+    ci = _exact(t, "ci95_s")
+    return (isinstance(ci, (list, tuple)) and len(ci) == 2 and ci[1] is not None
+            and round(float(ci[1]), FLOAT_NOISE_DECIMALS) < 0)
 
 
 # --- inputs --------------------------------------------------------------------------------------
@@ -313,7 +350,10 @@ def read_bias_check(checks: list[dict]) -> dict:
     and axis is re-judged here from the summary's residuals (not from its `pass`). PASS at the
     first check that passes; FAIL_FIX_AND_RECHECK while rechecks are left (the correction is fixed:
     tooling, not a round); TO_THE_USER after the tenth fails (nothing that uses `moved_handoff`
-    runs, and nothing is drawn, until the user decides)."""
+    runs, and nothing is drawn, until the user decides). INCOMPLETE (section 0, 0002; "REFUSED"
+    before tools11): a check made with other parameters, or whose summary is malformed (a cell
+    or a residual missing, a residual not over 20 episodes): no verdict, never a failed check,
+    so it uses up no recheck; the check is rerun and the reading made again."""
     problems, history = [], []
     for k, c in enumerate(checks):
         want_seed = BIAS_SEEDS[0] + k * BIAS_N
@@ -335,24 +375,37 @@ def read_bias_check(checks: list[dict]) -> dict:
         if c.get("rehearsal"):
             bad.append("a rehearsal's output (throwaway seeds), not a check")
         bad += bias_episode_problems(c.get("rows"))
-        ok = not bad
         fails = []
         envs = s.get("envs") or {}
+        judged = []
         for env in ("place", "script"):
             cells = (envs.get(env) or {}).get("cells") or {}
-            if len(cells) != len(BIAS_CELLS):
-                ok = False
-                fails.append(f"{env}: {len(cells)} cells")
+            if not isinstance(cells, dict) or len(cells) != len(BIAS_CELLS):
+                # section 0 (0002): a malformed reading is INCOMPLETE, never a failed check
+                # (it used to count as one, using up a recheck)
+                bad.append(f"{env}: {len(cells)} cells in the summary, not section 2's "
+                           f"{len(BIAS_CELLS)}")
+                continue
             for key, cell in cells.items():
                 for ax in ("x", "z"):
-                    r = cell[f"residual_{ax}"]
-                    good = (r["n"] == BIAS_N and abs(r["median"]) <= BIAS_MEDIAN_TOL_MM
-                            and abs(r["p10"]) <= BIAS_SPREAD_TOL_MM
-                            and abs(r["p90"]) <= BIAS_SPREAD_TOL_MM)
-                    if not good:
-                        ok = False
-                        fails.append(f"{env} {key} {ax}: median {r['median']}, p10 {r['p10']}, "
-                                     f"p90 {r['p90']} (n {r['n']})")
+                    r = (cell or {}).get(f"residual_{ax}") if isinstance(cell, dict) else None
+                    if not isinstance(r, dict) or r.get("n") != BIAS_N or any(
+                            not isinstance(r.get(q), (int, float)) or isinstance(r.get(q), bool)
+                            for q in ("median", "p10", "p90")):
+                        bad.append(f"{env} {key} {ax}: the residual {r!r} is not {BIAS_N} "
+                                   "episodes' median, p10 and p90")
+                        continue
+                    judged.append((env, key, ax, r))
+        ok = not bad
+        if ok:
+            for env, key, ax, r in judged:
+                good = (abs(r["median"]) <= BIAS_MEDIAN_TOL_MM
+                        and abs(r["p10"]) <= BIAS_SPREAD_TOL_MM
+                        and abs(r["p90"]) <= BIAS_SPREAD_TOL_MM)
+                if not good:
+                    ok = False
+                    fails.append(f"{env} {key} {ax}: median {r['median']}, p10 {r['p10']}, "
+                                 f"p90 {r['p90']} (n {r['n']})")
         history.append({"check": k, "seed": c.get("seed"), "pass": ok and not bad,
                         "refused": bad, "failing": fails})
         problems += [f"check {k}: {b}" for b in bad]
@@ -362,7 +415,7 @@ def read_bias_check(checks: list[dict]) -> dict:
             break
     passed = bool(history) and history[-1]["pass"]
     if problems:
-        verdict = "REFUSED"
+        verdict = "INCOMPLETE"             # section 0 (0002): no verdict (was "REFUSED")
     elif passed:
         verdict = "PASS"
     elif len(checks) >= 1 + BIAS_RECHECKS:
@@ -374,7 +427,7 @@ def read_bias_check(checks: list[dict]) -> dict:
     extra = len(checks) - len(history)
     if extra and verdict == "PASS":
         problems.append(f"{extra} check(s) after the first pass: a pass ends the checks")
-        verdict = "REFUSED"
+        verdict = "INCOMPLETE"
     return {"rule": f"{PREREG} section 2 (the bias check)", "verdict": verdict,
             "checks": history, "problems": problems,
             "rechecks_left": max(0, 1 + BIAS_RECHECKS - len(checks)),
@@ -574,7 +627,7 @@ def read_place_lock(per_seed: dict) -> dict:
         dev = {"failures": f, "max": DEV_MAX_FAIL, "vs_script": not_worse(P, S),
                "v42_same_seed_failures": fv, "v42_margin": DEV_V42_MARGIN,
                "time_vs_v42": t,
-               "time_bar": t["median_s"] is not None and t["median_s"] <= TIME_BAR_S}
+               "time_bar": time_at_most(t, TIME_BAR_S)}
         dev["holds"] = (f <= DEV_MAX_FAIL and dev["vs_script"]["holds"]
                         and f <= fv + DEV_V42_MARGIN and dev["time_bar"])
         off = {"failures": fo, "max": DEV_MAX_FAIL, "vs_script_same_belief": not_worse(Q, QS)}
@@ -630,7 +683,7 @@ def read_place_oneshot(per_seed: dict) -> dict:
         vo = not_worse(Q, QS)
         pv2 = fo <= FINAL_MAX_FAIL and vo["holds"]
         t = paired_time(P, V)
-        tb = t["median_s"] is not None and t["median_s"] <= TIME_BAR_S
+        tb = time_at_most(t, TIME_BAR_S)
         seeds[str(s)] = {
             "PV1": {"failures": f, "wilson95": [round(x, 4) for x in wilson(f, len(P))],
                     "vs_script": vs, "v42_same_seed_failures": fv, "holds": pv1},
@@ -731,10 +784,11 @@ def read_unload_lock(per_seed: dict, place_locked: bool) -> dict:
     (b) the corrected replay of the seed's successful dev rows, each presented first by section
         5's scripted presentation, through place v2's same seed, under C2, on all 312 of
         `place_dev_v2`, does not fire (T1, T2; `replay_fires`), after `check --n 40` reproduced
-        the committed rows (no mismatch). Episode i takes the successful row assign(n, 312, s)[i];
-        if that row's presentation failed, episode i is a failure for both place arms (the row
-        keeps its place in the permutation), so T1 counts presentation failures and T2 is
-        unchanged by them (revision 2). The hand-off in the TCP frame, literal.
+        the committed rows (no mismatch; a mismatch: INCOMPLETE, not NO_LOCK, 0002). Episode
+        i takes the successful row assign(n, 312, s)[i]; if that row's presentation failed,
+        episode i is a failure for both place arms (the row keeps its place in the
+        permutation), so T1 counts presentation failures and T2 is unchanged by them
+        (revision 2). The hand-off in the TCP frame, literal.
     `unload_dev_v2` is evaluated through the chain evaluator's first two stages: every successful
     row carries its presentation (`present`); the dev rows' and the scripted unload's
     presentation outcomes are reported (section 8). The replays' presentation failures are
@@ -758,10 +812,23 @@ def read_unload_lock(per_seed: dict, place_locked: bool) -> dict:
         problems += bad
         script_ok, bad_s = _presented(US, f"seed {s} dev_script")
         problems += bad_s
-        chk = r["check"]
-        if chk.get("n") != CHECK_N or chk.get("mismatches") is None:
+        chk = r["check"] if isinstance(r.get("check"), dict) else {}
+        mism = chk.get("mismatches")
+        if chk.get("n") != CHECK_N or not isinstance(mism, list):
             problems.append(f"seed {s}: the check is not `check --n {CHECK_N}`")
-        if int(chk.get("seed", -1)) != int(s):
+        elif mism:
+            # section 4 (b) (0002): "check --n 40 must reproduce the committed rows first; if it
+            # does not, the lock is not read (INCOMPLETE, section 0): the mismatch goes to the user
+            # and is not a round's failure" (v4_2_cell.md 10.2: "If any differ, nothing is run")
+            problems.append(f"seed {s}: `check --n {CHECK_N}` did not reproduce the committed rows "
+                            f"({len(mism)} mismatch(es), e.g. {mism[:3]}): the lock is not read "
+                            "(INCOMPLETE, section 0); the mismatch goes to the user, not a round's "
+                            "failure (section 4 (b))")
+        try:
+            chk_seed = int(chk.get("seed", -1))
+        except (TypeError, ValueError):
+            chk_seed = None
+        if chk_seed != int(s):
             problems.append(f"seed {s}: the check is seed {chk.get('seed')}'s")
         if r["replay_policy"].get("unload_digest") != r["replay_script"].get("unload_digest"):
             problems.append(f"seed {s}: the policy's and the script's replays ran other offsets")
@@ -773,7 +840,7 @@ def read_unload_lock(per_seed: dict, place_locked: bool) -> dict:
                 problems += replay_presentation_problems(s, dev_ok, r[k], k)
         b = replay_fires(*(rows_of(r[k], PLACE_DEV) for k in
                            ("place_dev", "place_dev_script", "replay_policy", "replay_script")))
-        b["check_reproduced"] = chk.get("mismatches") == []
+        b["check_reproduced"] = mism == []          # reported; a mismatch is a problem above
         b["present_failed_episodes"] = sum(x.get("stage") == PRESENT_STAGE
                                            for x in rows_of(r["replay_policy"]))
         seeds[str(s)] = {"a_U1_dev": a, "b_replay": b,
@@ -781,11 +848,16 @@ def read_unload_lock(per_seed: dict, place_locked: bool) -> dict:
                                                         else _present_failures(dev_ok)),
                          "script_dev_presentations_reported": (None if bad_s else
                                                                _present_failures(script_ok)),
-                         "meets": a["holds"] and not b["fires"] and b["check_reproduced"]}
+                         # the check is a precondition of the reading, not a part of the bar:
+                         # its mismatch makes the reading INCOMPLETE, never NO_LOCK
+                         "meets": a["holds"] and not b["fires"]}
     lock = not problems and all(v["meets"] for v in seeds.values())
     return {"rule": f"{PREREG} section 4 (unload v2's lock rule)",
             "verdict": "INCOMPLETE" if problems else ("LOCK" if lock else "NO_LOCK"),
-            "problems": problems, "seeds": seeds}
+            "problems": problems, "seeds": seeds,
+            "on_incomplete": "section 0 (0002): no verdict; the inputs are fixed or rerun and the "
+                             "reading made again; never a NO_LOCK and never a round (the ledger "
+                             "records nothing)"}
 
 
 # --- section 4: unload v2 round 1's pilot -------------------------------------------------------
@@ -1021,11 +1093,14 @@ def read_unload_pilot(cells: list[dict] | None, probe_a: dict | None, probe_b: d
         c = sum(x["success"] and not y["success"] for x, y in zip(P, S, strict=True))
         pv = mcnemar_exact(b, c)
         t = (((probe_a.get("summary") or {}).get("paired") or {}).get("U2_time") or {}).get("all")
-        if not isinstance(t, dict) or t.get("median_s") is None or not t.get("ci95_s"):
+        if not isinstance(t, dict) or t.get("median_s") is None \
+                or not isinstance(t.get("ci95_s"), (list, tuple)) or len(t["ci95_s"]) != 2:
             problems.append("probe A: no paired time (summary.paired.U2_time.all)")
             t = {}
         med, ci = t.get("median_s"), t.get("ci95_s")
-        faster = med is not None and med <= UNLOAD_TIME_MAX_S and ci[1] < 0
+        # the probe's own summary (evaluate_unload_policy_dev.compare) holds 1 ms values only:
+        # read as given (section 4: "the probe's own summary.paired.U2_time.all")
+        faster = bool(t) and time_at_most(t, UNLOAD_TIME_MAX_S) and ci_below_zero(t)
         items["4_probe_A"] = {
             "holds": ok >= P_["A"]["min_success"] and not (b > c and pv < ALPHA)
             and faster,
@@ -1233,7 +1308,7 @@ def read_chain(per_seed: dict, oneshots: dict | None = None) -> dict:
         f = failures(C)
         floor = f <= CHAIN_MAX_FAIL
         t = paired_time(C, SC)
-        win = (t["median_s"] is not None and t["median_s"] <= WIN_S and t["ci95_s"][1] < 0)
+        win = time_at_most(t, WIN_S) and ci_below_zero(t)
         if read is None:
             guards = {k: r.get(k) for k in CHAIN_GUARDS}
         else:
@@ -1393,8 +1468,11 @@ def main(argv: list[str] | None = None) -> int:
                       missing_ok=a.cmd in MISSING_OK)
     try:
         res = GATES[a.cmd](data)
-    except (ValueError, KeyError) as e:
-        print(f"REFUSE: {e}")
+    except (ValueError, KeyError, TypeError, IndexError, AttributeError) as e:
+        # section 0 (0002): inputs missing, malformed or of other parameters give no verdict;
+        # nothing is written, so the reading is made again at the same --out once they are fixed
+        print(f"REFUSE: INCOMPLETE (section 0: no verdict, never a NO-GO, a miss or a round; fix "
+              f"or rerun the inputs and read again): {type(e).__name__}: {e}")
         return 2
     st = prereg_stamp()
     res = {"gate": a.cmd, "prereg": f"{PREREG} at {(st['commit'] or 'no commit')[:7]}",

@@ -223,19 +223,15 @@ def load_round(path: str | Path) -> PlaceV2Round:
 
 # --- the pre-registration ------------------------------------------------------------------------
 _MARKERS = ("[[AFTER READINGS", "[[TO DECIDE", "[[FOR THE USER", "[[AFTER POOL")
-_APPROVED = re.compile(r"^\*?Approved by the user on \d{4}-\d{2}-\d{2}\b")
-
-
 def prereg_problems(text: str) -> list[str]:
-    """Why `text` is not yet the binding pre-registration (draft section 11): its approval line
-    first (v4.2's form: the first line, or the first after the title), no DRAFT or CANDIDATE
-    banner or heading (the candidate, v44-candidates 20918fa, is for the user's approval: its
-    banner goes when it is approved), no marker left."""
-    bad = []
-    lines = [ln for ln in text.splitlines() if ln.strip()]
-    head = lines[:2] if lines and lines[0].startswith("# ") else lines[:1]
-    if not any(_APPROVED.match(ln.strip()) for ln in head):
-        bad.append("no 'Approved by the user on <YYYY-MM-DD>' as its first line")
+    """Why `text` is not yet the binding pre-registration (section 11): its approval line, the
+    one form section 11 names (the literal first line of the file, `Approved by the user on
+    YYYY-MM-DD`, above the title and without emphasis; `v44_approval`, which v44_sets reads too:
+    v4.2's italic line under the title is refused), no DRAFT or CANDIDATE banner or heading (the
+    candidate, v44-candidates 20918fa, is for the user's approval: its banner goes when it is
+    approved), no marker left."""
+    from polypanda.evaluation.v44_approval import approval_problems
+    bad = list(approval_problems(text))
     for i, ln in enumerate(text.splitlines(), 1):
         for word in ("DRAFT", "CANDIDATE"):
             if re.match(rf"^#.*\b{word}\b", ln) or f"**{word}" in ln:

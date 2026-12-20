@@ -26,8 +26,13 @@ from polypanda.training.config import TrainConfig
 
 ROOT = Path(__file__).resolve().parents[1]
 LAUNCHER = ROOT / "scripts" / "launch_unload_v2.sh"
-APPROVED = ("# v4.4 pre-registration: place v2, unload v2 and the chain\n\n"
-            "*Approved by the user on 2026-12-20, as drafted.*\n\n## 0. Rules\n\nBinding.\n")
+# section 11 (0002): the literal first line, above the title, without emphasis
+APPROVED = ("Approved by the user on 2026-12-20, as drafted.\n\n"
+            "# v4.4 pre-registration: place v2, unload v2 and the chain\n\n"
+            "## 0. Rules\n\nBinding.\n")
+# v4.2's form, an italic line under the title: refused by every guard (tools11)
+ITALIC = ("# v4.4 pre-registration: place v2, unload v2 and the chain\n\n"
+          "*Approved by the user on 2026-12-20, as drafted.*\n\n## 0. Rules\n\nBinding.\n")
 CANDIDATE_TEXT = ("# v4.4 pre-registration: place v2, unload v2 and the chain\n\n"
                   "> **CANDIDATE for the user's approval as the v4.4 pre-registration; nothing "
                   "may run against it until the user approves it.**\n\n## 0. Rules\n")
@@ -247,7 +252,9 @@ def test_refuses_without_the_go_or_for_another_commit(rig):
 
 
 @pytest.mark.parametrize("text, why", [(CANDIDATE_TEXT, "a CANDIDATE heading or banner"),
-                                       (APPROVED + "x `[[FOR THE USER: y]]`\n", "a marker left")])
+                                       (APPROVED + "x `[[FOR THE USER: y]]`\n", "a marker left"),
+                                       (ITALIC, "no 'Approved by the user on YYYY-MM-DD' as its "
+                                                "first line")])
 def test_refuses_a_preregistration_not_approved(rig, text, why):
     (rig["repo"] / uv.PREREG).write_text(text)
     head = _commit(rig["repo"], "not approved")
