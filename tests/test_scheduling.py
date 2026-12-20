@@ -100,3 +100,33 @@ def test_lookahead_imagines_only_the_unseen(tm):
     assert b.nominal == sh.nominal
     k = play(sh, Lookahead(samples=2, seed=5)).kpis()
     assert k["judged"] + k["not_tested"] == V43.n_modules
+
+
+def test_a_drive_the_fit_lacks_is_taken_as_the_physics_controller_takes_it(tm):
+    """A cell lock's fit can lack drives between testers (its development shifts never made
+    them; the fitter estimates only a tester's drive to itself): 4 of the 13 fits of the void
+    4a1e48c stage did, and every rule raised KeyError 'TA' on such a fit. The model, svf and
+    ect now take such a drive as the physics controller and the observation do (the longest
+    drive from the PASS tray); a drive the fit has is unchanged."""
+    import copy
+
+    from polypanda.scheduling.cell import drive_s
+    from polypanda.scheduling.rules import SvfWithout, visit_time
+
+    lack = copy.deepcopy(tm)
+    for a in TESTERS:
+        for b in TESTERS:
+            if a != b:
+                del lack.drive[a][b]
+    longest = max(tm.drive["tray"].values())
+    assert drive_s(lack, "TB", "TA") == longest
+    assert drive_s(lack, "TB", "TB") == tm.drive["TB"]["TB"]
+    assert drive_s(lack, "infeed", "TA") == tm.drive["infeed"]["TA"] == drive_s(tm, "infeed", "TA")
+    for rule in [*all_rules(5), SvfWithout(1)]:
+        c = play(Shift(V43, lack, 5), rule)
+        k = c.kpis()
+        assert k["judged"] + k["not_tested"] == V43.n_modules, rule.name
+    c = Cell(Shift(V43, lack, 5))
+    c.loc = "TB"
+    assert visit_time(c, 0, CONV) == pytest.approx(
+        visit_time(Cell(Shift(V43, tm, 5)), 0, CONV) - tm.drive["home"]["TA"] + longest)

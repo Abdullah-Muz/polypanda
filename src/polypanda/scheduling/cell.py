@@ -38,6 +38,16 @@ import numpy as np
 from polypanda.scheduling.timing import KIND, TESTERS, Timing
 
 AUTO_OPEN_S = 0.15
+
+
+def drive_s(tm: Timing, src: str, name: str) -> float:
+    """The fitted drive from `src` to tester `name`. A cell lock's fit can lack one: a drive
+    between two testers its development shifts never made (scripts/fit_cell_visit_times.py
+    estimates none of those, only a tester's drive to itself). Such a drive is taken as the
+    physics controller (TestCellController.visit_time) and the observation
+    (observation.expected_visit) take it: the longest drive from the PASS tray."""
+    d = tm.drive.get(src, {}).get(name)
+    return max(tm.drive.get("tray", {}).values()) if d is None else d
 NONE, CONV = -2, -1          # a visit's source: nothing to load, the conveyor (>= 0: buffer slot)
 
 
@@ -271,7 +281,7 @@ class Cell:
     def wait_any(self, k: int) -> None:
         """v4.1's wait_for_testers: drive to tester k and wait until any running test ends."""
         tm = self.tm
-        t = self.t + tm.drive[self.loc][TESTERS[k]]
+        t = self.t + drive_s(tm, self.loc, TESTERS[k])
         ends = [self.done[j] for j in range(3) if self.mod[j] >= 0]
         t_end = max(t, min(ends)) if ends else t
         self.wait += t_end - t
@@ -282,7 +292,7 @@ class Cell:
     def serve(self, k: int, src: int) -> None:
         """One visit to tester k loading `src` (see `sources`); waits for a running test."""
         sh, tm, name = self.sh, self.tm, TESTERS[k]
-        t = self.t + tm.drive[self.loc][name]
+        t = self.t + drive_s(tm, self.loc, name)
         loc = name
         m = self.mod[k]
         self.visits += 1
