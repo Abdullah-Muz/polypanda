@@ -1,6 +1,8 @@
 # v4.3 targets, set before any v4.3 training
 
-*SKELETON, drafted 2026-12-10 on branch `v43-eval`, NOT YET FOR APPROVAL. Its structure is [v4_3_plan.md](v4_3_plan.md) section 7 with the user's decisions (sections 12-13). Every number that depends on the cells' Timing files is left as a placeholder marked **(after baselines on dev)**: the baselines run only once the v4.2 cell lock exists (`scripts/v43_baselines.py`, [v4_3_tooling.md](v4_3_tooling.md)). When they are in, the placeholders are filled (the judged unit is already settled: no cell worse, the win pooled, section 5.3, decided by the user on 2026-12-19, superseding every cell of 2026-12-11), and this file goes to the user; the approval is recorded as a first line in v4.2's form ("Approved by the user on <date>"), and only then can a training round launch (`scripts/scheduler_round_check.py` refuses the file while any placeholder is left or without the approval line, and `scripts/v43_physics_report.py` gives no verdict then; both look for the placeholders' marker word anywhere in the file, so this header names none).*
+*Approved by the user on 2026-12-22 (the user's standing approval of Claude's recommendation to approve as filled; every number recomputed independently first), as filled from the development baselines (`results/v4/v43_baselines/dev.json`, sha256 `7e47e432521ad87f`: the Timing files of section 2, the baselines of section 3 and the bar of section 4), before any v4.3 training and before the final and stretch sets are opened. Binding from this commit: every change after it is written in openly, with its reason and what it costs, as in [v4_2_targets.md](v4_2_targets.md).*
+
+*Drafted 2026-12-10 on branch `v43-eval` as a skeleton; its placeholders filled on 2026-12-22 from the development baselines (`results/v4/v43_baselines/dev.json`, run on 2026-12-20 at `c2ba8ed`), with no rule, margin or decision changed; FOR APPROVAL. Its structure is [v4_3_plan.md](v4_3_plan.md) section 7 with the user's decisions (sections 12-13). Every number that depends on the cells' Timing files is left as a placeholder marked **(after baselines on dev)**: the baselines run only once the v4.2 cell lock exists (`scripts/v43_baselines.py`, [v4_3_tooling.md](v4_3_tooling.md)). When they are in, the placeholders are filled (the judged unit is already settled: no cell worse, the win pooled, section 5.3, decided by the user on 2026-12-19, superseding every cell of 2026-12-11), and this file goes to the user; the approval is recorded as a first line in v4.2's form ("Approved by the user on <date>"), and only then can a training round launch (`scripts/scheduler_round_check.py` refuses the file while any placeholder is left or without the approval line, and `scripts/v43_physics_report.py` gives no verdict then; both look for the placeholders' marker word anywhere in the file, so this header names none).*
 
 v4.3 makes the last rule in the test cell learned: **which tester the robot serves next, and what it loads there** ([v4_3_plan.md](v4_3_plan.md) section 4). With the v4.2 skills, every decision and every motion of the robot in the cell is then learned **except the presentation and the unload** (both scripted: amendment 1; amendment 2 with v4.2's outcome S, the unload not locked; noted 2026-12-19).
 
@@ -82,24 +84,42 @@ Training draws from 1,000,000-1,999,999 and validates on 2,000,000-2,099,999. **
 
 | Cell | Timing file (cell lock) | sha256 |
 |---|---|---|
-| fair | TBD (the v4.2 cell lock) | TBD |
-| v42_seed0, v42_seed1, v42_seed2 | TBD (the v4.2 cell lock) | TBD |
-| v41style_seed0, v41style_seed1, v41style_seed2 | TBD (the v4.2 cell lock) | TBD |
+| fair | `results/v4/v42_cell/visit_times/fair.json` | `23c3feefc5c8f76e` |
+| v42_seed0 | `results/v4/v42_cell/visit_times/v42_seed0.json` | `e919369801fbbbd7` |
+| v42_seed1 | `results/v4/v42_cell/visit_times/v42_seed1.json` | `40703f612fc16197` |
+| v42_seed2 | `results/v4/v42_cell/visit_times/v42_seed2.json` | `d5dcb990bc89efd6` |
+| v41style_seed0 | `results/v4/v42_cell/visit_times/v41style_seed0.json` | `9975f7e252c8741b` |
+| v41style_seed1 | `results/v4/v42_cell/visit_times/v41style_seed1.json` | `a92b96f79f27a5b4` |
+| v41style_seed2 | `results/v4/v42_cell/visit_times/v41style_seed2.json` | `9f89e62a5b5cc0e4` |
+
+The v4.2 cell lock is `27b1b08` (`configs/v42_cells.yaml` `cell_lock.visit_times`); each sha256 is the lock's, its first 16 hex digits, and `dev.json` ran on exactly these files.
+
+**The drives each fit lacks, estimated at load** (recorded in the loaded Timing's `estimated`; the tray drives by the rail distance as in docs/v4_2_cell.md section 18; the drives between two testers by the rule of 2026-12-20, plan §13, every one by (a), the fitted reverse drive):
+- `fair`: none
+- `v42_seed0`: drive tray->TA = drive tray->TC - 0.9 m of rail; drive tray->TB = drive tray->TC - 0.45 m of rail
+- `v42_seed1`: none
+- `v42_seed2`: none
+- `v41style_seed0`: drive tray->TA = drive tray->TC - 0.9 m of rail; drive tray->TB = drive tray->TC - 0.45 m of rail; v4.3 drive TB->TA = 1.6 s: drive TA->TB (the rail drive is symmetric) [reverse]
+- `v41style_seed1`: drive tray->TC = drive tray->TB + 0.45 m of rail; v4.3 drive TA->TC = 2.35 s: drive TC->TA (the rail drive is symmetric) [reverse]; v4.3 drive TB->TA = 1.6 s: drive TA->TB (the rail drive is symmetric) [reverse]
+- `v41style_seed2`: none
+- the training-only cells: `loo_pick_seed0`: drive tray->TA = drive tray->TB - 0.45 m of rail, drive tray->TC = drive tray->TB + 0.45 m of rail, v4.3 drive TB->TA = 1.6 s: drive TA->TB (the rail drive is symmetric) [reverse]; `loo_pick_seed1`: drive tray->TC = drive tray->TB + 0.45 m of rail, v4.3 drive TA->TC = 2.35 s: drive TC->TA (the rail drive is symmetric) [reverse], v4.3 drive TB->TA = 1.6 s: drive TA->TB (the rail drive is symmetric) [reverse]; `loo_pick_seed2`: none; `loo_place_seed0`: none; `loo_place_seed1`: none; `loo_place_seed2`: none
 
 ## 3. The fair baselines (plan section 6), on the development set
 
-Measured by `scripts/v43_baselines.py` on the development set, every cell, every scenario, before any training; the per-shift results committed in `results/v4/v43_baselines/dev.json` (its sha256: TBD).
+Measured by `scripts/v43_baselines.py` on the development set, every cell, every scenario, before any training; the per-shift results committed in `results/v4/v43_baselines/dev.json` (its sha256: `7e47e432521ad87f5744e37ab8598028eb10855c8cda9d5b6181a2f4eec9fc2f`). It ran on 2026-12-20 at `c2ba8ed` (`v43-train-ready`, clean) on `scheduler_dev_v1` (digest `2d2b43967615`): 1,000 shifts per cell (500 of 30 modules, 500 of 40), every rule on every shift; the look-aheads and the offline best on the first 100 (look8, offline) or 25 (look32) shifts per length, in S-45 and S-v43 at 5 % only (U2).
+
+Each entry: S-45 / S-v43 at 5 %. svf-imm in judged modules per hour; every other player as its mean paired difference against svf-imm in % (100 (player / svf − 1) per shift, on the player's shifts). For v42 and v41style the three seeds in order (0, 1, 2), or the range over the seeds (and over imm and bat where both are named). Every value with its 95 % interval, and every scenario, in Appendix A.
 
 | Baseline | Role | fair | v42 (seeds 0-2) | v41style (seeds 0-2) |
 |---|---|---|---|---|
-| svf-imm (each cell's visit times), judged modules/h, S-45 / S-v43 | always reported; the v4.2 cells' scheduler | TBD (after baselines on dev) | TBD (after baselines on dev) | TBD (after baselines on dev) |
-| lw-imm (v4.1's rule) vs svf | reported: the naive rule | TBD (after baselines on dev) | TBD (after baselines on dev) | TBD (after baselines on dev) |
-| srt, ect, cyc, rnd (imm, bat) vs svf | reported: the rule family; rnd the floor | TBD (after baselines on dev) | TBD (after baselines on dev) | TBD (after baselines on dev) |
-| svf without A, B or C (imm, bat) vs svf | decision 4's candidates (imm) | TBD (after baselines on dev) | TBD (after baselines on dev) | TBD (after baselines on dev) |
-| online look-ahead, 8 futures (200-shift subset) and 32 futures (50-shift subset, U2), vs svf | reported: the strongest online baseline | TBD (after baselines on dev) | TBD (after baselines on dev) | TBD (after baselines on dev) |
-| offline best vs svf (200-shift subset) | the upper bound, not a baseline to beat | TBD (after baselines on dev) | TBD (after baselines on dev) | TBD (after baselines on dev) |
+| svf-imm (each cell's visit times), judged modules/h, S-45 / S-v43 | always reported; the v4.2 cells' scheduler | 55.03 / 38.10 | 71.22, 67.57, 71.17 / 42.10, 40.78, 42.02 | 66.63, 70.10, 66.89 / 41.10, 41.93, 40.56 |
+| lw-imm (v4.1's rule) vs svf | reported: the naive rule | −3.60 / −1.11 | −5.79, −5.65, −6.29 / −0.47, −0.80, −0.58 | −5.58, −6.62, −7.04 / −0.59, −0.57, −0.77 |
+| srt, ect, cyc, rnd (imm, bat) vs svf | reported: the rule family; rnd the floor | S-45: srt −3.60; ect −5.14; cyc −3.60; rnd −19.52 / S-v43: srt −0.58 (imm), +0.14 (bat); ect −1.35 (imm), −0.69 (bat); cyc −9.09 (imm), −8.43 (bat); rnd −37.44 (imm), −37.11 (bat) | S-45: srt −6.29 to −5.65; ect −7.89 to −5.51; cyc −6.29 to −5.65; rnd −25.54 to −24.17 / S-v43: srt −0.24 to −0.21 (imm), +0.56 to +0.66 (bat); ect −0.78 to −0.62 (imm), +0.01 to +0.17 (bat); cyc −11.03 to −10.47 (imm), −10.16 to −9.67 (bat); rnd −38.77 to −38.36 (imm), −38.30 to −37.92 (bat) | S-45: srt −7.04 to −5.58; ect −10.14 to −0.81; cyc −7.04 to −5.58; rnd −25.22 to −23.85 / S-v43: srt −0.39 to −0.16 (imm), +0.40 to +0.61 (bat); ect −1.05 to −0.54 (imm), −0.23 to +0.32 (bat); cyc −10.34 to −10.03 (imm), −9.53 to −9.19 (bat); rnd −38.74 to −38.45 (imm), −38.34 to −37.96 (bat) |
+| svf without A, B or C (imm, bat) vs svf | decision 4's candidates (imm) | S-45: noA +2.64; noB +0.66; noC −11.39 / S-v43: noA −24.92 (imm), −25.06 (bat); noB −25.11 (imm), −25.23 (bat); noC −28.83 (imm), −28.85 (bat) | S-45: noA −5.42 to +0.36; noB −6.29 to +0.99; noC −13.69 to −10.75 / S-v43: noA −28.01 to −26.15 (imm), −27.99 to −26.19 (bat); noB −27.62 to −26.36 (imm), −27.62 to −26.38 (bat); noC −29.99 to −28.61 (imm), −30.00 to −28.58 (bat) | S-45: noA −6.72 to +0.14; noB −6.19 to +1.38; noC −14.12 to −12.54 / S-v43: noA −27.78 to −26.70 (imm), −27.73 to −26.53 (bat); noB −27.87 to −25.56 (imm), −27.83 to −25.47 (bat); noC −29.67 to −29.61 (imm), −29.69 to −29.54 (bat) |
+| online look-ahead, 8 futures (200-shift subset) and 32 futures (50-shift subset, U2), vs svf | reported: the strongest online baseline | look8 +1.69 / −0.01; look32 +2.03 / +0.53 | look8 −0.48, −2.58, −0.85 / −0.28, −0.46, −0.20; look32 +0.04, −1.64, −0.02 / +0.58, +0.26, +0.31 | look8 −1.22, +0.01, +0.42 / −0.64, −0.20, −0.30; look32 −0.15, −0.00, +0.44 / +0.10, +0.33, +0.29 |
+| offline best vs svf (200-shift subset) | the upper bound, not a baseline to beat | +2.68 / +4.01 | +2.41, +2.71, +1.46 / +4.65, +5.25, +4.36 | +1.86, +0.11, +1.01 / +4.65, +4.33, +4.27 |
 
-S-v43 at 2 % and 10 %: TBD (after baselines on dev), reported the same way.
+S-v43 at 2 % and 10 % (reported, no bar): at 2 %, svf-imm 39.05-43.13 judged/h over the seven cells, svf-bat +0.16 to +0.43 % and srt-bat −0.34 to +0.25 % against it, and the best of decision 4's candidates svf-imm in every cell; at 10 %, svf-imm 36.53-40.35 judged/h over the seven cells, svf-bat +1.40 to +1.57 % and srt-bat +0.81 to +1.39 % against it, and the best of decision 4's candidates svf-imm in every cell. Every value in Appendix A.
 
 ## 4. The bar (decision 4)
 
@@ -107,13 +127,15 @@ Per cell and judged scenario: the candidate (svf-imm, lw-imm, srt-imm, ect-imm, 
 
 | Cell | S-45 bar | S-v43 bar (5 %) |
 |---|---|---|
-| fair | TBD (after baselines on dev) | TBD (after baselines on dev) |
-| v42_seed0 | TBD (after baselines on dev) | TBD (after baselines on dev) |
-| v42_seed1 | TBD (after baselines on dev) | TBD (after baselines on dev) |
-| v42_seed2 | TBD (after baselines on dev) | TBD (after baselines on dev) |
-| v41style_seed0 | TBD (after baselines on dev) | TBD (after baselines on dev) |
-| v41style_seed1 | TBD (after baselines on dev) | TBD (after baselines on dev) |
-| v41style_seed2 | TBD (after baselines on dev) | TBD (after baselines on dev) |
+| fair | svf-imm-noA (56.477/h; svf-imm 55.031/h, +2.64 %) | svf-imm (38.095/h) |
+| v42_seed0 | svf-imm-noB (71.895/h; svf-imm 71.215/h, +0.99 %) | svf-imm (42.097/h) |
+| v42_seed1 | svf-imm-noA (67.750/h; svf-imm 67.567/h, +0.36 %) | svf-imm (40.781/h) |
+| v42_seed2 | svf-imm-noB (71.499/h; svf-imm 71.173/h, +0.49 %) | svf-imm (42.024/h) |
+| v41style_seed0 | svf-imm-noA (66.688/h; svf-imm 66.625/h, +0.14 %) | svf-imm (41.097/h) |
+| v41style_seed1 | svf-imm (70.099/h) | svf-imm (41.931/h) |
+| v41style_seed2 | svf-imm-noB (67.810/h; svf-imm 66.889/h, +1.38 %) | svf-imm (40.563/h) |
+
+Read from `dev.json`'s `bar` (`scheduling/v43_eval.choose_bar`), every pick checked by hand against the candidates' means. On the development set the bars skip no retest in S-45 and 0.002-0.008 retests per shift in S-v43, so S3's allowance (the bar's skips on the final set + 0.05) is about 0.05 per shift in S-45 and 0.05-0.06 in S-v43. S1's sign clause on 1,000 differing development shifts of one cell misses at 582 or more worse.
 
 ## 5. How each training seed is judged
 
@@ -186,3 +208,107 @@ Written once, after the rounds, in `configs/scheduler_locks.yaml` (the form is t
 2. The baselines on the development set; this file's placeholders filled (the judged unit was chosen on 2026-12-11, every cell, and revised by the user on 2026-12-19 before any v4.3 data: no cell worse, the win pooled, U9); **the user's approval**.
 3. Round 1's config committed; the round launched (`scripts/train_scheduler_v43.sh`, armed by the user's go); rounds 2-3 if needed.
 4. The scheduler lock; the model's final set (and stretch) once; the physics development shifts (100-101 per seed); the physics final shifts once; the report.
+
+## Appendix A. The development baselines in full
+
+As `scripts/v43_after_lock.py table` printed them from `dev.json` (2026-12-20); a reading, not a decision. In S-45 every test lasts 45 s, so several rules make the same choices (lw, srt and cyc; imm and bat, with no retests). Each `bar` row is section 4's.
+
+### A.1 S-45 (judged): svf judged/h, every other player paired against svf (mean % [95 % CI], n shifts for the searches' subsets)
+
+| Player | fair | v42_seed0 | v42_seed1 | v42_seed2 | v41style_seed0 | v41style_seed1 | v41style_seed2 |
+|---|---|---|---|---|---|---|---|
+| svf-imm | 55.031/h, skipped 0.000 | 71.215/h, skipped 0.000 | 67.567/h, skipped 0.000 | 71.173/h, skipped 0.000 | 66.625/h, skipped 0.000 | 70.099/h, skipped 0.000 | 66.889/h, skipped 0.000 |
+| lw-imm | -3.60 % [-3.64, -3.56] | -5.79 % [-5.93, -5.64] | -5.65 % [-5.85, -5.46] | -6.29 % [-6.40, -6.19] | -5.58 % [-5.72, -5.43] | -6.62 % [-6.71, -6.53] | -7.04 % [-7.13, -6.95] |
+| srt-imm | -3.60 % [-3.64, -3.56] | -5.79 % [-5.93, -5.64] | -5.65 % [-5.85, -5.46] | -6.29 % [-6.40, -6.19] | -5.58 % [-5.72, -5.43] | -6.62 % [-6.71, -6.53] | -7.04 % [-7.13, -6.95] |
+| ect-imm | -5.14 % [-5.18, -5.11] | -7.89 % [-8.03, -7.74] | -5.51 % [-5.70, -5.33] | -7.57 % [-7.68, -7.47] | -0.81 % [-0.89, -0.74] | -0.87 % [-0.91, -0.82] | -10.14 % [-10.24, -10.05] |
+| svf-imm-noA | +2.64 % [+2.58, +2.69] | -4.86 % [-5.04, -4.68] | +0.36 % [+0.10, +0.62] | -5.42 % [-5.54, -5.29] | +0.14 % [-0.04, +0.32] | -0.14 % [-0.18, -0.11] | -6.72 % [-6.83, -6.61] |
+| svf-imm-noB | +0.66 % [+0.62, +0.71] | +0.99 % [+0.83, +1.14] | -6.29 % [-6.53, -6.05] | +0.49 % [+0.35, +0.63] | -3.05 % [-3.25, -2.85] | -6.19 % [-6.30, -6.08] | +1.38 % [+1.33, +1.43] |
+| svf-imm-noC | -11.39 % [-11.44, -11.34] | -13.33 % [-13.46, -13.19] | -10.75 % [-10.93, -10.58] | -13.69 % [-13.76, -13.61] | -12.54 % [-12.68, -12.40] | -12.86 % [-12.96, -12.77] | -14.12 % [-14.22, -14.03] |
+| lw-bat | -3.60 % [-3.64, -3.56] | -5.79 % [-5.93, -5.64] | -5.65 % [-5.85, -5.46] | -6.29 % [-6.40, -6.19] | -5.58 % [-5.72, -5.43] | -6.62 % [-6.71, -6.53] | -7.04 % [-7.13, -6.95] |
+| ect-bat | -5.14 % [-5.18, -5.11] | -7.89 % [-8.03, -7.74] | -5.51 % [-5.70, -5.33] | -7.57 % [-7.68, -7.47] | -0.81 % [-0.89, -0.74] | -0.87 % [-0.91, -0.82] | -10.14 % [-10.24, -10.05] |
+| srt-bat | -3.60 % [-3.64, -3.56] | -5.79 % [-5.93, -5.64] | -5.65 % [-5.85, -5.46] | -6.29 % [-6.40, -6.19] | -5.58 % [-5.72, -5.43] | -6.62 % [-6.71, -6.53] | -7.04 % [-7.13, -6.95] |
+| svf-bat | +0.00 % [+0.00, +0.00] | +0.00 % [+0.00, +0.00] | +0.00 % [+0.00, +0.00] | +0.00 % [+0.00, +0.00] | +0.00 % [+0.00, +0.00] | +0.00 % [+0.00, +0.00] | +0.00 % [+0.00, +0.00] |
+| cyc-imm | -3.60 % [-3.64, -3.56] | -5.79 % [-5.93, -5.64] | -5.65 % [-5.85, -5.46] | -6.29 % [-6.40, -6.19] | -5.58 % [-5.72, -5.43] | -6.62 % [-6.71, -6.53] | -7.04 % [-7.13, -6.95] |
+| cyc-bat | -3.60 % [-3.64, -3.56] | -5.79 % [-5.93, -5.64] | -5.65 % [-5.85, -5.46] | -6.29 % [-6.40, -6.19] | -5.58 % [-5.72, -5.43] | -6.62 % [-6.71, -6.53] | -7.04 % [-7.13, -6.95] |
+| rnd-imm | -19.52 % [-19.74, -19.30] | -25.15 % [-25.41, -24.90] | -24.17 % [-24.44, -23.91] | -25.54 % [-25.79, -25.29] | -23.85 % [-24.10, -23.59] | -25.22 % [-25.46, -24.98] | -25.06 % [-25.30, -24.83] |
+| rnd-bat | -19.52 % [-19.74, -19.30] | -25.15 % [-25.41, -24.90] | -24.17 % [-24.44, -23.91] | -25.54 % [-25.79, -25.29] | -23.85 % [-24.10, -23.59] | -25.22 % [-25.46, -24.98] | -25.06 % [-25.30, -24.83] |
+| svf-bat-noA | +2.64 % [+2.58, +2.69] | -4.86 % [-5.04, -4.68] | +0.36 % [+0.10, +0.62] | -5.42 % [-5.54, -5.29] | +0.14 % [-0.04, +0.32] | -0.14 % [-0.18, -0.11] | -6.72 % [-6.83, -6.61] |
+| svf-bat-noB | +0.66 % [+0.62, +0.71] | +0.99 % [+0.83, +1.14] | -6.29 % [-6.53, -6.05] | +0.49 % [+0.35, +0.63] | -3.05 % [-3.25, -2.85] | -6.19 % [-6.30, -6.08] | +1.38 % [+1.33, +1.43] |
+| svf-bat-noC | -11.39 % [-11.44, -11.34] | -13.33 % [-13.46, -13.19] | -10.75 % [-10.93, -10.58] | -13.69 % [-13.76, -13.61] | -12.54 % [-12.68, -12.40] | -12.86 % [-12.96, -12.77] | -14.12 % [-14.22, -14.03] |
+| look8 | +1.69 % [+1.59, +1.79], n 200 | -0.48 % [-0.78, -0.19], n 200 | -2.58 % [-3.00, -2.16], n 200 | -0.85 % [-1.06, -0.65], n 200 | -1.22 % [-1.45, -0.98], n 200 | +0.01 % [-0.03, +0.06], n 200 | +0.42 % [+0.32, +0.51], n 200 |
+| look32 | +2.03 % [+1.84, +2.22], n 50 | +0.04 % [-0.65, +0.72], n 50 | -1.64 % [-2.56, -0.72], n 50 | -0.02 % [-0.22, +0.17], n 50 | -0.15 % [-0.35, +0.05], n 50 | -0.00 % [-0.01, +0.01], n 50 | +0.44 % [+0.29, +0.59], n 50 |
+| offline | +2.68 % [+2.60, +2.77], n 200 | +2.41 % [+2.20, +2.62], n 200 | +2.71 % [+2.35, +3.07], n 200 | +1.46 % [+1.29, +1.63], n 200 | +1.86 % [+1.62, +2.10], n 200 | +0.11 % [+0.07, +0.16], n 200 | +1.01 % [+0.92, +1.10], n 200 |
+| **bar** | svf-imm-noA | svf-imm-noB | svf-imm-noA | svf-imm-noB | svf-imm-noA | svf-imm | svf-imm-noB |
+
+### A.2 S-v43 at 5 % (judged): svf judged/h, every other player paired against svf (mean % [95 % CI], n shifts for the searches' subsets)
+
+| Player | fair | v42_seed0 | v42_seed1 | v42_seed2 | v41style_seed0 | v41style_seed1 | v41style_seed2 |
+|---|---|---|---|---|---|---|---|
+| svf-imm | 38.095/h, skipped 0.002 | 42.097/h, skipped 0.005 | 40.781/h, skipped 0.004 | 42.024/h, skipped 0.008 | 41.097/h, skipped 0.004 | 41.931/h, skipped 0.003 | 40.563/h, skipped 0.004 |
+| lw-imm | -1.11 % [-1.21, -1.00] | -0.47 % [-0.60, -0.34] | -0.80 % [-0.94, -0.65] | -0.58 % [-0.71, -0.46] | -0.59 % [-0.72, -0.46] | -0.57 % [-0.67, -0.46] | -0.77 % [-0.90, -0.65] |
+| srt-imm | -0.58 % [-0.69, -0.48] | -0.21 % [-0.33, -0.09] | -0.24 % [-0.38, -0.11] | -0.24 % [-0.36, -0.13] | -0.26 % [-0.39, -0.14] | -0.16 % [-0.27, -0.05] | -0.39 % [-0.50, -0.27] |
+| ect-imm | -1.35 % [-1.46, -1.24] | -0.62 % [-0.76, -0.49] | -0.66 % [-0.80, -0.52] | -0.78 % [-0.91, -0.66] | -0.57 % [-0.70, -0.45] | -0.54 % [-0.65, -0.43] | -1.05 % [-1.17, -0.92] |
+| svf-imm-noA | -24.92 % [-25.06, -24.79] | -28.01 % [-28.13, -27.88] | -26.15 % [-26.30, -26.00] | -27.81 % [-27.94, -27.69] | -26.70 % [-26.83, -26.57] | -26.89 % [-27.01, -26.76] | -27.78 % [-27.92, -27.65] |
+| svf-imm-noB | -25.11 % [-25.24, -24.97] | -26.43 % [-26.56, -26.30] | -27.62 % [-27.76, -27.47] | -26.36 % [-26.49, -26.23] | -27.08 % [-27.21, -26.95] | -27.87 % [-27.99, -27.75] | -25.56 % [-25.69, -25.43] |
+| svf-imm-noC | -28.83 % [-28.96, -28.70] | -29.99 % [-30.11, -29.86] | -28.61 % [-28.75, -28.46] | -29.91 % [-30.03, -29.78] | -29.67 % [-29.80, -29.55] | -29.61 % [-29.73, -29.49] | -29.65 % [-29.77, -29.52] |
+| lw-bat | -0.32 % [-0.50, -0.13] | +0.21 % [+0.02, +0.41] | +0.15 % [-0.06, +0.36] | +0.16 % [-0.04, +0.35] | +0.12 % [-0.08, +0.32] | +0.24 % [+0.05, +0.42] | +0.10 % [-0.10, +0.30] |
+| ect-bat | -0.69 % [-0.88, -0.51] | +0.09 % [-0.11, +0.29] | +0.17 % [-0.05, +0.39] | +0.01 % [-0.20, +0.21] | +0.19 % [-0.01, +0.39] | +0.32 % [+0.13, +0.50] | -0.23 % [-0.44, -0.03] |
+| srt-bat | +0.14 % [-0.05, +0.33] | +0.66 % [+0.46, +0.86] | +0.61 % [+0.40, +0.82] | +0.56 % [+0.36, +0.75] | +0.61 % [+0.41, +0.80] | +0.61 % [+0.42, +0.80] | +0.40 % [+0.21, +0.60] |
+| svf-bat | +0.60 % [+0.42, +0.78] | +0.68 % [+0.49, +0.87] | +0.68 % [+0.48, +0.89] | +0.60 % [+0.41, +0.79] | +0.71 % [+0.53, +0.90] | +0.67 % [+0.49, +0.85] | +0.77 % [+0.58, +0.96] |
+| cyc-imm | -9.09 % [-9.28, -8.91] | -10.47 % [-10.68, -10.26] | -11.03 % [-11.24, -10.81] | -10.79 % [-11.00, -10.58] | -10.03 % [-10.24, -9.82] | -10.29 % [-10.49, -10.08] | -10.34 % [-10.54, -10.13] |
+| cyc-bat | -8.43 % [-8.64, -8.21] | -9.67 % [-9.92, -9.43] | -10.16 % [-10.41, -9.91] | -10.06 % [-10.30, -9.82] | -9.19 % [-9.42, -8.95] | -9.53 % [-9.76, -9.29] | -9.42 % [-9.65, -9.18] |
+| rnd-imm | -37.44 % [-37.72, -37.15] | -38.77 % [-39.06, -38.48] | -38.36 % [-38.65, -38.07] | -38.72 % [-39.01, -38.43] | -38.55 % [-38.83, -38.26] | -38.74 % [-39.03, -38.45] | -38.45 % [-38.74, -38.17] |
+| rnd-bat | -37.11 % [-37.41, -36.81] | -38.30 % [-38.60, -37.99] | -37.92 % [-38.22, -37.62] | -38.28 % [-38.59, -37.98] | -38.12 % [-38.42, -37.82] | -38.34 % [-38.64, -38.04] | -37.96 % [-38.25, -37.66] |
+| svf-bat-noA | -25.06 % [-25.24, -24.88] | -27.99 % [-28.16, -27.82] | -26.19 % [-26.38, -26.00] | -27.85 % [-28.02, -27.68] | -26.53 % [-26.70, -26.36] | -26.84 % [-27.01, -26.67] | -27.73 % [-27.90, -27.55] |
+| svf-bat-noB | -25.23 % [-25.40, -25.05] | -26.43 % [-26.60, -26.26] | -27.62 % [-27.81, -27.44] | -26.38 % [-26.56, -26.20] | -27.02 % [-27.20, -26.85] | -27.83 % [-28.00, -27.67] | -25.47 % [-25.65, -25.29] |
+| svf-bat-noC | -28.85 % [-29.02, -28.68] | -29.98 % [-30.13, -29.82] | -28.58 % [-28.76, -28.39] | -30.00 % [-30.16, -29.83] | -29.69 % [-29.86, -29.53] | -29.54 % [-29.70, -29.38] | -29.59 % [-29.76, -29.42] |
+| look8 | -0.01 % [-0.30, +0.29], n 200 | -0.28 % [-0.60, +0.04], n 200 | -0.46 % [-0.83, -0.10], n 200 | -0.20 % [-0.54, +0.15], n 200 | -0.64 % [-0.98, -0.29], n 200 | -0.20 % [-0.54, +0.14], n 200 | -0.30 % [-0.65, +0.06], n 200 |
+| look32 | +0.53 % [+0.10, +0.95], n 50 | +0.58 % [+0.07, +1.09], n 50 | +0.26 % [-0.39, +0.91], n 50 | +0.31 % [-0.19, +0.81], n 50 | +0.10 % [-0.53, +0.73], n 50 | +0.33 % [-0.18, +0.84], n 50 | +0.29 % [-0.32, +0.90], n 50 |
+| offline | +4.01 % [+3.76, +4.27], n 200 | +4.65 % [+4.36, +4.94], n 200 | +5.25 % [+4.92, +5.57], n 200 | +4.36 % [+4.07, +4.65], n 200 | +4.65 % [+4.37, +4.94], n 200 | +4.33 % [+4.09, +4.57], n 200 | +4.27 % [+4.00, +4.54], n 200 |
+| **bar** | svf-imm | svf-imm | svf-imm | svf-imm | svf-imm | svf-imm | svf-imm |
+
+### A.3 S-v43 at 2 % (reported): svf judged/h, every other player paired against svf (mean % [95 % CI], n shifts for the searches' subsets)
+
+| Player | fair | v42_seed0 | v42_seed1 | v42_seed2 | v41style_seed0 | v41style_seed1 | v41style_seed2 |
+|---|---|---|---|---|---|---|---|
+| svf-imm | 39.047/h, skipped 0.001 | 43.126/h, skipped 0.001 | 41.780/h, skipped 0.001 | 43.081/h, skipped 0.001 | 42.053/h, skipped 0.001 | 42.938/h, skipped 0.001 | 41.553/h, skipped 0.001 |
+| lw-imm | -1.16 % [-1.26, -1.05] | -0.45 % [-0.58, -0.32] | -0.78 % [-0.92, -0.64] | -0.60 % [-0.72, -0.48] | -0.57 % [-0.69, -0.44] | -0.61 % [-0.72, -0.50] | -0.80 % [-0.92, -0.67] |
+| srt-imm | -0.61 % [-0.71, -0.51] | -0.18 % [-0.30, -0.06] | -0.20 % [-0.33, -0.06] | -0.19 % [-0.30, -0.08] | -0.19 % [-0.32, -0.07] | -0.17 % [-0.28, -0.07] | -0.39 % [-0.51, -0.27] |
+| ect-imm | -1.40 % [-1.50, -1.29] | -0.65 % [-0.78, -0.51] | -0.65 % [-0.78, -0.51] | -0.78 % [-0.90, -0.66] | -0.55 % [-0.68, -0.43] | -0.59 % [-0.70, -0.48] | -1.08 % [-1.20, -0.95] |
+| svf-imm-noA | -25.00 % [-25.14, -24.87] | -28.00 % [-28.13, -27.88] | -26.17 % [-26.31, -26.02] | -27.84 % [-27.97, -27.72] | -26.66 % [-26.79, -26.53] | -26.92 % [-27.04, -26.80] | -27.78 % [-27.91, -27.65] |
+| svf-imm-noB | -25.17 % [-25.30, -25.04] | -26.43 % [-26.56, -26.31] | -27.60 % [-27.74, -27.45] | -26.37 % [-26.50, -26.24] | -27.09 % [-27.22, -26.96] | -27.90 % [-28.02, -27.78] | -25.56 % [-25.69, -25.42] |
+| svf-imm-noC | -28.86 % [-28.99, -28.73] | -30.00 % [-30.12, -29.88] | -28.67 % [-28.81, -28.52] | -29.95 % [-30.07, -29.82] | -29.70 % [-29.82, -29.57] | -29.69 % [-29.80, -29.57] | -29.66 % [-29.79, -29.54] |
+| lw-bat | -0.73 % [-0.91, -0.55] | -0.16 % [-0.35, +0.04] | -0.30 % [-0.50, -0.10] | -0.32 % [-0.51, -0.13] | -0.27 % [-0.47, -0.08] | -0.19 % [-0.37, -0.01] | -0.37 % [-0.55, -0.18] |
+| ect-bat | -1.07 % [-1.25, -0.90] | -0.22 % [-0.42, -0.02] | -0.24 % [-0.45, -0.04] | -0.51 % [-0.70, -0.32] | -0.27 % [-0.47, -0.08] | -0.19 % [-0.37, -0.01] | -0.63 % [-0.82, -0.44] |
+| srt-bat | -0.34 % [-0.52, -0.17] | +0.25 % [+0.06, +0.44] | +0.23 % [+0.03, +0.44] | +0.15 % [-0.04, +0.33] | +0.20 % [+0.01, +0.39] | +0.13 % [-0.05, +0.32] | -0.02 % [-0.21, +0.16] |
+| svf-bat | +0.16 % [-0.01, +0.33] | +0.41 % [+0.23, +0.59] | +0.30 % [+0.10, +0.49] | +0.23 % [+0.05, +0.40] | +0.38 % [+0.20, +0.55] | +0.30 % [+0.12, +0.47] | +0.43 % [+0.25, +0.62] |
+| cyc-imm | -9.13 % [-9.32, -8.95] | -10.39 % [-10.60, -10.18] | -11.04 % [-11.26, -10.83] | -10.76 % [-10.97, -10.56] | -10.01 % [-10.22, -9.80] | -10.30 % [-10.51, -10.09] | -10.30 % [-10.50, -10.09] |
+| cyc-bat | -8.74 % [-8.95, -8.52] | -9.99 % [-10.23, -9.75] | -10.49 % [-10.74, -10.24] | -10.39 % [-10.62, -10.16] | -9.46 % [-9.70, -9.23] | -9.87 % [-10.11, -9.63] | -9.69 % [-9.92, -9.46] |
+| rnd-imm | -37.50 % [-37.78, -37.21] | -38.78 % [-39.07, -38.49] | -38.37 % [-38.66, -38.08] | -38.76 % [-39.04, -38.47] | -38.54 % [-38.83, -38.26] | -38.77 % [-39.06, -38.49] | -38.48 % [-38.77, -38.20] |
+| rnd-bat | -37.25 % [-37.56, -36.95] | -38.50 % [-38.80, -38.19] | -38.12 % [-38.43, -37.81] | -38.48 % [-38.78, -38.18] | -38.28 % [-38.58, -37.98] | -38.54 % [-38.84, -38.24] | -38.21 % [-38.51, -37.91] |
+| svf-bat-noA | -25.37 % [-25.54, -25.20] | -28.26 % [-28.42, -28.10] | -26.50 % [-26.68, -26.32] | -28.10 % [-28.27, -27.94] | -26.86 % [-27.02, -26.69] | -27.16 % [-27.32, -27.00] | -28.03 % [-28.20, -27.86] |
+| svf-bat-noB | -25.54 % [-25.71, -25.36] | -26.67 % [-26.84, -26.51] | -27.93 % [-28.10, -27.75] | -26.68 % [-26.85, -26.51] | -27.32 % [-27.48, -27.16] | -28.09 % [-28.25, -27.93] | -25.80 % [-25.97, -25.62] |
+| svf-bat-noC | -29.12 % [-29.29, -28.96] | -30.17 % [-30.32, -30.01] | -28.90 % [-29.07, -28.72] | -30.15 % [-30.31, -29.99] | -29.93 % [-30.09, -29.78] | -29.86 % [-30.02, -29.70] | -29.81 % [-29.97, -29.65] |
+
+### A.4 S-v43 at 10 % (reported): svf judged/h, every other player paired against svf (mean % [95 % CI], n shifts for the searches' subsets)
+
+| Player | fair | v42_seed0 | v42_seed1 | v42_seed2 | v41style_seed0 | v41style_seed1 | v41style_seed2 |
+|---|---|---|---|---|---|---|---|
+| svf-imm | 36.529/h, skipped 0.004 | 40.349/h, skipped 0.008 | 39.123/h, skipped 0.008 | 40.294/h, skipped 0.008 | 39.488/h, skipped 0.007 | 40.274/h, skipped 0.010 | 38.922/h, skipped 0.005 |
+| lw-imm | -1.06 % [-1.17, -0.95] | -0.48 % [-0.61, -0.35] | -0.77 % [-0.91, -0.63] | -0.68 % [-0.81, -0.55] | -0.60 % [-0.73, -0.47] | -0.47 % [-0.59, -0.36] | -0.81 % [-0.94, -0.69] |
+| srt-imm | -0.58 % [-0.69, -0.48] | -0.22 % [-0.34, -0.10] | -0.20 % [-0.34, -0.06] | -0.27 % [-0.38, -0.15] | -0.24 % [-0.37, -0.12] | -0.20 % [-0.32, -0.09] | -0.38 % [-0.50, -0.26] |
+| ect-imm | -1.33 % [-1.44, -1.21] | -0.70 % [-0.84, -0.56] | -0.64 % [-0.78, -0.50] | -0.82 % [-0.95, -0.70] | -0.59 % [-0.71, -0.46] | -0.53 % [-0.65, -0.42] | -1.08 % [-1.21, -0.95] |
+| svf-imm-noA | -24.85 % [-24.98, -24.71] | -28.00 % [-28.12, -27.87] | -26.06 % [-26.21, -25.92] | -27.79 % [-27.91, -27.66] | -26.69 % [-26.82, -26.55] | -26.84 % [-26.96, -26.72] | -27.74 % [-27.87, -27.61] |
+| svf-imm-noB | -25.01 % [-25.14, -24.87] | -26.40 % [-26.53, -26.27] | -27.58 % [-27.72, -27.44] | -26.33 % [-26.46, -26.20] | -27.08 % [-27.21, -26.96] | -27.83 % [-27.95, -27.70] | -25.53 % [-25.66, -25.40] |
+| svf-imm-noC | -28.70 % [-28.82, -28.57] | -29.89 % [-30.02, -29.77] | -28.52 % [-28.66, -28.38] | -29.84 % [-29.97, -29.72] | -29.62 % [-29.74, -29.50] | -29.55 % [-29.67, -29.43] | -29.57 % [-29.69, -29.44] |
+| lw-bat | +0.38 % [+0.17, +0.58] | +1.09 % [+0.88, +1.30] | +0.94 % [+0.71, +1.17] | +0.88 % [+0.67, +1.08] | +0.81 % [+0.60, +1.02] | +1.00 % [+0.80, +1.20] | +0.81 % [+0.59, +1.02] |
+| ect-bat | -0.09 % [-0.29, +0.11] | +0.86 % [+0.64, +1.07] | +0.99 % [+0.76, +1.21] | +0.70 % [+0.49, +0.92] | +0.97 % [+0.77, +1.18] | +1.04 % [+0.84, +1.24] | +0.56 % [+0.35, +0.78] |
+| srt-bat | +0.81 % [+0.61, +1.01] | +1.39 % [+1.18, +1.60] | +1.25 % [+1.02, +1.48] | +1.20 % [+1.00, +1.40] | +1.28 % [+1.07, +1.49] | +1.35 % [+1.15, +1.56] | +1.06 % [+0.86, +1.26] |
+| svf-bat | +1.40 % [+1.20, +1.59] | +1.52 % [+1.33, +1.72] | +1.48 % [+1.26, +1.71] | +1.45 % [+1.25, +1.65] | +1.47 % [+1.27, +1.67] | +1.42 % [+1.23, +1.61] | +1.57 % [+1.37, +1.77] |
+| cyc-imm | -8.99 % [-9.17, -8.80] | -10.34 % [-10.56, -10.13] | -10.85 % [-11.07, -10.63] | -10.72 % [-10.93, -10.51] | -9.97 % [-10.18, -9.76] | -10.21 % [-10.41, -10.00] | -10.29 % [-10.50, -10.08] |
+| cyc-bat | -7.75 % [-7.97, -7.52] | -8.82 % [-9.07, -8.56] | -9.50 % [-9.77, -9.24] | -9.38 % [-9.63, -9.13] | -8.52 % [-8.77, -8.27] | -8.79 % [-9.03, -8.54] | -8.72 % [-8.96, -8.48] |
+| rnd-imm | -37.25 % [-37.52, -36.98] | -38.57 % [-38.86, -38.29] | -38.19 % [-38.47, -37.91] | -38.52 % [-38.79, -38.24] | -38.38 % [-38.66, -38.10] | -38.57 % [-38.85, -38.30] | -38.28 % [-38.56, -38.00] |
+| rnd-bat | -36.57 % [-36.87, -36.27] | -37.78 % [-38.09, -37.48] | -37.43 % [-37.74, -37.13] | -37.79 % [-38.09, -37.49] | -37.63 % [-37.94, -37.33] | -37.83 % [-38.13, -37.52] | -37.44 % [-37.74, -37.14] |
+| svf-bat-noA | -24.47 % [-24.66, -24.29] | -27.39 % [-27.57, -27.21] | -25.58 % [-25.77, -25.39] | -27.35 % [-27.53, -27.17] | -25.99 % [-26.17, -25.81] | -26.25 % [-26.43, -26.07] | -27.15 % [-27.33, -26.97] |
+| svf-bat-noB | -24.57 % [-24.75, -24.39] | -25.78 % [-25.96, -25.60] | -27.00 % [-27.19, -26.80] | -25.80 % [-25.98, -25.62] | -26.46 % [-26.65, -26.28] | -27.21 % [-27.39, -27.04] | -24.85 % [-25.03, -24.66] |
+| svf-bat-noC | -28.24 % [-28.41, -28.07] | -29.33 % [-29.50, -29.15] | -28.01 % [-28.20, -27.82] | -29.42 % [-29.59, -29.24] | -29.05 % [-29.22, -28.87] | -29.03 % [-29.20, -28.86] | -29.00 % [-29.17, -28.82] |
