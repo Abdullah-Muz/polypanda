@@ -94,12 +94,20 @@ def test_the_launcher_smoke_chain(smoke):
 
 
 def test_a_round_is_not_armed_and_runs_once(tmp_path):
-    env = {"V43_TRAIN_LOGDIR": str(tmp_path)}
+    # Its own runs dir, and a run dir there that always refuses: armed with GO_r1 below, this
+    # launch (not a dry run) must never start a round, whatever the repository's state (once
+    # round 1's config, the approved targets and the baselines are committed, every other check
+    # passes; 2026-12-20 readiness audit).
+    env = {"V43_TRAIN_LOGDIR": str(tmp_path), "V43_RUNS_DIR": str(tmp_path / "runs")}
+    (tmp_path / "runs" / "cell_scheduler_r1_seed0").mkdir(parents=True)
     out = bash(["scripts/train_scheduler_v43.sh", "--round", "r1", "--dry-run"], env)
     assert out.returncode == 1 and "not armed" in out.stdout and "REFUSED" in out.stdout
     (tmp_path / "GO_r1").touch()
     out = bash(["scripts/train_scheduler_v43.sh", "--round", "r1"], env)
-    assert out.returncode == 1 and "cell_scheduler_ppo_r1.yaml does not exist" in out.stdout
+    assert out.returncode == 1 and "REFUSED" in out.stdout and "not armed" not in out.stdout
+    assert "run dir cell_scheduler_r1_seed0 exists" in out.stdout
+    if not (ROOT / "configs" / "cell_scheduler_ppo_r1.yaml").exists():
+        assert "cell_scheduler_ppo_r1.yaml does not exist" in out.stdout
     assert not (tmp_path / "r1.started").exists()
     (tmp_path / "r1.started").touch()
     out = bash(["scripts/train_scheduler_v43.sh", "--round", "r1", "--dry-run"], env)
@@ -191,8 +199,11 @@ def test_the_raw_ablation_is_not_armed_and_runs_once(tmp_path):
     out = bash([RAW_SH, "--round", "r1", "--dry-run"], env)
     assert out.returncode == 1 and "not armed" not in out.stdout
     assert "REFUSED, the raw ablation of round r1" in out.stdout
-    assert "configs/cell_scheduler_ppo_r1.yaml does not exist" in out.stdout
-    assert "configs/cell_scheduler_raw_ppo_r1.yaml does not exist" in out.stdout
+    # (round 1's config is committed before round 1; the ablation's only after the lock)
+    if not (ROOT / "configs" / "cell_scheduler_ppo_r1.yaml").exists():
+        assert "configs/cell_scheduler_ppo_r1.yaml does not exist" in out.stdout
+    if not (ROOT / "configs" / "cell_scheduler_raw_ppo_r1.yaml").exists():
+        assert "configs/cell_scheduler_raw_ppo_r1.yaml does not exist" in out.stdout
     (tmp_path / "runs" / "cell_scheduler_raw_r1_seed0").mkdir(parents=True)
     (tmp_path / "raw_r1.started").touch()
     out = bash([RAW_SH, "--round", "r1", "--dry-run"], env)
