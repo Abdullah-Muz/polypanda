@@ -228,3 +228,10 @@ Both ran before round 1's configs were committed, whole, at `74f4a81`. They use 
   - At g\* the grip closed at a median of −1.15 mm, −1.5 mm rounded down to the 0.5 mm grid.
   - **G = −1.5 mm**, set by the close median at g*.
 - **A first start crashed.** Both tools were first started at 14:52 and stopped at their first partial save, because `results/v4/v44/` did not exist. Nothing was written or read. The folder was made and both were rerun unchanged, on the same seeds at the same commit. The tools are fixed on `v44-firstrun`.
+
+## 12. Before the draw: unload round 1's configs, and the hand-off streams' sizes (§4, §6; 2026-12-22)
+
+- **Unload v2 round 1's configs** are committed with G = −1.5 mm (section 11). `unload_v2_round check --mode pilot` passes.
+- **The scripted place sets' hand-off streams.** §6 gives each set its own new stream but not its length. They hold 300 hand-offs for `place_dev_v2`, 600 for `place_final_v2` and 300 for `place_stretch_v2`, as v4.2's sets had (decided by the user on 2026-12-22). Each episode draws one from its set's stream, so hand-offs repeat. Fixed here, before anything is drawn.
+- **The off-centre grids' streams** hold 78 (dev) and 156 (final), one a grid episode in order (§6). If the builder skips an attempt, the stream is continued from the next index until the grid is full, and the skipped attempts are stated.
+- **`v44-testiso`** (`f58375a`, tests only) and **`v44-firstrun`** (`f793bf3`: output folders made before the first save, the chain's run-once marker, the renderer check before a marker) are merged before the draw. No computed value changes. The full suite on the trial merge of v44-testiso and v44-firstrun: 1955 passed, 9 skipped, 0 failed (2026-12-22; run file by file).
