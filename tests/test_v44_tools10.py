@@ -339,9 +339,18 @@ def test_a_reading_execs_into_the_slot_after_its_checks(name, tmp_path, monkeypa
     assert m.main(argv) == 0 and not out.exists()
     assert calls == [ss.slot_argv(ROOT / "scripts" / f"{name}.py", argv, label=name,
                                   no_wait=True)]
-    # the real reading at this HEAD (not the approved text): refused, no slot taken
+    # the real reading with a candidate text at HEAD (a stand-in; HEAD carries the approved
+    # text since 739420d): refused, no slot taken
+    from polypanda.evaluation import v44_place as vp
     calls.clear()
+    monkeypatch.setattr(vp, "prereg_at_head", lambda root=ROOT: CANDIDATE)
     assert m.main(["--out", str(out)]) == 2 and calls == []
+    # ... and with the approved text: its checks pass and it goes to the slot (the stand-in)
+    monkeypatch.setattr(vp, "prereg_at_head", lambda root=ROOT: APPROVED)
+    assert m.main(["--out", str(out)]) == 0 and not out.exists()
+    assert calls == [ss.slot_argv(ROOT / "scripts" / f"{name}.py", ["--out", str(out)],
+                                  label=name)]
+    calls.clear()
     # an existing output: refused, no slot taken
     out.write_text("{}")
     assert m.main([*READINGS[name], "--out", str(out)]) == 2 and calls == []
