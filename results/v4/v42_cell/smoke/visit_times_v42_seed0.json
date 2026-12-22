@@ -1,0 +1,207 @@
+{
+ "name": "v42_seed0",
+ "open": {
+  "TA": [
+   4.6,
+   5.15,
+   4.6
+  ],
+  "TB": [
+   5.35,
+   3.8,
+   4.2
+  ],
+  "TC": [
+   1.45
+  ]
+ },
+ "close": {
+  "TA": [
+   [
+    5.0,
+    2.05
+   ],
+   [
+    4.9,
+    2.0
+   ]
+  ],
+  "TB": [
+   [
+    4.1,
+    2.0
+   ],
+   [
+    4.05,
+    2.05
+   ]
+  ],
+  "TC": [
+   [
+    1.6,
+    1.5
+   ]
+  ]
+ },
+ "load": {
+  "TA": [
+   [
+    8.9,
+    1.0
+   ],
+   [
+    6.65,
+    1.0
+   ]
+  ],
+  "TB": [
+   [
+    8.1,
+    1.0
+   ],
+   [
+    8.25,
+    1.0
+   ]
+  ],
+  "TC": [
+   [
+    7.7,
+    1.0
+   ]
+  ]
+ },
+ "unload": {
+  "TA": 5.825,
+  "TB": 7.6,
+  "TC": 5.4
+ },
+ "vision": {
+  "TA": 5.1,
+  "TB": 4.1,
+  "TC": 5.1
+ },
+ "sort": {
+  "pass": 7.4,
+  "fail": 12.3,
+  "rework": 12.2
+ },
+ "fetch": {
+  "TA": 13.2,
+  "TB": 11.95,
+  "TC": 11.05,
+  "tray": 9.9,
+  "bin": 14.2,
+  "vision": 8.65
+ },
+ "drive": {
+  "infeed": {
+   "TB": 5.15,
+   "TA": 6.0,
+   "TC": 4.15
+  },
+  "vision": {
+   "TA": 6.35,
+   "TC": 6.45,
+   "TB": 5.35
+  },
+  "tray": {
+   "TC": 7.4,
+   "TB": 6.65,
+   "TA": 5.35
+  },
+  "TC": {
+   "TB": 1.5,
+   "TA": 2.35,
+   "TC": 0.5
+  },
+  "TB": {
+   "TA": 1.5,
+   "TC": 1.5,
+   "TB": 0.5
+  },
+  "TA": {
+   "TC": 2.35,
+   "TB": 1.6,
+   "TA": 0.5
+  },
+  "home": {
+   "TA": 4.05,
+   "TB": 4.05,
+   "TC": 4.05
+  },
+  "bin": {
+   "TA": 1.55,
+   "TB": 6.65,
+   "TC": 7.4
+  }
+ },
+ "p_bad": 0.0,
+ "p_vision_reject": 0.0,
+ "observed": {
+  "shifts": [
+   {
+    "file": "v42_seed0_lw_n6_seeds4.json",
+    "seed": 4,
+    "modules_per_hour": 57.1,
+    "utilization_mean": 0.2379,
+    "shift_s": 315.5,
+    "judged": 5,
+    "not_tested": 0,
+    "testers_blocked": [],
+    "cycle_s": 45.0
+   }
+  ],
+  "modules_per_hour": 57.05,
+  "utilization_mean": 0.2379,
+  "insert_not_seated": 0,
+  "loads": 5,
+  "source": {
+   "cell": "v42_seed0",
+   "files": [
+    {
+     "file": "results/v4/v42_cell/smoke/v42_seed0_lw_n6_seeds4.json",
+     "sha256": "0bbb08922b056a1d"
+    }
+   ],
+   "seeds": [
+    4
+   ],
+   "commits": [
+    "3c51692cc99bf73a0bbd5e3c8385d5f90c8bf5b4"
+   ],
+   "schedulers": [
+    "lw"
+   ],
+   "binding": false,
+   "non_binding": {
+    "pick": "script",
+    "unload": "compliant",
+    "present": "script"
+   },
+   "filled_from": [
+    {
+     "file": "results/v4/v42_fair_baselines/shifts/fair_lw_seed1.json",
+     "sha256": "6ee1aa87130c72ee"
+    },
+    {
+     "file": "results/v4/v42_fair_baselines/shifts/fair_lw_seed2.json",
+     "sha256": "2f5fdf41b2373f4f"
+    },
+    {
+     "file": "results/v4/v42_fair_baselines/shifts/fair_lw_seed3.json",
+     "sha256": "8c0cfddc27d1a96f"
+    }
+   ]
+  }
+ },
+ "estimated": [
+  "fetch from vision = fetch from tray - 0.45 m of rail",
+  "drive vision->TB",
+  "drive bin->TB",
+  "drive home->TB",
+  "drive bin->TC",
+  "drive home->TC",
+  "place into the REWORK tray"
+ ]
+}

@@ -1,0 +1,59 @@
+# probes/ur3_centre_inert.py, 2026-12-10 11:06:18: base = 0713235 (git archive), new = this tree at ab4e7a4 (src as ab4e7a4)
+## record, 0713235
+polypanda from /home/fwdev/scratch/unload_r3_inert/base_0713235/src/polypanda/__init__.py
+train_rand seed 11: 5 steps, return -6.752797, last terms [('action', -0.001286990757400476), ('approach', 0.0), ('collision', -0.0), ('extract', -0.04029522904630094), ('force', -0.0), ('grasp', 0.0), ('jammed', -5.0), ('lift', 0.0), ('out', 0.0), ('tilt', -0.0), ('time', -0.01), ('turn', 0.0)], cost None
+train_rand seed 12: 300 steps, return -218.786831, last terms [('action', -0.0002759424382194262), ('approach', -0.0003740916576087938), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.0), ('out', 0.0), ('tilt', -0.0), ('time', -0.01), ('turn', -0.0003236310644738616)], cost None
+train_rand seed 13: 300 steps, return -44.780679, last terms [('action', -0.001137631972128348), ('approach', 0.0), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.022647442392922518), ('out', 0.0), ('tilt', -0.0), ('time', -0.01), ('turn', 0.0)], cost None
+eval_script seed 21: 113 steps, return 20.682444, last terms [('action', -0.0), ('approach', 0.0), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.026738958353664244), ('out', 0.0), ('success', 10.0), ('tilt', -0.0), ('time', -0.08), ('turn', 0.0)], cost None
+eval_script seed 22: 128 steps, return 21.150248, last terms [('action', -0.0), ('approach', 0.0), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.027890532065918405), ('out', 0.0), ('success', 10.0), ('tilt', -0.016929982347141017), ('time', -0.24), ('turn', 0.0)], cost None
+eval_script seed 23: 112 steps, return 21.049060, last terms [('action', -0.0), ('approach', 0.0), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.026928107810477164), ('out', 0.0), ('success', 10.0), ('tilt', -0.0), ('time', -0.07), ('turn', 0.0)], cost None
+eval_rand seed 41: 300 steps, return -3.821282, last terms [('action', -0.0004033704749649507), ('approach', 0.020239206840216295), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.0), ('out', 0.0), ('tilt', -0.0), ('time', -0.01), ('turn', 0.0009008772422101075)], cost None
+eval_rand seed 42: 300 steps, return -2.434553, last terms [('action', -0.0007452284815943898), ('approach', -0.025389874398359935), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.0), ('out', 0.0), ('tilt', -0.0), ('time', -0.01), ('turn', 0.011789259599397361)], cost None
+## record, this tree
+polypanda from /home/fwdev/projects/polypanda_unloadr1/src/polypanda/__init__.py
+train_rand seed 11: 5 steps, return -6.752797, last terms [('action', -0.001286990757400476), ('approach', 0.0), ('collision', -0.0), ('extract', -0.04029522904630094), ('force', -0.0), ('grasp', 0.0), ('jammed', -5.0), ('lift', 0.0), ('out', 0.0), ('tilt', -0.0), ('time', -0.01), ('turn', 0.0)], cost 0.0
+train_rand seed 12: 300 steps, return -218.786831, last terms [('action', -0.0002759424382194262), ('approach', -0.0003740916576087938), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.0), ('out', 0.0), ('tilt', -0.0), ('time', -0.01), ('turn', -0.0003236310644738616)], cost None
+train_rand seed 13: 300 steps, return -44.780679, last terms [('action', -0.001137631972128348), ('approach', 0.0), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.022647442392922518), ('out', 0.0), ('tilt', -0.0), ('time', -0.01), ('turn', 0.0)], cost 0.0
+eval_script seed 21: 113 steps, return 20.682444, last terms [('action', -0.0), ('approach', 0.0), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.026738958353664244), ('out', 0.0), ('success', 10.0), ('tilt', -0.0), ('time', -0.08), ('turn', 0.0)], cost 0.0
+eval_script seed 22: 128 steps, return 21.150248, last terms [('action', -0.0), ('approach', 0.0), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.027890532065918405), ('out', 0.0), ('success', 10.0), ('tilt', -0.016929982347141017), ('time', -0.24), ('turn', 0.0)], cost 0.0
+eval_script seed 23: 112 steps, return 21.049060, last terms [('action', -0.0), ('approach', 0.0), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.026928107810477164), ('out', 0.0), ('success', 10.0), ('tilt', -0.0), ('time', -0.07), ('turn', 0.0)], cost 0.0
+eval_rand seed 41: 300 steps, return -3.821282, last terms [('action', -0.0004033704749649507), ('approach', 0.020239206840216295), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.0), ('out', 0.0), ('tilt', -0.0), ('time', -0.01), ('turn', 0.0009008772422101075)], cost None
+eval_rand seed 42: 300 steps, return -2.434553, last terms [('action', -0.0007452284815943898), ('approach', -0.025389874398359935), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.0), ('out', 0.0), ('tilt', -0.0), ('time', -0.01), ('turn', 0.011789259599397361)], cost None
+B_off_train_rand seed 11: 5 steps, return -6.752797, last terms [('action', -0.001286990757400476), ('approach', 0.0), ('collision', -0.0), ('extract', -0.04029522904630094), ('force', -0.0), ('grasp', 0.0), ('jammed', -5.0), ('lift', 0.0), ('out', 0.0), ('tilt', -0.0), ('time', -0.01), ('turn', 0.0)], cost 0.0
+B_off_train_rand seed 12: 300 steps, return -218.786831, last terms [('action', -0.0002759424382194262), ('approach', -0.0003740916576087938), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.0), ('out', 0.0), ('tilt', -0.0), ('time', -0.01), ('turn', -0.0003236310644738616)], cost None
+B_off_train_rand seed 13: 300 steps, return -44.780679, last terms [('action', -0.001137631972128348), ('approach', 0.0), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.022647442392922518), ('out', 0.0), ('tilt', -0.0), ('time', -0.01), ('turn', 0.0)], cost 0.0
+B_eval_script seed 21: 113 steps, return 20.682444, last terms [('action', -0.0), ('approach', 0.0), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.026738958353664244), ('out', 0.0), ('success', 10.0), ('tilt', -0.0), ('time', -0.08), ('turn', 0.0)], cost 0.0
+B_eval_script seed 22: 128 steps, return 21.150248, last terms [('action', -0.0), ('approach', 0.0), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.027890532065918405), ('out', 0.0), ('success', 10.0), ('tilt', -0.016929982347141017), ('time', -0.24), ('turn', 0.0)], cost 0.0
+B_eval_script seed 23: 112 steps, return 21.049060, last terms [('action', -0.0), ('approach', 0.0), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.026928107810477164), ('out', 0.0), ('success', 10.0), ('tilt', -0.0), ('time', -0.07), ('turn', 0.0)], cost 0.0
+B_eval_rand seed 41: 300 steps, return -3.821282, last terms [('action', -0.0004033704749649507), ('approach', 0.020239206840216295), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.0), ('out', 0.0), ('tilt', -0.0), ('time', -0.01), ('turn', 0.0009008772422101075)], cost None
+B_eval_rand seed 42: 300 steps, return -2.434553, last terms [('action', -0.0007452284815943898), ('approach', -0.025389874398359935), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.0), ('out', 0.0), ('tilt', -0.0), ('time', -0.01), ('turn', 0.011789259599397361)], cost None
+B_on_train_rand seed 11: 5 steps, return -6.752797, last terms [('action', -0.001286990757400476), ('approach', 0.0), ('collision', -0.0), ('extract', -0.04029522904630094), ('force', -0.0), ('grasp', 0.0), ('jammed', -5.0), ('lift', 0.0), ('out', 0.0), ('tilt', -0.0), ('time', -0.01), ('turn', 0.0)], cost 0.9253548353645797
+B_on_train_rand seed 12: 300 steps, return -218.786831, last terms [('action', -0.0002759424382194262), ('approach', -0.0003740916576087938), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.0), ('out', 0.0), ('tilt', -0.0), ('time', -0.01), ('turn', -0.0003236310644738616)], cost None
+B_on_train_rand seed 13: 300 steps, return -44.780679, last terms [('action', -0.001137631972128348), ('approach', 0.0), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.022647442392922518), ('out', 0.0), ('tilt', -0.0), ('time', -0.01), ('turn', 0.0)], cost 0.48889574229110333
+B_on_script seed 21: 113 steps, return 20.682444, last terms [('action', -0.0), ('approach', 0.0), ('centre', -0.0), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.026738958353664244), ('out', 0.0), ('success', 10.0), ('tilt', -0.0), ('time', -0.08), ('turn', 0.0)], cost 0.0
+B_on_script seed 22: 128 steps, return 20.619911, last terms [('action', -0.0), ('approach', 0.0), ('centre', -0.5303369293371687), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.027890532065918405), ('out', 0.0), ('success', 10.0), ('tilt', -0.016929982347141017), ('time', -0.24), ('turn', 0.0)], cost 0.5303369293371687
+B_on_script seed 23: 112 steps, return 20.074916, last terms [('action', -0.0), ('approach', 0.0), ('centre', -0.9741445800384549), ('collision', -0.0), ('extract', 0.0), ('force', -0.0), ('grasp', 0.0), ('lift', 0.026928107810477164), ('out', 0.0), ('success', 10.0), ('tilt', -0.0), ('time', -0.07), ('turn', 0.0)], cost 0.9741445800384549
+## compare
+PASS 0713235 eval_rand 41 == this tree's same rollout (300 steps)
+PASS 0713235 eval_rand 41 == this tree's B_eval_rand 41
+PASS 0713235 eval_rand 42 == this tree's same rollout (300 steps)
+PASS 0713235 eval_rand 42 == this tree's B_eval_rand 42
+PASS 0713235 eval_script 21 == this tree's same rollout (113 steps)
+PASS 0713235 eval_script 21 == this tree's B_eval_script 21
+PASS 0713235 eval_script 22 == this tree's same rollout (128 steps)
+PASS 0713235 eval_script 22 == this tree's B_eval_script 22
+PASS 0713235 eval_script 23 == this tree's same rollout (112 steps)
+PASS 0713235 eval_script 23 == this tree's B_eval_script 23
+PASS 0713235 train_rand 11 == this tree's same rollout (5 steps)
+PASS 0713235 train_rand 11 == this tree's B_off_train_rand 11
+PASS 0713235 train_rand 12 == this tree's same rollout (300 steps)
+PASS 0713235 train_rand 12 == this tree's B_off_train_rand 12
+PASS 0713235 train_rand 13 == this tree's same rollout (300 steps)
+PASS 0713235 train_rand 13 == this tree's B_off_train_rand 13
+PASS B's cost on, script 21: obs and outcome identical, rewards identical but the last, lower by exactly the cost 0.0000 (centre -0.0)
+PASS B's cost on, script 22: obs and outcome identical, rewards identical but the last, lower by exactly the cost 0.5303 (centre -0.5303369293371687)
+PASS B's cost on, script 23: obs and outcome identical, rewards identical but the last, lower by exactly the cost 0.9741 (centre -0.9741445800384549)
+PASS B as trained, random 11: obs and outcome identical to 0713235's, rewards identical but a centre term at a hand-off (hand-off reached: False)
+PASS B as trained, random 12: obs and outcome identical to 0713235's, rewards identical but a centre term at a hand-off (hand-off reached: False)
+PASS B as trained, random 13: obs and outcome identical to 0713235's, rewards identical but a centre term at a hand-off (hand-off reached: False)
+ALL PASS

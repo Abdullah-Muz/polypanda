@@ -1,0 +1,2529 @@
+{
+ "what": "check 7 sweep: the module moved in the hand",
+ "tester": "TB",
+ "pocket": 4,
+ "n": 8,
+ "errors_mm": [
+  -4.0,
+  -3.0,
+  -2.0,
+  -1.0,
+  0.0,
+  1.0,
+  2.0
+ ],
+ "rows": [
+  {
+   "actor": "seed0",
+   "error_mm": -4.0,
+   "n": 8,
+   "success": 2,
+   "failures": {
+    "not_released": 5,
+    "not_seated": 1
+   },
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": false,
+     "failure": "not_released",
+     "seated": false,
+     "released": false,
+     "time_s": 15.0,
+     "steps": 300,
+     "peak_force": 25.95
+    },
+    {
+     "handoff": 386,
+     "success": false,
+     "failure": "not_released",
+     "seated": false,
+     "released": false,
+     "time_s": 15.0,
+     "steps": 300,
+     "peak_force": 25.499
+    },
+    {
+     "handoff": 509,
+     "success": false,
+     "failure": "not_released",
+     "seated": false,
+     "released": false,
+     "time_s": 15.0,
+     "steps": 300,
+     "peak_force": 27.457
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 5.55,
+     "steps": 111,
+     "peak_force": 22.549
+    },
+    {
+     "handoff": 366,
+     "success": false,
+     "failure": "not_released",
+     "seated": false,
+     "released": false,
+     "time_s": 15.0,
+     "steps": 300,
+     "peak_force": 23.517
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.8,
+     "steps": 96,
+     "peak_force": 27.98
+    },
+    {
+     "handoff": 221,
+     "success": false,
+     "failure": "not_released",
+     "seated": false,
+     "released": false,
+     "time_s": 15.0,
+     "steps": 300,
+     "peak_force": 25.24
+    },
+    {
+     "handoff": 519,
+     "success": false,
+     "failure": "not_seated",
+     "seated": false,
+     "released": true,
+     "time_s": 5.95,
+     "steps": 119,
+     "peak_force": 28.015
+    }
+   ]
+  },
+  {
+   "actor": "seed0",
+   "error_mm": -3.0,
+   "n": 8,
+   "success": 2,
+   "failures": {
+    "not_released": 4,
+    "not_seated": 2
+   },
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": false,
+     "failure": "not_released",
+     "seated": false,
+     "released": false,
+     "time_s": 15.0,
+     "steps": 300,
+     "peak_force": 27.902
+    },
+    {
+     "handoff": 386,
+     "success": false,
+     "failure": "not_released",
+     "seated": false,
+     "released": false,
+     "time_s": 15.0,
+     "steps": 300,
+     "peak_force": 23.87
+    },
+    {
+     "handoff": 509,
+     "success": false,
+     "failure": "not_released",
+     "seated": false,
+     "released": false,
+     "time_s": 15.0,
+     "steps": 300,
+     "peak_force": 28.126
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 5.6,
+     "steps": 112,
+     "peak_force": 29.42
+    },
+    {
+     "handoff": 366,
+     "success": false,
+     "failure": "not_released",
+     "seated": false,
+     "released": false,
+     "time_s": 15.0,
+     "steps": 300,
+     "peak_force": 28.618
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.65,
+     "steps": 93,
+     "peak_force": 21.157
+    },
+    {
+     "handoff": 221,
+     "success": false,
+     "failure": "not_seated",
+     "seated": false,
+     "released": true,
+     "time_s": 6.8,
+     "steps": 136,
+     "peak_force": 24.604
+    },
+    {
+     "handoff": 519,
+     "success": false,
+     "failure": "not_seated",
+     "seated": false,
+     "released": true,
+     "time_s": 6.05,
+     "steps": 121,
+     "peak_force": 27.998
+    }
+   ]
+  },
+  {
+   "actor": "seed0",
+   "error_mm": -2.0,
+   "n": 8,
+   "success": 6,
+   "failures": {
+    "not_released": 1,
+    "not_seated": 1
+   },
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": false,
+     "failure": "not_released",
+     "seated": false,
+     "released": false,
+     "time_s": 15.0,
+     "steps": 300,
+     "peak_force": 23.852
+    },
+    {
+     "handoff": 386,
+     "success": false,
+     "failure": "not_seated",
+     "seated": false,
+     "released": true,
+     "time_s": 5.35,
+     "steps": 107,
+     "peak_force": 25.089
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 5.95,
+     "steps": 119,
+     "peak_force": 27.934
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.85,
+     "steps": 97,
+     "peak_force": 27.335
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 5.1,
+     "steps": 102,
+     "peak_force": 30.544
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 5.5,
+     "steps": 110,
+     "peak_force": 25.937
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 5.35,
+     "steps": 107,
+     "peak_force": 33.839
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.8,
+     "steps": 96,
+     "peak_force": 12.172
+    }
+   ]
+  },
+  {
+   "actor": "seed0",
+   "error_mm": -1.0,
+   "n": 8,
+   "success": 8,
+   "failures": {},
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 5.05,
+     "steps": 101,
+     "peak_force": 33.991
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.75,
+     "steps": 95,
+     "peak_force": 21.179
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.8,
+     "steps": 96,
+     "peak_force": 34.038
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.9,
+     "steps": 98,
+     "peak_force": 22.769
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.8,
+     "steps": 96,
+     "peak_force": 26.855
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.6,
+     "steps": 92,
+     "peak_force": 15.552
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.8,
+     "steps": 96,
+     "peak_force": 23.336
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.8,
+     "steps": 96,
+     "peak_force": 14.726
+    }
+   ]
+  },
+  {
+   "actor": "seed0",
+   "error_mm": 0.0,
+   "n": 8,
+   "success": 8,
+   "failures": {},
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.9,
+     "steps": 98,
+     "peak_force": 21.632
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.75,
+     "steps": 95,
+     "peak_force": 23.808
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.7,
+     "steps": 94,
+     "peak_force": 23.13
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.9,
+     "steps": 98,
+     "peak_force": 16.031
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.75,
+     "steps": 95,
+     "peak_force": 24.225
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.8,
+     "steps": 96,
+     "peak_force": 23.01
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.6,
+     "steps": 92,
+     "peak_force": 29.493
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.8,
+     "steps": 96,
+     "peak_force": 16.186
+    }
+   ]
+  },
+  {
+   "actor": "seed0",
+   "error_mm": 1.0,
+   "n": 8,
+   "success": 8,
+   "failures": {},
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.85,
+     "steps": 97,
+     "peak_force": 23.538
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.7,
+     "steps": 94,
+     "peak_force": 19.551
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.65,
+     "steps": 93,
+     "peak_force": 36.036
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 5.45,
+     "steps": 109,
+     "peak_force": 26.538
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.65,
+     "steps": 93,
+     "peak_force": 25.479
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.75,
+     "steps": 95,
+     "peak_force": 19.31
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.55,
+     "steps": 91,
+     "peak_force": 28.919
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.75,
+     "steps": 95,
+     "peak_force": 20.122
+    }
+   ]
+  },
+  {
+   "actor": "seed0",
+   "error_mm": 2.0,
+   "n": 8,
+   "success": 8,
+   "failures": {},
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.9,
+     "steps": 98,
+     "peak_force": 22.118
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.7,
+     "steps": 94,
+     "peak_force": 19.273
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.65,
+     "steps": 93,
+     "peak_force": 25.325
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.95,
+     "steps": 99,
+     "peak_force": 21.971
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.65,
+     "steps": 93,
+     "peak_force": 25.385
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.85,
+     "steps": 97,
+     "peak_force": 30.314
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.5,
+     "steps": 90,
+     "peak_force": 36.036
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.9,
+     "steps": 98,
+     "peak_force": 26.852
+    }
+   ]
+  },
+  {
+   "actor": "script",
+   "error_mm": -4.0,
+   "n": 8,
+   "success": 8,
+   "failures": {},
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 11.0,
+     "steps": 220,
+     "peak_force": 21.038
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 7.7,
+     "steps": 154,
+     "peak_force": 22.19
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 11.0,
+     "steps": 220,
+     "peak_force": 26.02
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 10.5,
+     "steps": 210,
+     "peak_force": 46.61
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.9,
+     "steps": 138,
+     "peak_force": 22.12
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.5,
+     "steps": 130,
+     "peak_force": 15.412
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 13.55,
+     "steps": 271,
+     "peak_force": 42.353
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.9,
+     "steps": 138,
+     "peak_force": 17.034
+    }
+   ]
+  },
+  {
+   "actor": "script",
+   "error_mm": -3.0,
+   "n": 8,
+   "success": 8,
+   "failures": {},
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 8.0,
+     "steps": 160,
+     "peak_force": 28.312
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 7.3,
+     "steps": 146,
+     "peak_force": 17.336
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 11.0,
+     "steps": 220,
+     "peak_force": 23.578
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 9.05,
+     "steps": 181,
+     "peak_force": 18.167
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.5,
+     "steps": 130,
+     "peak_force": 14.326
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 9.75
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 11.05,
+     "steps": 221,
+     "peak_force": 42.924
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 10.5,
+     "steps": 210,
+     "peak_force": 20.949
+    }
+   ]
+  },
+  {
+   "actor": "script",
+   "error_mm": -2.0,
+   "n": 8,
+   "success": 8,
+   "failures": {},
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.5,
+     "steps": 130,
+     "peak_force": 19.763
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.5,
+     "steps": 130,
+     "peak_force": 12.554
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 19.299
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 10.35,
+     "steps": 207,
+     "peak_force": 30.028
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 9.163
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 8.61
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 11.35,
+     "steps": 227,
+     "peak_force": 29.753
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.5,
+     "steps": 130,
+     "peak_force": 10.846
+    }
+   ]
+  },
+  {
+   "actor": "script",
+   "error_mm": -1.0,
+   "n": 8,
+   "success": 8,
+   "failures": {},
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 11.792
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 9.691
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 11.918
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 9.05,
+     "steps": 181,
+     "peak_force": 26.064
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 10.928
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 8.596
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.5,
+     "steps": 130,
+     "peak_force": 16.747
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 10.854
+    }
+   ]
+  },
+  {
+   "actor": "script",
+   "error_mm": 0.0,
+   "n": 8,
+   "success": 8,
+   "failures": {},
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 12.358
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 11.04
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 11.725
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 8.15,
+     "steps": 163,
+     "peak_force": 28.575
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 12.297
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 11.051
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 8.241
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 8.379
+    }
+   ]
+  },
+  {
+   "actor": "script",
+   "error_mm": 1.0,
+   "n": 8,
+   "success": 8,
+   "failures": {},
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 12.351
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 5.751
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 11.718
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 12.2,
+     "steps": 244,
+     "peak_force": 25.356
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 8.423
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 8.778
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 8.838
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 8.44
+    }
+   ]
+  },
+  {
+   "actor": "script",
+   "error_mm": 2.0,
+   "n": 8,
+   "success": 7,
+   "failures": {
+    "damage": 1
+   },
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 10.552
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 5.731
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 10.965
+    },
+    {
+     "handoff": 215,
+     "success": false,
+     "failure": "damage",
+     "seated": true,
+     "released": true,
+     "time_s": 15.85,
+     "steps": 317,
+     "peak_force": 74.64
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.5,
+     "steps": 130,
+     "peak_force": 10.107
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.9,
+     "steps": 138,
+     "peak_force": 14.626
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 9.87
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 11.859
+    }
+   ]
+  },
+  {
+   "actor": "seed1",
+   "error_mm": -4.0,
+   "n": 8,
+   "success": 3,
+   "failures": {
+    "not_released": 5
+   },
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": false,
+     "failure": "not_released",
+     "seated": false,
+     "released": false,
+     "time_s": 15.0,
+     "steps": 300,
+     "peak_force": 27.861
+    },
+    {
+     "handoff": 386,
+     "success": false,
+     "failure": "not_released",
+     "seated": false,
+     "released": false,
+     "time_s": 15.0,
+     "steps": 300,
+     "peak_force": 29.883
+    },
+    {
+     "handoff": 509,
+     "success": false,
+     "failure": "not_released",
+     "seated": false,
+     "released": false,
+     "time_s": 15.0,
+     "steps": 300,
+     "peak_force": 35.73
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.6,
+     "steps": 92,
+     "peak_force": 20.042
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.9,
+     "steps": 98,
+     "peak_force": 27.621
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.2,
+     "steps": 84,
+     "peak_force": 5.68
+    },
+    {
+     "handoff": 221,
+     "success": false,
+     "failure": "not_released",
+     "seated": false,
+     "released": false,
+     "time_s": 15.0,
+     "steps": 300,
+     "peak_force": 28.946
+    },
+    {
+     "handoff": 519,
+     "success": false,
+     "failure": "not_released",
+     "seated": false,
+     "released": false,
+     "time_s": 15.0,
+     "steps": 300,
+     "peak_force": 33.146
+    }
+   ]
+  },
+  {
+   "actor": "seed1",
+   "error_mm": -3.0,
+   "n": 8,
+   "success": 8,
+   "failures": {},
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.85,
+     "steps": 97,
+     "peak_force": 26.447
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.35,
+     "steps": 87,
+     "peak_force": 29.098
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.65,
+     "steps": 93,
+     "peak_force": 19.592
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.6,
+     "steps": 92,
+     "peak_force": 12.463
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.65,
+     "steps": 93,
+     "peak_force": 14.096
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.2,
+     "steps": 84,
+     "peak_force": 5.612
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 5.0,
+     "steps": 100,
+     "peak_force": 32.22
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.4,
+     "steps": 88,
+     "peak_force": 21.44
+    }
+   ]
+  },
+  {
+   "actor": "seed1",
+   "error_mm": -2.0,
+   "n": 8,
+   "success": 8,
+   "failures": {},
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.7,
+     "steps": 94,
+     "peak_force": 23.105
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.65,
+     "steps": 93,
+     "peak_force": 19.505
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.6,
+     "steps": 92,
+     "peak_force": 21.804
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.6,
+     "steps": 92,
+     "peak_force": 14.422
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.6,
+     "steps": 92,
+     "peak_force": 20.974
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.55,
+     "steps": 91,
+     "peak_force": 19.876
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.65,
+     "steps": 93,
+     "peak_force": 25.82
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.2,
+     "steps": 84,
+     "peak_force": 4.475
+    }
+   ]
+  },
+  {
+   "actor": "seed1",
+   "error_mm": -1.0,
+   "n": 8,
+   "success": 8,
+   "failures": {},
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.8,
+     "steps": 96,
+     "peak_force": 20.853
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.35,
+     "steps": 87,
+     "peak_force": 11.68
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.65,
+     "steps": 93,
+     "peak_force": 17.543
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.65,
+     "steps": 93,
+     "peak_force": 20.399
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.6,
+     "steps": 92,
+     "peak_force": 12.953
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.3,
+     "steps": 86,
+     "peak_force": 17.657
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.5,
+     "steps": 90,
+     "peak_force": 23.119
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.2,
+     "steps": 84,
+     "peak_force": 4.959
+    }
+   ]
+  },
+  {
+   "actor": "seed1",
+   "error_mm": 0.0,
+   "n": 8,
+   "success": 8,
+   "failures": {},
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.7,
+     "steps": 94,
+     "peak_force": 20.866
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.55,
+     "steps": 91,
+     "peak_force": 22.853
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.5,
+     "steps": 90,
+     "peak_force": 18.502
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.85,
+     "steps": 97,
+     "peak_force": 26.633
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.65,
+     "steps": 93,
+     "peak_force": 19.639
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.3,
+     "steps": 86,
+     "peak_force": 22.494
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.45,
+     "steps": 89,
+     "peak_force": 22.116
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.2,
+     "steps": 84,
+     "peak_force": 15.067
+    }
+   ]
+  },
+  {
+   "actor": "seed1",
+   "error_mm": 1.0,
+   "n": 8,
+   "success": 8,
+   "failures": {},
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.65,
+     "steps": 93,
+     "peak_force": 24.336
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.5,
+     "steps": 90,
+     "peak_force": 16.848
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.55,
+     "steps": 91,
+     "peak_force": 19.382
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 5.15,
+     "steps": 103,
+     "peak_force": 26.662
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.7,
+     "steps": 94,
+     "peak_force": 19.936
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.45,
+     "steps": 89,
+     "peak_force": 15.445
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.6,
+     "steps": 92,
+     "peak_force": 16.634
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.3,
+     "steps": 86,
+     "peak_force": 18.073
+    }
+   ]
+  },
+  {
+   "actor": "seed1",
+   "error_mm": 2.0,
+   "n": 8,
+   "success": 7,
+   "failures": {
+    "not_released": 1
+   },
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.7,
+     "steps": 94,
+     "peak_force": 24.641
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.25,
+     "steps": 85,
+     "peak_force": 19.049
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.95,
+     "steps": 99,
+     "peak_force": 25.629
+    },
+    {
+     "handoff": 215,
+     "success": false,
+     "failure": "not_released",
+     "seated": false,
+     "released": false,
+     "time_s": 15.0,
+     "steps": 300,
+     "peak_force": 19.033
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.9,
+     "steps": 98,
+     "peak_force": 24.075
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.95,
+     "steps": 99,
+     "peak_force": 34.186
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.45,
+     "steps": 89,
+     "peak_force": 26.015
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.3,
+     "steps": 86,
+     "peak_force": 15.071
+    }
+   ]
+  },
+  {
+   "actor": "seed2",
+   "error_mm": -4.0,
+   "n": 8,
+   "success": 4,
+   "failures": {
+    "not_released": 3,
+    "damage": 1
+   },
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": false,
+     "failure": "not_released",
+     "seated": false,
+     "released": false,
+     "time_s": 15.0,
+     "steps": 300,
+     "peak_force": 35.25
+    },
+    {
+     "handoff": 386,
+     "success": false,
+     "failure": "damage",
+     "seated": false,
+     "released": false,
+     "time_s": 3.35,
+     "steps": 67,
+     "peak_force": 56.42
+    },
+    {
+     "handoff": 509,
+     "success": false,
+     "failure": "not_released",
+     "seated": false,
+     "released": false,
+     "time_s": 15.0,
+     "steps": 300,
+     "peak_force": 33.194
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.5,
+     "steps": 90,
+     "peak_force": 38.234
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 5.65,
+     "steps": 113,
+     "peak_force": 30.635
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.5,
+     "steps": 90,
+     "peak_force": 24.746
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.1,
+     "steps": 122,
+     "peak_force": 38.615
+    },
+    {
+     "handoff": 519,
+     "success": false,
+     "failure": "not_released",
+     "seated": false,
+     "released": false,
+     "time_s": 15.0,
+     "steps": 300,
+     "peak_force": 46.587
+    }
+   ]
+  },
+  {
+   "actor": "seed2",
+   "error_mm": -3.0,
+   "n": 8,
+   "success": 7,
+   "failures": {
+    "not_released": 1
+   },
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 5.7,
+     "steps": 114,
+     "peak_force": 26.965
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 7.05,
+     "steps": 141,
+     "peak_force": 40.898
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 6.65,
+     "steps": 133,
+     "peak_force": 40.603
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.55,
+     "steps": 91,
+     "peak_force": 25.062
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 5.55,
+     "steps": 111,
+     "peak_force": 28.503
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.6,
+     "steps": 92,
+     "peak_force": 33.401
+    },
+    {
+     "handoff": 221,
+     "success": false,
+     "failure": "not_released",
+     "seated": false,
+     "released": false,
+     "time_s": 15.0,
+     "steps": 300,
+     "peak_force": 35.026
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 5.0,
+     "steps": 100,
+     "peak_force": 41.453
+    }
+   ]
+  },
+  {
+   "actor": "seed2",
+   "error_mm": -2.0,
+   "n": 8,
+   "success": 8,
+   "failures": {},
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.75,
+     "steps": 95,
+     "peak_force": 26.394
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.85,
+     "steps": 97,
+     "peak_force": 32.362
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.9,
+     "steps": 98,
+     "peak_force": 34.787
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.75,
+     "steps": 95,
+     "peak_force": 37.569
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.55,
+     "steps": 91,
+     "peak_force": 23.345
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.45,
+     "steps": 89,
+     "peak_force": 20.781
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 5.35,
+     "steps": 107,
+     "peak_force": 30.255
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.65,
+     "steps": 93,
+     "peak_force": 33.478
+    }
+   ]
+  },
+  {
+   "actor": "seed2",
+   "error_mm": -1.0,
+   "n": 8,
+   "success": 8,
+   "failures": {},
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.4,
+     "steps": 88,
+     "peak_force": 29.015
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.55,
+     "steps": 91,
+     "peak_force": 26.226
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.4,
+     "steps": 88,
+     "peak_force": 27.197
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.6,
+     "steps": 92,
+     "peak_force": 29.101
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.4,
+     "steps": 88,
+     "peak_force": 21.419
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.45,
+     "steps": 89,
+     "peak_force": 21.396
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.55,
+     "steps": 91,
+     "peak_force": 36.952
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.6,
+     "steps": 92,
+     "peak_force": 29.56
+    }
+   ]
+  },
+  {
+   "actor": "seed2",
+   "error_mm": 0.0,
+   "n": 8,
+   "success": 8,
+   "failures": {},
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.5,
+     "steps": 90,
+     "peak_force": 25.839
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.55,
+     "steps": 91,
+     "peak_force": 20.294
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.4,
+     "steps": 88,
+     "peak_force": 31.895
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.85,
+     "steps": 97,
+     "peak_force": 35.167
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.4,
+     "steps": 88,
+     "peak_force": 27.162
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.5,
+     "steps": 90,
+     "peak_force": 27.496
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.45,
+     "steps": 89,
+     "peak_force": 23.931
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.45,
+     "steps": 89,
+     "peak_force": 20.342
+    }
+   ]
+  },
+  {
+   "actor": "seed2",
+   "error_mm": 1.0,
+   "n": 8,
+   "success": 8,
+   "failures": {},
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.4,
+     "steps": 88,
+     "peak_force": 27.221
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.45,
+     "steps": 89,
+     "peak_force": 20.257
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.35,
+     "steps": 87,
+     "peak_force": 26.132
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.8,
+     "steps": 96,
+     "peak_force": 27.409
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.4,
+     "steps": 88,
+     "peak_force": 24.891
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.7,
+     "steps": 94,
+     "peak_force": 15.617
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.4,
+     "steps": 88,
+     "peak_force": 24.81
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.5,
+     "steps": 90,
+     "peak_force": 20.754
+    }
+   ]
+  },
+  {
+   "actor": "seed2",
+   "error_mm": 2.0,
+   "n": 8,
+   "success": 8,
+   "failures": {},
+   "episodes": [
+    {
+     "handoff": 248,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.35,
+     "steps": 87,
+     "peak_force": 27.742
+    },
+    {
+     "handoff": 386,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.5,
+     "steps": 90,
+     "peak_force": 31.978
+    },
+    {
+     "handoff": 509,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.35,
+     "steps": 87,
+     "peak_force": 26.122
+    },
+    {
+     "handoff": 215,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.7,
+     "steps": 94,
+     "peak_force": 35.773
+    },
+    {
+     "handoff": 366,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.35,
+     "steps": 87,
+     "peak_force": 26.247
+    },
+    {
+     "handoff": 153,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.85,
+     "steps": 97,
+     "peak_force": 28.058
+    },
+    {
+     "handoff": 221,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.3,
+     "steps": 86,
+     "peak_force": 27.965
+    },
+    {
+     "handoff": 519,
+     "success": true,
+     "failure": null,
+     "seated": true,
+     "released": true,
+     "time_s": 4.55,
+     "steps": 91,
+     "peak_force": 26.233
+    }
+   ]
+  }
+ ]
+}

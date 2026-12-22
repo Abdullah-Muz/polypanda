@@ -1,0 +1,62 @@
+# v4.2 the presentation skill's env (environments/cell_present.py, task cell_present; docs/
+# v4_2_present_env.md): bring the held module to the vision camera, show its label and defect
+# face, then move on. The v4.2 cell: the dressed test cell with the planned testers, real pockets,
+# the stiffer grasp (torque scale 5), the proposed shared speed limits with the capture limit
+# (0.02 m/s at the image). Judged in training by the geometric proxy (no renderer); evaluation
+# (for_evaluation) judges by the cell's own inspection rule on the rendered image. These are the
+# dataclass defaults, written out.
+variation:
+  handoff_pool: data/handoff/cell_present_handoffs_train_v1.json   # the cell's real hand-offs:
+  #                                   the speed-matched unload's (seed 20261220, before the
+  #                                   presentation)
+  hand_shift: 0.0                   # m: the place in the hand widened (stretch); 0: the unload's
+  hand_tilt: 0.0                    # deg
+  belief_follows: true
+
+action:
+  max_rot: 0.08                     # rad per step, base and wrist (1.6 rad/s)
+  max_dz: 0.004                     # m per step, the hand's height
+  max_height: 0.008                 # m either way off the carry height
+  capture_above: 0.0
+  interlock: true                   # capture only with the layout believed in the window
+  interlock_uv: 1.0
+
+success:
+  budget_s: 8.0                     # s from the vision stop to the image (the script: 3.85-4.1)
+  front_min: 0.98                   # the rule's window on the module's front (its premise)
+  max_face_deg: 45.0                # the proxy's lighting limit
+  height_tol: 0.01
+  level_deg: 5.0
+
+reward:
+  success: 10.0
+  failure: 5.0
+  swing: 1.0                        # per rad (potential)
+  turn: 1.0                         # per rad (potential)
+  layout: 0.5                       # per window half-size (potential)
+  layout_cap: 2.0
+  time: 0.01                        # per control step, the capture's wait included
+  action: 0.001
+
+start:
+  settle_steps: 10
+
+horizon: 160                        # policy steps (8 s)
+judge: proxy                        # training; evaluation: render
+grasp_torquescale: 5.0
+tray_walls: true
+n_bodies: 2
+dressing: true
+
+speed_limit:                        # the proposed shared limits (SpeedLimitConfig.proposed)
+  hand_speed: 0.65
+  hand_accel: 3.0
+  reach_speed: 0.2
+  reach_height: 0.27
+  rail_speed: 0.8
+  rail_accel: 3.0
+  capture_speed: 0.02
+  capture_wait: 1.0
+
+fast_scripts: false                 # the env's scripted presentation at phase 1's pace (true:
+#                                     speed-matched, the fair script)

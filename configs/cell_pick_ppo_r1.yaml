@@ -1,0 +1,50 @@
+# v4.2 the pick skill, development ROUND 1 (docs/v4_2_pick_r1.md): pure PPO (decision 7) on
+# configs/cell_pick_r1.yaml (the hover-start curriculum and the widened training camera).
+# The PPO settings are the place's round 2 (configs/cell_place_ppo_r2.yaml), which the place
+# was locked on, with its lesson for a gripper's one-shot decision: the grip's log std -1.0
+# (std 0.37) learned freely until 300k, then under a ceiling falling to -3.0 (std 0.05) by 600k,
+# then held. The place's pilot 2 showed a free std of 0.37 let the noise make a gripper decision
+# the deterministic policy never learned to make; the pick's grip is the same kind of output.
+# - n_envs 4 x n_steps 1024: 4,096 transitions per update; two trainings at once at most.
+# - 1.5M steps per seed (the place 1M; the pick's episodes are longer, ~140 steps by the script).
+# - lr 1e-4 constant (so a pilot is exactly the first steps of a seed's run), 5 epochs, target
+#   KL 0.02, entropy 0.001, gamma 0.995, gae 0.95, clip 0.2, 256x256, log std -1.6 for the
+#   hand's moves and turn (learned freely); the grip's threshold at 0.
+# - Validation every 100k on 60 fixed training-stream episodes (eval_seed 100000), as evaluated
+#   (no hover start, the cell's camera), never an evaluation set.
+# The seed's policy = this run's FINAL checkpoint (if this is the last round); the binding
+# evaluation is deterministic.
+algorithm: ppo
+task: cell_pick
+env_config: configs/cell_pick_r1.yaml
+seed: 0
+n_envs: 4
+vec_env: subproc
+total_timesteps: 1500000
+normalize_obs: true
+normalize_reward: true
+eval_freq: 100000
+eval_episodes: 60
+eval_seed: 100000
+eval_fixed_episodes: true
+checkpoint_freq: 100000
+torch_threads: 1
+
+ppo:
+  learning_rate: 0.0001
+  learning_rate_final: null
+  n_steps: 1024
+  batch_size: 256
+  n_epochs: 5
+  gamma: 0.995
+  gae_lambda: 0.95
+  clip_range: 0.2
+  ent_coef: 0.001
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  target_kl: 0.02
+  net_arch: [256, 256]
+  log_std_init: [-1.6, -1.6, -1.6, -1.6, -1.0]
+  log_std_final: [null, null, null, null, -3.0]   # the grip only: std 0.37 -> 0.05
+  log_std_anneal_start: 300000                    # no ceiling before
+  log_std_anneal_steps: 300000                    # falling 300k -> 600k, then held

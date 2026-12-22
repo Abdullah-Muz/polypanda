@@ -1,0 +1,97 @@
+training PPO on cell_unload seed 0 for 2,000,000 steps with 4 subproc envs -> /home/fwdev/projects/polypanda/runs/cell_unload_r2_seed0
+Eval num_timesteps=100000, episode_reward=-7.33 +/- 13.75
+Episode length: 300.00 +/- 0.00
+Success rate: 0.00%
+New best mean reward!
+Eval num_timesteps=200000, episode_reward=-14.34 +/- 31.81
+Episode length: 298.92 +/- 8.32
+Success rate: 0.00%
+Eval num_timesteps=300000, episode_reward=-5.41 +/- 1.76
+Episode length: 300.00 +/- 0.00
+Success rate: 0.00%
+New best mean reward!
+Eval num_timesteps=400000, episode_reward=-5.56 +/- 1.38
+Episode length: 300.00 +/- 0.00
+Success rate: 0.00%
+Eval num_timesteps=500000, episode_reward=-5.64 +/- 1.04
+Episode length: 300.00 +/- 0.00
+Success rate: 0.00%
+Eval num_timesteps=600000, episode_reward=-4.56 +/- 5.25
+Episode length: 288.95 +/- 40.42
+Success rate: 5.00%
+New best mean reward!
+Eval num_timesteps=700000, episode_reward=1.09 +/- 11.53
+Episode length: 217.73 +/- 90.41
+Success rate: 30.00%
+New best mean reward!
+Eval num_timesteps=800000, episode_reward=8.77 +/- 12.13
+Episode length: 155.15 +/- 68.43
+Success rate: 61.67%
+New best mean reward!
+Eval num_timesteps=900000, episode_reward=13.07 +/- 10.32
+Episode length: 160.42 +/- 58.31
+Success rate: 76.67%
+New best mean reward!
+Eval num_timesteps=1000000, episode_reward=15.78 +/- 8.76
+Episode length: 123.07 +/- 35.98
+Success rate: 85.00%
+New best mean reward!
+Eval num_timesteps=1100000, episode_reward=15.91 +/- 9.30
+Episode length: 107.58 +/- 32.30
+Success rate: 88.33%
+New best mean reward!
+Eval num_timesteps=1200000, episode_reward=19.81 +/- 0.67
+Episode length: 105.28 +/- 17.38
+Success rate: 100.00%
+New best mean reward!
+Eval num_timesteps=1300000, episode_reward=15.15 +/- 10.68
+Episode length: 89.45 +/- 14.82
+Success rate: 83.33%
+Eval num_timesteps=1400000, episode_reward=17.16 +/- 6.51
+Episode length: 89.85 +/- 8.49
+Success rate: 90.00%
+Eval num_timesteps=1500000, episode_reward=19.78 +/- 3.89
+Episode length: 88.83 +/- 7.38
+Success rate: 98.33%
+Eval num_timesteps=1600000, episode_reward=19.95 +/- 0.69
+Episode length: 86.00 +/- 4.50
+Success rate: 100.00%
+New best mean reward!
+Eval num_timesteps=1700000, episode_reward=18.34 +/- 6.15
+Episode length: 103.75 +/- 55.94
+Success rate: 93.33%
+Eval num_timesteps=1800000, episode_reward=13.68 +/- 9.93
+Episode length: 81.28 +/- 12.30
+Success rate: 73.33%
+Eval num_timesteps=1900000, episode_reward=19.64 +/- 3.28
+Episode length: 91.93 +/- 22.66
+Success rate: 96.67%
+Eval num_timesteps=2000000, episode_reward=20.23 +/- 0.43
+Episode length: 83.33 +/- 7.70
+Success rate: 100.00%
+New best mean reward!
+done in 10369 s (193 steps/s); git dirty: False
+evaluate: uv run python scripts/evaluate.py --policy run:/home/fwdev/projects/polypanda/runs/cell_unload_r2_seed0
+	Command being timed: "uv run python scripts/train.py --config configs/cell_unload_ppo_r2p2.yaml --seed 0 --name cell_unload_r2_seed0 --runs-dir /home/fwdev/projects/polypanda/runs"
+	User time (seconds): 3501.61
+	System time (seconds): 208.14
+	Percent of CPU this job got: 37%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:45:01
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 656488
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 167273
+	Voluntary context switches: 1046467
+	Involuntary context switches: 11282
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 132064
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

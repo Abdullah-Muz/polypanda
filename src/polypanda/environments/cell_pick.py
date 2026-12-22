@@ -26,7 +26,9 @@ the keyed grasp's rule reads; the module seen by the camera. The **commanded gra
 cell's: ScriptedTending.keyed_grasp (the closing yaw that puts the rib where the tester's slot
 can be reached, and the way round within the wrist's range) for a keyed module, the cell's plain
 pick's yaw (ScriptedCell.pick) for an unreadable one. The policy is told it: the grasp cannot
-see the rib.
+see the rib. **Training only** (CellPickTrainingConfig, dropped by `for_evaluation`): a share of
+the drawn episodes may start with the open hand hovering over the believed module (the hover
+start), and the camera's error on the module may be widened.
 
 **Observation** (OBS_LAYOUT, schema cell-pick-v1-47d), in the **commanded grasp frame** (origin
 the camera's estimate of the module's centre, x and y the commanded hand's axes: y the fingers'
@@ -73,7 +75,9 @@ weld: the module's pose in the hand, as InsertionEnv's episodes take it), time, 
 force, how far the module was pushed on the belt before the grasp.
 
 **Reward** (CellPickRewardConfig; terms in info["reward_terms"]), judged downstream: the success
-bonus less a cost per mm of the module's final offset in the hand (what the insertion needs),
+bonus less a cost per mm of the module's final offset in the hand (what the insertion needs;
+optionally, `centre_height`, also per mm of its height in the hand off `centre_height_ref`, or
+outside `centre_height_band`),
 potential terms toward the grasp (the hand to the module, the wrist to the commanded yaw) and the
 lift, a bonus for the first grasp the right way round, penalties for a knock, a drop or a wrong
 grasp lifted, for pressing above `force_soft`, per step (time) and per action.
@@ -223,6 +227,14 @@ class CellPickRewardConfig:
     success: float = 10.0           # once, at success
     centre: float = 1.5             # per mm of the module's offset in the hand, at success
     centre_cap: float = 4.0         # mm
+    # per mm of the module's height in the hand (outcome height_mm) off centre_height_ref, at
+    # success (pick round 2's pilot 2, docs/v4_2_pick_r2.md; 0: off, as v1 and round 1)
+    centre_height: float = 0.0
+    centre_height_ref: float = 0.0  # mm
+    centre_height_cap: float = 5.0  # mm
+    # (low, high) mm: if set, the height costs only outside this band, per mm beyond its nearer
+    # edge, and centre_height_ref is unused (pick round 3, docs/v4_2_pick_r3.md)
+    centre_height_band: tuple[float, float] | None = None
     knocked: float = 5.0            # once (ends)
     dropped: float = 5.0            # once (ends)
     wrong_way: float = 5.0          # once (ends)
@@ -231,6 +243,28 @@ class CellPickRewardConfig:
     time: float = 0.01              # per step
     action: float = 0.001           # x |hand action|^2
     non_finite: float = 10.0
+
+
+@dataclass(frozen=True)
+class CellPickTrainingConfig:
+    """Training-only options (pick round 1, decision 7; docs/v4_2_pick_r1.md), all off by
+    default and dropped by `for_evaluation` (validation and evaluation run the task as evaluated).
+
+    - **The hover start** (GraspV4Env's preclose start): a share `hover_share` of the drawn
+      episodes starts with the open hand hovering over the believed module: the TCP
+      `hover_height` m above the believed centre (uniform; the module's top is 30 mm above it),
+      up to `hover_xy` m off it along each axis of the commanded grasp frame, the hand's yaw up to
+      `hover_yaw` deg off the commanded yaw (within the wrist's range), the arm put there at rest
+      by the cell's IK. The module, the belt, the camera and the clock are the ordinary start's.
+      If the IK misses (or puts the hand elsewhere), the episode starts as usual. Episodes given
+      explicitly (reset option `episode`) always start as usual.
+    - **The camera widened** (`camera`: sigma xy m, its clip m, sigma yaw deg, its clip deg; None:
+      the variation's): the camera's error on the module for the drawn training episodes."""
+    hover_share: float = 0.0
+    hover_height: tuple[float, float] = (0.04, 0.08)
+    hover_xy: float = 0.01
+    hover_yaw: float = 25.0
+    camera: tuple[float, float, float, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -254,14 +288,17 @@ class CellPickConfig:
     # (ScriptedPickPolicy) and its finish move as the cell runs them with
     # TestCellController(fast_scripts=True); off by default
     fast_scripts: bool = False
+    # training-only options (round 1: the hover start, the widened camera); off by default
+    training: CellPickTrainingConfig = field(default_factory=CellPickTrainingConfig)
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> CellPickConfig:
         return load_yaml(cls, path)
 
     def for_evaluation(self) -> CellPickConfig:
-        """The task as evaluated (no training-only options yet: the config itself)."""
-        return replace(self)
+        """The task as evaluated: no training-only options (every episode from the ordinary
+        start, the cell's camera); everything else kept."""
+        return replace(self, training=CellPickTrainingConfig())
 
 
 # --- the environment ----------------------------------------------------------------------------
@@ -290,7 +327,9 @@ class CellPickEnv(InsertionEnv):
             if cfg.speed_limit is None:
                 raise ValueError("fast_scripts needs the speed limits on (speed_limit)")
             self.ctl.fast = FastScripts()
-        self.camera = cfg.variation.camera()
+        self.camera = (cfg.variation.camera() if cfg.training.camera is None
+                       else CameraModel(*cfg.training.camera))
+        self.hover = False
         self.action_space = spaces.Box(-1.0, 1.0, shape=(5,), dtype=np.float32)
         self.observation_space = spaces.Box(-np.inf, np.inf, shape=(OBS_DIM,), dtype=np.float32)
         lcfg = self.line.config
@@ -361,7 +400,45 @@ class CellPickEnv(InsertionEnv):
         self.episode = ep
         tester = None if ep.get("unreadable") else ep["tester"]
         self._begin_pick(tester, self.belt_estimate(ep))
-        return self.observation(), {"episode": ep, "start": how, "tester": tester}
+        t = self.config.training
+        self.hover = bool(how == "draw" and t.hover_share > 0
+                          and self.np_random.uniform() < t.hover_share
+                          and self._hover_start(tester))
+        return self.observation(), {"episode": ep, "start": how, "tester": tester,
+                                    "hover": self.hover}
+
+    def _hover_start(self, tester: str | None) -> bool:
+        """The hover start (CellPickTrainingConfig): the arm put at rest with the open hand over
+        the believed module, then the pick's start again from there (the clock, the counters,
+        the potentials). Returns False, the state untouched, if the IK misses."""
+        t, ctl, d = self.config.training, self.ctl, self.data
+        rng = self.np_random
+        off = np.array([rng.uniform(-t.hover_xy, t.hover_xy),
+                        rng.uniform(-t.hover_xy, t.hover_xy), rng.uniform(*t.hover_height)])
+        pos = self.origin + self.G @ off
+        yaw = float(np.clip(self.yaw_cmd + np.radians(rng.uniform(-t.hover_yaw, t.hover_yaw)),
+                            *self.yaw_range))
+        q_was = ctl.q_cmd.copy()
+        q = ctl._solve(pos, top_down_quat(yaw), ctl.q_cmd)
+        ctl.q_cmd = q
+        got, R = self._commanded_tcp()
+        if np.linalg.norm(got - pos) > 0.002 or abs(_wrap(closing_yaw(R) - yaw)) > 0.02:
+            ctl.q_cmd = q_was
+            return False
+        self._detach_hooks()
+        d.qpos[self.arm.arm_qpos] = q
+        d.qvel[self.arm.arm_qvel] = 0.0
+        d.ctrl[self.arm.arm_actuators] = q
+        mujoco.mj_forward(self.model, d)
+        if ctl.governor is not None:
+            ctl.governor.reset(q)
+        ctl.step(self.config.settle_steps)
+        self._begin_pick(tester, self.seen)
+        # the hand's yaw is the one solved for (the start's rule counts it from the carry
+        # posture's wrist), the potentials from it
+        self.target_yaw = yaw
+        self._prev = self._potentials()
+        return True
 
     def setup(self, ep: dict) -> None:
         """The scene of episode `ep` before the pick's start: the testers laid out (the
@@ -706,12 +783,21 @@ class CellPickEnv(InsertionEnv):
             if out["success"]:
                 terms["success"] = r.success
                 terms["centre"] = -r.centre * min(out["offset_mm"], r.centre_cap)
+                if r.centre_height:
+                    h = out["height_mm"]
+                    if r.centre_height_band is None:
+                        off = abs(h - r.centre_height_ref)
+                    else:
+                        low, high = r.centre_height_band
+                        off = max(low - h, h - high, 0.0)
+                    terms["centre_height"] = -r.centre_height * min(off, r.centre_height_cap)
         truncated = not terminated and self.steps >= self.config.horizon
         if out is None and (terminated or truncated):
             out = self.outcome()
         info = {"is_success": bool(out is not None and out["success"]),
                 "failure": None if out is None else out["failure"], "outcome": out,
-                "held": self.held, "stats": dict(self.stats), "reward_terms": terms}
+                "held": self.held, "hover": self.hover, "stats": dict(self.stats),
+                "reward_terms": terms}
         return self.observation(), float(sum(terms.values())), terminated, truncated, info
 
     def ready_to_finish(self) -> bool:

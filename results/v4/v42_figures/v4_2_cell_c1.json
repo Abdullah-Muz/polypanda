@@ -1,0 +1,201 @@
+{
+ "figure": "docs/figures/v4_2_cell_c1.png",
+ "script": "scripts/plot_v42_writeup.py",
+ "inputs": {
+  "results/v4/v42_cell/final/report.json": {
+   "sha256": "793673dc02d79a7f2b8abdb1a2d4932414ad7d538c45b0922b80880df94e78e5",
+   "source": "HEAD ed9c5c7:results/v4/v42_cell/final/report.json"
+  }
+ },
+ "what": "the cell's final shifts: judged modules per hour per training seed, every learned cell against the fair cell (scripts/v42_cell_report.py: C1, C2, C4's v4.1-style cell, C5's leave-one-out cells)",
+ "cells": 13,
+ "shifts": [
+  2001,
+  2002,
+  2003,
+  2004,
+  2005,
+  2006
+ ],
+ "learned_in_v42": [
+  "pick",
+  "insertion",
+  "door",
+  "place"
+ ],
+ "scripted_in_v42": [
+  "unload",
+  "present"
+ ],
+ "leave_one_out": [
+  "pick",
+  "place"
+ ],
+ "seeds": {
+  "seed0": {
+   "rates_per_hour": {
+    "fair": 54.74622842034321,
+    "v42": 63.663547795890814,
+    "v41style": 56.399559546296885,
+    "loo_pick": 59.11503386798816,
+    "loo_place": 67.42806704054941
+   },
+   "vs_fair_pct": {
+    "v42": 16.3,
+    "v41style": 3.0,
+    "loo_pick": 8.0,
+    "loo_place": 23.2
+   },
+   "C1": {
+    "shifts": [
+     2001,
+     2002,
+     2003,
+     2004,
+     2005,
+     2006
+    ],
+    "v42": 63.66,
+    "fair": 54.75,
+    "v42_exact": 63.663547795890814,
+    "fair_exact": 54.74622842034321,
+    "change_pct": 16.3,
+    "met": true,
+    "shifts_above": "5 of 6"
+   },
+   "C2": {
+    "shifts": [
+     2001,
+     2002,
+     2003,
+     2004,
+     2005,
+     2006
+    ],
+    "v42": 0,
+    "fair": 4,
+    "met": true,
+    "beside": {
+     "not_tested_verdict": {
+      "v42": 0,
+      "fair": 4
+     },
+     "never_tested": {
+      "v42": 11,
+      "fair": 4
+     }
+    }
+   }
+  },
+  "seed1": {
+   "rates_per_hour": {
+    "fair": 54.74622842034321,
+    "v42": 66.20244222424058,
+    "v41style": 67.74948941948867,
+    "loo_pick": 71.0768002129642,
+    "loo_place": 69.36492557033384
+   },
+   "vs_fair_pct": {
+    "v42": 20.9,
+    "v41style": 23.8,
+    "loo_pick": 29.8,
+    "loo_place": 26.7
+   },
+   "C1": {
+    "shifts": [
+     2001,
+     2002,
+     2003,
+     2004,
+     2005,
+     2006
+    ],
+    "v42": 66.2,
+    "fair": 54.75,
+    "v42_exact": 66.20244222424058,
+    "fair_exact": 54.74622842034321,
+    "change_pct": 20.9,
+    "met": true,
+    "shifts_above": "6 of 6"
+   },
+   "C2": {
+    "shifts": [
+     2001,
+     2002,
+     2003,
+     2004,
+     2005,
+     2006
+    ],
+    "v42": 14,
+    "fair": 4,
+    "met": false,
+    "beside": {
+     "not_tested_verdict": {
+      "v42": 14,
+      "fair": 4
+     },
+     "never_tested": {
+      "v42": 14,
+      "fair": 4
+     }
+    }
+   }
+  },
+  "seed2": {
+   "rates_per_hour": {
+    "fair": 54.74622842034321,
+    "v42": 66.22905848927208,
+    "v41style": 62.88592785180371,
+    "loo_pick": 63.79814133060476,
+    "loo_place": 62.839116719242895
+   },
+   "vs_fair_pct": {
+    "v42": 21.0,
+    "v41style": 14.9,
+    "loo_pick": 16.5,
+    "loo_place": 14.8
+   },
+   "C1": {
+    "shifts": [
+     2001,
+     2002,
+     2003,
+     2004,
+     2005,
+     2006
+    ],
+    "v42": 66.23,
+    "fair": 54.75,
+    "v42_exact": 66.22905848927208,
+    "fair_exact": 54.74622842034321,
+    "change_pct": 21.0,
+    "met": true,
+    "shifts_above": "6 of 6"
+   },
+   "C2": {
+    "shifts": [
+     2001,
+     2002,
+     2003,
+     2004,
+     2005,
+     2006
+    ],
+    "v42": 0,
+    "fair": 4,
+    "met": true,
+    "beside": {
+     "not_tested_verdict": {
+      "v42": 0,
+      "fair": 4
+     },
+     "never_tested": {
+      "v42": 11,
+      "fair": 4
+     }
+    }
+   }
+  }
+ }
+}

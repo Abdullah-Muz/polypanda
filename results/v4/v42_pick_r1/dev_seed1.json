@@ -1,0 +1,8907 @@
+{
+ "what": "the learned pick cell_pick_r1_seed1@final (deterministic) on cell_pick_dev_v1, paired with the speed-matched script (results/v4/v42_sets/pick_dev.json)",
+ "git": "999b675",
+ "run": "/home/fwdev/projects/polypanda/runs/cell_pick_r1_seed1",
+ "which": "final",
+ "wall_s": 402,
+ "summary": {
+  "set": "cell_pick_dev_v1",
+  "set_digest": "cb409e1945da",
+  "n": 200,
+  "policy": {
+   "n": 200,
+   "success": "200/200 = 100.0 % (98.1-100.0)",
+   "held": "200/200 = 100.0 % (98.1-100.0)",
+   "right_way": "200/200 = 100.0 % (98.1-100.0)",
+   "failures": {},
+   "offset_mm_p50_p90_max": [
+    0.873,
+    1.973,
+    3.458
+   ],
+   "along_abs_mm_p50_p90_max": [
+    0.873,
+    1.973,
+    3.458
+   ],
+   "across_abs_mm_p50_p90_max": [
+    0.015,
+    0.022,
+    0.025
+   ],
+   "tilt_deg_p50_p90_max": [
+    0.869,
+    0.983,
+    1.073
+   ],
+   "time_s_p50_p90_max": [
+    4.8,
+    5.0,
+    5.05
+   ],
+   "peak_force_p50_p90_max": [
+    20.098,
+    22.826,
+    25.886
+   ]
+  },
+  "pushed_mm_p50_p90_max": [
+   21.236,
+   24.994,
+   27.068
+  ],
+  "failed_episodes": [],
+  "downstream_policy": {
+   "n": 200,
+   "success": "196/200 = 98.0 % (95.0-99.2)",
+   "failed_episodes": [
+    23,
+    41,
+    80,
+    109
+   ]
+  },
+  "paired_with_script": {
+   "script_success": "200/200",
+   "K1": {
+    "policy_success": "200/200",
+    "only_policy_failed": 0,
+    "only_script_failed": 0,
+    "mcnemar_exact_p": 1.0,
+    "knocked_policy_script": [
+     0,
+     0
+    ],
+    "wrong_way_policy_script": [
+     0,
+     0
+    ]
+   },
+   "K2": {
+    "policy_from_policy": "196/200",
+    "policy_from_script": "199/200",
+    "only_from_policy_failed": 4,
+    "only_from_script_failed": 1,
+    "mcnemar_exact_p": 0.375
+   },
+   "K3_time": {
+    "n": 200,
+    "median_policy_minus_script_s": -2.15,
+    "win_at": -0.5
+   },
+   "K4_force": {
+    "median_policy": 20.098,
+    "median_script": 10.492,
+    "policy_over_script": 1.916,
+    "win_at": 0.8
+   },
+   "K5_offset": {
+    "median_policy_mm": 0.873,
+    "median_script_mm": 0.56,
+    "win_at": 0.3
+   }
+  }
+ },
+ "rows": [
+  {
+   "i": 0,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.6416,
+    "along_mm": -0.6414,
+    "across_mm": -0.014,
+    "height_mm": 2.14,
+    "tilt_deg": 0.851,
+    "rib_err_deg": 0.409,
+    "pushed_mm": 19.023,
+    "peak_force": 20.088,
+    "grasp": {
+     "rel_pos": [
+      -0.0005490195373678898,
+      1.0995215830682044e-05,
+      0.10483136920476753
+     ],
+     "rel_quat": [
+      -0.005553574056525151,
+      -0.707187280930854,
+      -0.7069833922671508,
+      -0.005458073218182612
+     ],
+     "fingers": [
+      0.019933745795987185,
+      0.019936405369099925
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.1,
+    "peak_force": 16.296
+   }
+  },
+  {
+   "i": 1,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 1.1347,
+    "along_mm": -1.1346,
+    "across_mm": -0.0097,
+    "height_mm": 2.1669,
+    "tilt_deg": 0.825,
+    "rib_err_deg": 0.43,
+    "pushed_mm": 20.226,
+    "peak_force": 20.262,
+    "grasp": {
+     "rel_pos": [
+      -0.0010413659111516728,
+      1.2521869587668792e-05,
+      0.10485844509956836
+     ],
+     "rel_quat": [
+      -0.005398365845928272,
+      -0.7074467248195702,
+      -0.7067263151311763,
+      -0.005282488936586039
+     ],
+     "fingers": [
+      0.019934574930208015,
+      0.01993708720673019
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.6,
+    "peak_force": 17.057
+   }
+  },
+  {
+   "i": 2,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 2.52,
+    "along_mm": 2.5198,
+    "across_mm": 0.0255,
+    "height_mm": -0.7127,
+    "tilt_deg": 0.787,
+    "rib_err_deg": -0.371,
+    "pushed_mm": 24.292,
+    "peak_force": 21.916,
+    "grasp": {
+     "rel_pos": [
+      0.002400915843670355,
+      5.812317968908859e-06,
+      0.10209045783054461
+     ],
+     "rel_quat": [
+      -0.005119765323371944,
+      -0.7071718102925942,
+      0.7070054815035064,
+      0.005006780854295767
+     ],
+     "fingers": [
+      0.01993625787748757,
+      0.019934520987941698
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.95,
+    "peak_force": 22.108
+   }
+  },
+  {
+   "i": 3,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.4833,
+    "along_mm": -0.4827,
+    "across_mm": -0.0239,
+    "height_mm": 2.1065,
+    "tilt_deg": 0.825,
+    "rib_err_deg": 0.057,
+    "pushed_mm": 18.111,
+    "peak_force": 25.886,
+    "grasp": {
+     "rel_pos": [
+      -0.00038059798536699323,
+      6.727083199199519e-06,
+      0.1048106918478963
+     ],
+     "rel_quat": [
+      -0.005282241439052346,
+      -0.707158328849908,
+      -0.7070159338438046,
+      -0.0052597675382040805
+     ],
+     "fingers": [
+      0.01993370345727801,
+      0.0199364196083396
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.05,
+    "peak_force": 23.447
+   }
+  },
+  {
+   "i": 4,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.1595,
+    "along_mm": -0.1585,
+    "across_mm": -0.0184,
+    "height_mm": 1.7964,
+    "tilt_deg": 0.829,
+    "rib_err_deg": 0.434,
+    "pushed_mm": 21.672,
+    "peak_force": 23.833,
+    "grasp": {
+     "rel_pos": [
+      -5.743076542123431e-05,
+      1.6555748132056115e-05,
+      0.10449529266095478
+     ],
+     "rel_quat": [
+      -0.005413004958692968,
+      -0.7075014465830024,
+      -0.7066712867556443,
+      -0.005300465583038532
+     ],
+     "fingers": [
+      0.01993474696684834,
+      0.019937120279498472
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.1,
+    "peak_force": 18.466
+   }
+  },
+  {
+   "i": 5,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 101,
+    "time_s": 5.05,
+    "offset_mm": 1.061,
+    "along_mm": 1.0609,
+    "across_mm": 0.0167,
+    "height_mm": -1.6715,
+    "tilt_deg": 1.006,
+    "rib_err_deg": -0.357,
+    "pushed_mm": 24.851,
+    "peak_force": 20.055,
+    "grasp": {
+     "rel_pos": [
+      0.000954494466499595,
+      5.8274973730327524e-06,
+      0.10114119583136787
+     ],
+     "rel_quat": [
+      -0.006441187716566396,
+      -0.7072431105892921,
+      0.7069128772139339,
+      0.006314875604465226
+     ],
+     "fingers": [
+      0.019936332184974554,
+      0.019934317315784458
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.55,
+    "peak_force": 22.101
+   }
+  },
+  {
+   "i": 6,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 1.4139,
+    "along_mm": -1.4139,
+    "across_mm": -0.0096,
+    "height_mm": 2.5069,
+    "tilt_deg": 0.827,
+    "rib_err_deg": 0.344,
+    "pushed_mm": 18.709,
+    "peak_force": 19.853,
+    "grasp": {
+     "rel_pos": [
+      -0.0013150779330391633,
+      1.2170920454309032e-05,
+      0.10520236605572891
+     ],
+     "rel_quat": [
+      -0.005384138750835017,
+      -0.7071005060634702,
+      -0.707072582585661,
+      -0.005314915835429413
+     ],
+     "fingers": [
+      0.01993201848852041,
+      0.019934731469599527
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.5,
+    "peak_force": 17.811
+   }
+  },
+  {
+   "i": 7,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 98,
+    "time_s": 4.9,
+    "offset_mm": 1.555,
+    "along_mm": 1.5549,
+    "across_mm": 0.0166,
+    "height_mm": -1.7038,
+    "tilt_deg": 0.796,
+    "rib_err_deg": -0.291,
+    "pushed_mm": 23.917,
+    "peak_force": 22.424,
+    "grasp": {
+     "rel_pos": [
+      0.0014275431096389816,
+      5.537596709210715e-06,
+      0.10109790541242988
+     ],
+     "rel_quat": [
+      -0.005114659148971515,
+      -0.7071670680700866,
+      0.7070103572822568,
+      0.004993274933434224
+     ],
+     "fingers": [
+      0.019935815100870752,
+      0.01993422070518196
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.35,
+    "peak_force": 14.979
+   }
+  },
+  {
+   "i": 8,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 0.0062,
+    "along_mm": 0.001,
+    "across_mm": 0.0061,
+    "height_mm": -1.4749,
+    "tilt_deg": 0.715,
+    "rib_err_deg": -0.293,
+    "pushed_mm": 23.581,
+    "peak_force": 21.222,
+    "grasp": {
+     "rel_pos": [
+      -0.0001128086197835833,
+      5.752169362951557e-06,
+      0.1013354979280891
+     ],
+     "rel_quat": [
+      -0.00461305105825589,
+      -0.7072040118861764,
+      0.7069801669824639,
+      0.0044998694954299125
+     ],
+     "fingers": [
+      0.01993587284697491,
+      0.019934432046220654
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.3,
+    "peak_force": 14.444
+   }
+  },
+  {
+   "i": 9,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 97,
+    "time_s": 4.85,
+    "offset_mm": 1.7581,
+    "along_mm": -1.7581,
+    "across_mm": -0.0098,
+    "height_mm": 2.4514,
+    "tilt_deg": 0.866,
+    "rib_err_deg": 0.408,
+    "pushed_mm": 19.527,
+    "peak_force": 19.998,
+    "grasp": {
+     "rel_pos": [
+      -0.0016631706386465493,
+      8.369524120649815e-06,
+      0.10514582561233975
+     ],
+     "rel_quat": [
+      -0.005597172287878732,
+      -0.7071936160786825,
+      -0.7069756332762158,
+      -0.005595980131263827
+     ],
+     "fingers": [
+      0.01993325605531945,
+      0.019936627850824937
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.5,
+    "peak_force": 21.514
+   }
+  },
+  {
+   "i": 10,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 98,
+    "time_s": 4.9,
+    "offset_mm": 2.2539,
+    "along_mm": 2.2538,
+    "across_mm": 0.0214,
+    "height_mm": -1.8012,
+    "tilt_deg": 0.961,
+    "rib_err_deg": -0.32,
+    "pushed_mm": 22.023,
+    "peak_force": 20.989,
+    "grasp": {
+     "rel_pos": [
+      0.0021256904811726043,
+      4.698517735087774e-06,
+      0.10100256559506939
+     ],
+     "rel_quat": [
+      -0.006147044001079219,
+      -0.7071397357789065,
+      0.7070213705846542,
+      0.006032368455545762
+     ],
+     "fingers": [
+      0.019935955022486483,
+      0.019934363847454974
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.95,
+    "peak_force": 28.452
+   }
+  },
+  {
+   "i": 11,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 97,
+    "time_s": 4.85,
+    "offset_mm": 0.3122,
+    "along_mm": -0.3116,
+    "across_mm": -0.0195,
+    "height_mm": 1.9725,
+    "tilt_deg": 0.785,
+    "rib_err_deg": 0.432,
+    "pushed_mm": 19.496,
+    "peak_force": 20.283,
+    "grasp": {
+     "rel_pos": [
+      -0.00021331429175102138,
+      1.030647737416769e-05,
+      0.10466771654210039
+     ],
+     "rel_quat": [
+      -0.005118125642864687,
+      -0.7075233906623627,
+      -0.7066534267274817,
+      -0.005038943326062152
+     ],
+     "fingers": [
+      0.019934316204140903,
+      0.01993733130851225
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.2,
+    "peak_force": 17.29
+   }
+  },
+  {
+   "i": 12,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.1194,
+    "along_mm": -0.118,
+    "across_mm": -0.0181,
+    "height_mm": 1.5965,
+    "tilt_deg": 0.819,
+    "rib_err_deg": 0.391,
+    "pushed_mm": 19.477,
+    "peak_force": 21.338,
+    "grasp": {
+     "rel_pos": [
+      -1.8014502798758812e-05,
+      9.818732967988038e-06,
+      0.10429497554428316
+     ],
+     "rel_quat": [
+      -0.005306167311356236,
+      -0.7069799448306039,
+      -0.7071940154091652,
+      -0.0052751080785369215
+     ],
+     "fingers": [
+      0.019933208829878753,
+      0.0199359325358957
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.75,
+    "peak_force": 17.722
+   }
+  },
+  {
+   "i": 13,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 0.5271,
+    "along_mm": 0.527,
+    "across_mm": 0.0114,
+    "height_mm": -0.2381,
+    "tilt_deg": 0.769,
+    "rib_err_deg": -0.38,
+    "pushed_mm": 24.061,
+    "peak_force": 22.346,
+    "grasp": {
+     "rel_pos": [
+      0.0004135311460012747,
+      5.536078442418666e-06,
+      0.10256642612907275
+     ],
+     "rel_quat": [
+      -0.004998886462649768,
+      -0.7072191589329702,
+      0.7069598184387522,
+      0.004887482513742616
+     ],
+     "fingers": [
+      0.019936555961662772,
+      0.019934704472316194
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.55,
+    "peak_force": 24.052
+   }
+  },
+  {
+   "i": 14,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 94,
+    "time_s": 4.7,
+    "offset_mm": 1.4927,
+    "along_mm": -1.4927,
+    "across_mm": -0.0071,
+    "height_mm": 1.7694,
+    "tilt_deg": 0.888,
+    "rib_err_deg": 0.372,
+    "pushed_mm": 20.504,
+    "peak_force": 19.581,
+    "grasp": {
+     "rel_pos": [
+      -0.001386714808141295,
+      1.3755972468411097e-05,
+      0.10446410845652657
+     ],
+     "rel_quat": [
+      -0.005759229065998876,
+      -0.707322773126115,
+      -0.7068445586019841,
+      -0.005665321924995396
+     ],
+     "fingers": [
+      0.019933172209942916,
+      0.01993557774322303
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.55,
+    "peak_force": 20.108
+   }
+  },
+  {
+   "i": 15,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 1.249,
+    "along_mm": -1.249,
+    "across_mm": -0.009,
+    "height_mm": 2.4573,
+    "tilt_deg": 0.971,
+    "rib_err_deg": 0.381,
+    "pushed_mm": 22.145,
+    "peak_force": 19.996,
+    "grasp": {
+     "rel_pos": [
+      -0.0011546626835094377,
+      1.7501112389298437e-05,
+      0.10514724029078085
+     ],
+     "rel_quat": [
+      -0.006304377486584762,
+      -0.7073141157934357,
+      -0.7068441358632465,
+      -0.006193869517111626
+     ],
+     "fingers": [
+      0.019933642903532767,
+      0.019935933175249974
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.45,
+    "peak_force": 18.76
+   }
+  },
+  {
+   "i": 16,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.4129,
+    "along_mm": -0.4126,
+    "across_mm": -0.0163,
+    "height_mm": 1.8608,
+    "tilt_deg": 0.851,
+    "rib_err_deg": 0.411,
+    "pushed_mm": 21.342,
+    "peak_force": 23.825,
+    "grasp": {
+     "rel_pos": [
+      -0.00030659920240937524,
+      1.6699470109258722e-05,
+      0.104562110674848
+     ],
+     "rel_quat": [
+      -0.005555458001922875,
+      -0.7076311119411162,
+      -0.7065393774254896,
+      -0.005427195092283928
+     ],
+     "fingers": [
+      0.019934740154837344,
+      0.019937104060298992
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.45,
+    "peak_force": 17.528
+   }
+  },
+  {
+   "i": 17,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 100,
+    "time_s": 5.0,
+    "offset_mm": 1.3571,
+    "along_mm": 1.357,
+    "across_mm": 0.0153,
+    "height_mm": -1.9908,
+    "tilt_deg": 0.974,
+    "rib_err_deg": -0.248,
+    "pushed_mm": 24.018,
+    "peak_force": 19.857,
+    "grasp": {
+     "rel_pos": [
+      0.0012427205004162305,
+      5.290456666892348e-06,
+      0.10082060144812613
+     ],
+     "rel_quat": [
+      -0.006213329148332337,
+      -0.707227577957424,
+      0.7069325620962301,
+      0.00607455063597427
+     ],
+     "fingers": [
+      0.0199362468337458,
+      0.019934388013965146
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.65,
+    "peak_force": 22.061
+   }
+  },
+  {
+   "i": 18,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 1.1689,
+    "along_mm": -1.1689,
+    "across_mm": -0.0109,
+    "height_mm": 2.0754,
+    "tilt_deg": 0.879,
+    "rib_err_deg": 0.403,
+    "pushed_mm": 21.195,
+    "peak_force": 19.792,
+    "grasp": {
+     "rel_pos": [
+      -0.0010680694542635853,
+      1.2865888981095966e-05,
+      0.10477176381370126
+     ],
+     "rel_quat": [
+      -0.0057317624792558785,
+      -0.7075266690699104,
+      -0.7066410511918358,
+      -0.005619984360741316
+     ],
+     "fingers": [
+      0.019934280886994362,
+      0.01993696404523392
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.25,
+    "peak_force": 17.728
+   }
+  },
+  {
+   "i": 19,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.8607,
+    "along_mm": -0.8606,
+    "across_mm": -0.0106,
+    "height_mm": 1.755,
+    "tilt_deg": 0.801,
+    "rib_err_deg": 0.448,
+    "pushed_mm": 19.996,
+    "peak_force": 20.333,
+    "grasp": {
+     "rel_pos": [
+      -0.0007725049505439249,
+      1.1058754564109442e-05,
+      0.10444639340810541
+     ],
+     "rel_quat": [
+      -0.005182727139592605,
+      -0.7076515504444013,
+      -0.7065236630204582,
+      -0.00517069484560186
+     ],
+     "fingers": [
+      0.01993538365882572,
+      0.019937782697886076
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.85,
+    "peak_force": 19.949
+   }
+  },
+  {
+   "i": 20,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 0.6137,
+    "along_mm": 0.6136,
+    "across_mm": 0.0118,
+    "height_mm": -0.9617,
+    "tilt_deg": 1.015,
+    "rib_err_deg": -0.308,
+    "pushed_mm": 25.766,
+    "peak_force": 19.46,
+    "grasp": {
+     "rel_pos": [
+      0.000502517484801278,
+      4.691323631610673e-06,
+      0.10184377974993701
+     ],
+     "rel_quat": [
+      -0.006496510509662237,
+      -0.7071978879947319,
+      0.7069571548215421,
+      0.006365831730249294
+     ],
+     "fingers": [
+      0.01993572719350348,
+      0.019933913467732635
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.4,
+    "peak_force": 34.813
+   }
+  },
+  {
+   "i": 21,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.0845,
+    "along_mm": -0.0825,
+    "across_mm": -0.0185,
+    "height_mm": 2.2842,
+    "tilt_deg": 0.844,
+    "rib_err_deg": 0.431,
+    "pushed_mm": 21.753,
+    "peak_force": 20.064,
+    "grasp": {
+     "rel_pos": [
+      1.8494748470772695e-05,
+      1.1425646395090008e-05,
+      0.10498183561437309
+     ],
+     "rel_quat": [
+      -0.005517401494780137,
+      -0.7074712698427836,
+      -0.7066997837743512,
+      -0.005419985338408638
+     ],
+     "fingers": [
+      0.01993464631204876,
+      0.019937192707689795
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.3,
+    "peak_force": 18.542
+   }
+  },
+  {
+   "i": 22,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.3772,
+    "along_mm": -0.3768,
+    "across_mm": -0.017,
+    "height_mm": 2.1097,
+    "tilt_deg": 0.871,
+    "rib_err_deg": 0.431,
+    "pushed_mm": 18.382,
+    "peak_force": 19.737,
+    "grasp": {
+     "rel_pos": [
+      -0.0002754500314023032,
+      1.1322719848435318e-05,
+      0.10480965053066732
+     ],
+     "rel_quat": [
+      -0.005647782240754752,
+      -0.7074587032709484,
+      -0.7067100406501177,
+      -0.005586068944919919
+     ],
+     "fingers": [
+      0.019934650331565003,
+      0.019937322603760986
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.45,
+    "peak_force": 27.35
+   }
+  },
+  {
+   "i": 23,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 100,
+    "time_s": 5.0,
+    "offset_mm": 2.1734,
+    "along_mm": 2.1732,
+    "across_mm": 0.0253,
+    "height_mm": -1.6851,
+    "tilt_deg": 1.021,
+    "rib_err_deg": -0.409,
+    "pushed_mm": 23.748,
+    "peak_force": 19.935,
+    "grasp": {
+     "rel_pos": [
+      0.0020609367164119746,
+      5.711788814880683e-06,
+      0.10111867260165251
+     ],
+     "rel_quat": [
+      -0.006554062161643136,
+      -0.707226164950492,
+      0.7069277666643844,
+      0.006428732184887081
+     ],
+     "fingers": [
+      0.019936215515341214,
+      0.019933905977150092
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": false,
+    "failure": "not_released",
+    "seated": false,
+    "time_s": 30.0,
+    "peak_force": 14.45
+   }
+  },
+  {
+   "i": 24,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 100,
+    "time_s": 5.0,
+    "offset_mm": 1.3123,
+    "along_mm": 1.3122,
+    "across_mm": 0.0141,
+    "height_mm": -1.052,
+    "tilt_deg": 0.764,
+    "rib_err_deg": -0.407,
+    "pushed_mm": 23.887,
+    "peak_force": 21.934,
+    "grasp": {
+     "rel_pos": [
+      0.00120788909872266,
+      5.666539353457727e-06,
+      0.10175356751125235
+     ],
+     "rel_quat": [
+      -0.004969463440280231,
+      -0.7071884906824583,
+      0.7069909063680766,
+      0.004858126411419575
+     ],
+     "fingers": [
+      0.019936219794259073,
+      0.019934858900495435
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.95,
+    "peak_force": 31.225
+   }
+  },
+  {
+   "i": 25,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 2.0197,
+    "along_mm": 2.0196,
+    "across_mm": 0.0181,
+    "height_mm": -2.0092,
+    "tilt_deg": 0.787,
+    "rib_err_deg": -0.291,
+    "pushed_mm": 22.33,
+    "peak_force": 21.666,
+    "grasp": {
+     "rel_pos": [
+      0.0018965777946187853,
+      5.581771996567874e-06,
+      0.1007971353338283
+     ],
+     "rel_quat": [
+      -0.005056888609749613,
+      -0.7071843739704167,
+      0.7069938464594209,
+      0.004938639303428424
+     ],
+     "fingers": [
+      0.019935801996233803,
+      0.019934428851556298
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.6,
+    "peak_force": 19.906
+   }
+  },
+  {
+   "i": 26,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 1.037,
+    "along_mm": -1.0369,
+    "across_mm": -0.0135,
+    "height_mm": 2.0065,
+    "tilt_deg": 0.846,
+    "rib_err_deg": 0.406,
+    "pushed_mm": 20.824,
+    "peak_force": 19.748,
+    "grasp": {
+     "rel_pos": [
+      -0.0009354166166665505,
+      7.044585609368601e-06,
+      0.10470509219233003
+     ],
+     "rel_quat": [
+      -0.005456293009657455,
+      -0.7072019653796923,
+      -0.7069693167840925,
+      -0.005476692023927688
+     ],
+     "fingers": [
+      0.01993339758047452,
+      0.019936556631967316
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.3,
+    "peak_force": 18.377
+   }
+  },
+  {
+   "i": 27,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 94,
+    "time_s": 4.7,
+    "offset_mm": 0.0281,
+    "along_mm": 0.0221,
+    "across_mm": -0.0174,
+    "height_mm": 2.0569,
+    "tilt_deg": 1.004,
+    "rib_err_deg": 0.307,
+    "pushed_mm": 19.963,
+    "peak_force": 22.807,
+    "grasp": {
+     "rel_pos": [
+      0.00012967812409967865,
+      1.1332472374228266e-05,
+      0.10475428442681554
+     ],
+     "rel_quat": [
+      -0.006482058232591178,
+      -0.7073076048643404,
+      -0.7068476013373638,
+      -0.006356375205507699
+     ],
+     "fingers": [
+      0.019933286407718704,
+      0.019935303116797008
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.35,
+    "peak_force": 15.421
+   }
+  },
+  {
+   "i": 28,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.0213,
+    "along_mm": 0.0055,
+    "across_mm": -0.0206,
+    "height_mm": 2.2559,
+    "tilt_deg": 0.753,
+    "rib_err_deg": 0.504,
+    "pushed_mm": 19.267,
+    "peak_force": 20.744,
+    "grasp": {
+     "rel_pos": [
+      0.00010522177298311092,
+      -3.354453292346526e-05,
+      0.10495064885191864
+     ],
+     "rel_quat": [
+      -0.004938485678383694,
+      -0.7083382090936822,
+      -0.7058392920805001,
+      -0.0048463029678112515
+     ],
+     "fingers": [
+      0.019936130581669643,
+      0.019940863005131374
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.4,
+    "peak_force": 19.947
+   }
+  },
+  {
+   "i": 29,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 100,
+    "time_s": 5.0,
+    "offset_mm": 0.8147,
+    "along_mm": 0.8146,
+    "across_mm": 0.0103,
+    "height_mm": -1.9799,
+    "tilt_deg": 0.983,
+    "rib_err_deg": -0.059,
+    "pushed_mm": 23.837,
+    "peak_force": 19.9,
+    "grasp": {
+     "rel_pos": [
+      0.0007034994614183696,
+      5.046758703181443e-06,
+      0.10083070718168134
+     ],
+     "rel_quat": [
+      -0.006229414054176196,
+      -0.7072146950219633,
+      0.706945123000857,
+      0.006096114404680992
+     ],
+     "fingers": [
+      0.01993595118753158,
+      0.01993403472559897
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.85,
+    "peak_force": 18.529
+   }
+  },
+  {
+   "i": 30,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 100,
+    "time_s": 5.0,
+    "offset_mm": 0.3308,
+    "along_mm": 0.3307,
+    "across_mm": 0.0094,
+    "height_mm": -1.7289,
+    "tilt_deg": 0.939,
+    "rib_err_deg": -0.298,
+    "pushed_mm": 23.651,
+    "peak_force": 19.7,
+    "grasp": {
+     "rel_pos": [
+      0.0002224070124943932,
+      4.768262642743692e-06,
+      0.10108414706863254
+     ],
+     "rel_quat": [
+      -0.006008157229905639,
+      -0.7071702338777909,
+      0.7069933243875486,
+      0.005882315477216202
+     ],
+     "fingers": [
+      0.01993581784681861,
+      0.01993409529084145
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.9,
+    "peak_force": 22.32
+   }
+  },
+  {
+   "i": 31,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 1.3898,
+    "along_mm": 1.3897,
+    "across_mm": 0.0184,
+    "height_mm": -1.7841,
+    "tilt_deg": 0.912,
+    "rib_err_deg": -0.376,
+    "pushed_mm": 23.366,
+    "peak_force": 19.669,
+    "grasp": {
+     "rel_pos": [
+      0.001271934427915177,
+      6.393383803820218e-06,
+      0.10102135548659283
+     ],
+     "rel_quat": [
+      -0.005865037273126929,
+      -0.7071691973356025,
+      0.7069967216206546,
+      0.00574136701047029
+     ],
+     "fingers": [
+      0.01993632067412413,
+      0.019934301656622043
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.9,
+    "peak_force": 14.311
+   }
+  },
+  {
+   "i": 32,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.7458,
+    "along_mm": -0.7456,
+    "across_mm": -0.0175,
+    "height_mm": 2.1578,
+    "tilt_deg": 0.764,
+    "rib_err_deg": 0.299,
+    "pushed_mm": 20.866,
+    "peak_force": 23.527,
+    "grasp": {
+     "rel_pos": [
+      -0.0006321395620745814,
+      -1.4421813562454522e-06,
+      0.104857678200767
+     ],
+     "rel_quat": [
+      -0.004979506159237864,
+      -0.7069591836414401,
+      -0.7072196692698945,
+      -0.004925097077179192
+     ],
+     "fingers": [
+      0.019932355240185683,
+      0.01993570443836862
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.45,
+    "peak_force": 18.242
+   }
+  },
+  {
+   "i": 33,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 0.985,
+    "along_mm": 0.9849,
+    "across_mm": 0.0092,
+    "height_mm": 0.5334,
+    "tilt_deg": 0.922,
+    "rib_err_deg": -0.055,
+    "pushed_mm": 25.4,
+    "peak_force": 19.368,
+    "grasp": {
+     "rel_pos": [
+      0.0008777238850820339,
+      5.305301290618706e-06,
+      0.10333821008974958
+     ],
+     "rel_quat": [
+      -0.00590782237315229,
+      -0.7071553350200035,
+      0.7070099156035597,
+      0.005780054134719538
+     ],
+     "fingers": [
+      0.019935877519695066,
+      0.019934092942562116
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.4,
+    "peak_force": 23.203
+   }
+  },
+  {
+   "i": 34,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 2.3304,
+    "along_mm": 2.3302,
+    "across_mm": 0.0254,
+    "height_mm": -1.8875,
+    "tilt_deg": 0.96,
+    "rib_err_deg": -0.407,
+    "pushed_mm": 22.832,
+    "peak_force": 19.668,
+    "grasp": {
+     "rel_pos": [
+      0.002210280494649027,
+      6.045039152626696e-06,
+      0.10091554632956923
+     ],
+     "rel_quat": [
+      -0.0061736716130196155,
+      -0.7072267360869622,
+      0.7069339779366092,
+      0.006048171733461463
+     ],
+     "fingers": [
+      0.01993601967230295,
+      0.01993388140046539
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.95,
+    "peak_force": 17.448
+   }
+  },
+  {
+   "i": 35,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 101,
+    "time_s": 5.05,
+    "offset_mm": 1.6902,
+    "along_mm": 1.6901,
+    "across_mm": 0.0166,
+    "height_mm": -0.3791,
+    "tilt_deg": 1.01,
+    "rib_err_deg": -0.312,
+    "pushed_mm": 25.793,
+    "peak_force": 19.631,
+    "grasp": {
+     "rel_pos": [
+      0.0015909205240178075,
+      5.432956785614474e-06,
+      0.1024309730141562
+     ],
+     "rel_quat": [
+      -0.006495993943247007,
+      -0.7072544042539061,
+      0.7069006351501986,
+      0.006364098552573638
+     ],
+     "fingers": [
+      0.019935713281167295,
+      0.019934167826186375
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.8,
+    "peak_force": 22.523
+   }
+  },
+  {
+   "i": 36,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.51,
+    "along_mm": 0.5095,
+    "across_mm": -0.0218,
+    "height_mm": 1.8212,
+    "tilt_deg": 0.796,
+    "rib_err_deg": 0.29,
+    "pushed_mm": 19.538,
+    "peak_force": 19.739,
+    "grasp": {
+     "rel_pos": [
+      0.0006218838921367735,
+      1.2365952336650258e-05,
+      0.10452392983112899
+     ],
+     "rel_quat": [
+      -0.005165439750448943,
+      -0.7067596804689665,
+      -0.7074164238753757,
+      -0.005106420170868362
+     ],
+     "fingers": [
+      0.01993314069496963,
+      0.019935289192881026
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.05,
+    "peak_force": 18.96
+   }
+  },
+  {
+   "i": 37,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.9273,
+    "along_mm": -0.9272,
+    "across_mm": -0.012,
+    "height_mm": 1.6432,
+    "tilt_deg": 0.763,
+    "rib_err_deg": 0.426,
+    "pushed_mm": 20.396,
+    "peak_force": 20.711,
+    "grasp": {
+     "rel_pos": [
+      -0.0008232490512427765,
+      1.519434980261984e-05,
+      0.1043405461978597
+     ],
+     "rel_quat": [
+      -0.004977680062586888,
+      -0.707399486446948,
+      -0.7067793410025074,
+      -0.004914509929781222
+     ],
+     "fingers": [
+      0.01993448943474641,
+      0.019936947970804003
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.55,
+    "peak_force": 18.441
+   }
+  },
+  {
+   "i": 38,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.1883,
+    "along_mm": -0.1871,
+    "across_mm": -0.0213,
+    "height_mm": 2.0032,
+    "tilt_deg": 0.777,
+    "rib_err_deg": 0.422,
+    "pushed_mm": 18.998,
+    "peak_force": 20.166,
+    "grasp": {
+     "rel_pos": [
+      -8.248842798503686e-05,
+      -8.287858936634776e-05,
+      0.10469596390923128
+     ],
+     "rel_quat": [
+      -0.005436861649399559,
+      -0.7070222476791546,
+      -0.707154652324234,
+      -0.004720118463846917
+     ],
+     "fingers": [
+      0.01993121040501722,
+      0.019939093665153822
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.25,
+    "peak_force": 19.555
+   }
+  },
+  {
+   "i": 39,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.8071,
+    "along_mm": -0.8071,
+    "across_mm": -0.0116,
+    "height_mm": 2.5248,
+    "tilt_deg": 0.909,
+    "rib_err_deg": 0.405,
+    "pushed_mm": 19.464,
+    "peak_force": 20.295,
+    "grasp": {
+     "rel_pos": [
+      -0.000713401005482686,
+      1.074129536192986e-05,
+      0.10521956562457026
+     ],
+     "rel_quat": [
+      -0.005911071868712524,
+      -0.7074644461580616,
+      -0.7067002078191306,
+      -0.0058251969947138845
+     ],
+     "fingers": [
+      0.01993446034370622,
+      0.01993695110723595
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.15,
+    "peak_force": 24.209
+   }
+  },
+  {
+   "i": 40,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 98,
+    "time_s": 4.9,
+    "offset_mm": 2.2321,
+    "along_mm": 2.2321,
+    "across_mm": 0.0105,
+    "height_mm": -1.9188,
+    "tilt_deg": 1.053,
+    "rib_err_deg": -0.058,
+    "pushed_mm": 23.949,
+    "peak_force": 19.38,
+    "grasp": {
+     "rel_pos": [
+      0.0021084465552844273,
+      3.844905807240129e-06,
+      0.10088353255312536
+     ],
+     "rel_quat": [
+      -0.00666970186436608,
+      -0.7071923530491969,
+      0.7069596361750112,
+      0.006524084999040009
+     ],
+     "fingers": [
+      0.01993581612127951,
+      0.019934160691861873
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.6,
+    "peak_force": 25.857
+   }
+  },
+  {
+   "i": 41,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 100,
+    "time_s": 5.0,
+    "offset_mm": 1.3211,
+    "along_mm": 1.3209,
+    "across_mm": 0.0185,
+    "height_mm": -0.163,
+    "tilt_deg": 0.891,
+    "rib_err_deg": -0.382,
+    "pushed_mm": 25.722,
+    "peak_force": 21.767,
+    "grasp": {
+     "rel_pos": [
+      0.0012119489727173377,
+      5.888774097987784e-06,
+      0.10264266324211929
+     ],
+     "rel_quat": [
+      -0.00578391772578802,
+      -0.7072424474522355,
+      0.7069249843362847,
+      0.005633235185715319
+     ],
+     "fingers": [
+      0.019936135834360283,
+      0.01993381007274113
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": false,
+    "failure": "not_released",
+    "seated": false,
+    "time_s": 30.0,
+    "peak_force": 32.858
+   }
+  },
+  {
+   "i": 42,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 100,
+    "time_s": 5.0,
+    "offset_mm": 1.0048,
+    "along_mm": 1.0047,
+    "across_mm": 0.016,
+    "height_mm": -1.8451,
+    "tilt_deg": 0.757,
+    "rib_err_deg": -0.376,
+    "pushed_mm": 22.946,
+    "peak_force": 21.472,
+    "grasp": {
+     "rel_pos": [
+      0.0008887216657064334,
+      6.147051194820588e-06,
+      0.10096485351454437
+     ],
+     "rel_quat": [
+      -0.0049014462828129955,
+      -0.707248334911257,
+      0.7069320387290225,
+      0.004781339563116864
+     ],
+     "fingers": [
+      0.01993638980661825,
+      0.01993436979709807
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.4,
+    "peak_force": 18.106
+   }
+  },
+  {
+   "i": 43,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 94,
+    "time_s": 4.7,
+    "offset_mm": 1.5234,
+    "along_mm": -1.5233,
+    "across_mm": -0.0176,
+    "height_mm": 2.1453,
+    "tilt_deg": 0.92,
+    "rib_err_deg": 0.083,
+    "pushed_mm": 20.131,
+    "peak_force": 20.456,
+    "grasp": {
+     "rel_pos": [
+      -0.0014289301324527477,
+      1.7375473150441606e-05,
+      0.10484316071874593
+     ],
+     "rel_quat": [
+      -0.005935625915348903,
+      -0.7075027128585465,
+      -0.7066617627195391,
+      -0.005816592894887942
+     ],
+     "fingers": [
+      0.019934204976508225,
+      0.019935945438674697
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.95,
+    "peak_force": 18.212
+   }
+  },
+  {
+   "i": 44,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.3292,
+    "along_mm": 0.3286,
+    "across_mm": -0.0198,
+    "height_mm": 1.0388,
+    "tilt_deg": 0.802,
+    "rib_err_deg": 0.414,
+    "pushed_mm": 20.301,
+    "peak_force": 20.137,
+    "grasp": {
+     "rel_pos": [
+      0.00042270724142323197,
+      9.346901316623072e-06,
+      0.10373605859501946
+     ],
+     "rel_quat": [
+      -0.0051045077929892275,
+      -0.7072408202948,
+      -0.7069352161338773,
+      -0.005192908498707757
+     ],
+     "fingers": [
+      0.019934201928188258,
+      0.01993665781105715
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.65,
+    "peak_force": 19.503
+   }
+  },
+  {
+   "i": 45,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.7402,
+    "along_mm": -0.7401,
+    "across_mm": -0.0139,
+    "height_mm": 1.9465,
+    "tilt_deg": 0.897,
+    "rib_err_deg": 0.404,
+    "pushed_mm": 19.897,
+    "peak_force": 22.464,
+    "grasp": {
+     "rel_pos": [
+      -0.0006373820128314052,
+      1.648702812328675e-05,
+      0.10464541306122674
+     ],
+     "rel_quat": [
+      -0.005841133925151099,
+      -0.7075406422754635,
+      -0.7066253754362054,
+      -0.005718345261901268
+     ],
+     "fingers": [
+      0.019934386352726846,
+      0.01993682451445314
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.4,
+    "peak_force": 23.358
+   }
+  },
+  {
+   "i": 46,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 94,
+    "time_s": 4.7,
+    "offset_mm": 0.4686,
+    "along_mm": -0.4681,
+    "across_mm": -0.0207,
+    "height_mm": 2.5386,
+    "tilt_deg": 0.892,
+    "rib_err_deg": 0.075,
+    "pushed_mm": 20.586,
+    "peak_force": 20.471,
+    "grasp": {
+     "rel_pos": [
+      -0.00036819101304385156,
+      9.73027706888282e-06,
+      0.10523802676124021
+     ],
+     "rel_quat": [
+      -0.00578336156535596,
+      -0.7073811038708837,
+      -0.7067859965198416,
+      -0.005664074405375421
+     ],
+     "fingers": [
+      0.019933943443761804,
+      0.019936197452274634
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.75,
+    "peak_force": 21.571
+   }
+  },
+  {
+   "i": 47,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.877,
+    "along_mm": -0.8768,
+    "across_mm": -0.0141,
+    "height_mm": 2.2996,
+    "tilt_deg": 0.982,
+    "rib_err_deg": 0.321,
+    "pushed_mm": 19.015,
+    "peak_force": 22.24,
+    "grasp": {
+     "rel_pos": [
+      -0.0007647040313921618,
+      1.0776885660538689e-05,
+      0.10500207033878123
+     ],
+     "rel_quat": [
+      -0.0064016853696803044,
+      -0.7072450208401,
+      -0.706912164675898,
+      -0.0062201571161986085
+     ],
+     "fingers": [
+      0.01993271301204102,
+      0.0199352787321369
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 9.15,
+    "peak_force": 24.61
+   }
+  },
+  {
+   "i": 48,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 100,
+    "time_s": 5.0,
+    "offset_mm": 0.1462,
+    "along_mm": 0.1459,
+    "across_mm": 0.0088,
+    "height_mm": -1.9758,
+    "tilt_deg": 0.905,
+    "rib_err_deg": -0.403,
+    "pushed_mm": 24.391,
+    "peak_force": 19.457,
+    "grasp": {
+     "rel_pos": [
+      3.292465485060937e-05,
+      4.773761844051947e-06,
+      0.10083772528409397
+     ],
+     "rel_quat": [
+      -0.005823752986802351,
+      -0.7071947211231264,
+      0.7069719692951929,
+      0.0056872618726516505
+     ],
+     "fingers": [
+      0.01993580393206445,
+      0.019933644401297544
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.1,
+    "peak_force": 15.166
+   }
+  },
+  {
+   "i": 49,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 1.151,
+    "along_mm": -1.151,
+    "across_mm": -0.004,
+    "height_mm": 2.2079,
+    "tilt_deg": 0.87,
+    "rib_err_deg": 0.406,
+    "pushed_mm": 22.174,
+    "peak_force": 21.812,
+    "grasp": {
+     "rel_pos": [
+      -0.0010706462670287621,
+      0.00012996814946958385,
+      0.1049018522137947
+     ],
+     "rel_quat": [
+      -0.005588163522949727,
+      -0.7071207746367958,
+      -0.7070481379528961,
+      -0.005649170101905113
+     ],
+     "fingers": [
+      0.019936920662266253,
+      0.01993302311245691
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.25,
+    "peak_force": 16.798
+   }
+  },
+  {
+   "i": 50,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 98,
+    "time_s": 4.9,
+    "offset_mm": 0.4555,
+    "along_mm": 0.4554,
+    "across_mm": 0.0104,
+    "height_mm": -1.5893,
+    "tilt_deg": 0.711,
+    "rib_err_deg": -0.345,
+    "pushed_mm": 22.208,
+    "peak_force": 21.157,
+    "grasp": {
+     "rel_pos": [
+      0.0003310481705073466,
+      4.14845096551596e-06,
+      0.10121141336938218
+     ],
+     "rel_quat": [
+      -0.004630205508609797,
+      -0.7072859798039588,
+      0.7068983668355514,
+      0.004450048868360739
+     ],
+     "fingers": [
+      0.019936316220614633,
+      0.019934584104766666
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.1,
+    "peak_force": 31.982
+   }
+  },
+  {
+   "i": 51,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 100,
+    "time_s": 5.0,
+    "offset_mm": 0.8687,
+    "along_mm": -0.8687,
+    "across_mm": 0.0035,
+    "height_mm": -1.2264,
+    "tilt_deg": 0.966,
+    "rib_err_deg": -0.409,
+    "pushed_mm": 25.673,
+    "peak_force": 19.759,
+    "grasp": {
+     "rel_pos": [
+      -0.0009772201846282684,
+      4.929809685307634e-06,
+      0.10158298373190225
+     ],
+     "rel_quat": [
+      -0.006192838270410939,
+      -0.707262274896382,
+      0.7068981309048132,
+      0.006062655015184843
+     ],
+     "fingers": [
+      0.019936329455027213,
+      0.019933770890368515
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.5,
+    "peak_force": 21.254
+   }
+  },
+  {
+   "i": 52,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.308,
+    "along_mm": -0.3075,
+    "across_mm": -0.0168,
+    "height_mm": 2.5252,
+    "tilt_deg": 0.802,
+    "rib_err_deg": 0.451,
+    "pushed_mm": 20.312,
+    "peak_force": 20.293,
+    "grasp": {
+     "rel_pos": [
+      -0.0002215939561272047,
+      1.3832202530417276e-05,
+      0.10521472106602658
+     ],
+     "rel_quat": [
+      -0.005254621886061075,
+      -0.7076892583818117,
+      -0.70648539142492,
+      -0.005166645237746491
+     ],
+     "fingers": [
+      0.01993535674886204,
+      0.019937835184657506
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.35,
+    "peak_force": 15.75
+   }
+  },
+  {
+   "i": 53,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.333,
+    "along_mm": -0.3326,
+    "across_mm": -0.017,
+    "height_mm": 2.1591,
+    "tilt_deg": 0.862,
+    "rib_err_deg": 0.356,
+    "pushed_mm": 17.696,
+    "peak_force": 25.104,
+    "grasp": {
+     "rel_pos": [
+      -0.00023054711071224861,
+      1.1439335904111341e-05,
+      0.10486002667154481
+     ],
+     "rel_quat": [
+      -0.005553248082222856,
+      -0.7072494709739959,
+      -0.7069204907735075,
+      -0.005546797930590957
+     ],
+     "fingers": [
+      0.01993244850251608,
+      0.019935134093068563
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.45,
+    "peak_force": 25.594
+   }
+  },
+  {
+   "i": 54,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 100,
+    "time_s": 5.0,
+    "offset_mm": 0.7041,
+    "along_mm": 0.704,
+    "across_mm": 0.0109,
+    "height_mm": -0.8383,
+    "tilt_deg": 0.761,
+    "rib_err_deg": -0.373,
+    "pushed_mm": 24.579,
+    "peak_force": 22.648,
+    "grasp": {
+     "rel_pos": [
+      0.0005985699514474348,
+      5.453845414261551e-06,
+      0.10197038580347656
+     ],
+     "rel_quat": [
+      -0.004949891741600655,
+      -0.7071776533829872,
+      0.7070020791259833,
+      0.00482962100115184
+     ],
+     "fingers": [
+      0.019936523371159417,
+      0.019935026114633617
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.25,
+    "peak_force": 22.637
+   }
+  },
+  {
+   "i": 55,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 1.8993,
+    "along_mm": -1.8993,
+    "across_mm": -0.0095,
+    "height_mm": 2.0315,
+    "tilt_deg": 0.879,
+    "rib_err_deg": 0.321,
+    "pushed_mm": 21.928,
+    "peak_force": 20.046,
+    "grasp": {
+     "rel_pos": [
+      -0.001787813970292208,
+      1.8447935618414424e-05,
+      0.10473219765936959
+     ],
+     "rel_quat": [
+      -0.0057418787109819935,
+      -0.7073339393681464,
+      -0.706834123882615,
+      -0.005590202313158443
+     ],
+     "fingers": [
+      0.019932342880165328,
+      0.019934981578594073
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.55,
+    "peak_force": 25.965
+   }
+  },
+  {
+   "i": 56,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 98,
+    "time_s": 4.9,
+    "offset_mm": 0.6712,
+    "along_mm": 0.6711,
+    "across_mm": 0.0116,
+    "height_mm": -1.777,
+    "tilt_deg": 0.938,
+    "rib_err_deg": -0.298,
+    "pushed_mm": 23.539,
+    "peak_force": 19.435,
+    "grasp": {
+     "rel_pos": [
+      0.0005465136221039427,
+      4.628117652450521e-06,
+      0.10102925764290879
+     ],
+     "rel_quat": [
+      -0.005985611666241594,
+      -0.7071521079150096,
+      0.7070117720160187,
+      0.0058671078998562545
+     ],
+     "fingers": [
+      0.019935826639110376,
+      0.019934097058710628
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.65,
+    "peak_force": 28.978
+   }
+  },
+  {
+   "i": 57,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.8997,
+    "along_mm": -0.8996,
+    "across_mm": -0.0139,
+    "height_mm": 2.2445,
+    "tilt_deg": 0.796,
+    "rib_err_deg": 0.347,
+    "pushed_mm": 20.636,
+    "peak_force": 20.16,
+    "grasp": {
+     "rel_pos": [
+      -0.0008050517105495129,
+      1.5300153912966027e-05,
+      0.10493582389500447
+     ],
+     "rel_quat": [
+      -0.005211696262322157,
+      -0.7071249549125895,
+      -0.7070510273073083,
+      -0.005097170353985524
+     ],
+     "fingers": [
+      0.01993211795270924,
+      0.01993482656842315
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 8.25,
+    "peak_force": 22.18
+   }
+  },
+  {
+   "i": 58,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.1459,
+    "along_mm": -0.1448,
+    "across_mm": -0.0177,
+    "height_mm": 1.5255,
+    "tilt_deg": 0.742,
+    "rib_err_deg": 0.299,
+    "pushed_mm": 20.647,
+    "peak_force": 20.273,
+    "grasp": {
+     "rel_pos": [
+      -4.48907909846349e-05,
+      1.041662066582173e-05,
+      0.10422071736771686
+     ],
+     "rel_quat": [
+      -0.004830918400079965,
+      -0.7071153955901963,
+      -0.7070658397292726,
+      -0.00473052160646475
+     ],
+     "fingers": [
+      0.019933162010857968,
+      0.019935382253082688
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.5,
+    "peak_force": 21.63
+   }
+  },
+  {
+   "i": 59,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 98,
+    "time_s": 4.9,
+    "offset_mm": 1.6335,
+    "along_mm": 1.6335,
+    "across_mm": 0.0109,
+    "height_mm": -1.9167,
+    "tilt_deg": 1.036,
+    "rib_err_deg": -0.055,
+    "pushed_mm": 23.975,
+    "peak_force": 19.441,
+    "grasp": {
+     "rel_pos": [
+      0.0015075726523562367,
+      4.151342622615805e-06,
+      0.10088723629234933
+     ],
+     "rel_quat": [
+      -0.006552523387527204,
+      -0.7071533572652897,
+      0.7070006720930242,
+      0.006422102903096018
+     ],
+     "fingers": [
+      0.01993590342305047,
+      0.019934071377822275
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.7,
+    "peak_force": 23.383
+   }
+  },
+  {
+   "i": 60,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 1.7836,
+    "along_mm": -1.7836,
+    "across_mm": -0.0102,
+    "height_mm": 2.2686,
+    "tilt_deg": 0.831,
+    "rib_err_deg": 0.315,
+    "pushed_mm": 19.211,
+    "peak_force": 19.653,
+    "grasp": {
+     "rel_pos": [
+      -0.0016752881278138242,
+      1.1123044997323657e-05,
+      0.10496568527974896
+     ],
+     "rel_quat": [
+      -0.005391093622853301,
+      -0.7073505397039421,
+      -0.7068221579382215,
+      -0.005346694085703295
+     ],
+     "fingers": [
+      0.019932574385956806,
+      0.019935347435142314
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.55,
+    "peak_force": 21.855
+   }
+  },
+  {
+   "i": 61,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.3016,
+    "along_mm": -0.3012,
+    "across_mm": -0.0151,
+    "height_mm": 2.2471,
+    "tilt_deg": 0.738,
+    "rib_err_deg": 0.428,
+    "pushed_mm": 19.957,
+    "peak_force": 21.653,
+    "grasp": {
+     "rel_pos": [
+      -0.00019734993705245284,
+      1.0208340725939753e-05,
+      0.10494636556262067
+     ],
+     "rel_quat": [
+      -0.004914902814883216,
+      -0.707061689779212,
+      -0.7071189378650105,
+      -0.004734795617866268
+     ],
+     "fingers": [
+      0.01993401902740147,
+      0.019936483217553157
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.15,
+    "peak_force": 19.242
+   }
+  },
+  {
+   "i": 62,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 98,
+    "time_s": 4.9,
+    "offset_mm": 1.9722,
+    "along_mm": 1.9722,
+    "across_mm": 0.0129,
+    "height_mm": -1.6951,
+    "tilt_deg": 0.934,
+    "rib_err_deg": -0.058,
+    "pushed_mm": 23.339,
+    "peak_force": 19.597,
+    "grasp": {
+     "rel_pos": [
+      0.0018409585961461936,
+      5.260580820919845e-06,
+      0.10110899596607072
+     ],
+     "rel_quat": [
+      -0.005931270562688737,
+      -0.7071977430230865,
+      0.7069672007858228,
+      0.005792176242184542
+     ],
+     "fingers": [
+      0.019936048148523063,
+      0.019933943878042083
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.95,
+    "peak_force": 25.327
+   }
+  },
+  {
+   "i": 63,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.6384,
+    "along_mm": -0.6383,
+    "across_mm": -0.0135,
+    "height_mm": 1.9706,
+    "tilt_deg": 0.775,
+    "rib_err_deg": 0.443,
+    "pushed_mm": 17.321,
+    "peak_force": 19.661,
+    "grasp": {
+     "rel_pos": [
+      -0.0005372771252447364,
+      8.029261757111709e-06,
+      0.10466866865638982
+     ],
+     "rel_quat": [
+      -0.005149036747700012,
+      -0.7079359216040888,
+      -0.7062407689989862,
+      -0.004918793232130298
+     ],
+     "fingers": [
+      0.019935741596241622,
+      0.01993840764667287
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.45,
+    "peak_force": 19.091
+   }
+  },
+  {
+   "i": 64,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 2.6736,
+    "along_mm": -2.6736,
+    "across_mm": -0.0008,
+    "height_mm": 2.2599,
+    "tilt_deg": 0.913,
+    "rib_err_deg": 0.416,
+    "pushed_mm": 19.567,
+    "peak_force": 19.93,
+    "grasp": {
+     "rel_pos": [
+      -0.0025691181070386015,
+      1.2895726791360288e-05,
+      0.10495739411070022
+     ],
+     "rel_quat": [
+      -0.005932061301928527,
+      -0.7073100792484308,
+      -0.7068542001629885,
+      -0.0058653349630959604
+     ],
+     "fingers": [
+      0.019933788866955463,
+      0.019936757016453147
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.65,
+    "peak_force": 22.917
+   }
+  },
+  {
+   "i": 65,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 0.9092,
+    "along_mm": 0.9091,
+    "across_mm": 0.013,
+    "height_mm": -2.0932,
+    "tilt_deg": 0.765,
+    "rib_err_deg": -0.378,
+    "pushed_mm": 23.258,
+    "peak_force": 22.436,
+    "grasp": {
+     "rel_pos": [
+      0.0007880405150793696,
+      4.839370062956447e-06,
+      0.10071578959583447
+     ],
+     "rel_quat": [
+      -0.00495068727968491,
+      -0.7072568359003928,
+      0.7069229488212685,
+      0.0048169697388263455
+     ],
+     "fingers": [
+      0.01993660384970714,
+      0.019935057322169287
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.8,
+    "peak_force": 17.749
+   }
+  },
+  {
+   "i": 66,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 94,
+    "time_s": 4.7,
+    "offset_mm": 0.8045,
+    "along_mm": 0.8042,
+    "across_mm": -0.0208,
+    "height_mm": 1.4043,
+    "tilt_deg": 0.798,
+    "rib_err_deg": 0.303,
+    "pushed_mm": 21.027,
+    "peak_force": 19.807,
+    "grasp": {
+     "rel_pos": [
+      0.0009187284662090638,
+      1.5148156707714287e-05,
+      0.1041073746097515
+     ],
+     "rel_quat": [
+      -0.0051696321535209585,
+      -0.7075226068632604,
+      -0.7066536463447488,
+      -0.005065549178732524
+     ],
+     "fingers": [
+      0.01993374364759785,
+      0.019935371303712757
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.4,
+    "peak_force": 17.523
+   }
+  },
+  {
+   "i": 67,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 100,
+    "time_s": 5.0,
+    "offset_mm": 1.414,
+    "along_mm": 1.4139,
+    "across_mm": 0.0171,
+    "height_mm": 0.343,
+    "tilt_deg": 0.997,
+    "rib_err_deg": -0.404,
+    "pushed_mm": 27.068,
+    "peak_force": 19.702,
+    "grasp": {
+     "rel_pos": [
+      0.001309776524950072,
+      4.835629002889621e-06,
+      0.10314837654348977
+     ],
+     "rel_quat": [
+      -0.006440891469009874,
+      -0.707165834058261,
+      0.7069902108627145,
+      0.0063118778554636405
+     ],
+     "fingers": [
+      0.01993563318508159,
+      0.019933631073965917
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 8.35,
+    "peak_force": 18.998
+   }
+  },
+  {
+   "i": 68,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 1.9143,
+    "along_mm": -1.9143,
+    "across_mm": -0.0046,
+    "height_mm": 2.0802,
+    "tilt_deg": 0.919,
+    "rib_err_deg": 0.402,
+    "pushed_mm": 20.047,
+    "peak_force": 20.45,
+    "grasp": {
+     "rel_pos": [
+      -0.0018187438125719167,
+      1.5517776865666815e-05,
+      0.10477399661772102
+     ],
+     "rel_quat": [
+      -0.005976746213472325,
+      -0.707442844087141,
+      -0.7067208558113729,
+      -0.005876462867765775
+     ],
+     "fingers": [
+      0.019934309592545794,
+      0.019936827516051924
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.45,
+    "peak_force": 20.725
+   }
+  },
+  {
+   "i": 69,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 2.4972,
+    "along_mm": -2.4972,
+    "across_mm": -0.0003,
+    "height_mm": 2.159,
+    "tilt_deg": 1.0,
+    "rib_err_deg": 0.434,
+    "pushed_mm": 20.249,
+    "peak_force": 24.067,
+    "grasp": {
+     "rel_pos": [
+      -0.0024037429971415533,
+      1.2595793730512015e-05,
+      0.10484835193019003
+     ],
+     "rel_quat": [
+      -0.006441243228890683,
+      -0.7071575390575209,
+      -0.7069976139861974,
+      -0.006410862469442307
+     ],
+     "fingers": [
+      0.0199339465947233,
+      0.019936730513877735
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.75,
+    "peak_force": 27.072
+   }
+  },
+  {
+   "i": 70,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 1.5012,
+    "along_mm": 1.5011,
+    "across_mm": 0.0153,
+    "height_mm": -2.0692,
+    "tilt_deg": 0.768,
+    "rib_err_deg": -0.327,
+    "pushed_mm": 22.798,
+    "peak_force": 19.505,
+    "grasp": {
+     "rel_pos": [
+      0.0013813397170278885,
+      4.595762178971949e-06,
+      0.10073935157644899
+     ],
+     "rel_quat": [
+      -0.004961392618248886,
+      -0.7071515120211214,
+      0.7070280999274218,
+      0.004836273622083172
+     ],
+     "fingers": [
+      0.01993602478896015,
+      0.019934673641648838
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.2,
+    "peak_force": 21.683
+   }
+  },
+  {
+   "i": 71,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 94,
+    "time_s": 4.7,
+    "offset_mm": 0.838,
+    "along_mm": -0.8378,
+    "across_mm": -0.0139,
+    "height_mm": 2.3509,
+    "tilt_deg": 0.91,
+    "rib_err_deg": 0.305,
+    "pushed_mm": 21.266,
+    "peak_force": 22.826,
+    "grasp": {
+     "rel_pos": [
+      -0.0007209943124871408,
+      1.0831049478014186e-05,
+      0.10505023854366038
+     ],
+     "rel_quat": [
+      -0.00591299627169967,
+      -0.7075699684259249,
+      -0.7065946862733076,
+      -0.0058073735156024715
+     ],
+     "fingers": [
+      0.019933180257250382,
+      0.01993549669318429
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.2,
+    "peak_force": 18.844
+   }
+  },
+  {
+   "i": 72,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 101,
+    "time_s": 5.05,
+    "offset_mm": 1.9094,
+    "along_mm": 1.9092,
+    "across_mm": 0.0236,
+    "height_mm": -1.7902,
+    "tilt_deg": 0.909,
+    "rib_err_deg": -0.409,
+    "pushed_mm": 25.308,
+    "peak_force": 19.991,
+    "grasp": {
+     "rel_pos": [
+      0.0017983685889226553,
+      6.163375463598657e-06,
+      0.10101874384616037
+     ],
+     "rel_quat": [
+      -0.005872272645494055,
+      -0.7071974006353059,
+      0.7069685423155704,
+      0.005730019619337271
+     ],
+     "fingers": [
+      0.019936245256094907,
+      0.019933862268151487
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.75,
+    "peak_force": 28.058
+   }
+  },
+  {
+   "i": 73,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.5558,
+    "along_mm": -0.5555,
+    "across_mm": -0.0163,
+    "height_mm": 2.3411,
+    "tilt_deg": 0.978,
+    "rib_err_deg": 0.397,
+    "pushed_mm": 21.969,
+    "peak_force": 19.863,
+    "grasp": {
+     "rel_pos": [
+      -0.0004562043291214607,
+      5.4376101708003365e-06,
+      0.10504209418417475
+     ],
+     "rel_quat": [
+      -0.006354224505708559,
+      -0.7070310464141456,
+      -0.707126417612099,
+      -0.006241214026629183
+     ],
+     "fingers": [
+      0.019933141338693217,
+      0.019936253304475047
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.35,
+    "peak_force": 20.15
+   }
+  },
+  {
+   "i": 74,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 1.2873,
+    "along_mm": -1.2873,
+    "across_mm": -0.0111,
+    "height_mm": 2.1567,
+    "tilt_deg": 0.843,
+    "rib_err_deg": 0.334,
+    "pushed_mm": 18.17,
+    "peak_force": 20.41,
+    "grasp": {
+     "rel_pos": [
+      -0.0011907056232566813,
+      1.089078581243587e-05,
+      0.1048503828603995
+     ],
+     "rel_quat": [
+      -0.00546669914674383,
+      -0.7075496399785692,
+      -0.7066220590299909,
+      -0.005374742677616424
+     ],
+     "fingers": [
+      0.019932216592854386,
+      0.019935063746653412
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.0,
+    "peak_force": 21.912
+   }
+  },
+  {
+   "i": 75,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 100,
+    "time_s": 5.0,
+    "offset_mm": 0.7364,
+    "along_mm": 0.7363,
+    "across_mm": 0.0133,
+    "height_mm": 0.0169,
+    "tilt_deg": 0.865,
+    "rib_err_deg": -0.404,
+    "pushed_mm": 26.317,
+    "peak_force": 19.955,
+    "grasp": {
+     "rel_pos": [
+      0.0006304377083613532,
+      5.636852339470596e-06,
+      0.10282061441685261
+     ],
+     "rel_quat": [
+      -0.0056095977346416895,
+      -0.7071915366091739,
+      0.7069784280567735,
+      0.005492287682159645
+     ],
+     "fingers": [
+      0.019935926437241992,
+      0.019933671795700544
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.6,
+    "peak_force": 19.378
+   }
+  },
+  {
+   "i": 76,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 1.5039,
+    "along_mm": -1.5038,
+    "across_mm": -0.0144,
+    "height_mm": 1.9763,
+    "tilt_deg": 0.784,
+    "rib_err_deg": 0.291,
+    "pushed_mm": 21.557,
+    "peak_force": 21.455,
+    "grasp": {
+     "rel_pos": [
+      -0.0013913879928735549,
+      5.82977613631338e-06,
+      0.10467590596247488
+     ],
+     "rel_quat": [
+      -0.005115617322156303,
+      -0.7069539075081398,
+      -0.7072232332495253,
+      -0.005030056706579404
+     ],
+     "fingers": [
+      0.01993271015018956,
+      0.019935853679338165
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.2,
+    "peak_force": 20.188
+   }
+  },
+  {
+   "i": 77,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 0.981,
+    "along_mm": 0.9809,
+    "across_mm": 0.0124,
+    "height_mm": -1.1482,
+    "tilt_deg": 0.997,
+    "rib_err_deg": -0.056,
+    "pushed_mm": 25.42,
+    "peak_force": 19.494,
+    "grasp": {
+     "rel_pos": [
+      0.0008625768558092925,
+      4.553242161267325e-06,
+      0.10165741855636752
+     ],
+     "rel_quat": [
+      -0.006331457246635997,
+      -0.7071642574305785,
+      0.7069938038392759,
+      0.0061957239015524085
+     ],
+     "fingers": [
+      0.019936077962693834,
+      0.01993391293986649
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.6,
+    "peak_force": 17.295
+   }
+  },
+  {
+   "i": 78,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.7683,
+    "along_mm": -0.7682,
+    "across_mm": -0.0127,
+    "height_mm": 2.0188,
+    "tilt_deg": 0.842,
+    "rib_err_deg": 0.437,
+    "pushed_mm": 18.703,
+    "peak_force": 22.685,
+    "grasp": {
+     "rel_pos": [
+      -0.0006641668336904923,
+      2.2032493743001584e-05,
+      0.10471714189665998
+     ],
+     "rel_quat": [
+      -0.0054616431129465145,
+      -0.7075651157625527,
+      -0.7066061465254257,
+      -0.005434252747186692
+     ],
+     "fingers": [
+      0.01993516865226569,
+      0.01993721318777201
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.3,
+    "peak_force": 15.974
+   }
+  },
+  {
+   "i": 79,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 98,
+    "time_s": 4.9,
+    "offset_mm": 1.6596,
+    "along_mm": 1.6596,
+    "across_mm": 0.0166,
+    "height_mm": -1.4097,
+    "tilt_deg": 0.792,
+    "rib_err_deg": -0.306,
+    "pushed_mm": 23.503,
+    "peak_force": 22.453,
+    "grasp": {
+     "rel_pos": [
+      0.0015350238851712186,
+      5.130880694840013e-06,
+      0.10139118507871331
+     ],
+     "rel_quat": [
+      -0.005103959368060421,
+      -0.7071800750854663,
+      0.7069974819751703,
+      0.004985126041822706
+     ],
+     "fingers": [
+      0.01993573044387179,
+      0.0199341788213821
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.75,
+    "peak_force": 19.152
+   }
+  },
+  {
+   "i": 80,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 2.0633,
+    "along_mm": 2.0632,
+    "across_mm": 0.0121,
+    "height_mm": -0.4627,
+    "tilt_deg": 1.015,
+    "rib_err_deg": -0.06,
+    "pushed_mm": 26.429,
+    "peak_force": 19.5,
+    "grasp": {
+     "rel_pos": [
+      0.0019484204164521926,
+      5.38333910513384e-06,
+      0.10234049790261472
+     ],
+     "rel_quat": [
+      -0.0064768232196533194,
+      -0.7072104194660902,
+      0.70694507405365,
+      0.006335268806961113
+     ],
+     "fingers": [
+      0.019935977877845325,
+      0.019934012881024265
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": false,
+    "failure": "not_released",
+    "seated": false,
+    "time_s": 30.0,
+    "peak_force": 27.792
+   }
+  },
+  {
+   "i": 81,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 101,
+    "time_s": 5.05,
+    "offset_mm": 1.3773,
+    "along_mm": 1.3771,
+    "across_mm": 0.0189,
+    "height_mm": -1.8751,
+    "tilt_deg": 0.877,
+    "rib_err_deg": -0.409,
+    "pushed_mm": 25.255,
+    "peak_force": 19.801,
+    "grasp": {
+     "rel_pos": [
+      0.0012696133300409223,
+      5.9339150399974195e-06,
+      0.1009353786028065
+     ],
+     "rel_quat": [
+      -0.005663112762965819,
+      -0.7072147973448175,
+      0.7069544682770856,
+      0.005526242251651062
+     ],
+     "fingers": [
+      0.019936097653348382,
+      0.019933790370212645
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.3,
+    "peak_force": 18.358
+   }
+  },
+  {
+   "i": 82,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 101,
+    "time_s": 5.05,
+    "offset_mm": 2.2761,
+    "along_mm": 2.2759,
+    "across_mm": 0.0233,
+    "height_mm": -1.9231,
+    "tilt_deg": 1.006,
+    "rib_err_deg": -0.4,
+    "pushed_mm": 22.872,
+    "peak_force": 19.812,
+    "grasp": {
+     "rel_pos": [
+      0.002170166063566149,
+      4.350404025397924e-06,
+      0.10088593628843076
+     ],
+     "rel_quat": [
+      -0.006469378299153599,
+      -0.7071436975156896,
+      0.7070118408167954,
+      0.006339964755852251
+     ],
+     "fingers": [
+      0.019935825844901913,
+      0.019934006584185458
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.65,
+    "peak_force": 21.046
+   }
+  },
+  {
+   "i": 83,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 1.9147,
+    "along_mm": -1.9146,
+    "across_mm": -0.0061,
+    "height_mm": 2.3581,
+    "tilt_deg": 0.915,
+    "rib_err_deg": 0.426,
+    "pushed_mm": 19.807,
+    "peak_force": 19.835,
+    "grasp": {
+     "rel_pos": [
+      -0.0018100918778549515,
+      1.2567312160205657e-05,
+      0.10505752444680143
+     ],
+     "rel_quat": [
+      -0.005967755440971237,
+      -0.707433956158724,
+      -0.7067300243322528,
+      -0.005852886120983498
+     ],
+     "fingers": [
+      0.01993421269587086,
+      0.019937095400540346
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.4,
+    "peak_force": 21.901
+   }
+  },
+  {
+   "i": 84,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.3894,
+    "along_mm": -0.3888,
+    "across_mm": -0.0217,
+    "height_mm": 2.4255,
+    "tilt_deg": 0.83,
+    "rib_err_deg": 0.086,
+    "pushed_mm": 20.198,
+    "peak_force": 20.838,
+    "grasp": {
+     "rel_pos": [
+      -0.00030360890646254134,
+      1.4662414991182524e-05,
+      0.10512307171773862
+     ],
+     "rel_quat": [
+      -0.005375101749788533,
+      -0.7075579120280405,
+      -0.7066153923078989,
+      -0.005253261962940242
+     ],
+     "fingers": [
+      0.01993400613798011,
+      0.01993616578272494
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.75,
+    "peak_force": 19.11
+   }
+  },
+  {
+   "i": 85,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 1.4781,
+    "along_mm": -1.4781,
+    "across_mm": -0.0086,
+    "height_mm": 1.9341,
+    "tilt_deg": 0.893,
+    "rib_err_deg": 0.404,
+    "pushed_mm": 19.673,
+    "peak_force": 19.738,
+    "grasp": {
+     "rel_pos": [
+      -0.0013713417877630522,
+      1.2198654765697787e-05,
+      0.1046349785244935
+     ],
+     "rel_quat": [
+      -0.005815222562481391,
+      -0.7074731202731442,
+      -0.7066932663611614,
+      -0.005709164327816223
+     ],
+     "fingers": [
+      0.019934417889974,
+      0.01993715600695756
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.9,
+    "peak_force": 21.147
+   }
+  },
+  {
+   "i": 86,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.8465,
+    "along_mm": 0.8462,
+    "across_mm": -0.0249,
+    "height_mm": 2.1966,
+    "tilt_deg": 0.865,
+    "rib_err_deg": 0.445,
+    "pushed_mm": 20.698,
+    "peak_force": 20.191,
+    "grasp": {
+     "rel_pos": [
+      0.0009335109257224928,
+      1.3597771872061791e-05,
+      0.10488793122780263
+     ],
+     "rel_quat": [
+      -0.0056462770730813065,
+      -0.7076215921509877,
+      -0.70654748281458,
+      -0.00551873221802285
+     ],
+     "fingers": [
+      0.019935259664313337,
+      0.01993747219280257
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.5,
+    "peak_force": 15.327
+   }
+  },
+  {
+   "i": 87,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 100,
+    "time_s": 5.0,
+    "offset_mm": 0.1018,
+    "along_mm": 0.1015,
+    "across_mm": 0.0076,
+    "height_mm": -1.3609,
+    "tilt_deg": 0.859,
+    "rib_err_deg": -0.247,
+    "pushed_mm": 24.663,
+    "peak_force": 19.52,
+    "grasp": {
+     "rel_pos": [
+      -3.434419385111349e-06,
+      5.5141235431330306e-06,
+      0.10144979292958464
+     ],
+     "rel_quat": [
+      -0.005497232169351744,
+      -0.7072045351030699,
+      0.7069672101542872,
+      0.005374917189293893
+     ],
+     "fingers": [
+      0.01993636555786895,
+      0.01993461930634754
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.45,
+    "peak_force": 17.897
+   }
+  },
+  {
+   "i": 88,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 0.1074,
+    "along_mm": 0.1072,
+    "across_mm": 0.0059,
+    "height_mm": -0.7311,
+    "tilt_deg": 0.804,
+    "rib_err_deg": -0.243,
+    "pushed_mm": 23.887,
+    "peak_force": 20.418,
+    "grasp": {
+     "rel_pos": [
+      -4.842463841783616e-06,
+      5.393326812210912e-06,
+      0.10207865498165836
+     ],
+     "rel_quat": [
+      -0.005171105865315958,
+      -0.7071658614004165,
+      0.7070106930050272,
+      0.005058073792068448
+     ],
+     "fingers": [
+      0.019936176446708396,
+      0.019934706959534074
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.75,
+    "peak_force": 25.067
+   }
+  },
+  {
+   "i": 89,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 100,
+    "time_s": 5.0,
+    "offset_mm": 1.9537,
+    "along_mm": 1.9536,
+    "across_mm": 0.0217,
+    "height_mm": -1.9217,
+    "tilt_deg": 0.765,
+    "rib_err_deg": -0.404,
+    "pushed_mm": 20.379,
+    "peak_force": 21.483,
+    "grasp": {
+     "rel_pos": [
+      0.0018386940821533792,
+      7.1908970809370535e-06,
+      0.10088452926450295
+     ],
+     "rel_quat": [
+      -0.0049531584714492686,
+      -0.7071873966228472,
+      0.7069921605965622,
+      0.0048515084212362725
+     ],
+     "fingers": [
+      0.019935764772454283,
+      0.01993365351794861
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.55,
+    "peak_force": 16.929
+   }
+  },
+  {
+   "i": 90,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 98,
+    "time_s": 4.9,
+    "offset_mm": 2.0264,
+    "along_mm": 2.0262,
+    "across_mm": 0.0218,
+    "height_mm": -1.8768,
+    "tilt_deg": 0.982,
+    "rib_err_deg": -0.372,
+    "pushed_mm": 22.841,
+    "peak_force": 19.509,
+    "grasp": {
+     "rel_pos": [
+      0.0018977482160720774,
+      4.44528617310634e-06,
+      0.10092634053680874
+     ],
+     "rel_quat": [
+      -0.006291460494821718,
+      -0.7071765213640824,
+      0.7069822207563997,
+      0.006158302573346438
+     ],
+     "fingers": [
+      0.019936314691890975,
+      0.01993468223847431
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.2,
+    "peak_force": 22.726
+   }
+  },
+  {
+   "i": 91,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 94,
+    "time_s": 4.7,
+    "offset_mm": 1.0998,
+    "along_mm": 1.0996,
+    "across_mm": -0.0229,
+    "height_mm": 2.2832,
+    "tilt_deg": 0.9,
+    "rib_err_deg": 0.308,
+    "pushed_mm": 19.334,
+    "peak_force": 19.82,
+    "grasp": {
+     "rel_pos": [
+      0.0012060715122196605,
+      8.840017638209339e-06,
+      0.10498280659858844
+     ],
+     "rel_quat": [
+      -0.005916990728564634,
+      -0.707318785350597,
+      -0.7068471241029528,
+      -0.005680515668232359
+     ],
+     "fingers": [
+      0.019933484875783426,
+      0.019935442702327857
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.45,
+    "peak_force": 25.341
+   }
+  },
+  {
+   "i": 92,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 0.7984,
+    "along_mm": 0.7983,
+    "across_mm": 0.0146,
+    "height_mm": -1.2843,
+    "tilt_deg": 0.924,
+    "rib_err_deg": -0.376,
+    "pushed_mm": 24.774,
+    "peak_force": 19.598,
+    "grasp": {
+     "rel_pos": [
+      0.0006805693333199916,
+      4.983066841051417e-06,
+      0.10151988275105608
+     ],
+     "rel_quat": [
+      -0.005941332210074517,
+      -0.7071537936475755,
+      0.7070108923433104,
+      0.005814706297453601
+     ],
+     "fingers": [
+      0.01993635627862193,
+      0.019934309992232273
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.1,
+    "peak_force": 19.8
+   }
+  },
+  {
+   "i": 93,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 94,
+    "time_s": 4.7,
+    "offset_mm": 0.0951,
+    "along_mm": -0.0938,
+    "across_mm": -0.0158,
+    "height_mm": 1.8194,
+    "tilt_deg": 0.891,
+    "rib_err_deg": 0.346,
+    "pushed_mm": 20.083,
+    "peak_force": 22.896,
+    "grasp": {
+     "rel_pos": [
+      1.0182165307732736e-05,
+      1.2576824246218028e-05,
+      0.10451308382162414
+     ],
+     "rel_quat": [
+      -0.005705781806199654,
+      -0.707102730517912,
+      -0.7070644695061297,
+      -0.005745303308726882
+     ],
+     "fingers": [
+      0.01993282837725886,
+      0.01993491512599684
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.9,
+    "peak_force": 19.749
+   }
+  },
+  {
+   "i": 94,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 97,
+    "time_s": 4.85,
+    "offset_mm": 1.6023,
+    "along_mm": -1.6023,
+    "across_mm": -0.0105,
+    "height_mm": 2.0609,
+    "tilt_deg": 0.823,
+    "rib_err_deg": 0.393,
+    "pushed_mm": 19.564,
+    "peak_force": 20.357,
+    "grasp": {
+     "rel_pos": [
+      -0.0015041457421025833,
+      1.149388587915046e-05,
+      0.10475701043737023
+     ],
+     "rel_quat": [
+      -0.005341340391524256,
+      -0.7073673677086548,
+      -0.7068060839992337,
+      -0.005294979265231521
+     ],
+     "fingers": [
+      0.019933588207812783,
+      0.01993672856378435
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.05,
+    "peak_force": 18.355
+   }
+  },
+  {
+   "i": 95,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 94,
+    "time_s": 4.7,
+    "offset_mm": 0.7836,
+    "along_mm": -0.7834,
+    "across_mm": -0.0144,
+    "height_mm": 2.6793,
+    "tilt_deg": 0.983,
+    "rib_err_deg": 0.3,
+    "pushed_mm": 22.207,
+    "peak_force": 21.581,
+    "grasp": {
+     "rel_pos": [
+      -0.000678222508377345,
+      9.887804843446323e-06,
+      0.10537455301458455
+     ],
+     "rel_quat": [
+      -0.006385586831552626,
+      -0.707173375391193,
+      -0.7069835527874203,
+      -0.0062687723454558
+     ],
+     "fingers": [
+      0.019933293624372957,
+      0.01993565341742645
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.7,
+    "peak_force": 22.405
+   }
+  },
+  {
+   "i": 96,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.5212,
+    "along_mm": -0.521,
+    "across_mm": -0.0129,
+    "height_mm": 2.1834,
+    "tilt_deg": 0.796,
+    "rib_err_deg": 0.468,
+    "pushed_mm": 20.301,
+    "peak_force": 23.783,
+    "grasp": {
+     "rel_pos": [
+      -0.0004150363168112865,
+      6.267465001173909e-06,
+      0.10488058312680316
+     ],
+     "rel_quat": [
+      -0.005210208947844101,
+      -0.7075619295932036,
+      -0.7066134331888551,
+      -0.005140578772867007
+     ],
+     "fingers": [
+      0.019935338835721562,
+      0.019937835214872395
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.25,
+    "peak_force": 21.941
+   }
+  },
+  {
+   "i": 97,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 100,
+    "time_s": 5.0,
+    "offset_mm": 1.2167,
+    "along_mm": 1.2166,
+    "across_mm": 0.0162,
+    "height_mm": 0.8328,
+    "tilt_deg": 0.866,
+    "rib_err_deg": -0.407,
+    "pushed_mm": 25.772,
+    "peak_force": 19.414,
+    "grasp": {
+     "rel_pos": [
+      0.0011136765853938936,
+      5.610290383850587e-06,
+      0.1036392089401709
+     ],
+     "rel_quat": [
+      -0.005646081020208995,
+      -0.7071868447888419,
+      0.7069826706355246,
+      0.005512871100896445
+     ],
+     "fingers": [
+      0.019935701282075696,
+      0.019933581472313625
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.65,
+    "peak_force": 25.161
+   }
+  },
+  {
+   "i": 98,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.0911,
+    "along_mm": 0.0879,
+    "across_mm": -0.0239,
+    "height_mm": 2.1281,
+    "tilt_deg": 0.909,
+    "rib_err_deg": 0.083,
+    "pushed_mm": 19.836,
+    "peak_force": 22.866,
+    "grasp": {
+     "rel_pos": [
+      0.00018209934970848569,
+      1.3954589638532972e-05,
+      0.10482952608489646
+     ],
+     "rel_quat": [
+      -0.005855745736927241,
+      -0.7075291359938736,
+      -0.7066365076983538,
+      -0.005751343277978769
+     ],
+     "fingers": [
+      0.019933919124050323,
+      0.019936256668402916
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.5,
+    "peak_force": 20.078
+   }
+  },
+  {
+   "i": 99,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 1.3577,
+    "along_mm": -1.3577,
+    "across_mm": -0.0105,
+    "height_mm": 2.8351,
+    "tilt_deg": 0.935,
+    "rib_err_deg": 0.442,
+    "pushed_mm": 21.879,
+    "peak_force": 19.89,
+    "grasp": {
+     "rel_pos": [
+      -0.0012646592473816226,
+      1.3286443948046993e-05,
+      0.10552794199043339
+     ],
+     "rel_quat": [
+      -0.006072006882476255,
+      -0.7076293981402609,
+      -0.7065321339630759,
+      -0.006009101234939655
+     ],
+     "fingers": [
+      0.01993472670686483,
+      0.019937606243313553
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.3,
+    "peak_force": 17.315
+   }
+  },
+  {
+   "i": 100,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.7213,
+    "along_mm": -0.7211,
+    "across_mm": -0.0136,
+    "height_mm": 1.9192,
+    "tilt_deg": 0.88,
+    "rib_err_deg": 0.331,
+    "pushed_mm": 20.293,
+    "peak_force": 19.996,
+    "grasp": {
+     "rel_pos": [
+      -0.0006298690818062208,
+      1.6523731535070422e-05,
+      0.1046125282085662
+     ],
+     "rel_quat": [
+      -0.005704986637405877,
+      -0.7075944954429376,
+      -0.7065734613358874,
+      -0.005605968439389816
+     ],
+     "fingers": [
+      0.01993292426047325,
+      0.019935109645230296
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.3,
+    "peak_force": 19.289
+   }
+  },
+  {
+   "i": 101,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 1.1826,
+    "along_mm": -1.1826,
+    "across_mm": -0.0125,
+    "height_mm": 2.4005,
+    "tilt_deg": 0.992,
+    "rib_err_deg": 0.394,
+    "pushed_mm": 19.062,
+    "peak_force": 21.473,
+    "grasp": {
+     "rel_pos": [
+      -0.0010814696037412018,
+      1.190466246358778e-05,
+      0.10509727515307436
+     ],
+     "rel_quat": [
+      -0.006485895363151745,
+      -0.7073524045113861,
+      -0.7068032233483266,
+      -0.006301782106059358
+     ],
+     "fingers": [
+      0.01993382957440598,
+      0.019936827900845604
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.45,
+    "peak_force": 19.049
+   }
+  },
+  {
+   "i": 102,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 101,
+    "time_s": 5.05,
+    "offset_mm": 0.5866,
+    "along_mm": 0.5865,
+    "across_mm": 0.0112,
+    "height_mm": -0.0824,
+    "tilt_deg": 0.844,
+    "rib_err_deg": -0.385,
+    "pushed_mm": 25.657,
+    "peak_force": 19.569,
+    "grasp": {
+     "rel_pos": [
+      0.0004865028137077747,
+      5.819416201615374e-06,
+      0.10272802652937665
+     ],
+     "rel_quat": [
+      -0.0054925324894312365,
+      -0.707287710211956,
+      0.7068841683057349,
+      0.005357207172534373
+     ],
+     "fingers": [
+      0.019936565097207946,
+      0.019934779780555353
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 8.6,
+    "peak_force": 18.505
+   }
+  },
+  {
+   "i": 103,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 1.174,
+    "along_mm": 1.1739,
+    "across_mm": 0.0136,
+    "height_mm": -2.1951,
+    "tilt_deg": 0.844,
+    "rib_err_deg": -0.331,
+    "pushed_mm": 22.821,
+    "peak_force": 24.476,
+    "grasp": {
+     "rel_pos": [
+      0.00105471003539832,
+      5.210801898586608e-06,
+      0.10061186058683959
+     ],
+     "rel_quat": [
+      -0.005415146214672781,
+      -0.7072093631793408,
+      0.7069635975800006,
+      0.005297595651662792
+     ],
+     "fingers": [
+      0.019936039105369056,
+      0.019934597098816995
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.5,
+    "peak_force": 20.12
+   }
+  },
+  {
+   "i": 104,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 98,
+    "time_s": 4.9,
+    "offset_mm": 1.6826,
+    "along_mm": 1.6825,
+    "across_mm": 0.0196,
+    "height_mm": -1.6563,
+    "tilt_deg": 0.955,
+    "rib_err_deg": -0.33,
+    "pushed_mm": 22.161,
+    "peak_force": 19.578,
+    "grasp": {
+     "rel_pos": [
+      0.0015531766138411284,
+      5.850746455337647e-06,
+      0.10114863560566638
+     ],
+     "rel_quat": [
+      -0.006107904872339627,
+      -0.7071912321524463,
+      0.7069705342389836,
+      0.005993194692297501
+     ],
+     "fingers": [
+      0.019936349185599292,
+      0.01993446639289116
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.75,
+    "peak_force": 23.938
+   }
+  },
+  {
+   "i": 105,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.1701,
+    "along_mm": -0.1692,
+    "across_mm": -0.0178,
+    "height_mm": 2.7749,
+    "tilt_deg": 0.79,
+    "rib_err_deg": 0.409,
+    "pushed_mm": 21.086,
+    "peak_force": 20.939,
+    "grasp": {
+     "rel_pos": [
+      -8.368768412196185e-05,
+      1.4739067709501292e-05,
+      0.10546599276831518
+     ],
+     "rel_quat": [
+      -0.005185254585516754,
+      -0.707547783490979,
+      -0.7066282732894239,
+      -0.005072533872895933
+     ],
+     "fingers": [
+      0.019934477359207677,
+      0.019936949306320347
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.35,
+    "peak_force": 19.218
+   }
+  },
+  {
+   "i": 106,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.7578,
+    "along_mm": -0.7576,
+    "across_mm": -0.0189,
+    "height_mm": 2.0641,
+    "tilt_deg": 0.92,
+    "rib_err_deg": 0.281,
+    "pushed_mm": 22.609,
+    "peak_force": 20.741,
+    "grasp": {
+     "rel_pos": [
+      -0.0006556793151456305,
+      7.698204209442536e-06,
+      0.1047594972414473
+     ],
+     "rel_quat": [
+      -0.005958979239999244,
+      -0.707470218758465,
+      -0.7066940073620444,
+      -0.005827529050989482
+     ],
+     "fingers": [
+      0.019932505347579677,
+      0.01993549553407915
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.3,
+    "peak_force": 20.152
+   }
+  },
+  {
+   "i": 107,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 94,
+    "time_s": 4.7,
+    "offset_mm": 0.2255,
+    "along_mm": -0.225,
+    "across_mm": -0.015,
+    "height_mm": 1.6144,
+    "tilt_deg": 0.791,
+    "rib_err_deg": 0.313,
+    "pushed_mm": 21.251,
+    "peak_force": 19.802,
+    "grasp": {
+     "rel_pos": [
+      -0.00011907736894904797,
+      1.2507741894373594e-05,
+      0.10431043320742898
+     ],
+     "rel_quat": [
+      -0.005087497648658987,
+      -0.707114345959263,
+      -0.707062548025683,
+      -0.0050963011788359176
+     ],
+     "fingers": [
+      0.01993365327115277,
+      0.01993546424514527
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.4,
+    "peak_force": 16.312
+   }
+  },
+  {
+   "i": 108,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 1.3995,
+    "along_mm": -1.3994,
+    "across_mm": -0.0128,
+    "height_mm": 2.1949,
+    "tilt_deg": 0.862,
+    "rib_err_deg": 0.392,
+    "pushed_mm": 19.744,
+    "peak_force": 19.885,
+    "grasp": {
+     "rel_pos": [
+      -0.0012974209586550341,
+      1.2023369454343956e-05,
+      0.10489187105492553
+     ],
+     "rel_quat": [
+      -0.0056046354083395065,
+      -0.7074180966050077,
+      -0.7067514748338396,
+      -0.005529690577203859
+     ],
+     "fingers": [
+      0.01993353135616759,
+      0.01993676572433243
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.1,
+    "peak_force": 22.645
+   }
+  },
+  {
+   "i": 109,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 98,
+    "time_s": 4.9,
+    "offset_mm": 2.2003,
+    "along_mm": 2.2002,
+    "across_mm": 0.0205,
+    "height_mm": -0.8034,
+    "tilt_deg": 0.775,
+    "rib_err_deg": -0.375,
+    "pushed_mm": 22.939,
+    "peak_force": 22.393,
+    "grasp": {
+     "rel_pos": [
+      0.002078512097802456,
+      5.1754236707014425e-06,
+      0.10199617983598358
+     ],
+     "rel_quat": [
+      -0.0050369576518620165,
+      -0.7071454621699516,
+      0.7070329750256147,
+      0.004929159815526109
+     ],
+     "fingers": [
+      0.019936442055331408,
+      0.019935215843630994
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": false,
+    "failure": "not_released",
+    "seated": false,
+    "time_s": 30.0,
+    "peak_force": 16.494
+   }
+  },
+  {
+   "i": 110,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 1.3646,
+    "along_mm": 1.3645,
+    "across_mm": 0.0141,
+    "height_mm": -1.9064,
+    "tilt_deg": 0.75,
+    "rib_err_deg": -0.335,
+    "pushed_mm": 22.743,
+    "peak_force": 21.205,
+    "grasp": {
+     "rel_pos": [
+      0.001245321697911184,
+      5.873920920939246e-06,
+      0.10089994977963586
+     ],
+     "rel_quat": [
+      -0.004847020816292081,
+      -0.7071754861036275,
+      0.7070055823424366,
+      0.00473759220886128
+     ],
+     "fingers": [
+      0.019936204932080502,
+      0.01993479900723382
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.75,
+    "peak_force": 16.73
+   }
+  },
+  {
+   "i": 111,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.1993,
+    "along_mm": -0.1984,
+    "across_mm": -0.0188,
+    "height_mm": 2.2316,
+    "tilt_deg": 0.893,
+    "rib_err_deg": 0.282,
+    "pushed_mm": 20.249,
+    "peak_force": 20.052,
+    "grasp": {
+     "rel_pos": [
+      -9.07120633706639e-05,
+      1.2473142161273556e-05,
+      0.10492995358746231
+     ],
+     "rel_quat": [
+      -0.005785267153995017,
+      -0.7066825328434387,
+      -0.7074841268535809,
+      -0.005704271045930108
+     ],
+     "fingers": [
+      0.019933263868942033,
+      0.01993555223267457
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.25,
+    "peak_force": 17.727
+   }
+  },
+  {
+   "i": 112,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 2.1569,
+    "along_mm": 2.1567,
+    "across_mm": 0.0238,
+    "height_mm": -1.898,
+    "tilt_deg": 0.94,
+    "rib_err_deg": -0.405,
+    "pushed_mm": 24.722,
+    "peak_force": 19.416,
+    "grasp": {
+     "rel_pos": [
+      0.002034891549873019,
+      6.265620597228599e-06,
+      0.10090367976988393
+     ],
+     "rel_quat": [
+      -0.006037426290289309,
+      -0.7072234348371087,
+      0.7069396135579947,
+      0.005911470499270265
+     ],
+     "fingers": [
+      0.01993591680528637,
+      0.01993377729828815
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.6,
+    "peak_force": 15.306
+   }
+  },
+  {
+   "i": 113,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 1.1922,
+    "along_mm": -1.1922,
+    "across_mm": -0.0107,
+    "height_mm": 1.7498,
+    "tilt_deg": 0.799,
+    "rib_err_deg": 0.335,
+    "pushed_mm": 20.251,
+    "peak_force": 20.012,
+    "grasp": {
+     "rel_pos": [
+      -0.0010958132105867407,
+      1.6807225568685014e-05,
+      0.10444299169016225
+     ],
+     "rel_quat": [
+      -0.005201487889914135,
+      -0.707646233796033,
+      -0.7065293744461705,
+      -0.005098564770933737
+     ],
+     "fingers": [
+      0.01993270374016829,
+      0.019935016897991292
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.35,
+    "peak_force": 21.546
+   }
+  },
+  {
+   "i": 114,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 1.8224,
+    "along_mm": -1.8224,
+    "across_mm": -0.0064,
+    "height_mm": 1.7806,
+    "tilt_deg": 0.852,
+    "rib_err_deg": 0.414,
+    "pushed_mm": 20.136,
+    "peak_force": 19.618,
+    "grasp": {
+     "rel_pos": [
+      -0.0017149123819619565,
+      1.4168110082105965e-05,
+      0.10447961369869237
+     ],
+     "rel_quat": [
+      -0.005546398584295013,
+      -0.7072492739585249,
+      -0.7069214373379767,
+      -0.005457415129096101
+     ],
+     "fingers": [
+      0.019933899352093564,
+      0.019936597997731127
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.05,
+    "peak_force": 17.025
+   }
+  },
+  {
+   "i": 115,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.4164,
+    "along_mm": -0.416,
+    "across_mm": -0.0164,
+    "height_mm": 2.1626,
+    "tilt_deg": 0.877,
+    "rib_err_deg": 0.428,
+    "pushed_mm": 19.562,
+    "peak_force": 24.02,
+    "grasp": {
+     "rel_pos": [
+      -0.00031802306300545693,
+      1.199729859802585e-05,
+      0.10486279368137406
+     ],
+     "rel_quat": [
+      -0.005690350074975498,
+      -0.7074134779602318,
+      -0.7067546512557742,
+      -0.00562619272341734
+     ],
+     "fingers": [
+      0.019934513470716123,
+      0.019937140784839342
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.35,
+    "peak_force": 24.177
+   }
+  },
+  {
+   "i": 116,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.2118,
+    "along_mm": -0.2109,
+    "across_mm": -0.0197,
+    "height_mm": 2.2923,
+    "tilt_deg": 0.84,
+    "rib_err_deg": 0.428,
+    "pushed_mm": 19.539,
+    "peak_force": 19.845,
+    "grasp": {
+     "rel_pos": [
+      -0.00011172310479424196,
+      1.0474122279678789e-05,
+      0.10499064547562141
+     ],
+     "rel_quat": [
+      -0.005499969592818488,
+      -0.7074465724640248,
+      -0.7067249712309599,
+      -0.00537703282295745
+     ],
+     "fingers": [
+      0.019934182035252265,
+      0.01993716846953071
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.7,
+    "peak_force": 24.981
+   }
+  },
+  {
+   "i": 117,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 101,
+    "time_s": 5.05,
+    "offset_mm": 0.8653,
+    "along_mm": 0.8652,
+    "across_mm": 0.0164,
+    "height_mm": -1.9223,
+    "tilt_deg": 0.88,
+    "rib_err_deg": -0.406,
+    "pushed_mm": 24.183,
+    "peak_force": 20.01,
+    "grasp": {
+     "rel_pos": [
+      0.0007532838088659909,
+      4.557559085203304e-06,
+      0.10088895105182573
+     ],
+     "rel_quat": [
+      -0.005680858606338188,
+      -0.7071867593630528,
+      0.706982252851266,
+      0.0055416044992822565
+     ],
+     "fingers": [
+      0.01993612620511008,
+      0.019933652586314358
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.9,
+    "peak_force": 19.82
+   }
+  },
+  {
+   "i": 118,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.6714,
+    "along_mm": -0.6713,
+    "across_mm": -0.0133,
+    "height_mm": 2.6998,
+    "tilt_deg": 0.83,
+    "rib_err_deg": 0.36,
+    "pushed_mm": 19.791,
+    "peak_force": 20.251,
+    "grasp": {
+     "rel_pos": [
+      -0.0005723066648899823,
+      1.0218492400859396e-05,
+      0.10539481481374084
+     ],
+     "rel_quat": [
+      -0.0053789012275257415,
+      -0.7071921271777192,
+      -0.7069806864521512,
+      -0.005354592709328012
+     ],
+     "fingers": [
+      0.019932676343060472,
+      0.019935270867568283
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.4,
+    "peak_force": 19.16
+   }
+  },
+  {
+   "i": 119,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 3.4584,
+    "along_mm": 3.4584,
+    "across_mm": 0.0142,
+    "height_mm": -0.982,
+    "tilt_deg": 1.073,
+    "rib_err_deg": -0.054,
+    "pushed_mm": 23.696,
+    "peak_force": 19.739,
+    "grasp": {
+     "rel_pos": [
+      0.0033379629817187175,
+      4.262803348791047e-06,
+      0.10182178672435889
+     ],
+     "rel_quat": [
+      -0.00683450264267918,
+      -0.707133407494488,
+      0.7070153538993259,
+      0.0067024569727751
+     ],
+     "fingers": [
+      0.019935998001969706,
+      0.019933986426372403
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 9.6,
+    "peak_force": 28.603
+   }
+  },
+  {
+   "i": 120,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 1.4321,
+    "along_mm": 1.432,
+    "across_mm": 0.0153,
+    "height_mm": -0.6387,
+    "tilt_deg": 0.947,
+    "rib_err_deg": -0.282,
+    "pushed_mm": 24.636,
+    "peak_force": 19.721,
+    "grasp": {
+     "rel_pos": [
+      0.0013203504800166348,
+      5.345541105366377e-06,
+      0.1021654573311409
+     ],
+     "rel_quat": [
+      -0.006079879226024556,
+      -0.7071606305437762,
+      0.7070017171893495,
+      0.005953954050408355
+     ],
+     "fingers": [
+      0.019935852039284774,
+      0.019934171371960754
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.7,
+    "peak_force": 19.541
+   }
+  },
+  {
+   "i": 121,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 101,
+    "time_s": 5.05,
+    "offset_mm": 0.9027,
+    "along_mm": 0.9026,
+    "across_mm": 0.0134,
+    "height_mm": -0.774,
+    "tilt_deg": 0.902,
+    "rib_err_deg": -0.405,
+    "pushed_mm": 24.371,
+    "peak_force": 19.856,
+    "grasp": {
+     "rel_pos": [
+      0.0008008735315139819,
+      5.499924573276464e-06,
+      0.10203765896086868
+     ],
+     "rel_quat": [
+      -0.005832734225395552,
+      -0.7071827517313429,
+      0.7069836786424513,
+      0.0057107791350252644
+     ],
+     "fingers": [
+      0.01993581065424518,
+      0.019933802097537097
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.95,
+    "peak_force": 28.795
+   }
+  },
+  {
+   "i": 122,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.5092,
+    "along_mm": -0.509,
+    "across_mm": -0.0149,
+    "height_mm": 1.7975,
+    "tilt_deg": 0.858,
+    "rib_err_deg": 0.45,
+    "pushed_mm": 20.436,
+    "peak_force": 20.32,
+    "grasp": {
+     "rel_pos": [
+      -0.0004187838583664306,
+      1.292072659721974e-05,
+      0.10449205376506163
+     ],
+     "rel_quat": [
+      -0.005511203824928722,
+      -0.7076708759852832,
+      -0.7064991073805428,
+      -0.005528940686585759
+     ],
+     "fingers": [
+      0.019935384587913062,
+      0.019937873971530008
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.4,
+    "peak_force": 20.989
+   }
+  },
+  {
+   "i": 123,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.3049,
+    "along_mm": 0.3043,
+    "across_mm": -0.02,
+    "height_mm": 1.845,
+    "tilt_deg": 0.758,
+    "rib_err_deg": 0.401,
+    "pushed_mm": 20.101,
+    "peak_force": 21.426,
+    "grasp": {
+     "rel_pos": [
+      0.00040647303352163417,
+      1.0108145284853942e-05,
+      0.10454663344745262
+     ],
+     "rel_quat": [
+      -0.005039682540486233,
+      -0.7070653101663912,
+      -0.7071138865556258,
+      -0.004816658529766479
+     ],
+     "fingers": [
+      0.01993358384822794,
+      0.019936087568034073
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.05,
+    "peak_force": 15.732
+   }
+  },
+  {
+   "i": 124,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.6303,
+    "along_mm": -0.63,
+    "across_mm": -0.0177,
+    "height_mm": 1.8204,
+    "tilt_deg": 0.763,
+    "rib_err_deg": 0.387,
+    "pushed_mm": 21.22,
+    "peak_force": 21.409,
+    "grasp": {
+     "rel_pos": [
+      -0.0005226678695066317,
+      -8.836128299385455e-06,
+      0.10451848647897448
+     ],
+     "rel_quat": [
+      -0.005070771226188017,
+      -0.7074343727836142,
+      -0.7067443363072924,
+      -0.004831002068929819
+     ],
+     "fingers": [
+      0.019932850987098984,
+      0.01993696739716814
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.3,
+    "peak_force": 16.955
+   }
+  },
+  {
+   "i": 125,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 97,
+    "time_s": 4.85,
+    "offset_mm": 0.2019,
+    "along_mm": -0.2009,
+    "across_mm": -0.0203,
+    "height_mm": 1.6379,
+    "tilt_deg": 0.735,
+    "rib_err_deg": 0.432,
+    "pushed_mm": 23.744,
+    "peak_force": 20.525,
+    "grasp": {
+     "rel_pos": [
+      -0.0001057195711929508,
+      1.0227952994083542e-05,
+      0.1043343764519419
+     ],
+     "rel_quat": [
+      -0.004797095585950349,
+      -0.7075100799450983,
+      -0.7066711872971613,
+      -0.004723102162820618
+     ],
+     "fingers": [
+      0.019934227346538894,
+      0.01993729889111787
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.25,
+    "peak_force": 19.273
+   }
+  },
+  {
+   "i": 126,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.6828,
+    "along_mm": -0.6826,
+    "across_mm": -0.0192,
+    "height_mm": 1.6815,
+    "tilt_deg": 0.835,
+    "rib_err_deg": 0.291,
+    "pushed_mm": 19.643,
+    "peak_force": 22.534,
+    "grasp": {
+     "rel_pos": [
+      -0.000568751669089855,
+      4.988451176925993e-06,
+      0.10438204644301842
+     ],
+     "rel_quat": [
+      -0.005378051878492907,
+      -0.7069285224577915,
+      -0.7072443315310207,
+      -0.005347542507926664
+     ],
+     "fingers": [
+      0.01993244846599936,
+      0.01993565828326857
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 8.45,
+    "peak_force": 19.336
+   }
+  },
+  {
+   "i": 127,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.5867,
+    "along_mm": 0.5863,
+    "across_mm": -0.0209,
+    "height_mm": 2.0705,
+    "tilt_deg": 0.848,
+    "rib_err_deg": 0.338,
+    "pushed_mm": 20.201,
+    "peak_force": 25.176,
+    "grasp": {
+     "rel_pos": [
+      0.0006846189821334343,
+      1.4023622022119192e-05,
+      0.10476529966314678
+     ],
+     "rel_quat": [
+      -0.005485852129824548,
+      -0.7069799695686658,
+      -0.7071913575623598,
+      -0.005441676598490744
+     ],
+     "fingers": [
+      0.019933114146325103,
+      0.01993509637266587
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.05,
+    "peak_force": 17.864
+   }
+  },
+  {
+   "i": 128,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 100,
+    "time_s": 5.0,
+    "offset_mm": 0.5488,
+    "along_mm": 0.5487,
+    "across_mm": 0.0126,
+    "height_mm": -0.3018,
+    "tilt_deg": 0.954,
+    "rib_err_deg": -0.389,
+    "pushed_mm": 26.144,
+    "peak_force": 19.504,
+    "grasp": {
+     "rel_pos": [
+      0.0004424858214931625,
+      3.977662745986152e-06,
+      0.10250469434008803
+     ],
+     "rel_quat": [
+      -0.00616465969651488,
+      -0.7073987019334772,
+      0.7067623301618772,
+      0.006006840917666314
+     ],
+     "fingers": [
+      0.019936149992889337,
+      0.01993389226446504
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.15,
+    "peak_force": 20.244
+   }
+  },
+  {
+   "i": 129,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.6164,
+    "along_mm": -0.6162,
+    "across_mm": -0.0158,
+    "height_mm": 2.0354,
+    "tilt_deg": 0.756,
+    "rib_err_deg": 0.424,
+    "pushed_mm": 20.538,
+    "peak_force": 21.421,
+    "grasp": {
+     "rel_pos": [
+      -0.0005182992521969125,
+      1.1078248596246068e-05,
+      0.10473254379151602
+     ],
+     "rel_quat": [
+      -0.004959451601113557,
+      -0.707371260228475,
+      -0.7068080487038085,
+      -0.004866860395433726
+     ],
+     "fingers": [
+      0.01993420194166491,
+      0.019937075552865564
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.55,
+    "peak_force": 17.359
+   }
+  },
+  {
+   "i": 130,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 94,
+    "time_s": 4.7,
+    "offset_mm": 0.5777,
+    "along_mm": -0.5774,
+    "across_mm": -0.0201,
+    "height_mm": 2.3285,
+    "tilt_deg": 0.918,
+    "rib_err_deg": 0.077,
+    "pushed_mm": 20.121,
+    "peak_force": 19.643,
+    "grasp": {
+     "rel_pos": [
+      -0.0004668410841554111,
+      1.230647969379692e-05,
+      0.10503402247953206
+     ],
+     "rel_quat": [
+      -0.005921969625462776,
+      -0.7074083391190352,
+      -0.706756363639946,
+      -0.0058150214998978775
+     ],
+     "fingers": [
+      0.01993406583479395,
+      0.019936078914569454
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.4,
+    "peak_force": 15.663
+   }
+  },
+  {
+   "i": 131,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.5421,
+    "along_mm": -0.5419,
+    "across_mm": -0.0158,
+    "height_mm": 2.1528,
+    "tilt_deg": 0.864,
+    "rib_err_deg": 0.393,
+    "pushed_mm": 17.524,
+    "peak_force": 25.878,
+    "grasp": {
+     "rel_pos": [
+      -0.0004412776229829654,
+      7.778465802174077e-06,
+      0.10484974381937817
+     ],
+     "rel_quat": [
+      -0.005580688830984858,
+      -0.7073556161927611,
+      -0.7068138825407908,
+      -0.005569883333031863
+     ],
+     "fingers": [
+      0.01993389794819911,
+      0.019936779211851482
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.25,
+    "peak_force": 15.699
+   }
+  },
+  {
+   "i": 132,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 2.0964,
+    "along_mm": -2.0964,
+    "across_mm": -0.0093,
+    "height_mm": 2.3134,
+    "tilt_deg": 0.882,
+    "rib_err_deg": 0.295,
+    "pushed_mm": 20.637,
+    "peak_force": 21.338,
+    "grasp": {
+     "rel_pos": [
+      -0.0019968738703207718,
+      1.7865785942302466e-05,
+      0.10500728882073267
+     ],
+     "rel_quat": [
+      -0.005723688897294446,
+      -0.707632457257167,
+      -0.7065350670071092,
+      -0.005634173484255818
+     ],
+     "fingers": [
+      0.019933057221516327,
+      0.01993542349818663
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.8,
+    "peak_force": 23.458
+   }
+  },
+  {
+   "i": 133,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.2805,
+    "along_mm": 0.2796,
+    "across_mm": -0.0228,
+    "height_mm": 2.3911,
+    "tilt_deg": 0.924,
+    "rib_err_deg": 0.385,
+    "pushed_mm": 19.848,
+    "peak_force": 21.776,
+    "grasp": {
+     "rel_pos": [
+      0.00038236343814375114,
+      9.823594462814546e-06,
+      0.1050916495804905
+     ],
+     "rel_quat": [
+      -0.0059921935247226514,
+      -0.7074776021063609,
+      -0.7066857581747854,
+      -0.005897060922500007
+     ],
+     "fingers": [
+      0.019933459798552086,
+      0.019936329334977507
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.05,
+    "peak_force": 16.897
+   }
+  },
+  {
+   "i": 134,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.3571,
+    "along_mm": -0.3568,
+    "across_mm": -0.0156,
+    "height_mm": 2.1046,
+    "tilt_deg": 0.95,
+    "rib_err_deg": 0.413,
+    "pushed_mm": 20.73,
+    "peak_force": 19.723,
+    "grasp": {
+     "rel_pos": [
+      -0.000261409566678502,
+      1.2862230913686897e-05,
+      0.1047981413569577
+     ],
+     "rel_quat": [
+      -0.006201221932820246,
+      -0.7072349052349055,
+      -0.7069256103262548,
+      -0.006042774922647653
+     ],
+     "fingers": [
+      0.019933992633494706,
+      0.019936472444346827
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.1,
+    "peak_force": 19.386
+   }
+  },
+  {
+   "i": 135,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.4843,
+    "along_mm": -0.484,
+    "across_mm": -0.015,
+    "height_mm": 1.8584,
+    "tilt_deg": 0.871,
+    "rib_err_deg": 0.43,
+    "pushed_mm": 21.099,
+    "peak_force": 19.836,
+    "grasp": {
+     "rel_pos": [
+      -0.0003798335989687111,
+      1.6900168862427036e-05,
+      0.10455744105764962
+     ],
+     "rel_quat": [
+      -0.0057360085958443946,
+      -0.7074283627684906,
+      -0.706740260014621,
+      -0.005514946105443355
+     ],
+     "fingers": [
+      0.019934726988228426,
+      0.019937040304911738
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.55,
+    "peak_force": 19.749
+   }
+  },
+  {
+   "i": 136,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.145,
+    "along_mm": 0.1434,
+    "across_mm": -0.0211,
+    "height_mm": 2.0972,
+    "tilt_deg": 0.904,
+    "rib_err_deg": 0.384,
+    "pushed_mm": 17.62,
+    "peak_force": 20.452,
+    "grasp": {
+     "rel_pos": [
+      0.00024312674380060054,
+      1.2702131575192234e-05,
+      0.10479914368319398
+     ],
+     "rel_quat": [
+      -0.005853554583707485,
+      -0.7074570415756636,
+      -0.706708562622067,
+      -0.00576868619322324
+     ],
+     "fingers": [
+      0.01993361135605293,
+      0.01993626526802077
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.2,
+    "peak_force": 17.415
+   }
+  },
+  {
+   "i": 137,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 101,
+    "time_s": 5.05,
+    "offset_mm": 0.99,
+    "along_mm": 0.9899,
+    "across_mm": 0.0157,
+    "height_mm": -1.3169,
+    "tilt_deg": 0.905,
+    "rib_err_deg": -0.305,
+    "pushed_mm": 23.785,
+    "peak_force": 19.713,
+    "grasp": {
+     "rel_pos": [
+      0.0008829762220111756,
+      5.156897986808169e-06,
+      0.10149390705553471
+     ],
+     "rel_quat": [
+      -0.0058124251802166745,
+      -0.707173084708765,
+      0.7069937388702594,
+      0.005683060378373142
+     ],
+     "fingers": [
+      0.019935787343618908,
+      0.019933718301753955
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.55,
+    "peak_force": 21.332
+   }
+  },
+  {
+   "i": 138,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.9068,
+    "along_mm": -0.9067,
+    "across_mm": -0.0108,
+    "height_mm": 2.0705,
+    "tilt_deg": 0.875,
+    "rib_err_deg": 0.426,
+    "pushed_mm": 18.141,
+    "peak_force": 19.631,
+    "grasp": {
+     "rel_pos": [
+      -0.0007979812963975027,
+      1.2007330296088483e-05,
+      0.1047696021777013
+     ],
+     "rel_quat": [
+      -0.005692634451623118,
+      -0.7074116614973283,
+      -0.7067565784592756,
+      -0.0056101599912883274
+     ],
+     "fingers": [
+      0.019934571133951234,
+      0.019936958095194694
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.85,
+    "peak_force": 27.383
+   }
+  },
+  {
+   "i": 139,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 1.0633,
+    "along_mm": -1.0632,
+    "across_mm": -0.0123,
+    "height_mm": 1.3453,
+    "tilt_deg": 0.762,
+    "rib_err_deg": 0.39,
+    "pushed_mm": 24.279,
+    "peak_force": 23.318,
+    "grasp": {
+     "rel_pos": [
+      -0.0009738895419751169,
+      -6.281716634742647e-06,
+      0.10403449192904626
+     ],
+     "rel_quat": [
+      -0.005013443027633961,
+      -0.7069633527105351,
+      -0.7072157288466382,
+      -0.004857590473182477
+     ],
+     "fingers": [
+      0.0199326199260954,
+      0.019936328553401318
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.7,
+    "peak_force": 21.321
+   }
+  },
+  {
+   "i": 140,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 1.4341,
+    "along_mm": 1.434,
+    "across_mm": 0.0168,
+    "height_mm": -0.2626,
+    "tilt_deg": 0.991,
+    "rib_err_deg": -0.371,
+    "pushed_mm": 25.083,
+    "peak_force": 19.412,
+    "grasp": {
+     "rel_pos": [
+      0.0013229795363097572,
+      4.5879791693473505e-06,
+      0.10254351739246619
+     ],
+     "rel_quat": [
+      -0.006396494221594898,
+      -0.7071425941181454,
+      0.7070142889838366,
+      0.006263514844794488
+     ],
+     "fingers": [
+      0.01993641542044238,
+      0.01993487269377484
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.0,
+    "peak_force": 33.893
+   }
+  },
+  {
+   "i": 141,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 1.5867,
+    "along_mm": 1.5866,
+    "across_mm": 0.0192,
+    "height_mm": -0.6557,
+    "tilt_deg": 0.784,
+    "rib_err_deg": -0.363,
+    "pushed_mm": 24.356,
+    "peak_force": 21.965,
+    "grasp": {
+     "rel_pos": [
+      0.0014696099808242558,
+      5.151116116006407e-06,
+      0.10214770585942806
+     ],
+     "rel_quat": [
+      -0.00509239919245272,
+      -0.707157441079664,
+      0.7070202877243684,
+      0.004973302954446201
+     ],
+     "fingers": [
+      0.0199364309406014,
+      0.019934657310253807
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.3,
+    "peak_force": 17.1
+   }
+  },
+  {
+   "i": 142,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 100,
+    "time_s": 5.0,
+    "offset_mm": 2.1237,
+    "along_mm": 2.1236,
+    "across_mm": 0.0208,
+    "height_mm": -2.0535,
+    "tilt_deg": 0.966,
+    "rib_err_deg": -0.373,
+    "pushed_mm": 23.789,
+    "peak_force": 19.627,
+    "grasp": {
+     "rel_pos": [
+      0.002012401667290862,
+      4.2860115771774094e-06,
+      0.1007543574894142
+     ],
+     "rel_quat": [
+      -0.006209385713643148,
+      -0.7070935647253089,
+      0.7070664816531127,
+      0.006093010405610576
+     ],
+     "fingers": [
+      0.019936525842993415,
+      0.019935189327247572
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 11.3,
+    "peak_force": 24.095
+   }
+  },
+  {
+   "i": 143,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 2.1632,
+    "along_mm": -2.1632,
+    "across_mm": -0.0042,
+    "height_mm": 2.2733,
+    "tilt_deg": 0.927,
+    "rib_err_deg": 0.456,
+    "pushed_mm": 21.961,
+    "peak_force": 20.072,
+    "grasp": {
+     "rel_pos": [
+      -0.002060030359349361,
+      1.873983831145983e-05,
+      0.10496822867879413
+     ],
+     "rel_quat": [
+      -0.006044043827290006,
+      -0.707487047687423,
+      -0.7066755785545926,
+      -0.0059307304170238655
+     ],
+     "fingers": [
+      0.019934784403899106,
+      0.01993757976445519
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.95,
+    "peak_force": 26.937
+   }
+  },
+  {
+   "i": 144,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.9456,
+    "along_mm": 0.9453,
+    "across_mm": -0.0254,
+    "height_mm": 1.431,
+    "tilt_deg": 0.69,
+    "rib_err_deg": 0.414,
+    "pushed_mm": 19.507,
+    "peak_force": 22.851,
+    "grasp": {
+     "rel_pos": [
+      0.00104733301696195,
+      1.0270006641880273e-05,
+      0.10413373526706615
+     ],
+     "rel_quat": [
+      -0.005037310645359986,
+      -0.7076203760922527,
+      -0.7065635610895467,
+      -0.00399536994259008
+     ],
+     "fingers": [
+      0.019934834775874443,
+      0.01993737301778098
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.4,
+    "peak_force": 17.809
+   }
+  },
+  {
+   "i": 145,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 101,
+    "time_s": 5.05,
+    "offset_mm": 1.515,
+    "along_mm": 1.5148,
+    "across_mm": 0.0197,
+    "height_mm": -0.9706,
+    "tilt_deg": 0.865,
+    "rib_err_deg": -0.37,
+    "pushed_mm": 23.666,
+    "peak_force": 19.854,
+    "grasp": {
+     "rel_pos": [
+      0.0014069650839630514,
+      6.194012742406306e-06,
+      0.10183941150493585
+     ],
+     "rel_quat": [
+      -0.005607637870021962,
+      -0.7072432985152345,
+      0.7069268656338178,
+      0.005466054148490016
+     ],
+     "fingers": [
+      0.019936379181998063,
+      0.01993436302660547
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.3,
+    "peak_force": 22.259
+   }
+  },
+  {
+   "i": 146,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.8261,
+    "along_mm": -0.8259,
+    "across_mm": -0.0139,
+    "height_mm": 1.8643,
+    "tilt_deg": 0.868,
+    "rib_err_deg": 0.401,
+    "pushed_mm": 20.361,
+    "peak_force": 20.139,
+    "grasp": {
+     "rel_pos": [
+      -0.0007390577978234187,
+      1.3432643909755981e-05,
+      0.10455618138050612
+     ],
+     "rel_quat": [
+      -0.005598363912549939,
+      -0.7075870984972535,
+      -0.7065819840149711,
+      -0.005572811427715147
+     ],
+     "fingers": [
+      0.01993409326463981,
+      0.01993677499066213
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.4,
+    "peak_force": 25.48
+   }
+  },
+  {
+   "i": 147,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 1.8963,
+    "along_mm": -1.8963,
+    "across_mm": -0.0016,
+    "height_mm": 2.0488,
+    "tilt_deg": 0.931,
+    "rib_err_deg": 0.451,
+    "pushed_mm": 20.116,
+    "peak_force": 24.028,
+    "grasp": {
+     "rel_pos": [
+      -0.0018045730118781112,
+      1.5910725570189998e-05,
+      0.10474111596672799
+     ],
+     "rel_quat": [
+      -0.006062184070232069,
+      -0.707683157238414,
+      -0.7064789478559741,
+      -0.005940969759489953
+     ],
+     "fingers": [
+      0.01993552924131781,
+      0.019937765592935485
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.8,
+    "peak_force": 19.832
+   }
+  },
+  {
+   "i": 148,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 1.3049,
+    "along_mm": -1.3049,
+    "across_mm": -0.0094,
+    "height_mm": 2.5811,
+    "tilt_deg": 0.869,
+    "rib_err_deg": 0.434,
+    "pushed_mm": 19.58,
+    "peak_force": 20.342,
+    "grasp": {
+     "rel_pos": [
+      -0.0012187182254908995,
+      1.0995820867551362e-05,
+      0.10526825521194698
+     ],
+     "rel_quat": [
+      -0.0056433796140098,
+      -0.7074840884777874,
+      -0.70668456295926,
+      -0.005598686664320169
+     ],
+     "fingers": [
+      0.01993450907131984,
+      0.019937279958618728
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.35,
+    "peak_force": 17.934
+   }
+  },
+  {
+   "i": 149,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 100,
+    "time_s": 5.0,
+    "offset_mm": 1.9825,
+    "along_mm": 1.9824,
+    "across_mm": 0.023,
+    "height_mm": -0.9597,
+    "tilt_deg": 1.002,
+    "rib_err_deg": -0.405,
+    "pushed_mm": 24.693,
+    "peak_force": 19.833,
+    "grasp": {
+     "rel_pos": [
+      0.001873114753514211,
+      5.363412918358899e-06,
+      0.10184695357276638
+     ],
+     "rel_quat": [
+      -0.006460696701299243,
+      -0.7071573233913712,
+      0.7069984069009343,
+      0.006327085555449091
+     ],
+     "fingers": [
+      0.019935940498642023,
+      0.019933683638934847
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.75,
+    "peak_force": 17.504
+   }
+  },
+  {
+   "i": 150,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 101,
+    "time_s": 5.05,
+    "offset_mm": 0.7296,
+    "along_mm": 0.7294,
+    "across_mm": 0.015,
+    "height_mm": -1.8236,
+    "tilt_deg": 0.865,
+    "rib_err_deg": -0.411,
+    "pushed_mm": 25.164,
+    "peak_force": 19.983,
+    "grasp": {
+     "rel_pos": [
+      0.0006188971648011912,
+      5.168074923925538e-06,
+      0.1009861095336806
+     ],
+     "rel_quat": [
+      -0.005588212998485635,
+      -0.7072502220675256,
+      0.7069203492571896,
+      0.005432777099269331
+     ],
+     "fingers": [
+      0.019936320223994736,
+      0.019933904860212487
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.25,
+    "peak_force": 22.947
+   }
+  },
+  {
+   "i": 151,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.9002,
+    "along_mm": -0.9002,
+    "across_mm": -0.0098,
+    "height_mm": 2.4092,
+    "tilt_deg": 0.81,
+    "rib_err_deg": 0.435,
+    "pushed_mm": 16.565,
+    "peak_force": 19.946,
+    "grasp": {
+     "rel_pos": [
+      -0.0008054266660508938,
+      1.177979034830656e-05,
+      0.10510402846597022
+     ],
+     "rel_quat": [
+      -0.005292498621051919,
+      -0.7074866151139061,
+      -0.7066876962028653,
+      -0.005213341394885348
+     ],
+     "fingers": [
+      0.01993494646669552,
+      0.019937229804973897
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.4,
+    "peak_force": 20.413
+   }
+  },
+  {
+   "i": 152,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 101,
+    "time_s": 5.05,
+    "offset_mm": 0.0593,
+    "along_mm": 0.0584,
+    "across_mm": 0.0104,
+    "height_mm": -1.4398,
+    "tilt_deg": 0.882,
+    "rib_err_deg": -0.301,
+    "pushed_mm": 24.662,
+    "peak_force": 20.053,
+    "grasp": {
+     "rel_pos": [
+      -4.637656324720564e-05,
+      4.464537395330557e-06,
+      0.10137307765114592
+     ],
+     "rel_quat": [
+      -0.005664741766253391,
+      -0.7072056379901158,
+      0.706963605986673,
+      0.00552775777633475
+     ],
+     "fingers": [
+      0.01993575767760336,
+      0.019933640288927988
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.55,
+    "peak_force": 19.572
+   }
+  },
+  {
+   "i": 153,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 1.7038,
+    "along_mm": 1.7037,
+    "across_mm": 0.0182,
+    "height_mm": -1.1931,
+    "tilt_deg": 0.876,
+    "rib_err_deg": -0.307,
+    "pushed_mm": 23.805,
+    "peak_force": 19.828,
+    "grasp": {
+     "rel_pos": [
+      0.0015882862900106337,
+      5.4250841899980065e-06,
+      0.10161162298857714
+     ],
+     "rel_quat": [
+      -0.005636746813279833,
+      -0.7071984772590832,
+      0.7069711164715099,
+      0.00551192550950307
+     ],
+     "fingers": [
+      0.019935632672520288,
+      0.019933847896885775
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.2,
+    "peak_force": 27.911
+   }
+  },
+  {
+   "i": 154,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 100,
+    "time_s": 5.0,
+    "offset_mm": 0.5077,
+    "along_mm": 0.5076,
+    "across_mm": 0.0103,
+    "height_mm": -1.6903,
+    "tilt_deg": 0.849,
+    "rib_err_deg": -0.248,
+    "pushed_mm": 25.376,
+    "peak_force": 19.782,
+    "grasp": {
+     "rel_pos": [
+      0.0003987021096183174,
+      5.900728080485056e-06,
+      0.10112042396823887
+     ],
+     "rel_quat": [
+      -0.005440943007439535,
+      -0.7072205245830328,
+      0.706952151839725,
+      0.005308555064322738
+     ],
+     "fingers": [
+      0.019936357987287014,
+      0.01993450377849041
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.6,
+    "peak_force": 27.201
+   }
+  },
+  {
+   "i": 155,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 98,
+    "time_s": 4.9,
+    "offset_mm": 0.9201,
+    "along_mm": 0.92,
+    "across_mm": 0.0136,
+    "height_mm": -1.8582,
+    "tilt_deg": 0.873,
+    "rib_err_deg": -0.315,
+    "pushed_mm": 23.404,
+    "peak_force": 19.496,
+    "grasp": {
+     "rel_pos": [
+      0.0007932898435833728,
+      5.0340200145890246e-06,
+      0.10094446585049997
+     ],
+     "rel_quat": [
+      -0.005578880956005915,
+      -0.7071957936326475,
+      0.7069746203975408,
+      0.00546549808544437
+     ],
+     "fingers": [
+      0.01993599843577876,
+      0.01993422480230549
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.0,
+    "peak_force": 18.262
+   }
+  },
+  {
+   "i": 156,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 94,
+    "time_s": 4.7,
+    "offset_mm": 0.7203,
+    "along_mm": 0.7199,
+    "across_mm": -0.022,
+    "height_mm": 1.4644,
+    "tilt_deg": 0.722,
+    "rib_err_deg": 0.301,
+    "pushed_mm": 21.07,
+    "peak_force": 19.759,
+    "grasp": {
+     "rel_pos": [
+      0.0008379908448911861,
+      1.1072629478396332e-08,
+      0.10416868024108888
+     ],
+     "rel_quat": [
+      -0.004811456606377229,
+      -0.7071022565540136,
+      -0.7070804308704657,
+      -0.004529121502241853
+     ],
+     "fingers": [
+      0.019933120772118805,
+      0.019935704866225448
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.45,
+    "peak_force": 17.833
+   }
+  },
+  {
+   "i": 157,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.0757,
+    "along_mm": -0.0735,
+    "across_mm": -0.0183,
+    "height_mm": 2.4986,
+    "tilt_deg": 0.824,
+    "rib_err_deg": 0.386,
+    "pushed_mm": 19.958,
+    "peak_force": 20.197,
+    "grasp": {
+     "rel_pos": [
+      1.637059075649125e-05,
+      1.06204740547475e-05,
+      0.10518995055171577
+     ],
+     "rel_quat": [
+      -0.005384216035924059,
+      -0.7073156806819206,
+      -0.7068575063027602,
+      -0.005291867590101112
+     ],
+     "fingers": [
+      0.019933641641546932,
+      0.019936309035798582
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.25,
+    "peak_force": 19.721
+   }
+  },
+  {
+   "i": 158,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 94,
+    "time_s": 4.7,
+    "offset_mm": 0.1045,
+    "along_mm": -0.103,
+    "across_mm": -0.0173,
+    "height_mm": 1.9944,
+    "tilt_deg": 0.872,
+    "rib_err_deg": 0.35,
+    "pushed_mm": 23.458,
+    "peak_force": 21.856,
+    "grasp": {
+     "rel_pos": [
+      -1.0454076787158761e-06,
+      1.2923148213197511e-05,
+      0.10468879681087051
+     ],
+     "rel_quat": [
+      -0.005690814053256802,
+      -0.7071604947674096,
+      -0.7070083040801693,
+      -0.005559427794782385
+     ],
+     "fingers": [
+      0.019932214169768307,
+      0.019934761639885865
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.15,
+    "peak_force": 18.546
+   }
+  },
+  {
+   "i": 159,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.7657,
+    "along_mm": -0.7656,
+    "across_mm": -0.0131,
+    "height_mm": 2.1255,
+    "tilt_deg": 0.868,
+    "rib_err_deg": 0.414,
+    "pushed_mm": 19.948,
+    "peak_force": 20.117,
+    "grasp": {
+     "rel_pos": [
+      -0.0006721455211215406,
+      1.3753964594413698e-05,
+      0.10481840393482005
+     ],
+     "rel_quat": [
+      -0.005657939721772737,
+      -0.7068860252216841,
+      -0.7072829393320519,
+      -0.005565859700571773
+     ],
+     "fingers": [
+      0.01993348604124795,
+      0.019936013549003095
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.5,
+    "peak_force": 20.417
+   }
+  },
+  {
+   "i": 160,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 98,
+    "time_s": 4.9,
+    "offset_mm": 1.6436,
+    "along_mm": 1.6435,
+    "across_mm": 0.0173,
+    "height_mm": -1.9284,
+    "tilt_deg": 1.02,
+    "rib_err_deg": -0.305,
+    "pushed_mm": 23.732,
+    "peak_force": 19.432,
+    "grasp": {
+     "rel_pos": [
+      0.0015141861295431146,
+      4.652531119558594e-06,
+      0.10087494896393774
+     ],
+     "rel_quat": [
+      -0.0064970137566584315,
+      -0.707265904866479,
+      0.7068890925171917,
+      0.006367064148253002
+     ],
+     "fingers": [
+      0.019935751653804176,
+      0.01993409621479003
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.3,
+    "peak_force": 17.836
+   }
+  },
+  {
+   "i": 161,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 1.4547,
+    "along_mm": -1.4546,
+    "across_mm": -0.014,
+    "height_mm": 2.227,
+    "tilt_deg": 1.004,
+    "rib_err_deg": 0.281,
+    "pushed_mm": 18.797,
+    "peak_force": 23.821,
+    "grasp": {
+     "rel_pos": [
+      -0.001338714645305812,
+      1.1567478040401725e-05,
+      0.10492681366371619
+     ],
+     "rel_quat": [
+      -0.00646537639592144,
+      -0.7072390720546573,
+      -0.7069160577556511,
+      -0.006386012412612878
+     ],
+     "fingers": [
+      0.01993272799986837,
+      0.01993535769753015
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.7,
+    "peak_force": 25.62
+   }
+  },
+  {
+   "i": 162,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 100,
+    "time_s": 5.0,
+    "offset_mm": 1.5272,
+    "along_mm": 1.5271,
+    "across_mm": 0.0202,
+    "height_mm": -0.5024,
+    "tilt_deg": 0.92,
+    "rib_err_deg": -0.404,
+    "pushed_mm": 24.475,
+    "peak_force": 19.743,
+    "grasp": {
+     "rel_pos": [
+      0.0014168389372276283,
+      5.13886474350533e-06,
+      0.10230281668431591
+     ],
+     "rel_quat": [
+      -0.005955650828957175,
+      -0.7071630230478289,
+      0.7070014621318077,
+      0.005824225317072965
+     ],
+     "fingers": [
+      0.019935956604542202,
+      0.019933612364318908
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 11.45,
+    "peak_force": 23.336
+   }
+  },
+  {
+   "i": 163,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 100,
+    "time_s": 5.0,
+    "offset_mm": 1.1922,
+    "along_mm": 1.192,
+    "across_mm": 0.0177,
+    "height_mm": -0.6894,
+    "tilt_deg": 0.982,
+    "rib_err_deg": -0.408,
+    "pushed_mm": 25.477,
+    "peak_force": 19.553,
+    "grasp": {
+     "rel_pos": [
+      0.0010825884256609305,
+      4.7803710323577435e-06,
+      0.10211682726409883
+     ],
+     "rel_quat": [
+      -0.006328613203175796,
+      -0.707210766505954,
+      0.7069473257350791,
+      0.006193466638672537
+     ],
+     "fingers": [
+      0.019936138546814686,
+      0.01993383382016649
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 8.7,
+    "peak_force": 26.646
+   }
+  },
+  {
+   "i": 164,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 100,
+    "time_s": 5.0,
+    "offset_mm": 1.1425,
+    "along_mm": 1.1425,
+    "across_mm": 0.013,
+    "height_mm": -1.1514,
+    "tilt_deg": 0.773,
+    "rib_err_deg": -0.289,
+    "pushed_mm": 24.554,
+    "peak_force": 19.539,
+    "grasp": {
+     "rel_pos": [
+      0.0010348771723364839,
+      6.225829202467364e-06,
+      0.10165811847412884
+     ],
+     "rel_quat": [
+      -0.005004279981954791,
+      -0.7072701153652095,
+      0.706908926324061,
+      0.004869391800536938
+     ],
+     "fingers": [
+      0.01993589540477917,
+      0.019934289573372514
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.75,
+    "peak_force": 16.752
+   }
+  },
+  {
+   "i": 165,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.1747,
+    "along_mm": 0.1736,
+    "across_mm": -0.0199,
+    "height_mm": 2.1146,
+    "tilt_deg": 0.852,
+    "rib_err_deg": 0.383,
+    "pushed_mm": 18.264,
+    "peak_force": 19.769,
+    "grasp": {
+     "rel_pos": [
+      0.0002814184112170209,
+      1.1303672723645736e-05,
+      0.104818963301727
+     ],
+     "rel_quat": [
+      -0.005550989550691266,
+      -0.7074415521407135,
+      -0.7067291292076451,
+      -0.005438267109018097
+     ],
+     "fingers": [
+      0.019933626228372713,
+      0.019936159352564767
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.2,
+    "peak_force": 16.619
+   }
+  },
+  {
+   "i": 166,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.5621,
+    "along_mm": -0.5619,
+    "across_mm": -0.0168,
+    "height_mm": 1.5553,
+    "tilt_deg": 0.851,
+    "rib_err_deg": 0.277,
+    "pushed_mm": 20.224,
+    "peak_force": 20.346,
+    "grasp": {
+     "rel_pos": [
+      -0.00045867733328381716,
+      9.179619729718028e-06,
+      0.10425473183695211
+     ],
+     "rel_quat": [
+      -0.005473462137597519,
+      -0.7073812374049934,
+      -0.7067902664847766,
+      -0.005417137803931489
+     ],
+     "fingers": [
+      0.01993302008846134,
+      0.019935425499628786
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.7,
+    "peak_force": 15.118
+   }
+  },
+  {
+   "i": 167,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 101,
+    "time_s": 5.05,
+    "offset_mm": 1.2846,
+    "along_mm": 1.2845,
+    "across_mm": 0.017,
+    "height_mm": -1.4619,
+    "tilt_deg": 0.833,
+    "rib_err_deg": -0.406,
+    "pushed_mm": 24.927,
+    "peak_force": 20.108,
+    "grasp": {
+     "rel_pos": [
+      0.0011781393882268505,
+      5.935523533783838e-06,
+      0.10134756597421679
+     ],
+     "rel_quat": [
+      -0.0054062963373328575,
+      -0.7072162466874159,
+      0.706957020668556,
+      0.005265292842451031
+     ],
+     "fingers": [
+      0.01993585425907776,
+      0.01993367311895451
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 14.05,
+    "peak_force": 21.875
+   }
+  },
+  {
+   "i": 168,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.3246,
+    "along_mm": 0.3239,
+    "across_mm": -0.0202,
+    "height_mm": 2.4404,
+    "tilt_deg": 0.89,
+    "rib_err_deg": 0.433,
+    "pushed_mm": 19.833,
+    "peak_force": 21.675,
+    "grasp": {
+     "rel_pos": [
+      0.0004257474219994689,
+      1.0114694139747905e-05,
+      0.10513850823821924
+     ],
+     "rel_quat": [
+      -0.005829400234967018,
+      -0.707500056050352,
+      -0.7066662855644181,
+      -0.005696457516439886
+     ],
+     "fingers": [
+      0.01993494928929145,
+      0.019937326386239334
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.4,
+    "peak_force": 17.644
+   }
+  },
+  {
+   "i": 169,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.6336,
+    "along_mm": 0.6332,
+    "across_mm": -0.022,
+    "height_mm": 2.1935,
+    "tilt_deg": 0.811,
+    "rib_err_deg": 0.05,
+    "pushed_mm": 21.678,
+    "peak_force": 20.58,
+    "grasp": {
+     "rel_pos": [
+      0.0007176227751889997,
+      1.5713931291687122e-05,
+      0.10488751324493226
+     ],
+     "rel_quat": [
+      -0.005247203591095203,
+      -0.7070559165284308,
+      -0.7071195043436358,
+      -0.005138514709929707
+     ],
+     "fingers": [
+      0.019934055023739815,
+      0.019936029557790582
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.4,
+    "peak_force": 17.743
+   }
+  },
+  {
+   "i": 170,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 1.2584,
+    "along_mm": -1.2583,
+    "across_mm": -0.0087,
+    "height_mm": 2.2593,
+    "tilt_deg": 0.873,
+    "rib_err_deg": 0.403,
+    "pushed_mm": 21.445,
+    "peak_force": 19.9,
+    "grasp": {
+     "rel_pos": [
+      -0.0011647579315958172,
+      1.5236611959979559e-05,
+      0.10495351212030138
+     ],
+     "rel_quat": [
+      -0.005690099488609812,
+      -0.7074593983585008,
+      -0.7067089133644764,
+      -0.00559769713708715
+     ],
+     "fingers": [
+      0.019934415746426574,
+      0.01993678885288098
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.45,
+    "peak_force": 17.056
+   }
+  },
+  {
+   "i": 171,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 2.1616,
+    "along_mm": -2.1616,
+    "across_mm": -0.0078,
+    "height_mm": 2.4193,
+    "tilt_deg": 0.908,
+    "rib_err_deg": 0.278,
+    "pushed_mm": 18.004,
+    "peak_force": 20.518,
+    "grasp": {
+     "rel_pos": [
+      -0.0020583377787770914,
+      1.20617247916057e-05,
+      0.10511266913638119
+     ],
+     "rel_quat": [
+      -0.005876279955986561,
+      -0.7073693449752368,
+      -0.7067959636100162,
+      -0.005791800045778285
+     ],
+     "fingers": [
+      0.019933035686336822,
+      0.019935383121098858
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.65,
+    "peak_force": 20.418
+   }
+  },
+  {
+   "i": 172,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 0.2555,
+    "along_mm": -0.2554,
+    "across_mm": 0.0069,
+    "height_mm": -1.6645,
+    "tilt_deg": 0.92,
+    "rib_err_deg": -0.378,
+    "pushed_mm": 25.075,
+    "peak_force": 19.456,
+    "grasp": {
+     "rel_pos": [
+      -0.00037002691571542387,
+      4.063633421133902e-06,
+      0.10114144119930175
+     ],
+     "rel_quat": [
+      -0.005903186172650396,
+      -0.7071963286893758,
+      0.7069690137375259,
+      0.005772234945717453
+     ],
+     "fingers": [
+      0.019936554001864344,
+      0.019934565344516184
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.9,
+    "peak_force": 20.96
+   }
+  },
+  {
+   "i": 173,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.9408,
+    "along_mm": -0.9408,
+    "across_mm": -0.011,
+    "height_mm": 2.2912,
+    "tilt_deg": 0.969,
+    "rib_err_deg": 0.428,
+    "pushed_mm": 18.91,
+    "peak_force": 22.628,
+    "grasp": {
+     "rel_pos": [
+      -0.0008356137144859355,
+      1.2703646629311535e-05,
+      0.10499092880310537
+     ],
+     "rel_quat": [
+      -0.006296267043186995,
+      -0.7074268837974652,
+      -0.7067313595853317,
+      -0.006192453519848201
+     ],
+     "fingers": [
+      0.019934581335699492,
+      0.019937016586047608
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.65,
+    "peak_force": 21.384
+   }
+  },
+  {
+   "i": 174,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 0.7441,
+    "along_mm": 0.744,
+    "across_mm": 0.0121,
+    "height_mm": -1.5826,
+    "tilt_deg": 1.029,
+    "rib_err_deg": -0.05,
+    "pushed_mm": 24.252,
+    "peak_force": 19.718,
+    "grasp": {
+     "rel_pos": [
+      0.000627315958264725,
+      4.134167211122082e-06,
+      0.10122318309630415
+     ],
+     "rel_quat": [
+      -0.006508618553742348,
+      -0.7070898830743265,
+      0.7070648643940237,
+      0.006388480094534855
+     ],
+     "fingers": [
+      0.019936058587427374,
+      0.01993391898261508
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.6,
+    "peak_force": 16.858
+   }
+  },
+  {
+   "i": 175,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.3468,
+    "along_mm": -0.3465,
+    "across_mm": -0.0145,
+    "height_mm": 1.3029,
+    "tilt_deg": 0.644,
+    "rib_err_deg": 0.405,
+    "pushed_mm": 19.477,
+    "peak_force": 22.397,
+    "grasp": {
+     "rel_pos": [
+      -0.00024492669056310216,
+      5.562816480497161e-06,
+      0.10400459940408723
+     ],
+     "rel_quat": [
+      -0.004393325858864911,
+      -0.7071223729649796,
+      -0.7070660815575321,
+      -0.004025500111797499
+     ],
+     "fingers": [
+      0.019933706803354902,
+      0.019936400316883526
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.65,
+    "peak_force": 19.472
+   }
+  },
+  {
+   "i": 176,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 97,
+    "time_s": 4.85,
+    "offset_mm": 0.9883,
+    "along_mm": -0.9883,
+    "across_mm": -0.0121,
+    "height_mm": 2.3822,
+    "tilt_deg": 0.926,
+    "rib_err_deg": 0.444,
+    "pushed_mm": 17.469,
+    "peak_force": 20.491,
+    "grasp": {
+     "rel_pos": [
+      -0.0008850488902752381,
+      1.0269104570130042e-05,
+      0.10507815739957223
+     ],
+     "rel_quat": [
+      -0.00597510264452328,
+      -0.7073067154468038,
+      -0.7068564638488505,
+      -0.005953817879116503
+     ],
+     "fingers": [
+      0.01993435723590669,
+      0.019937236888160643
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.85,
+    "peak_force": 16.816
+   }
+  },
+  {
+   "i": 177,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.9277,
+    "along_mm": -0.9275,
+    "across_mm": -0.0165,
+    "height_mm": 2.2721,
+    "tilt_deg": 0.809,
+    "rib_err_deg": 0.272,
+    "pushed_mm": 17.767,
+    "peak_force": 25.016,
+    "grasp": {
+     "rel_pos": [
+      -0.0008179860191725598,
+      1.2465797696783128e-05,
+      0.1049729337343642
+     ],
+     "rel_quat": [
+      -0.005215439808742954,
+      -0.7071310983597049,
+      -0.7070440318110409,
+      -0.005210182394571261
+     ],
+     "fingers": [
+      0.019932970883971092,
+      0.01993541813604378
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.3,
+    "peak_force": 18.53
+   }
+  },
+  {
+   "i": 178,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.7964,
+    "along_mm": -0.7963,
+    "across_mm": -0.0127,
+    "height_mm": 2.0422,
+    "tilt_deg": 0.793,
+    "rib_err_deg": 0.439,
+    "pushed_mm": 20.426,
+    "peak_force": 19.676,
+    "grasp": {
+     "rel_pos": [
+      -0.0006904168313422058,
+      1.782188475811918e-05,
+      0.1047410563531997
+     ],
+     "rel_quat": [
+      -0.005213862000167165,
+      -0.7075900896505628,
+      -0.7065855814984914,
+      -0.005088879030689491
+     ],
+     "fingers": [
+      0.0199350390592315,
+      0.019937321275955943
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.25,
+    "peak_force": 18.308
+   }
+  },
+  {
+   "i": 179,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.5367,
+    "along_mm": -0.5366,
+    "across_mm": -0.0131,
+    "height_mm": 2.388,
+    "tilt_deg": 0.945,
+    "rib_err_deg": 0.423,
+    "pushed_mm": 22.138,
+    "peak_force": 20.45,
+    "grasp": {
+     "rel_pos": [
+      -0.00044985084631836165,
+      1.6936723163525348e-05,
+      0.10507837296392712
+     ],
+     "rel_quat": [
+      -0.006148772559406023,
+      -0.7073430646853001,
+      -0.7068178560639723,
+      -0.006041505338104336
+     ],
+     "fingers": [
+      0.019934700382565864,
+      0.01993687572083753
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.5,
+    "peak_force": 21.687
+   }
+  },
+  {
+   "i": 180,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 98,
+    "time_s": 4.9,
+    "offset_mm": 1.682,
+    "along_mm": 1.6819,
+    "across_mm": 0.0197,
+    "height_mm": -1.9557,
+    "tilt_deg": 0.729,
+    "rib_err_deg": -0.366,
+    "pushed_mm": 22.697,
+    "peak_force": 21.215,
+    "grasp": {
+     "rel_pos": [
+      0.001551946221598451,
+      4.044264451134912e-06,
+      0.10084582882638886
+     ],
+     "rel_quat": [
+      -0.00472069030891714,
+      -0.7071138126577715,
+      0.7070691075220528,
+      0.004587833864065725
+     ],
+     "fingers": [
+      0.019936220714822022,
+      0.019934541776984997
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 9.6,
+    "peak_force": 43.586
+   }
+  },
+  {
+   "i": 181,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 98,
+    "time_s": 4.9,
+    "offset_mm": 0.7705,
+    "along_mm": 0.7704,
+    "across_mm": 0.0121,
+    "height_mm": -1.7723,
+    "tilt_deg": 0.883,
+    "rib_err_deg": -0.057,
+    "pushed_mm": 22.701,
+    "peak_force": 19.623,
+    "grasp": {
+     "rel_pos": [
+      0.0006410149514420208,
+      5.882011212612221e-06,
+      0.10103323872711138
+     ],
+     "rel_quat": [
+      -0.0055940770189616285,
+      -0.7071880001557728,
+      0.7069822347388509,
+      0.005473435999906707
+     ],
+     "fingers": [
+      0.019936102899787124,
+      0.019933889135697047
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 8.35,
+    "peak_force": 19.586
+   }
+  },
+  {
+   "i": 182,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.4697,
+    "along_mm": -0.4695,
+    "across_mm": -0.0129,
+    "height_mm": 2.3255,
+    "tilt_deg": 0.85,
+    "rib_err_deg": 0.457,
+    "pushed_mm": 16.346,
+    "peak_force": 19.752,
+    "grasp": {
+     "rel_pos": [
+      -0.0003760393023007842,
+      1.0722206016324222e-05,
+      0.10502200206946155
+     ],
+     "rel_quat": [
+      -0.0055384895940834185,
+      -0.7074068729062709,
+      -0.7067638025576337,
+      -0.005456069304985792
+     ],
+     "fingers": [
+      0.01993515263475529,
+      0.019937477488638385
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.35,
+    "peak_force": 17.228
+   }
+  },
+  {
+   "i": 183,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.3299,
+    "along_mm": -0.3293,
+    "across_mm": -0.0197,
+    "height_mm": 2.0364,
+    "tilt_deg": 0.82,
+    "rib_err_deg": 0.319,
+    "pushed_mm": 19.527,
+    "peak_force": 20.197,
+    "grasp": {
+     "rel_pos": [
+      -0.00022697074577410258,
+      1.0126692976448545e-05,
+      0.1047340400364312
+     ],
+     "rel_quat": [
+      -0.005339278780591211,
+      -0.7073940706355857,
+      -0.7067798665570728,
+      -0.005228877631528517
+     ],
+     "fingers": [
+      0.01993165975841623,
+      0.01993487094000075
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.45,
+    "peak_force": 22.545
+   }
+  },
+  {
+   "i": 184,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 94,
+    "time_s": 4.7,
+    "offset_mm": 1.4006,
+    "along_mm": 1.4004,
+    "across_mm": -0.023,
+    "height_mm": 2.0533,
+    "tilt_deg": 0.818,
+    "rib_err_deg": 0.076,
+    "pushed_mm": 20.711,
+    "peak_force": 22.827,
+    "grasp": {
+     "rel_pos": [
+      0.0015013575903121221,
+      8.106853641315072e-06,
+      0.10475672720411815
+     ],
+     "rel_quat": [
+      -0.005298100331688649,
+      -0.7073998446279882,
+      -0.7067748788196487,
+      -0.005163392551755622
+     ],
+     "fingers": [
+      0.019933964962786172,
+      0.01993617766522869
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.2,
+    "peak_force": 21.306
+   }
+  },
+  {
+   "i": 185,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 1.6469,
+    "along_mm": -1.6468,
+    "across_mm": -0.0089,
+    "height_mm": 1.9478,
+    "tilt_deg": 0.905,
+    "rib_err_deg": 0.369,
+    "pushed_mm": 21.714,
+    "peak_force": 19.854,
+    "grasp": {
+     "rel_pos": [
+      -0.0015524619146806435,
+      1.2760111683170078e-05,
+      0.10464047123949247
+     ],
+     "rel_quat": [
+      -0.005847980487109708,
+      -0.7071758684958647,
+      -0.7069896727717836,
+      -0.005804716649967151
+     ],
+     "fingers": [
+      0.01993298952998243,
+      0.01993586236304238
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.45,
+    "peak_force": 29.065
+   }
+  },
+  {
+   "i": 186,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.5253,
+    "along_mm": -0.5251,
+    "across_mm": -0.0144,
+    "height_mm": 1.9982,
+    "tilt_deg": 0.895,
+    "rib_err_deg": 0.433,
+    "pushed_mm": 20.105,
+    "peak_force": 25.054,
+    "grasp": {
+     "rel_pos": [
+      -0.0004368686785425686,
+      1.2087823308638255e-05,
+      0.1046887516079887
+     ],
+     "rel_quat": [
+      -0.00578086671549027,
+      -0.7071276694020422,
+      -0.7070388863483571,
+      -0.005749255371481014
+     ],
+     "fingers": [
+      0.0199340990710108,
+      0.01993664580737036
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.15,
+    "peak_force": 17.389
+   }
+  },
+  {
+   "i": 187,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 1.1594,
+    "along_mm": 1.1594,
+    "across_mm": 0.0145,
+    "height_mm": -1.7564,
+    "tilt_deg": 0.897,
+    "rib_err_deg": -0.379,
+    "pushed_mm": 24.038,
+    "peak_force": 19.318,
+    "grasp": {
+     "rel_pos": [
+      0.001039346833104482,
+      5.397499257476147e-06,
+      0.10105365181213959
+     ],
+     "rel_quat": [
+      -0.005784567427528419,
+      -0.7072704019510515,
+      0.7068970036726641,
+      0.005634137226046864
+     ],
+     "fingers": [
+      0.01993660621475833,
+      0.01993506188158717
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.85,
+    "peak_force": 24.061
+   }
+  },
+  {
+   "i": 188,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 2.0408,
+    "along_mm": -2.0408,
+    "across_mm": -0.0102,
+    "height_mm": 1.694,
+    "tilt_deg": 0.8,
+    "rib_err_deg": 0.327,
+    "pushed_mm": 23.559,
+    "peak_force": 21.054,
+    "grasp": {
+     "rel_pos": [
+      -0.0019390499412399332,
+      1.1913464637443295e-05,
+      0.10438799154313168
+     ],
+     "rel_quat": [
+      -0.005183339556298989,
+      -0.7074053711729082,
+      -0.7067704169879042,
+      -0.005133370969101859
+     ],
+     "fingers": [
+      0.0199318519847564,
+      0.019935223097011113
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.4,
+    "peak_force": 14.295
+   }
+  },
+  {
+   "i": 189,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.0248,
+    "along_mm": -0.0165,
+    "across_mm": -0.0185,
+    "height_mm": 2.1756,
+    "tilt_deg": 0.802,
+    "rib_err_deg": 0.403,
+    "pushed_mm": 19.539,
+    "peak_force": 20.312,
+    "grasp": {
+     "rel_pos": [
+      7.384259561971951e-05,
+      1.1511728471230771e-05,
+      0.10486788458189532
+     ],
+     "rel_quat": [
+      -0.005233460966457892,
+      -0.7071150255103157,
+      -0.707060299908169,
+      -0.005165643970264892
+     ],
+     "fingers": [
+      0.019933539192939904,
+      0.019936115421172317
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.1,
+    "peak_force": 19.528
+   }
+  },
+  {
+   "i": 190,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 1.8912,
+    "along_mm": 1.8911,
+    "across_mm": 0.0185,
+    "height_mm": -1.3972,
+    "tilt_deg": 0.85,
+    "rib_err_deg": -0.275,
+    "pushed_mm": 24.917,
+    "peak_force": 19.514,
+    "grasp": {
+     "rel_pos": [
+      0.001774638681542583,
+      5.5355730507143455e-06,
+      0.10140852694221154
+     ],
+     "rel_quat": [
+      -0.005459686459227819,
+      -0.7071719730213346,
+      0.7070003458649077,
+      0.005338852290432069
+     ],
+     "fingers": [
+      0.019936076713442753,
+      0.019934268016246065
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.15,
+    "peak_force": 19.481
+   }
+  },
+  {
+   "i": 191,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 1.7578,
+    "along_mm": 1.7576,
+    "across_mm": 0.0214,
+    "height_mm": -1.8318,
+    "tilt_deg": 0.946,
+    "rib_err_deg": -0.378,
+    "pushed_mm": 24.673,
+    "peak_force": 19.471,
+    "grasp": {
+     "rel_pos": [
+      0.0016368341053299748,
+      4.907065746808482e-06,
+      0.10097436280286662
+     ],
+     "rel_quat": [
+      -0.0060824194558908775,
+      -0.7071862425564487,
+      0.7069761449752776,
+      0.005945834537583126
+     ],
+     "fingers": [
+      0.019936075889067092,
+      0.019933920899563994
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.3,
+    "peak_force": 22.133
+   }
+  },
+  {
+   "i": 192,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 96,
+    "time_s": 4.8,
+    "offset_mm": 0.1508,
+    "along_mm": -0.1498,
+    "across_mm": -0.0173,
+    "height_mm": 0.8185,
+    "tilt_deg": 0.749,
+    "rib_err_deg": 0.418,
+    "pushed_mm": 20.33,
+    "peak_force": 20.393,
+    "grasp": {
+     "rel_pos": [
+      -6.131718559309205e-05,
+      1.4468510248739319e-05,
+      0.10351108030938472
+     ],
+     "rel_quat": [
+      -0.004869486447697857,
+      -0.7076371680371949,
+      -0.706543099050579,
+      -0.004772389133215824
+     ],
+     "fingers": [
+      0.019934957698056782,
+      0.01993731101801309
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 7.25,
+    "peak_force": 20.246
+   }
+  },
+  {
+   "i": 193,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.1692,
+    "along_mm": -0.1679,
+    "across_mm": -0.0209,
+    "height_mm": 2.0508,
+    "tilt_deg": 0.704,
+    "rib_err_deg": 0.421,
+    "pushed_mm": 20.4,
+    "peak_force": 19.723,
+    "grasp": {
+     "rel_pos": [
+      -5.990564266487283e-05,
+      -2.3004398965749417e-05,
+      0.10474895299025874
+     ],
+     "rel_quat": [
+      -0.0044170524817476195,
+      -0.7077280351804652,
+      -0.7064553347640935,
+      -0.0047305232611092535
+     ],
+     "fingers": [
+      0.01993401925784635,
+      0.019938565981959082
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.2,
+    "peak_force": 15.757
+   }
+  },
+  {
+   "i": 194,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.1771,
+    "along_mm": 0.176,
+    "across_mm": -0.0194,
+    "height_mm": 1.6879,
+    "tilt_deg": 0.665,
+    "rib_err_deg": 0.33,
+    "pushed_mm": 20.54,
+    "peak_force": 19.816,
+    "grasp": {
+     "rel_pos": [
+      0.00028029494948738417,
+      1.1668706971835909e-05,
+      0.10438702425362763
+     ],
+     "rel_quat": [
+      -0.004380846580891074,
+      -0.7074935755508167,
+      -0.7066934047727021,
+      -0.004252103987569085
+     ],
+     "fingers": [
+      0.0199326138507851,
+      0.01993502806063791
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.5,
+    "peak_force": 14.715
+   }
+  },
+  {
+   "i": 195,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.2259,
+    "along_mm": -0.2253,
+    "across_mm": -0.0164,
+    "height_mm": 2.4116,
+    "tilt_deg": 0.903,
+    "rib_err_deg": 0.318,
+    "pushed_mm": 17.384,
+    "peak_force": 20.405,
+    "grasp": {
+     "rel_pos": [
+      -0.00012468282871437906,
+      1.512490662231238e-05,
+      0.10510826519730777
+     ],
+     "rel_quat": [
+      -0.005853751267617522,
+      -0.7074932243517896,
+      -0.7066724980395008,
+      -0.005749052705929387
+     ],
+     "fingers": [
+      0.019933507701935832,
+      0.019935414747265505
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.35,
+    "peak_force": 17.71
+   }
+  },
+  {
+   "i": 196,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.7197,
+    "along_mm": 0.7193,
+    "across_mm": -0.0229,
+    "height_mm": 1.5687,
+    "tilt_deg": 0.668,
+    "rib_err_deg": 0.449,
+    "pushed_mm": 20.91,
+    "peak_force": 19.771,
+    "grasp": {
+     "rel_pos": [
+      0.0008243918832558631,
+      6.654588575997714e-07,
+      0.1042691913980356
+     ],
+     "rel_quat": [
+      -0.004566067211067444,
+      -0.7076824832601883,
+      -0.7065035627545801,
+      -0.00416770104521937
+     ],
+     "fingers": [
+      0.019935228722995985,
+      0.019937946119752758
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.15,
+    "peak_force": 17.44
+   }
+  },
+  {
+   "i": 197,
+   "tester": "TA",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.5227,
+    "along_mm": -0.5225,
+    "across_mm": -0.0146,
+    "height_mm": 0.8854,
+    "tilt_deg": 0.871,
+    "rib_err_deg": 0.354,
+    "pushed_mm": 25.143,
+    "peak_force": 19.922,
+    "grasp": {
+     "rel_pos": [
+      -0.0004268857182324172,
+      9.55973007805379e-06,
+      0.1035798010164137
+     ],
+     "rel_quat": [
+      -0.005527047631423541,
+      -0.7072202047441151,
+      -0.706949533619863,
+      -0.005602736905068802
+     ],
+     "fingers": [
+      0.019932344028515292,
+      0.019935031765306074
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.25,
+    "peak_force": 18.563
+   }
+  },
+  {
+   "i": 198,
+   "tester": "TB",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 99,
+    "time_s": 4.95,
+    "offset_mm": 1.1949,
+    "along_mm": 1.1948,
+    "across_mm": 0.013,
+    "height_mm": 0.0493,
+    "tilt_deg": 0.911,
+    "rib_err_deg": -0.307,
+    "pushed_mm": 24.985,
+    "peak_force": 19.425,
+    "grasp": {
+     "rel_pos": [
+      0.0010889680378650477,
+      4.958488471898218e-06,
+      0.10285519489613788
+     ],
+     "rel_quat": [
+      -0.005881120972101781,
+      -0.7071802955872396,
+      0.7069853661540763,
+      0.005756213446482754
+     ],
+     "fingers": [
+      0.019935675575358188,
+      0.01993422675513583
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.35,
+    "peak_force": 17.565
+   }
+  },
+  {
+   "i": 199,
+   "tester": "TC",
+   "actor": {
+    "success": true,
+    "failure": null,
+    "held": true,
+    "right_way": true,
+    "steps": 95,
+    "time_s": 4.75,
+    "offset_mm": 0.1355,
+    "along_mm": -0.1344,
+    "across_mm": -0.0175,
+    "height_mm": 2.6509,
+    "tilt_deg": 0.932,
+    "rib_err_deg": 0.307,
+    "pushed_mm": 19.207,
+    "peak_force": 20.242,
+    "grasp": {
+     "rel_pos": [
+      -3.571899039976125e-05,
+      8.876498652659886e-06,
+      0.10534150270277814
+     ],
+     "rel_quat": [
+      -0.006028380688123843,
+      -0.7075710666814197,
+      -0.7065914252432852,
+      -0.005949957500703794
+     ],
+     "fingers": [
+      0.019933463274476995,
+      0.01993578024141242
+     ]
+    }
+   },
+   "insert_policy": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "time_s": 6.5,
+    "peak_force": 19.124
+   }
+  }
+ ]
+}

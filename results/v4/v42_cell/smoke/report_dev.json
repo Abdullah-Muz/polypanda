@@ -1,0 +1,354 @@
+{
+ "integrity": {
+  "problems": [
+   "fair: not run from a clean tree",
+   "v42_seed0: not run from a clean tree"
+  ],
+  "notes": [
+   "v42_seed0: NON-BINDING stand-ins {'pick': 'script', 'unload': 'compliant', 'present': 'script'}"
+  ]
+ },
+ "C1": {
+  "seed0": {
+   "shifts": [
+    4
+   ],
+   "v42": 59.84,
+   "fair": 60.22,
+   "change_pct": -0.6,
+   "met": false,
+   "shifts_above": "0 of 1"
+  },
+  "seed1": "PENDING",
+  "seed2": "PENDING"
+ },
+ "C2": {
+  "seed0": {
+   "shifts": [
+    4
+   ],
+   "v42": 0,
+   "fair": 0,
+   "met": true
+  },
+  "seed1": "PENDING",
+  "seed2": "PENDING"
+ },
+ "C3": {
+  "fair": {
+   "judged": 6,
+   "modules": 6,
+   "escapes": 0,
+   "false_rejects": 0,
+   "false_rejects_by_reason": {},
+   "sort_correct_rate": 1.0,
+   "not_sorted": 0,
+   "not_tested": 0,
+   "not_tested_by_reason": {},
+   "operator_interventions": 0,
+   "failures_by_stage": {},
+   "nest_force": {
+    "insertion": {
+     "n": 5,
+     "median": 9.7,
+     "p90": 10.7,
+     "max": 10.8,
+     "over_30n": 0,
+     "over_50n": 0
+    },
+    "unload_2ms": {
+     "n": 5,
+     "median": 10.4,
+     "p90": 18.0,
+     "max": 21.9,
+     "over_30n": 0,
+     "over_50n": 0
+    }
+   },
+   "tray_force": {
+    "n": 5,
+    "median": 8.2,
+    "p90": 18.6,
+    "max": 25.2,
+    "over_30n": 0,
+    "over_50n": 0
+   },
+   "robot_time_per_job": {
+    "pick": {
+     "jobs": 6,
+     "median_s": 6.88,
+     "total_s": 38.9,
+     "per_judged_s": 6.48
+    },
+    "insertion": {
+     "jobs": 5,
+     "median_s": 12.4,
+     "total_s": 63.5,
+     "per_judged_s": 10.58
+    },
+    "door": {
+     "jobs": 11,
+     "median_s": 7.7,
+     "total_s": 71.0,
+     "per_judged_s": 11.83
+    },
+    "unload": {
+     "jobs": 5,
+     "median_s": 5.95,
+     "total_s": 32.0,
+     "per_judged_s": 5.33
+    },
+    "present": {
+     "jobs": 5,
+     "median_s": 4.85,
+     "total_s": 22.2,
+     "per_judged_s": 3.7
+    },
+    "place": {
+     "jobs": 6,
+     "median_s": 7.97,
+     "total_s": 44.9,
+     "per_judged_s": 7.48
+    }
+   },
+   "activity_total_s": {
+    "close": 27.5,
+    "drive": 43.5,
+    "fetch": 64.6,
+    "insert": 63.5,
+    "open": 43.5,
+    "sort": 59.6,
+    "unload": 31.9,
+    "vision": 23.5
+   },
+   "utilization_mean": 0.2091,
+   "utilization_by_tester": {
+    "TA": 0.1255,
+    "TB": 0.251,
+    "TC": 0.2509
+   },
+   "doors": {
+    "moves": 11,
+    "failed": 0,
+    "slams": 0,
+    "peak_force": {
+     "drawer/close": [
+      3.45,
+      3.47
+     ],
+     "drawer/open": [
+      11.78,
+      26.27
+     ],
+     "lid/close": [
+      7.93,
+      7.93
+     ],
+     "lid/open": [
+      11.95,
+      17.05
+     ],
+     "pneumatic/close": [
+      null,
+      null
+     ],
+     "pneumatic/open": [
+      null,
+      null
+     ]
+    }
+   },
+   "learned_skills": {},
+   "lead_time_median_s": [
+    146.23
+   ],
+   "insertion_first_try_rate": 1.0
+  },
+  "v42_seed0": {
+   "judged": 5,
+   "modules": 6,
+   "escapes": 0,
+   "false_rejects": 0,
+   "false_rejects_by_reason": {},
+   "sort_correct_rate": 1.0,
+   "not_sorted": 1,
+   "not_tested": 0,
+   "not_tested_by_reason": {},
+   "operator_interventions": 1,
+   "failures_by_stage": {
+    "sort_pass_tray": 1
+   },
+   "nest_force": {
+    "insertion": {
+     "n": 5,
+     "median": 13.5,
+     "p90": 14.1,
+     "max": 14.3,
+     "over_30n": 0,
+     "over_50n": 0
+    },
+    "unload_2ms": {
+     "n": 5,
+     "median": 4.9,
+     "p90": 13.7,
+     "max": 14.3,
+     "over_30n": 0,
+     "over_50n": 0
+    }
+   },
+   "tray_force": {
+    "n": 5,
+    "median": 19.7,
+    "p90": 26.5,
+    "max": 29.4,
+    "over_30n": 0,
+    "over_50n": 0
+   },
+   "robot_time_per_job": {
+    "pick": {
+     "jobs": 6,
+     "median_s": 6.85,
+     "total_s": 39.1,
+     "per_judged_s": 7.82
+    },
+    "insertion": {
+     "jobs": 5,
+     "median_s": 7.7,
+     "total_s": 37.7,
+     "per_judged_s": 7.54
+    },
+    "door": {
+     "jobs": 11,
+     "median_s": 3.95,
+     "total_s": 40.0,
+     "per_judged_s": 8.0
+    },
+    "unload": {
+     "jobs": 5,
+     "median_s": 5.95,
+     "total_s": 32.0,
+     "per_judged_s": 6.4
+    },
+    "present": {
+     "jobs": 5,
+     "median_s": 4.85,
+     "total_s": 22.2,
+     "per_judged_s": 4.44
+    },
+    "place": {
+     "jobs": 6,
+     "median_s": 5.95,
+     "total_s": 44.2,
+     "per_judged_s": 8.84
+    }
+   },
+   "activity_total_s": {
+    "close": 17.0,
+    "drive": 43.4,
+    "fetch": 64.2,
+    "insert": 37.7,
+    "open": 22.9,
+    "sort": 59.0,
+    "unload": 32.0,
+    "vision": 23.5
+   },
+   "utilization_mean": 0.2494,
+   "utilization_by_tester": {
+    "TA": 0.1496,
+    "TB": 0.2994,
+    "TC": 0.2993
+   },
+   "doors": {
+    "moves": 11,
+    "failed": 0,
+    "slams": 2,
+    "peak_force": {
+     "drawer/close": [
+      15.98,
+      17.03
+     ],
+     "drawer/open": [
+      166.27,
+      239.01
+     ],
+     "lid/close": [
+      57.3,
+      57.3
+     ],
+     "lid/open": [
+      55.03,
+      71.74
+     ],
+     "pneumatic/close": [
+      null,
+      null
+     ],
+     "pneumatic/open": [
+      null,
+      null
+     ]
+    }
+   },
+   "learned_skills": {
+    "insertion": {
+     "success": 5,
+     "failures": {}
+    },
+    "place": {
+     "success": 5,
+     "failures": {
+      "not_released": 1
+     }
+    }
+   },
+   "lead_time_median_s": [
+    121.43
+   ],
+   "insertion_first_try_rate": 1.0
+  }
+ },
+ "C4": {
+  "seed0": "PENDING",
+  "seed1": "PENDING",
+  "seed2": "PENDING"
+ },
+ "C5": {
+  "seed0": {
+   "pick": "PENDING",
+   "unload": "PENDING",
+   "present": "PENDING",
+   "place": "PENDING"
+  },
+  "seed1": {
+   "pick": "PENDING",
+   "unload": "PENDING",
+   "present": "PENDING",
+   "place": "PENDING"
+  },
+  "seed2": {
+   "pick": "PENDING",
+   "unload": "PENDING",
+   "present": "PENDING",
+   "place": "PENDING"
+  }
+ },
+ "pending": [
+  "v42_seed1",
+  "v42_seed2",
+  "v41style_seed0",
+  "v41style_seed1",
+  "v41style_seed2",
+  "loo_pick_seed0",
+  "loo_pick_seed1",
+  "loo_pick_seed2",
+  "loo_unload_seed0",
+  "loo_unload_seed1",
+  "loo_unload_seed2",
+  "loo_present_seed0",
+  "loo_present_seed1",
+  "loo_present_seed2",
+  "loo_place_seed0",
+  "loo_place_seed1",
+  "loo_place_seed2"
+ ]
+}

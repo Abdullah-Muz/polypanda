@@ -1,0 +1,84 @@
+# probes/ur3_step_count.py, 2026-12-10 11:06:19
+== round 2 seed 0: validation (60 training-stream episodes)
+  0.6M  3/60  drawer  0/14  over 50 N 3  failures {'damage': 3, 'not_held': 54}
+  0.7M 18/60  drawer  0/14  over 50 N 11  failures {'damage': 11, 'not_held': 31}
+  0.8M 37/60  drawer  4/14  over 50 N 10  failures {'cocked': 3, 'damage': 10, 'not_held': 10}
+  0.9M 46/60  drawer  6/14  over 50 N 6  failures {'damage': 6, 'not_held': 8}
+  1.0M 51/60  drawer  5/14  over 50 N 4  failures {'cocked': 2, 'damage': 4, 'jammed': 1, 'not_held': 2}
+  1.1M 53/60  drawer 10/14  over 50 N 6  failures {'damage': 6, 'not_held': 1}
+  1.2M 60/60  drawer 14/14  over 50 N 0  failures {}
+  1.3M 50/60  drawer  9/14  over 50 N 7  failures {'damage': 7, 'jammed': 3}
+  1.4M 54/60  drawer 12/14  over 50 N 2  failures {'cocked': 4, 'damage': 2}
+  1.5M 59/60  drawer 14/14  over 50 N 1  failures {'damage': 1}
+  1.6M 60/60  drawer 14/14  over 50 N 0  failures {}
+  1.7M 56/60  drawer 12/14  over 50 N 2  failures {'cocked': 1, 'damage': 2, 'not_lifted': 1}
+  1.8M 44/60  drawer  6/14  over 50 N 5  failures {'cocked': 11, 'damage': 5}
+  1.9M 58/60  drawer 12/14  over 50 N 0  failures {'cocked': 2}
+  2.0M 60/60  drawer 14/14  over 50 N 0  failures {}
+== round 2 seed 0: curriculum (hover starts' rate, carry starts' rate), every ~100k
+  0.71M high 0.192 m  hover 0.48  carry 0.15
+  0.80M high 0.300 m  hover 0.59  carry 0.58
+  0.91M high 0.300 m  hover 0.57  carry 0.47
+  1.00M high 0.300 m  hover 0.73  carry 0.48
+  1.10M high 0.300 m  hover 0.67  carry 0.62
+  1.21M high 0.300 m  hover 0.67  carry 0.61
+  1.31M high 0.300 m  hover 0.79  carry 0.62
+  1.41M high 0.300 m  hover 0.71  carry 0.57
+  1.50M high 0.300 m  hover 0.85  carry 0.65
+  1.61M high 0.300 m  hover 0.84  carry 0.62
+  1.70M high 0.300 m  hover 0.85  carry 0.68
+  1.80M high 0.300 m  hover 0.79  carry 0.79
+  1.91M high 0.300 m  hover 0.81  carry 0.90
+== round 2 seed 0: PPO per update (target_kl 0.02: an update stops at a batch KL over 0.03)
+  0.0-0.5M: approx_kl median 0.0136 p90 0.0159 max 0.0182; clip_fraction median 0.153
+  0.5-1.0M: approx_kl median 0.0149 p90 0.0166 max 0.0190; clip_fraction median 0.169
+  1.0-1.5M: approx_kl median 0.0157 p90 0.0184 max 0.0299; clip_fraction median 0.186
+  1.5-2.0M: approx_kl median 0.0171 p90 0.0198 max 0.0230; clip_fraction median 0.199
+== round 2 seed 1: validation (60 training-stream episodes)
+  0.6M  0/60  drawer  0/14  over 50 N 0  failures {'not_held': 60}
+  0.7M 16/60  drawer  0/14  over 50 N 8  failures {'cocked': 1, 'damage': 8, 'not_held': 35}
+  0.8M 28/60  drawer  2/14  over 50 N 9  failures {'damage': 9, 'not_held': 23}
+  0.9M 32/60  drawer  0/14  over 50 N 2  failures {'damage': 2, 'not_held': 26}
+  1.0M 44/60  drawer  1/14  over 50 N 0  failures {'knocked': 1, 'not_held': 14, 'not_lifted': 1}
+  1.1M 41/60  drawer  0/14  over 50 N 0  failures {'knocked': 5, 'not_held': 13, 'not_lifted': 1}
+  1.2M 43/60  drawer  2/14  over 50 N 4  failures {'damage': 4, 'jammed': 1, 'not_held': 12}
+  1.3M 48/60  drawer  7/14  over 50 N 5  failures {'damage': 5, 'jammed': 1, 'not_held': 6}
+  1.4M 43/60  drawer  4/14  over 50 N 6  failures {'cocked': 3, 'damage': 6, 'jammed': 1, 'not_held': 7}
+  1.5M 54/60  drawer  9/14  over 50 N 3  failures {'damage': 3, 'not_held': 3}
+  1.6M 49/60  drawer 10/14  over 50 N 5  failures {'damage': 5, 'not_held': 6}
+  1.7M 51/60  drawer  6/14  over 50 N 2  failures {'damage': 2, 'knocked': 2, 'not_held': 5}
+  1.8M 54/60  drawer 11/14  over 50 N 3  failures {'damage': 3, 'not_held': 3}
+  1.9M 55/60  drawer  9/14  over 50 N 0  failures {'not_held': 5}
+  2.0M 49/60  drawer  7/14  over 50 N 0  failures {'cocked': 1, 'not_held': 10}
+== round 2 seed 1: curriculum (hover starts' rate, carry starts' rate), every ~100k
+  0.71M high 0.192 m  hover 0.50  carry 0.23
+  0.81M high 0.300 m  hover 0.53  carry 0.47
+  0.91M high 0.300 m  hover 0.51  carry 0.36
+  1.01M high 0.300 m  hover 0.60  carry 0.38
+  1.11M high 0.300 m  hover 0.59  carry 0.61
+  1.21M high 0.300 m  hover 0.58  carry 0.50
+  1.30M high 0.300 m  hover 0.70  carry 0.65
+  1.41M high 0.300 m  hover 0.72  carry 0.56
+  1.50M high 0.300 m  hover 0.76  carry 0.88
+  1.60M high 0.300 m  hover 0.75  carry 0.69
+  1.70M high 0.300 m  hover 0.72  carry 0.76
+  1.81M high 0.300 m  hover 0.77  carry 0.81
+  1.91M high 0.300 m  hover 0.83  carry 0.82
+  2.00M high 0.300 m  hover 0.83  carry 0.81
+== round 2 seed 1: PPO per update (target_kl 0.02: an update stops at a batch KL over 0.03)
+  0.0-0.5M: approx_kl median 0.0131 p90 0.0154 max 0.0175; clip_fraction median 0.147
+  0.5-1.0M: approx_kl median 0.0157 p90 0.0176 max 0.0195; clip_fraction median 0.176
+  1.0-1.5M: approx_kl median 0.0158 p90 0.0183 max 0.0237; clip_fraction median 0.183
+  1.5-2.0M: approx_kl median 0.0173 p90 0.0206 max 0.0267; clip_fraction median 0.201
+== a linear decay from 1e-4 to 0 over 3M: lr x steps 1.50 (round 2's 2M: 2.00)
+   round 2's lr x steps at 0.8M is reached at 0.95M
+   round 2's lr x steps at 1.2M is reached at 1.66M
+   round 2's lr x steps at 1.5M is reached at 3.00M
+   round 2's lr x steps at 1.9M is reached at never
+   round 2's lr x steps at 2.0M is reached at never
+== a linear decay from 1e-4 to 0 over 4M: lr x steps 2.00 (round 2's 2M: 2.00)
+   round 2's lr x steps at 0.8M is reached at 0.90M
+   round 2's lr x steps at 1.2M is reached at 1.47M
+   round 2's lr x steps at 1.5M is reached at 2.00M
+   round 2's lr x steps at 1.9M is reached at 3.11M
+   round 2's lr x steps at 2.0M is reached at 4.00M

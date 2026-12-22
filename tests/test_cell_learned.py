@@ -161,7 +161,7 @@ def test_the_learned_insertion_by_name_is_the_final_checkpoint():
 
 
 def test_the_learned_cell_names_the_locked_runs():
-    cell = learned_cell(2)
+    cell = learned_cell(2, skills=("door", "insertion"))      # (v4.1's two)
     assert cell == {"door": "run:runs/door_v3_ppo_r3_seed2@final",
                     "insertion": "run:runs/insertion_ppo_r2_seed2@final"}
     with pytest.raises(ValueError):

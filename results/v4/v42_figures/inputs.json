@@ -1,0 +1,121 @@
+{
+  "what": "The inputs of scripts/plot_v42_writeup.py, each with its sha256 and where it was copied from. The script refuses to plot if any listed file is missing or differs. Copies of files committed on other branches are byte-identical (git show <commit>:<path>); copies of scratch-only files are taken as they were on 2026-12-10.",
+  "inputs": {
+    "results/v4/v42_unload_r2/dev_seed0.json": {
+      "sha256": "baef7c577e8992145f9803655468826f93c422a6d2ac5a7c6b7dc6d2416c71bc",
+      "source": "v42-unload-r2 f611456:results/v4/v42_unload_r2/dev_seed0.json"
+    },
+    "results/v4/v42_unload_r2/dev_seed1.json": {
+      "sha256": "25ccd938426ca3f4b12dcca5baad70dde1c498f908cf1dc1f1bc31133ef4512b",
+      "source": "v42-unload-r2 f611456:results/v4/v42_unload_r2/dev_seed1.json"
+    },
+    "results/v4/v42_unload_r2/dev_seed2.json": {
+      "sha256": "e7da2775026a209c8fea68a107abb69320a2b39c877653a9968416b1dc8a4803",
+      "source": "v42-unload-r2 f611456:results/v4/v42_unload_r2/dev_seed2.json"
+    },
+    "results/v4/v42_unload_r2/seed0_validation_cells.jsonl": {
+      "sha256": "9fd8f0bb854cc99941f1742f726b2d71877e2ea26726b480f28a07570638aaa8",
+      "source": "v42-unload-r2 f611456:results/v4/v42_unload_r2/seed0_validation_cells.jsonl"
+    },
+    "results/v4/v42_unload_r2/seed1_validation_cells.jsonl": {
+      "sha256": "a90100ed254876e77157a9a47eb010943534f29c030ec37e7b63cdd317774f81",
+      "source": "v42-unload-r2 f611456:results/v4/v42_unload_r2/seed1_validation_cells.jsonl"
+    },
+    "results/v4/v42_unload_r2/seed2_validation_cells.jsonl": {
+      "sha256": "5b97fca1fac3f2e382cda518d3c770d03184b2233590d1b629eb6d3351cc9732",
+      "source": "v42-unload-r2 f611456:results/v4/v42_unload_r2/seed2_validation_cells.jsonl"
+    },
+    "results/v4/v42_figures/scratch_copies/v42_unload_r2_seed0.log": {
+      "sha256": "ee5d3be902e97f009e7b0ed43965893587c1ea69594d87761c466c2b7f751cbe",
+      "source": "scratch only: ~/scratch/logs/v42_unload_r2/seed0.log, the training log of runs/cell_unload_r2_seed0 (git 468545b)"
+    },
+    "results/v4/v42_figures/scratch_copies/v42_unload_r2_seed1.log": {
+      "sha256": "b5215fff24f1fbe240a4fa4b81781cfe5c274e309eff199284c7ab59d28d31d8",
+      "source": "scratch only: ~/scratch/logs/v42_unload_r2/seed1.log, the training log of runs/cell_unload_r2_seed1 (git 468545b)"
+    },
+    "results/v4/v42_figures/scratch_copies/v42_unload_r2_seed2.log": {
+      "sha256": "53bd9fb49da1f7255d3b9c99fd79c00f5507959c9ed2f10ee354f614d45c3193",
+      "source": "scratch only: ~/scratch/logs/v42_unload_r2/seed2.log, the training log of the relaunched runs/cell_unload_r2_seed2 (git 0713235; the killed first run's log is not used)"
+    },
+    "results/v4/v42_cell/place_gap/judge_seeds01.json": {
+      "sha256": "a21ce4a1d378b4377db3f686f8d91e7f6ee0dec47ba35ba828513aa882a8a3ca",
+      "source": "v42-cell 50d5bc4:results/v4/v42_cell/place_gap/judge_seeds01.json"
+    },
+    "results/v4/v42_cell/place_gap/judge_C_seeds01.json": {
+      "sha256": "e723b069a4b26aa0256db135efe228a55c21cb3acdd6021b8a743692bebb0894",
+      "source": "v42-cell 50d5bc4:results/v4/v42_cell/place_gap/judge_C_seeds01.json"
+    },
+    "results/v4/v42_cell/place_gap/judge_seed2.json": {
+      "sha256": "830247e1fc357c5eb6ae712067b2502357242789529e31efbba7db4083c1836f",
+      "source": "v42-cell 50d5bc4:results/v4/v42_cell/place_gap/judge_seed2.json"
+    },
+    "results/v4/v42_cell/place_gap/judge_C_seed2.json": {
+      "sha256": "1d7d04abc5974039d6d6f8902bc3da899795c5d152669a0bd356af22668107cc",
+      "source": "v42-cell 50d5bc4:results/v4/v42_cell/place_gap/judge_C_seed2.json"
+    },
+    "results/v4/v42_cell/place_gap/describe_EIC_seeds01.json": {
+      "sha256": "0a32f09ea33c0599e939f45a6df6ae9b60c648645c3cdc5d2c0dd072854c51aa",
+      "source": "v42-cell 50d5bc4:results/v4/v42_cell/place_gap/describe_EIC_seeds01.json"
+    },
+    "results/v4/v42_cell/place_gap/describe_EIC_seeds2.json": {
+      "sha256": "d159588497cccab67430b059b598821dd511262307033113f3908565953a83a5",
+      "source": "v42-cell 50d5bc4:results/v4/v42_cell/place_gap/describe_EIC_seeds2.json"
+    },
+    "results/v4/v42_unload_r2/seed0_curriculum.jsonl": {
+      "sha256": "639fde74a124706253b8909173dea8900d1455a1eae2aa30f544ad10aa162dcd",
+      "source": "v42-unload-r2 976a72e:results/v4/v42_unload_r2/seed0_curriculum.jsonl"
+    },
+    "results/v4/v42_unload_r2/seed1_curriculum.jsonl": {
+      "sha256": "4aa81209576fb898f7a4acfa2a6c2c1c95889615ef979d3cce308cc761709383",
+      "source": "v42-unload-r2 976a72e:results/v4/v42_unload_r2/seed1_curriculum.jsonl"
+    },
+    "results/v4/v42_unload_r2/seed2_curriculum.jsonl": {
+      "sha256": "032599c37e57fdcf72f81d376b3489a4d5b51d12d192d78f976a4b5bc6ec37c0",
+      "source": "v42-unload-r2 976a72e:results/v4/v42_unload_r2/seed2_curriculum.jsonl"
+    },
+    "results/v4/v42_unload_r3/r3b_pilot_validation_cells.jsonl": {
+      "sha256": "c13cf09b24599bb9c57cfccbf8501faa935f782a2c18e4d58ad9485f27b3f2de",
+      "source": "v42-unload-r2 049f66c:results/v4/v42_unload_r3/r3b_pilot_validation_cells.jsonl"
+    },
+    "results/v4/v42_unload_r3/r3b_pilot_curriculum.jsonl": {
+      "sha256": "2015743728633d9b3fa527aeabb9eb7f5a37986c7ce6529d3f42f6336db43f39",
+      "source": "v42-unload-r2 049f66c:results/v4/v42_unload_r3/r3b_pilot_curriculum.jsonl"
+    },
+    "results/v4/v42_unload_r3/r3b2_pilot_validation_cells.jsonl": {
+      "sha256": "d2da835746be87c314d80a1e98570746f4fdc07aa348a00275fd7d44f93e0ed1",
+      "source": "v42-unload-r2 049f66c:results/v4/v42_unload_r3/r3b2_pilot_validation_cells.jsonl"
+    },
+    "results/v4/v42_unload_r3/r3b2_pilot_curriculum.jsonl": {
+      "sha256": "03ad5a89f7583527d9656e5b5f3546efd56913c4171f1f4f51e0ee3f3e0beadf",
+      "source": "v42-unload-r2 049f66c:results/v4/v42_unload_r3/r3b2_pilot_curriculum.jsonl"
+    },
+    "results/v4/v42_unload_r3/r3b_pilot_probe_A.json": {
+      "sha256": "93d992ccafdbfc3d81443437dc450dd4d8765dc0bf4e531b9523b9b502d639b7",
+      "source": "v42-unload-r2 049f66c:results/v4/v42_unload_r3/r3b_pilot_probe_A.json"
+    },
+    "results/v4/v42_unload_r3/r3b_pilot_probe_B.json": {
+      "sha256": "6c589a69ebb6342006fcbbe2c93974ae169a07f78f4e3cfd261cb599960673b6",
+      "source": "v42-unload-r2 049f66c:results/v4/v42_unload_r3/r3b_pilot_probe_B.json"
+    },
+    "results/v4/v42_unload_r3/r3b2_pilot_probe_A.json": {
+      "sha256": "9a0e3865b9d843ae0a30834e096f66574b825028ca4c23490ceb383b4bc07a9f",
+      "source": "v42-unload-r2 049f66c:results/v4/v42_unload_r3/r3b2_pilot_probe_A.json"
+    },
+    "results/v4/v42_unload_r3/r3b2_pilot_probe_B.json": {
+      "sha256": "348ca7af79358b726e9665553b80e13e2825a2d3191807d099dbe0b67126b6ba",
+      "source": "v42-unload-r2 049f66c:results/v4/v42_unload_r3/r3b2_pilot_probe_B.json"
+    },
+    "results/v4/v42_unload_r3/r3b2_pilot_gate.json": {
+      "sha256": "79419d1578e43a6f4c5869e84b0235bccb79cb085793325a0742d7bb95a590a4",
+      "source": "v42-unload-r2 049f66c:results/v4/v42_unload_r3/r3b2_pilot_gate.json"
+    },
+    "results/future/place_tolerance/summary.json": {
+      "sha256": "72fb882a5d15ec69edcf92a95ed1510b5cc958cf5d166abceff03c134a6d29d5",
+      "source": "future-place-tolerance 5de1669:results/future/place_tolerance/summary.json"
+    },
+    "results/v4/v42_cell/final/report.json": {
+      "sha256": "793673dc02d79a7f2b8abdb1a2d4932414ad7d538c45b0922b80880df94e78e5",
+      "source": "HEAD ed9c5c7:results/v4/v42_cell/final/report.json"
+    }
+  }
+}

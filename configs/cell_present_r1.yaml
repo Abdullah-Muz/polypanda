@@ -1,0 +1,69 @@
+# v4.2 present to the vision camera, development ROUND 1's env, AS PROPOSED (docs/v4_2_present_env.md
+# section 9; docs/v4_2_targets.md 4.4). Trained by configs/cell_present_ppo_r1.yaml. APPROVED by
+# the user on 2026-12-08 as proposed (targets 4.4); piloted in docs/v4_2_present_r1.md.
+# configs/cell_present_v1.yaml (the env as built) with two changes, both approved:
+# - fast_scripts on (the env's scripted presentation speed-matched: the fair script V1/V2 pair
+#   with; nothing the policy does depends on it);
+# - train_stretch on: the module's place in the hand widened to the stretch's (shifted up to 4 mm
+#   along the pads and in height, tilted up to 2 deg, the cell's belief moving with it) for
+#   TRAINING only, as the pick and the unload trained at the stretch camera; validation and the
+#   evaluation sets keep the variation below (the cell's).
+# Unchanged: the training pool (the speed-matched unload's hand-offs, seed 20261220), the action
+# layer and the capture interlock, the 8 s budget (judging the script and the policy alike), the
+# reward terms as built (their swing and turn shaping amended in the env's code on 2026-12-08:
+# along the joints' legal path, docs/v4_2_present_env.md section 11; the weights here unchanged),
+# judged by the geometric proxy in training and by the rendered rule with the premise in
+# validation and evaluation, torque scale 5, the proposed speed limits with the capture limit.
+variation:
+  handoff_pool: data/handoff/cell_present_handoffs_train_v1.json
+  hand_shift: 0.0
+  hand_tilt: 0.0
+  belief_follows: true
+
+action:
+  max_rot: 0.08
+  max_dz: 0.004
+  max_height: 0.008
+  capture_above: 0.0
+  interlock: true
+  interlock_uv: 1.0
+
+success:
+  budget_s: 8.0
+  front_min: 0.98
+  max_face_deg: 45.0
+  height_tol: 0.01
+  level_deg: 5.0
+
+reward:
+  success: 10.0
+  failure: 5.0
+  swing: 1.0
+  turn: 1.0
+  layout: 0.5
+  layout_cap: 2.0
+  time: 0.01
+  action: 0.001
+
+start:
+  settle_steps: 10
+
+horizon: 160
+judge: proxy
+grasp_torquescale: 5.0
+tray_walls: true
+n_bodies: 2
+dressing: true
+
+speed_limit:
+  hand_speed: 0.65
+  hand_accel: 3.0
+  reach_speed: 0.2
+  reach_height: 0.27
+  rail_speed: 0.8
+  rail_accel: 3.0
+  capture_speed: 0.02
+  capture_wait: 1.0
+
+fast_scripts: true
+train_stretch: true

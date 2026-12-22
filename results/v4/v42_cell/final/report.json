@@ -1,0 +1,9246 @@
+{
+ "integrity": {
+  "problems": [],
+  "notes": []
+ },
+ "C1": {
+  "seed0": {
+   "shifts": [
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006
+   ],
+   "v42": 63.66,
+   "fair": 54.75,
+   "v42_exact": 63.663547795890814,
+   "fair_exact": 54.74622842034321,
+   "change_pct": 16.3,
+   "met": true,
+   "shifts_above": "5 of 6"
+  },
+  "seed1": {
+   "shifts": [
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006
+   ],
+   "v42": 66.2,
+   "fair": 54.75,
+   "v42_exact": 66.20244222424058,
+   "fair_exact": 54.74622842034321,
+   "change_pct": 20.9,
+   "met": true,
+   "shifts_above": "6 of 6"
+  },
+  "seed2": {
+   "shifts": [
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006
+   ],
+   "v42": 66.23,
+   "fair": 54.75,
+   "v42_exact": 66.22905848927208,
+   "fair_exact": 54.74622842034321,
+   "change_pct": 21.0,
+   "met": true,
+   "shifts_above": "6 of 6"
+  }
+ },
+ "C2": {
+  "seed0": {
+   "shifts": [
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006
+   ],
+   "v42": 0,
+   "fair": 4,
+   "met": true,
+   "beside": {
+    "not_tested_verdict": {
+     "v42": 0,
+     "fair": 4
+    },
+    "never_tested": {
+     "v42": 11,
+     "fair": 4
+    }
+   }
+  },
+  "seed1": {
+   "shifts": [
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006
+   ],
+   "v42": 14,
+   "fair": 4,
+   "met": false,
+   "beside": {
+    "not_tested_verdict": {
+     "v42": 14,
+     "fair": 4
+    },
+    "never_tested": {
+     "v42": 14,
+     "fair": 4
+    }
+   }
+  },
+  "seed2": {
+   "shifts": [
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006
+   ],
+   "v42": 0,
+   "fair": 4,
+   "met": true,
+   "beside": {
+    "not_tested_verdict": {
+     "v42": 0,
+     "fair": 4
+    },
+    "never_tested": {
+     "v42": 11,
+     "fair": 4
+    }
+   }
+  }
+ },
+ "C3": {
+  "fair": {
+   "judged": 176,
+   "modules": 180,
+   "escapes": 0,
+   "false_rejects": 6,
+   "false_rejects_by_reason": {
+    "vision": 6
+   },
+   "sort_correct_rate": 0.9659,
+   "not_sorted": 0,
+   "not_tested": 4,
+   "not_tested_by_reason": {
+    "not_seated": 4
+   },
+   "operator_interventions": 0,
+   "operator_by_reason": {
+    "tray swap": 18
+   },
+   "failures_by_stage": {
+    "insert": 14
+   },
+   "pick_failures_by_tester": {
+    "pooled": {
+     "TA": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TB": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TC": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "unreadable": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     }
+    },
+    "total": {
+     "first_try_missed": 0,
+     "lost": 0,
+     "recovered": 0
+    },
+    "per_shift": {
+     "2001": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2002": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2003": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2004": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2005": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2006": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     }
+    },
+    "records_agree": true
+   },
+   "unreadable_picks": {
+    "pooled": {
+     "picked": 2,
+     "held": 2,
+     "failed": 0,
+     "first_try_missed": 0
+    },
+    "per_shift": {
+     "2001": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2002": {
+      "picked": 1,
+      "held": 1,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2003": {
+      "picked": 1,
+      "held": 1,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2004": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2005": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2006": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     }
+    }
+   },
+   "fail_bin_by_fill": {
+    "capacity": 4,
+    "fill_from": "recorded",
+    "pooled": {
+     "0": {
+      "places": 6,
+      "success": 6,
+      "landed": 6,
+      "set_down_by_slot": 0,
+      "mean_s": 4.42
+     },
+     "1": {
+      "places": 5,
+      "success": 5,
+      "landed": 5,
+      "set_down_by_slot": 0,
+      "mean_s": 3.88
+     },
+     "2": {
+      "places": 3,
+      "success": 3,
+      "landed": 3,
+      "set_down_by_slot": 0,
+      "mean_s": 4.42
+     },
+     "3": {
+      "places": 2,
+      "success": 2,
+      "landed": 2,
+      "set_down_by_slot": 0,
+      "mean_s": 5.53
+     }
+    },
+    "per_shift": {
+     "2001": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.5
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2002": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.5
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 3.15
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2003": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 3.15
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.5
+      },
+      "3": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.5
+      }
+     },
+     "2004": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2005": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "1": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2006": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "3": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.55
+      }
+     }
+    },
+    "empties_agree": true
+   },
+   "nest_force": {
+    "insertion": {
+     "n": 188,
+     "median": 16.8,
+     "p90": 22.2,
+     "max": 164.2,
+     "over_30n": 4,
+     "over_50n": 1
+    },
+    "unload_2ms": {
+     "n": 188,
+     "median": 10.4,
+     "p90": 28.5,
+     "max": 35.6,
+     "over_30n": 16,
+     "over_50n": 0
+    }
+   },
+   "tray_force": {
+    "n": 164,
+    "median": 9.1,
+    "p90": 17.4,
+    "max": 37.5,
+    "over_30n": 1,
+    "over_50n": 0
+   },
+   "handoff_error": {
+    "n": 180,
+    "median_mm": 0.57,
+    "p90_mm": 1.39,
+    "max_mm": 2.42,
+    "over_3mm": 0,
+    "by_bin_all": {
+     "0-1 mm": {
+      "places": 132,
+      "ok": 132
+     },
+     "1-2 mm": {
+      "places": 46,
+      "ok": 46
+     },
+     "2-3 mm": {
+      "places": 2,
+      "ok": 2
+     },
+     ">3 mm": {
+      "places": 0,
+      "ok": 0
+     }
+    },
+    "by_bin_trays": {
+     "0-1 mm": {
+      "places": 121,
+      "ok": 121
+     },
+     "1-2 mm": {
+      "places": 41,
+      "ok": 41
+     },
+     "2-3 mm": {
+      "places": 2,
+      "ok": 2
+     },
+     ">3 mm": {
+      "places": 0,
+      "ok": 0
+     }
+    }
+   },
+   "robot_time_per_job": {
+    "pick": {
+     "jobs": 180,
+     "median_s": 6.8,
+     "total_s": 1228.0,
+     "per_judged_s": 6.98
+    },
+    "insertion": {
+     "jobs": 188,
+     "median_s": 11.55,
+     "total_s": 2551.9,
+     "per_judged_s": 14.5
+    },
+    "door": {
+     "jobs": 284,
+     "median_s": 9.15,
+     "total_s": 1880.8,
+     "per_judged_s": 10.69
+    },
+    "unload": {
+     "jobs": 188,
+     "median_s": 5.5,
+     "total_s": 1076.4,
+     "per_judged_s": 6.12
+    },
+    "present": {
+     "jobs": 174,
+     "median_s": 4.85,
+     "total_s": 837.9,
+     "per_judged_s": 4.76
+    },
+    "place": {
+     "jobs": 180,
+     "median_s": 7.95,
+     "total_s": 1427.3,
+     "per_judged_s": 8.11
+    }
+   },
+   "activity_total_s": {
+    "close": 946.5,
+    "drive": 1408.7,
+    "fetch": 1935.4,
+    "insert": 2552.0,
+    "open": 934.4,
+    "rework": 56.9,
+    "sort": 1733.5,
+    "unjam": 54.1,
+    "unload": 998.0,
+    "vision": 881.4,
+    "wait": 27.3
+   },
+   "utilization_mean": 0.2262,
+   "utilization_by_tester": {
+    "TA": 0.3197,
+    "TB": 0.0234,
+    "TC": 0.3355
+   },
+   "doors": {
+    "moves": 284,
+    "failed": 0,
+    "slams": 0,
+    "peak_force": {
+     "drawer/close": [
+      2.45,
+      2.9
+     ],
+     "drawer/open": [
+      14.62,
+      25.44
+     ],
+     "lid/close": [
+      14.0,
+      20.41
+     ],
+     "lid/open": [
+      12.71,
+      19.13
+     ],
+     "pneumatic/close": [
+      null,
+      null
+     ],
+     "pneumatic/open": [
+      null,
+      null
+     ]
+    }
+   },
+   "learned": [],
+   "learned_skills": {},
+   "lead_time_median_s": [
+    117.2,
+    117.35,
+    116.93,
+    116.6,
+    123.6,
+    118.83
+   ],
+   "insertion_first_try_rate": 0.9438
+  },
+  "loo_pick_seed0": {
+   "judged": 168,
+   "modules": 180,
+   "escapes": 0,
+   "false_rejects": 7,
+   "false_rejects_by_reason": {
+    "vision": 7
+   },
+   "sort_correct_rate": 0.9583,
+   "not_sorted": 12,
+   "not_tested": 0,
+   "not_tested_by_reason": {},
+   "operator_interventions": 12,
+   "operator_by_reason": {
+    "tray swap": 17,
+    "door would not open": 2,
+    "fallen at the pass_tray": 8,
+    "fell out of the nest": 1,
+    "jammed in the nest": 1
+   },
+   "failures_by_stage": {
+    "door_open": 4,
+    "sort_pass_tray": 8,
+    "insert": 3
+   },
+   "pick_failures_by_tester": {
+    "pooled": {
+     "TA": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TB": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TC": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "unreadable": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     }
+    },
+    "total": {
+     "first_try_missed": 0,
+     "lost": 0,
+     "recovered": 0
+    },
+    "per_shift": {
+     "2001": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2002": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2003": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2004": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2005": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2006": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     }
+    },
+    "records_agree": true
+   },
+   "unreadable_picks": {
+    "pooled": {
+     "picked": 2,
+     "held": 2,
+     "failed": 0,
+     "first_try_missed": 0
+    },
+    "per_shift": {
+     "2001": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2002": {
+      "picked": 1,
+      "held": 1,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2003": {
+      "picked": 1,
+      "held": 1,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2004": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2005": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2006": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     }
+    }
+   },
+   "fail_bin_by_fill": {
+    "capacity": 4,
+    "fill_from": "recorded",
+    "pooled": {
+     "0": {
+      "places": 6,
+      "success": 5,
+      "landed": 6,
+      "set_down_by_slot": 1,
+      "mean_s": 7.14
+     },
+     "1": {
+      "places": 5,
+      "success": 5,
+      "landed": 5,
+      "set_down_by_slot": 0,
+      "mean_s": 3.83
+     },
+     "2": {
+      "places": 4,
+      "success": 4,
+      "landed": 4,
+      "set_down_by_slot": 0,
+      "mean_s": 4.45
+     },
+     "3": {
+      "places": 2,
+      "success": 2,
+      "landed": 2,
+      "set_down_by_slot": 0,
+      "mean_s": 7.22
+     }
+    },
+    "per_shift": {
+     "2001": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.45
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.45
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2002": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.45
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 2.9
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.45
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2003": {
+      "0": {
+       "places": 1,
+       "success": 0,
+       "landed": 1,
+       "set_down_by_slot": 1,
+       "mean_s": 20.2
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 2.9
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.45
+      },
+      "3": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.75
+      }
+     },
+     "2004": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.85
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.45
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.45
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2005": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.45
+      },
+      "1": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2006": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.45
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.45
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.45
+      },
+      "3": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 9.7
+      }
+     }
+    },
+    "empties_agree": true
+   },
+   "nest_force": {
+    "insertion": {
+     "n": 179,
+     "median": 19.1,
+     "p90": 25.9,
+     "max": 1134.1,
+     "over_30n": 6,
+     "over_50n": 2
+    },
+    "unload_2ms": {
+     "n": 177,
+     "median": 13.0,
+     "p90": 29.8,
+     "max": 42.8,
+     "over_30n": 18,
+     "over_50n": 0
+    }
+   },
+   "tray_force": {
+    "n": 159,
+    "median": 22.9,
+    "p90": 32.2,
+    "max": 42.3,
+    "over_30n": 21,
+    "over_50n": 0
+   },
+   "handoff_error": {
+    "n": 176,
+    "median_mm": 0.62,
+    "p90_mm": 1.94,
+    "max_mm": 6.82,
+    "over_3mm": 14,
+    "by_bin_all": {
+     "0-1 mm": {
+      "places": 125,
+      "ok": 125
+     },
+     "1-2 mm": {
+      "places": 35,
+      "ok": 35
+     },
+     "2-3 mm": {
+      "places": 2,
+      "ok": 2
+     },
+     ">3 mm": {
+      "places": 14,
+      "ok": 6
+     }
+    },
+    "by_bin_trays": {
+     "0-1 mm": {
+      "places": 112,
+      "ok": 112
+     },
+     "1-2 mm": {
+      "places": 32,
+      "ok": 32
+     },
+     "2-3 mm": {
+      "places": 2,
+      "ok": 2
+     },
+     ">3 mm": {
+      "places": 13,
+      "ok": 5
+     }
+    }
+   },
+   "robot_time_per_job": {
+    "pick": {
+     "jobs": 180,
+     "median_s": 6.8,
+     "total_s": 1227.0,
+     "per_judged_s": 7.3
+    },
+    "insertion": {
+     "jobs": 179,
+     "median_s": 7.0,
+     "total_s": 1380.4,
+     "per_judged_s": 8.22
+    },
+    "door": {
+     "jobs": 304,
+     "median_s": 3.95,
+     "total_s": 1274.8,
+     "per_judged_s": 7.59
+    },
+    "unload": {
+     "jobs": 177,
+     "median_s": 5.5,
+     "total_s": 1073.5,
+     "per_judged_s": 6.39
+    },
+    "present": {
+     "jobs": 174,
+     "median_s": 4.85,
+     "total_s": 799.9,
+     "per_judged_s": 4.76
+    },
+    "place": {
+     "jobs": 176,
+     "median_s": 6.5,
+     "total_s": 1260.8,
+     "per_judged_s": 7.5
+    }
+   },
+   "activity_total_s": {
+    "close": 497.6,
+    "drive": 1236.3,
+    "fetch": 1931.0,
+    "insert": 1380.5,
+    "open": 777.2,
+    "sort": 1625.7,
+    "unjam": 12.9,
+    "unload": 1054.8,
+    "vision": 843.4,
+    "wait": 839.6
+   },
+   "utilization_mean": 0.2624,
+   "utilization_by_tester": {
+    "TA": 0.1487,
+    "TB": 0.2105,
+    "TC": 0.4279
+   },
+   "doors": {
+    "moves": 304,
+    "failed": 14,
+    "slams": 49,
+    "peak_force": {
+     "drawer/close": [
+      15.49,
+      251.99
+     ],
+     "drawer/open": [
+      216.2,
+      327.21
+     ],
+     "lid/close": [
+      68.95,
+      184.79
+     ],
+     "lid/open": [
+      59.4,
+      344.35
+     ],
+     "pneumatic/close": [
+      null,
+      null
+     ],
+     "pneumatic/open": [
+      null,
+      null
+     ]
+    }
+   },
+   "learned": [
+    "insertion",
+    "door",
+    "place"
+   ],
+   "learned_skills": {
+    "insertion": {
+     "success": 176,
+     "failures": {
+      "not_released": 3
+     }
+    },
+    "place": {
+     "success": 167,
+     "failures": {
+      "not_released": 9
+     }
+    }
+   },
+   "lead_time_median_s": [
+    94.9,
+    84.6,
+    107.93,
+    102.7,
+    96.15,
+    98.5
+   ],
+   "insertion_first_try_rate": 0.9888
+  },
+  "loo_pick_seed1": {
+   "judged": 178,
+   "modules": 180,
+   "escapes": 0,
+   "false_rejects": 6,
+   "false_rejects_by_reason": {
+    "vision": 6
+   },
+   "sort_correct_rate": 0.9663,
+   "not_sorted": 0,
+   "not_tested": 2,
+   "not_tested_by_reason": {
+    "not_running": 2
+   },
+   "operator_interventions": 0,
+   "operator_by_reason": {
+    "tray swap": 18
+   },
+   "failures_by_stage": {
+    "not_running": 2,
+    "insert": 1
+   },
+   "pick_failures_by_tester": {
+    "pooled": {
+     "TA": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TB": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TC": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "unreadable": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     }
+    },
+    "total": {
+     "first_try_missed": 0,
+     "lost": 0,
+     "recovered": 0
+    },
+    "per_shift": {
+     "2001": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2002": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2003": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2004": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2005": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2006": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     }
+    },
+    "records_agree": true
+   },
+   "unreadable_picks": {
+    "pooled": {
+     "picked": 2,
+     "held": 2,
+     "failed": 0,
+     "first_try_missed": 0
+    },
+    "per_shift": {
+     "2001": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2002": {
+      "picked": 1,
+      "held": 1,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2003": {
+      "picked": 1,
+      "held": 1,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2004": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2005": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2006": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     }
+    }
+   },
+   "fail_bin_by_fill": {
+    "capacity": 4,
+    "fill_from": "recorded",
+    "pooled": {
+     "0": {
+      "places": 6,
+      "success": 6,
+      "landed": 6,
+      "set_down_by_slot": 0,
+      "mean_s": 4.7
+     },
+     "1": {
+      "places": 5,
+      "success": 5,
+      "landed": 5,
+      "set_down_by_slot": 0,
+      "mean_s": 4.51
+     },
+     "2": {
+      "places": 2,
+      "success": 2,
+      "landed": 2,
+      "set_down_by_slot": 0,
+      "mean_s": 4.7
+     },
+     "3": {
+      "places": 2,
+      "success": 2,
+      "landed": 2,
+      "set_down_by_slot": 0,
+      "mean_s": 4.17
+     }
+    },
+    "per_shift": {
+     "2001": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.0
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.7
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2002": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 3.85
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.8
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2003": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.8
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 3.85
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.7
+      },
+      "3": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.3
+      }
+     },
+     "2004": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.85
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.55
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2005": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.9
+      },
+      "1": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2006": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.8
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.65
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.7
+      },
+      "3": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.05
+      }
+     }
+    },
+    "empties_agree": true
+   },
+   "nest_force": {
+    "insertion": {
+     "n": 179,
+     "median": 17.3,
+     "p90": 21.8,
+     "max": 30.7,
+     "over_30n": 1,
+     "over_50n": 0
+    },
+    "unload_2ms": {
+     "n": 179,
+     "median": 8.7,
+     "p90": 22.5,
+     "max": 32.5,
+     "over_30n": 4,
+     "over_50n": 0
+    }
+   },
+   "tray_force": {
+    "n": 165,
+    "median": 21.6,
+    "p90": 26.2,
+    "max": 39.5,
+    "over_30n": 5,
+    "over_50n": 0
+   },
+   "handoff_error": {
+    "n": 180,
+    "median_mm": 0.48,
+    "p90_mm": 1.25,
+    "max_mm": 2.16,
+    "over_3mm": 0,
+    "by_bin_all": {
+     "0-1 mm": {
+      "places": 144,
+      "ok": 144
+     },
+     "1-2 mm": {
+      "places": 35,
+      "ok": 35
+     },
+     "2-3 mm": {
+      "places": 1,
+      "ok": 1
+     },
+     ">3 mm": {
+      "places": 0,
+      "ok": 0
+     }
+    },
+    "by_bin_trays": {
+     "0-1 mm": {
+      "places": 132,
+      "ok": 132
+     },
+     "1-2 mm": {
+      "places": 32,
+      "ok": 32
+     },
+     "2-3 mm": {
+      "places": 1,
+      "ok": 1
+     },
+     ">3 mm": {
+      "places": 0,
+      "ok": 0
+     }
+    }
+   },
+   "robot_time_per_job": {
+    "pick": {
+     "jobs": 180,
+     "median_s": 6.8,
+     "total_s": 1228.3,
+     "per_judged_s": 6.9
+    },
+    "insertion": {
+     "jobs": 179,
+     "median_s": 7.25,
+     "total_s": 1342.3,
+     "per_judged_s": 7.54
+    },
+    "door": {
+     "jobs": 288,
+     "median_s": 3.95,
+     "total_s": 1041.9,
+     "per_judged_s": 5.85
+    },
+    "unload": {
+     "jobs": 179,
+     "median_s": 5.8,
+     "total_s": 1157.4,
+     "per_judged_s": 6.5
+    },
+    "present": {
+     "jobs": 176,
+     "median_s": 4.85,
+     "total_s": 770.6,
+     "per_judged_s": 4.33
+    },
+    "place": {
+     "jobs": 180,
+     "median_s": 6.35,
+     "total_s": 1133.0,
+     "per_judged_s": 6.37
+    }
+   },
+   "activity_total_s": {
+    "close": 529.6,
+    "drive": 1225.4,
+    "fetch": 1923.6,
+    "insert": 1342.3,
+    "open": 512.4,
+    "rework": 18.5,
+    "sort": 1470.1,
+    "unjam": 5.4,
+    "unload": 1152.1,
+    "vision": 814.6,
+    "wait": 0.2
+   },
+   "utilization_mean": 0.2939,
+   "utilization_by_tester": {
+    "TA": 0.03,
+    "TB": 0.4169,
+    "TC": 0.4348
+   },
+   "doors": {
+    "moves": 288,
+    "failed": 1,
+    "slams": 2,
+    "peak_force": {
+     "drawer/close": [
+      34.79,
+      239.78
+     ],
+     "drawer/open": [
+      109.3,
+      329.0
+     ],
+     "lid/close": [
+      86.59,
+      106.88
+     ],
+     "lid/open": [
+      51.25,
+      106.18
+     ],
+     "pneumatic/close": [
+      null,
+      null
+     ],
+     "pneumatic/open": [
+      null,
+      null
+     ]
+    }
+   },
+   "learned": [
+    "insertion",
+    "door",
+    "place"
+   ],
+   "learned_skills": {
+    "insertion": {
+     "success": 178,
+     "failures": {
+      "not_released": 1
+     }
+    },
+    "place": {
+     "success": 180,
+     "failures": {}
+    }
+   },
+   "lead_time_median_s": [
+    92.9,
+    92.53,
+    93.33,
+    93.22,
+    93.15,
+    92.9
+   ],
+   "insertion_first_try_rate": 0.9944
+  },
+  "loo_pick_seed2": {
+   "judged": 168,
+   "modules": 180,
+   "escapes": 0,
+   "false_rejects": 7,
+   "false_rejects_by_reason": {
+    "vision": 7
+   },
+   "sort_correct_rate": 0.9583,
+   "not_sorted": 10,
+   "not_tested": 2,
+   "not_tested_by_reason": {
+    "not_seated": 2
+   },
+   "operator_interventions": 10,
+   "operator_by_reason": {
+    "tray swap": 17,
+    "jammed in the nest": 10
+   },
+   "failures_by_stage": {
+    "insert": 19,
+    "unload": 3
+   },
+   "pick_failures_by_tester": {
+    "pooled": {
+     "TA": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TB": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TC": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "unreadable": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     }
+    },
+    "total": {
+     "first_try_missed": 0,
+     "lost": 0,
+     "recovered": 0
+    },
+    "per_shift": {
+     "2001": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2002": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2003": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2004": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2005": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2006": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     }
+    },
+    "records_agree": true
+   },
+   "unreadable_picks": {
+    "pooled": {
+     "picked": 2,
+     "held": 2,
+     "failed": 0,
+     "first_try_missed": 0
+    },
+    "per_shift": {
+     "2001": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2002": {
+      "picked": 1,
+      "held": 1,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2003": {
+      "picked": 1,
+      "held": 1,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2004": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2005": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2006": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     }
+    }
+   },
+   "fail_bin_by_fill": {
+    "capacity": 4,
+    "fill_from": "recorded",
+    "pooled": {
+     "0": {
+      "places": 6,
+      "success": 6,
+      "landed": 6,
+      "set_down_by_slot": 0,
+      "mean_s": 4.71
+     },
+     "1": {
+      "places": 4,
+      "success": 4,
+      "landed": 4,
+      "set_down_by_slot": 0,
+      "mean_s": 4.64
+     },
+     "2": {
+      "places": 3,
+      "success": 3,
+      "landed": 3,
+      "set_down_by_slot": 0,
+      "mean_s": 5.22
+     },
+     "3": {
+      "places": 1,
+      "success": 1,
+      "landed": 1,
+      "set_down_by_slot": 0,
+      "mean_s": 10.4
+     }
+    },
+    "per_shift": {
+     "2001": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.95
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.1
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2002": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 3.4
+      },
+      "1": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2003": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.05
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 3.4
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.9
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2004": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.0
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.05
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.75
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2005": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.0
+      },
+      "1": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2006": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.85
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.0
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.0
+      },
+      "3": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 10.4
+      }
+     }
+    },
+    "empties_agree": true
+   },
+   "nest_force": {
+    "insertion": {
+     "n": 185,
+     "median": 18.0,
+     "p90": 28.1,
+     "max": 1599.5,
+     "over_30n": 17,
+     "over_50n": 15
+    },
+    "unload_2ms": {
+     "n": 196,
+     "median": 9.6,
+     "p90": 27.2,
+     "max": 349.6,
+     "over_30n": 12,
+     "over_50n": 1
+    }
+   },
+   "tray_force": {
+    "n": 156,
+    "median": 22.5,
+    "p90": 29.0,
+    "max": 207.8,
+    "over_30n": 13,
+    "over_50n": 1
+   },
+   "handoff_error": {
+    "n": 170,
+    "median_mm": 0.56,
+    "p90_mm": 1.27,
+    "max_mm": 5.62,
+    "over_3mm": 1,
+    "by_bin_all": {
+     "0-1 mm": {
+      "places": 137,
+      "ok": 137
+     },
+     "1-2 mm": {
+      "places": 29,
+      "ok": 29
+     },
+     "2-3 mm": {
+      "places": 3,
+      "ok": 3
+     },
+     ">3 mm": {
+      "places": 1,
+      "ok": 1
+     }
+    },
+    "by_bin_trays": {
+     "0-1 mm": {
+      "places": 126,
+      "ok": 126
+     },
+     "1-2 mm": {
+      "places": 27,
+      "ok": 27
+     },
+     "2-3 mm": {
+      "places": 3,
+      "ok": 3
+     },
+     ">3 mm": {
+      "places": 0,
+      "ok": 0
+     }
+    }
+   },
+   "robot_time_per_job": {
+    "pick": {
+     "jobs": 180,
+     "median_s": 6.9,
+     "total_s": 1228.9,
+     "per_judged_s": 7.31
+    },
+    "insertion": {
+     "jobs": 185,
+     "median_s": 6.45,
+     "total_s": 1722.4,
+     "per_judged_s": 10.25
+    },
+    "door": {
+     "jobs": 271,
+     "median_s": 3.95,
+     "total_s": 998.6,
+     "per_judged_s": 5.94
+    },
+    "unload": {
+     "jobs": 196,
+     "median_s": 5.5,
+     "total_s": 1112.0,
+     "per_judged_s": 6.62
+    },
+    "present": {
+     "jobs": 166,
+     "median_s": 4.85,
+     "total_s": 799.1,
+     "per_judged_s": 4.76
+    },
+    "place": {
+     "jobs": 170,
+     "median_s": 6.35,
+     "total_s": 1082.8,
+     "per_judged_s": 6.45
+    }
+   },
+   "activity_total_s": {
+    "close": 498.9,
+    "drive": 1387.8,
+    "fetch": 1938.3,
+    "insert": 1722.4,
+    "open": 499.7,
+    "rework": 26.1,
+    "sort": 1393.2,
+    "unjam": 82.5,
+    "unload": 946.7,
+    "vision": 840.6,
+    "wait": 11.3
+   },
+   "utilization_mean": 0.2638,
+   "utilization_by_tester": {
+    "TA": 0.3766,
+    "TB": 0.0285,
+    "TC": 0.3862
+   },
+   "doors": {
+    "moves": 271,
+    "failed": 1,
+    "slams": 10,
+    "peak_force": {
+     "drawer/close": [
+      17.61,
+      38.35
+     ],
+     "drawer/open": [
+      234.38,
+      262.71
+     ],
+     "lid/close": [
+      66.3,
+      102.2
+     ],
+     "lid/open": [
+      21.93,
+      58.19
+     ],
+     "pneumatic/close": [
+      null,
+      null
+     ],
+     "pneumatic/open": [
+      null,
+      null
+     ]
+    }
+   },
+   "learned": [
+    "insertion",
+    "door",
+    "place"
+   ],
+   "learned_skills": {
+    "insertion": {
+     "success": 166,
+     "failures": {
+      "not_released": 19
+     }
+    },
+    "place": {
+     "success": 169,
+     "failures": {
+      "damage": 1
+     }
+    }
+   },
+   "lead_time_median_s": [
+    93.58,
+    112.8,
+    92.35,
+    95.55,
+    93.4,
+    92.5
+   ],
+   "insertion_first_try_rate": 0.9157
+  },
+  "loo_place_seed0": {
+   "judged": 174,
+   "modules": 180,
+   "escapes": 0,
+   "false_rejects": 4,
+   "false_rejects_by_reason": {
+    "vision": 4
+   },
+   "sort_correct_rate": 0.977,
+   "not_sorted": 5,
+   "not_tested": 1,
+   "not_tested_by_reason": {
+    "not_seated": 1
+   },
+   "operator_interventions": 5,
+   "operator_by_reason": {
+    "tray swap": 18,
+    "jammed in the nest": 4,
+    "door would not open": 1
+   },
+   "failures_by_stage": {
+    "insert": 9,
+    "unload": 2,
+    "door_open": 1
+   },
+   "pick_failures_by_tester": {
+    "pooled": {
+     "TA": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TB": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TC": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "unreadable": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     }
+    },
+    "total": {
+     "first_try_missed": 0,
+     "lost": 0,
+     "recovered": 0
+    },
+    "per_shift": {
+     "2001": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2002": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2003": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2004": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2005": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2006": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     }
+    },
+    "records_agree": true
+   },
+   "unreadable_picks": {
+    "pooled": {
+     "picked": 2,
+     "held": 2,
+     "failed": 0,
+     "first_try_missed": 0
+    },
+    "per_shift": {
+     "2001": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2002": {
+      "picked": 1,
+      "held": 1,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2003": {
+      "picked": 1,
+      "held": 1,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2004": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2005": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2006": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     }
+    }
+   },
+   "fail_bin_by_fill": {
+    "capacity": 4,
+    "fill_from": "recorded",
+    "pooled": {
+     "0": {
+      "places": 5,
+      "success": 5,
+      "landed": 5,
+      "set_down_by_slot": 0,
+      "mean_s": 4.41
+     },
+     "1": {
+      "places": 5,
+      "success": 5,
+      "landed": 5,
+      "set_down_by_slot": 0,
+      "mean_s": 3.86
+     },
+     "2": {
+      "places": 2,
+      "success": 2,
+      "landed": 2,
+      "set_down_by_slot": 0,
+      "mean_s": 4.42
+     },
+     "3": {
+      "places": 1,
+      "success": 1,
+      "landed": 1,
+      "set_down_by_slot": 0,
+      "mean_s": 5.5
+     }
+    },
+    "per_shift": {
+     "2001": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2002": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.5
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 3.1
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.5
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2003": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 3.05
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "3": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.5
+      }
+     },
+     "2004": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2005": {
+      "0": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "1": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2006": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     }
+    },
+    "empties_agree": true
+   },
+   "nest_force": {
+    "insertion": {
+     "n": 182,
+     "median": 20.4,
+     "p90": 29.1,
+     "max": 1125.6,
+     "over_30n": 17,
+     "over_50n": 6
+    },
+    "unload_2ms": {
+     "n": 186,
+     "median": 13.5,
+     "p90": 31.9,
+     "max": 115.2,
+     "over_30n": 26,
+     "over_50n": 1
+    }
+   },
+   "tray_force": {
+    "n": 162,
+    "median": 9.7,
+    "p90": 16.3,
+    "max": 35.6,
+    "over_30n": 1,
+    "over_50n": 0
+   },
+   "handoff_error": {
+    "n": 175,
+    "median_mm": 0.51,
+    "p90_mm": 1.24,
+    "max_mm": 5.62,
+    "over_3mm": 4,
+    "by_bin_all": {
+     "0-1 mm": {
+      "places": 143,
+      "ok": 143
+     },
+     "1-2 mm": {
+      "places": 27,
+      "ok": 27
+     },
+     "2-3 mm": {
+      "places": 1,
+      "ok": 1
+     },
+     ">3 mm": {
+      "places": 4,
+      "ok": 4
+     }
+    },
+    "by_bin_trays": {
+     "0-1 mm": {
+      "places": 132,
+      "ok": 132
+     },
+     "1-2 mm": {
+      "places": 27,
+      "ok": 27
+     },
+     "2-3 mm": {
+      "places": 1,
+      "ok": 1
+     },
+     ">3 mm": {
+      "places": 2,
+      "ok": 2
+     }
+    }
+   },
+   "robot_time_per_job": {
+    "pick": {
+     "jobs": 180,
+     "median_s": 4.65,
+     "total_s": 834.6,
+     "per_judged_s": 4.8
+    },
+    "insertion": {
+     "jobs": 182,
+     "median_s": 7.05,
+     "total_s": 1496.2,
+     "per_judged_s": 8.6
+    },
+    "door": {
+     "jobs": 285,
+     "median_s": 4.75,
+     "total_s": 1173.6,
+     "per_judged_s": 6.74
+    },
+    "unload": {
+     "jobs": 186,
+     "median_s": 5.53,
+     "total_s": 1062.4,
+     "per_judged_s": 6.11
+    },
+    "present": {
+     "jobs": 172,
+     "median_s": 4.85,
+     "total_s": 826.2,
+     "per_judged_s": 4.75
+    },
+    "place": {
+     "jobs": 175,
+     "median_s": 7.95,
+     "total_s": 1368.2,
+     "per_judged_s": 7.86
+    }
+   },
+   "activity_total_s": {
+    "close": 552.1,
+    "drive": 1394.9,
+    "fetch": 1537.1,
+    "insert": 1496.3,
+    "open": 621.5,
+    "rework": 18.0,
+    "sort": 1687.5,
+    "unjam": 37.1,
+    "unload": 987.2,
+    "vision": 869.2,
+    "wait": 17.2
+   },
+   "utilization_mean": 0.2797,
+   "utilization_by_tester": {
+    "TA": 0.3831,
+    "TB": 0.0389,
+    "TC": 0.4171
+   },
+   "doors": {
+    "moves": 285,
+    "failed": 6,
+    "slams": 14,
+    "peak_force": {
+     "drawer/close": [
+      14.25,
+      75.14
+     ],
+     "drawer/open": [
+      88.02,
+      318.08
+     ],
+     "lid/close": [
+      60.08,
+      203.08
+     ],
+     "lid/open": [
+      56.94,
+      298.19
+     ],
+     "pneumatic/close": [
+      null,
+      null
+     ],
+     "pneumatic/open": [
+      null,
+      null
+     ]
+    }
+   },
+   "learned": [
+    "pick",
+    "insertion",
+    "door"
+   ],
+   "learned_skills": {
+    "pick": {
+     "success": 180,
+     "failures": {}
+    },
+    "insertion": {
+     "success": 173,
+     "failures": {
+      "damage": 1,
+      "not_released": 8
+     }
+    }
+   },
+   "lead_time_median_s": [
+    94.95,
+    94.7,
+    94.68,
+    93.77,
+    94.1,
+    94.37
+   ],
+   "insertion_first_try_rate": 0.9607
+  },
+  "loo_place_seed1": {
+   "judged": 175,
+   "modules": 180,
+   "escapes": 0,
+   "false_rejects": 7,
+   "false_rejects_by_reason": {
+    "vision": 7
+   },
+   "sort_correct_rate": 0.96,
+   "not_sorted": 2,
+   "not_tested": 3,
+   "not_tested_by_reason": {
+    "not_seated": 1,
+    "not_running": 2
+   },
+   "operator_interventions": 2,
+   "operator_by_reason": {
+    "tray swap": 18,
+    "pick failed": 2
+   },
+   "failures_by_stage": {
+    "insert": 6,
+    "pick": 2,
+    "not_running": 2
+   },
+   "pick_failures_by_tester": {
+    "pooled": {
+     "TA": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TB": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TC": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "unreadable": {
+      "first_try_missed": 2,
+      "lost": 2,
+      "recovered": 0
+     }
+    },
+    "total": {
+     "first_try_missed": 2,
+     "lost": 2,
+     "recovered": 0
+    },
+    "per_shift": {
+     "2001": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2002": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 1,
+       "lost": 1,
+       "recovered": 0
+      }
+     },
+     "2003": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 1,
+       "lost": 1,
+       "recovered": 0
+      }
+     },
+     "2004": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2005": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2006": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     }
+    },
+    "records_agree": true
+   },
+   "unreadable_picks": {
+    "pooled": {
+     "picked": 2,
+     "held": 0,
+     "failed": 2,
+     "first_try_missed": 2
+    },
+    "per_shift": {
+     "2001": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2002": {
+      "picked": 1,
+      "held": 0,
+      "failed": 1,
+      "first_try_missed": 1
+     },
+     "2003": {
+      "picked": 1,
+      "held": 0,
+      "failed": 1,
+      "first_try_missed": 1
+     },
+     "2004": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2005": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2006": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     }
+    }
+   },
+   "fail_bin_by_fill": {
+    "capacity": 4,
+    "fill_from": "recorded",
+    "pooled": {
+     "0": {
+      "places": 6,
+      "success": 6,
+      "landed": 6,
+      "set_down_by_slot": 0,
+      "mean_s": 4.36
+     },
+     "1": {
+      "places": 5,
+      "success": 5,
+      "landed": 5,
+      "set_down_by_slot": 0,
+      "mean_s": 4.38
+     },
+     "2": {
+      "places": 3,
+      "success": 3,
+      "landed": 3,
+      "set_down_by_slot": 0,
+      "mean_s": 4.35
+     },
+     "3": {
+      "places": 1,
+      "success": 1,
+      "landed": 1,
+      "set_down_by_slot": 0,
+      "mean_s": 5.55
+     }
+    },
+    "per_shift": {
+     "2001": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.5
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2002": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2003": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2004": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2005": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "1": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2006": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "3": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.55
+      }
+     }
+    },
+    "empties_agree": true
+   },
+   "nest_force": {
+    "insertion": {
+     "n": 183,
+     "median": 20.8,
+     "p90": 35.4,
+     "max": 54.8,
+     "over_30n": 40,
+     "over_50n": 5
+    },
+    "unload_2ms": {
+     "n": 183,
+     "median": 9.1,
+     "p90": 22.4,
+     "max": 34.6,
+     "over_30n": 3,
+     "over_50n": 0
+    }
+   },
+   "tray_force": {
+    "n": 163,
+    "median": 9.6,
+    "p90": 16.5,
+    "max": 24.6,
+    "over_30n": 0,
+    "over_50n": 0
+   },
+   "handoff_error": {
+    "n": 178,
+    "median_mm": 0.53,
+    "p90_mm": 1.26,
+    "max_mm": 3.89,
+    "over_3mm": 1,
+    "by_bin_all": {
+     "0-1 mm": {
+      "places": 140,
+      "ok": 140
+     },
+     "1-2 mm": {
+      "places": 35,
+      "ok": 35
+     },
+     "2-3 mm": {
+      "places": 2,
+      "ok": 2
+     },
+     ">3 mm": {
+      "places": 1,
+      "ok": 1
+     }
+    },
+    "by_bin_trays": {
+     "0-1 mm": {
+      "places": 127,
+      "ok": 127
+     },
+     "1-2 mm": {
+      "places": 33,
+      "ok": 33
+     },
+     "2-3 mm": {
+      "places": 2,
+      "ok": 2
+     },
+     ">3 mm": {
+      "places": 1,
+      "ok": 1
+     }
+    }
+   },
+   "robot_time_per_job": {
+    "pick": {
+     "jobs": 182,
+     "median_s": 4.9,
+     "total_s": 963.3,
+     "per_judged_s": 5.5
+    },
+    "insertion": {
+     "jobs": 183,
+     "median_s": 7.35,
+     "total_s": 1383.4,
+     "per_judged_s": 7.91
+    },
+    "door": {
+     "jobs": 289,
+     "median_s": 3.95,
+     "total_s": 1055.5,
+     "per_judged_s": 6.03
+    },
+    "unload": {
+     "jobs": 183,
+     "median_s": 5.8,
+     "total_s": 1181.9,
+     "per_judged_s": 6.75
+    },
+    "present": {
+     "jobs": 175,
+     "median_s": 4.85,
+     "total_s": 764.8,
+     "per_judged_s": 4.37
+    },
+    "place": {
+     "jobs": 178,
+     "median_s": 7.95,
+     "total_s": 1389.2,
+     "per_judged_s": 7.94
+    }
+   },
+   "activity_total_s": {
+    "close": 527.6,
+    "drive": 1220.0,
+    "fetch": 1665.2,
+    "insert": 1383.3,
+    "open": 527.7,
+    "rework": 34.9,
+    "sort": 1707.9,
+    "unjam": 26.6,
+    "unload": 1149.0,
+    "vision": 808.5,
+    "wait": 2.0
+   },
+   "utilization_mean": 0.2898,
+   "utilization_by_tester": {
+    "TA": 0.0298,
+    "TB": 0.4181,
+    "TC": 0.4216
+   },
+   "doors": {
+    "moves": 289,
+    "failed": 2,
+    "slams": 1,
+    "peak_force": {
+     "drawer/close": [
+      26.27,
+      242.67
+     ],
+     "drawer/open": [
+      111.56,
+      188.64
+     ],
+     "lid/close": [
+      86.53,
+      109.24
+     ],
+     "lid/open": [
+      53.09,
+      106.18
+     ],
+     "pneumatic/close": [
+      null,
+      null
+     ],
+     "pneumatic/open": [
+      null,
+      null
+     ]
+    }
+   },
+   "learned": [
+    "pick",
+    "insertion",
+    "door"
+   ],
+   "learned_skills": {
+    "pick": {
+     "success": 178,
+     "failures": {
+      "not_held": 4
+     }
+    },
+    "insertion": {
+     "success": 177,
+     "failures": {
+      "damage": 5,
+      "not_released": 1
+     }
+    }
+   },
+   "lead_time_median_s": [
+    92.95,
+    92.85,
+    93.7,
+    92.72,
+    93.57,
+    92.37
+   ],
+   "insertion_first_try_rate": 0.9719
+  },
+  "loo_place_seed2": {
+   "judged": 166,
+   "modules": 180,
+   "escapes": 0,
+   "false_rejects": 7,
+   "false_rejects_by_reason": {
+    "vision": 7
+   },
+   "sort_correct_rate": 0.9578,
+   "not_sorted": 13,
+   "not_tested": 1,
+   "not_tested_by_reason": {
+    "not_seated": 1
+   },
+   "operator_interventions": 13,
+   "operator_by_reason": {
+    "jammed in the nest": 12,
+    "tray swap": 17,
+    "fallen at the rework_tray": 1
+   },
+   "failures_by_stage": {
+    "insert": 21,
+    "unload": 6,
+    "sort_rework_tray": 1,
+    "pick": 2
+   },
+   "pick_failures_by_tester": {
+    "pooled": {
+     "TA": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TB": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TC": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "unreadable": {
+      "first_try_missed": 2,
+      "lost": 0,
+      "recovered": 2
+     }
+    },
+    "total": {
+     "first_try_missed": 2,
+     "lost": 0,
+     "recovered": 2
+    },
+    "per_shift": {
+     "2001": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2002": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 1,
+       "lost": 0,
+       "recovered": 1
+      }
+     },
+     "2003": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 1,
+       "lost": 0,
+       "recovered": 1
+      }
+     },
+     "2004": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2005": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2006": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     }
+    },
+    "records_agree": true
+   },
+   "unreadable_picks": {
+    "pooled": {
+     "picked": 2,
+     "held": 2,
+     "failed": 0,
+     "first_try_missed": 2
+    },
+    "per_shift": {
+     "2001": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2002": {
+      "picked": 1,
+      "held": 1,
+      "failed": 0,
+      "first_try_missed": 1
+     },
+     "2003": {
+      "picked": 1,
+      "held": 1,
+      "failed": 0,
+      "first_try_missed": 1
+     },
+     "2004": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2005": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2006": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     }
+    }
+   },
+   "fail_bin_by_fill": {
+    "capacity": 4,
+    "fill_from": "recorded",
+    "pooled": {
+     "0": {
+      "places": 6,
+      "success": 6,
+      "landed": 6,
+      "set_down_by_slot": 0,
+      "mean_s": 4.17
+     },
+     "1": {
+      "places": 5,
+      "success": 5,
+      "landed": 5,
+      "set_down_by_slot": 0,
+      "mean_s": 4.15
+     },
+     "2": {
+      "places": 3,
+      "success": 3,
+      "landed": 3,
+      "set_down_by_slot": 0,
+      "mean_s": 4.37
+     },
+     "3": {
+      "places": 2,
+      "success": 2,
+      "landed": 2,
+      "set_down_by_slot": 0,
+      "mean_s": 5.0
+     }
+    },
+    "per_shift": {
+     "2001": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2002": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 3.15
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.5
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2003": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 3.1
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "3": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      }
+     },
+     "2004": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2005": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "1": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2006": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "3": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.65
+      }
+     }
+    },
+    "empties_agree": true
+   },
+   "nest_force": {
+    "insertion": {
+     "n": 185,
+     "median": 18.7,
+     "p90": 29.6,
+     "max": 1863.5,
+     "over_30n": 18,
+     "over_50n": 12
+    },
+    "unload_2ms": {
+     "n": 199,
+     "median": 9.4,
+     "p90": 27.9,
+     "max": 143.2,
+     "over_30n": 13,
+     "over_50n": 4
+    }
+   },
+   "tray_force": {
+    "n": 152,
+    "median": 9.4,
+    "p90": 16.7,
+    "max": 76.1,
+    "over_30n": 2,
+    "over_50n": 1
+   },
+   "handoff_error": {
+    "n": 168,
+    "median_mm": 0.53,
+    "p90_mm": 1.27,
+    "max_mm": 11.58,
+    "over_3mm": 2,
+    "by_bin_all": {
+     "0-1 mm": {
+      "places": 136,
+      "ok": 135
+     },
+     "1-2 mm": {
+      "places": 29,
+      "ok": 29
+     },
+     "2-3 mm": {
+      "places": 1,
+      "ok": 1
+     },
+     ">3 mm": {
+      "places": 2,
+      "ok": 2
+     }
+    },
+    "by_bin_trays": {
+     "0-1 mm": {
+      "places": 123,
+      "ok": 122
+     },
+     "1-2 mm": {
+      "places": 28,
+      "ok": 28
+     },
+     "2-3 mm": {
+      "places": 1,
+      "ok": 1
+     },
+     ">3 mm": {
+      "places": 0,
+      "ok": 0
+     }
+    }
+   },
+   "robot_time_per_job": {
+    "pick": {
+     "jobs": 182,
+     "median_s": 5.1,
+     "total_s": 966.8,
+     "per_judged_s": 5.82
+    },
+    "insertion": {
+     "jobs": 185,
+     "median_s": 6.4,
+     "total_s": 1759.6,
+     "per_judged_s": 10.6
+    },
+    "door": {
+     "jobs": 269,
+     "median_s": 4.0,
+     "total_s": 986.2,
+     "per_judged_s": 5.94
+    },
+    "unload": {
+     "jobs": 199,
+     "median_s": 5.5,
+     "total_s": 1121.5,
+     "per_judged_s": 6.76
+    },
+    "present": {
+     "jobs": 164,
+     "median_s": 4.85,
+     "total_s": 789.4,
+     "per_judged_s": 4.76
+    },
+    "place": {
+     "jobs": 168,
+     "median_s": 7.95,
+     "total_s": 1300.8,
+     "per_judged_s": 7.84
+    }
+   },
+   "activity_total_s": {
+    "close": 492.6,
+    "drive": 1393.0,
+    "fetch": 1694.4,
+    "insert": 1759.5,
+    "open": 493.7,
+    "rework": 25.4,
+    "sort": 1622.0,
+    "unjam": 84.4,
+    "unload": 934.5,
+    "vision": 830.4,
+    "wait": 21.2
+   },
+   "utilization_mean": 0.2601,
+   "utilization_by_tester": {
+    "TA": 0.3714,
+    "TB": 0.0285,
+    "TC": 0.3805
+   },
+   "doors": {
+    "moves": 269,
+    "failed": 0,
+    "slams": 13,
+    "peak_force": {
+     "drawer/close": [
+      23.27,
+      46.65
+     ],
+     "drawer/open": [
+      235.27,
+      284.67
+     ],
+     "lid/close": [
+      64.61,
+      114.46
+     ],
+     "lid/open": [
+      23.03,
+      61.42
+     ],
+     "pneumatic/close": [
+      null,
+      null
+     ],
+     "pneumatic/open": [
+      null,
+      null
+     ]
+    }
+   },
+   "learned": [
+    "pick",
+    "insertion",
+    "door"
+   ],
+   "learned_skills": {
+    "pick": {
+     "success": 180,
+     "failures": {
+      "not_held": 2
+     }
+    },
+    "insertion": {
+     "success": 164,
+     "failures": {
+      "not_released": 21
+     }
+    }
+   },
+   "lead_time_median_s": [
+    93.42,
+    92.25,
+    92.72,
+    94.85,
+    92.18,
+    92.3
+   ],
+   "insertion_first_try_rate": 0.9157
+  },
+  "v41style_seed0": {
+   "judged": 175,
+   "modules": 180,
+   "escapes": 0,
+   "false_rejects": 6,
+   "false_rejects_by_reason": {
+    "vision": 6
+   },
+   "sort_correct_rate": 0.9657,
+   "not_sorted": 5,
+   "not_tested": 0,
+   "not_tested_by_reason": {},
+   "operator_interventions": 5,
+   "operator_by_reason": {
+    "door would not open": 4,
+    "tray swap": 18,
+    "jammed in the nest": 1
+   },
+   "failures_by_stage": {
+    "door_open": 7,
+    "insert": 1
+   },
+   "pick_failures_by_tester": {
+    "pooled": {
+     "TA": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TB": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TC": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "unreadable": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     }
+    },
+    "total": {
+     "first_try_missed": 0,
+     "lost": 0,
+     "recovered": 0
+    },
+    "per_shift": {
+     "2001": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2002": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2003": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2004": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2005": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2006": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     }
+    },
+    "records_agree": true
+   },
+   "unreadable_picks": {
+    "pooled": {
+     "picked": 2,
+     "held": 2,
+     "failed": 0,
+     "first_try_missed": 0
+    },
+    "per_shift": {
+     "2001": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2002": {
+      "picked": 1,
+      "held": 1,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2003": {
+      "picked": 1,
+      "held": 1,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2004": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2005": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2006": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     }
+    }
+   },
+   "fail_bin_by_fill": {
+    "capacity": 4,
+    "fill_from": "recorded",
+    "pooled": {
+     "0": {
+      "places": 6,
+      "success": 6,
+      "landed": 6,
+      "set_down_by_slot": 0,
+      "mean_s": 4.4
+     },
+     "1": {
+      "places": 5,
+      "success": 5,
+      "landed": 5,
+      "set_down_by_slot": 0,
+      "mean_s": 3.91
+     },
+     "2": {
+      "places": 3,
+      "success": 3,
+      "landed": 3,
+      "set_down_by_slot": 0,
+      "mean_s": 4.37
+     },
+     "3": {
+      "places": 1,
+      "success": 1,
+      "landed": 1,
+      "set_down_by_slot": 0,
+      "mean_s": 5.55
+     }
+    },
+    "per_shift": {
+     "2001": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.5
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2002": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 3.15
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2003": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 3.15
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "3": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.55
+      }
+     },
+     "2004": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.5
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2005": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "1": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2006": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     }
+    },
+    "empties_agree": true
+   },
+   "nest_force": {
+    "insertion": {
+     "n": 178,
+     "median": 19.2,
+     "p90": 25.9,
+     "max": 1053.6,
+     "over_30n": 5,
+     "over_50n": 1
+    },
+    "unload_2ms": {
+     "n": 175,
+     "median": 13.1,
+     "p90": 30.1,
+     "max": 37.0,
+     "over_30n": 18,
+     "over_50n": 0
+    }
+   },
+   "tray_force": {
+    "n": 160,
+    "median": 9.8,
+    "p90": 21.9,
+    "max": 42.3,
+    "over_30n": 7,
+    "over_50n": 0
+   },
+   "handoff_error": {
+    "n": 175,
+    "median_mm": 0.55,
+    "p90_mm": 3.06,
+    "max_mm": 7.36,
+    "over_3mm": 18,
+    "by_bin_all": {
+     "0-1 mm": {
+      "places": 128,
+      "ok": 128
+     },
+     "1-2 mm": {
+      "places": 26,
+      "ok": 26
+     },
+     "2-3 mm": {
+      "places": 3,
+      "ok": 3
+     },
+     ">3 mm": {
+      "places": 18,
+      "ok": 18
+     }
+    },
+    "by_bin_trays": {
+     "0-1 mm": {
+      "places": 116,
+      "ok": 116
+     },
+     "1-2 mm": {
+      "places": 24,
+      "ok": 24
+     },
+     "2-3 mm": {
+      "places": 2,
+      "ok": 2
+     },
+     ">3 mm": {
+      "places": 18,
+      "ok": 18
+     }
+    }
+   },
+   "robot_time_per_job": {
+    "pick": {
+     "jobs": 180,
+     "median_s": 6.9,
+     "total_s": 1229.6,
+     "per_judged_s": 7.03
+    },
+    "insertion": {
+     "jobs": 178,
+     "median_s": 7.0,
+     "total_s": 1325.3,
+     "per_judged_s": 7.57
+    },
+    "door": {
+     "jobs": 316,
+     "median_s": 1.5,
+     "total_s": 1290.6,
+     "per_judged_s": 7.37
+    },
+    "unload": {
+     "jobs": 175,
+     "median_s": 5.45,
+     "total_s": 1053.8,
+     "per_judged_s": 6.02
+    },
+    "present": {
+     "jobs": 173,
+     "median_s": 4.85,
+     "total_s": 796.1,
+     "per_judged_s": 4.55
+    },
+    "place": {
+     "jobs": 175,
+     "median_s": 7.95,
+     "total_s": 1411.7,
+     "per_judged_s": 8.07
+    }
+   },
+   "activity_total_s": {
+    "close": 467.3,
+    "drive": 1169.6,
+    "fetch": 1919.5,
+    "insert": 1325.3,
+    "open": 823.3,
+    "sort": 1762.1,
+    "unjam": 5.5,
+    "unload": 1043.4,
+    "vision": 839.3,
+    "wait": 1783.2
+   },
+   "utilization_mean": 0.2451,
+   "utilization_by_tester": {
+    "TA": 0.0993,
+    "TB": 0.2027,
+    "TC": 0.4334
+   },
+   "doors": {
+    "moves": 316,
+    "failed": 16,
+    "slams": 56,
+    "peak_force": {
+     "drawer/close": [
+      15.59,
+      348.79
+     ],
+     "drawer/open": [
+      132.18,
+      317.09
+     ],
+     "lid/close": [
+      66.03,
+      158.21
+     ],
+     "lid/open": [
+      67.38,
+      290.36
+     ],
+     "pneumatic/close": [
+      null,
+      null
+     ],
+     "pneumatic/open": [
+      null,
+      null
+     ]
+    }
+   },
+   "learned": [
+    "door",
+    "insertion"
+   ],
+   "learned_skills": {
+    "insertion": {
+     "success": 177,
+     "failures": {
+      "not_released": 1
+     }
+    }
+   },
+   "lead_time_median_s": [
+    86.1,
+    86.1,
+    103.25,
+    98.5,
+    98.03,
+    107.47
+   ],
+   "insertion_first_try_rate": 0.9944
+  },
+  "v41style_seed1": {
+   "judged": 176,
+   "modules": 180,
+   "escapes": 0,
+   "false_rejects": 7,
+   "false_rejects_by_reason": {
+    "vision": 7
+   },
+   "sort_correct_rate": 0.9602,
+   "not_sorted": 1,
+   "not_tested": 3,
+   "not_tested_by_reason": {
+    "not_running": 3
+   },
+   "operator_interventions": 1,
+   "operator_by_reason": {
+    "tray swap": 18,
+    "door would not open": 1
+   },
+   "failures_by_stage": {
+    "door_open": 1,
+    "not_running": 3,
+    "insert": 1
+   },
+   "pick_failures_by_tester": {
+    "pooled": {
+     "TA": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TB": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TC": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "unreadable": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     }
+    },
+    "total": {
+     "first_try_missed": 0,
+     "lost": 0,
+     "recovered": 0
+    },
+    "per_shift": {
+     "2001": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2002": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2003": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2004": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2005": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2006": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     }
+    },
+    "records_agree": true
+   },
+   "unreadable_picks": {
+    "pooled": {
+     "picked": 2,
+     "held": 2,
+     "failed": 0,
+     "first_try_missed": 0
+    },
+    "per_shift": {
+     "2001": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2002": {
+      "picked": 1,
+      "held": 1,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2003": {
+      "picked": 1,
+      "held": 1,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2004": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2005": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2006": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     }
+    }
+   },
+   "fail_bin_by_fill": {
+    "capacity": 4,
+    "fill_from": "recorded",
+    "pooled": {
+     "0": {
+      "places": 6,
+      "success": 6,
+      "landed": 6,
+      "set_down_by_slot": 0,
+      "mean_s": 4.39
+     },
+     "1": {
+      "places": 5,
+      "success": 5,
+      "landed": 5,
+      "set_down_by_slot": 0,
+      "mean_s": 3.88
+     },
+     "2": {
+      "places": 4,
+      "success": 4,
+      "landed": 4,
+      "set_down_by_slot": 0,
+      "mean_s": 4.4
+     },
+     "3": {
+      "places": 2,
+      "success": 2,
+      "landed": 2,
+      "set_down_by_slot": 0,
+      "mean_s": 5.58
+     }
+    },
+    "per_shift": {
+     "2001": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2002": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 3.15
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.5
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2003": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 3.15
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "3": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.5
+      }
+     },
+     "2004": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2005": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "1": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2006": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.5
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "3": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.65
+      }
+     }
+    },
+    "empties_agree": true
+   },
+   "nest_force": {
+    "insertion": {
+     "n": 179,
+     "median": 18.3,
+     "p90": 22.9,
+     "max": 27.0,
+     "over_30n": 0,
+     "over_50n": 0
+    },
+    "unload_2ms": {
+     "n": 178,
+     "median": 9.4,
+     "p90": 23.2,
+     "max": 33.6,
+     "over_30n": 2,
+     "over_50n": 0
+    }
+   },
+   "tray_force": {
+    "n": 162,
+    "median": 9.9,
+    "p90": 16.8,
+    "max": 27.6,
+    "over_30n": 0,
+    "over_50n": 0
+   },
+   "handoff_error": {
+    "n": 179,
+    "median_mm": 0.56,
+    "p90_mm": 1.39,
+    "max_mm": 2.64,
+    "over_3mm": 0,
+    "by_bin_all": {
+     "0-1 mm": {
+      "places": 134,
+      "ok": 134
+     },
+     "1-2 mm": {
+      "places": 43,
+      "ok": 43
+     },
+     "2-3 mm": {
+      "places": 2,
+      "ok": 2
+     },
+     ">3 mm": {
+      "places": 0,
+      "ok": 0
+     }
+    },
+    "by_bin_trays": {
+     "0-1 mm": {
+      "places": 120,
+      "ok": 120
+     },
+     "1-2 mm": {
+      "places": 40,
+      "ok": 40
+     },
+     "2-3 mm": {
+      "places": 2,
+      "ok": 2
+     },
+     ">3 mm": {
+      "places": 0,
+      "ok": 0
+     }
+    }
+   },
+   "robot_time_per_job": {
+    "pick": {
+     "jobs": 180,
+     "median_s": 6.9,
+     "total_s": 1229.1,
+     "per_judged_s": 6.98
+    },
+    "insertion": {
+     "jobs": 179,
+     "median_s": 7.1,
+     "total_s": 1336.8,
+     "per_judged_s": 7.6
+    },
+    "door": {
+     "jobs": 290,
+     "median_s": 3.95,
+     "total_s": 1119.5,
+     "per_judged_s": 6.36
+    },
+    "unload": {
+     "jobs": 178,
+     "median_s": 5.75,
+     "total_s": 1136.8,
+     "per_judged_s": 6.46
+    },
+    "present": {
+     "jobs": 174,
+     "median_s": 4.85,
+     "total_s": 769.9,
+     "per_judged_s": 4.37
+    },
+    "place": {
+     "jobs": 179,
+     "median_s": 7.95,
+     "total_s": 1389.7,
+     "per_judged_s": 7.9
+    }
+   },
+   "activity_total_s": {
+    "close": 553.7,
+    "drive": 1214.1,
+    "fetch": 1933.9,
+    "insert": 1336.7,
+    "open": 565.7,
+    "rework": 32.4,
+    "sort": 1723.4,
+    "unjam": 5.4,
+    "unload": 1131.5,
+    "vision": 813.4,
+    "wait": 19.5
+   },
+   "utilization_mean": 0.282,
+   "utilization_by_tester": {
+    "TA": 0.0619,
+    "TB": 0.365,
+    "TC": 0.419
+   },
+   "doors": {
+    "moves": 290,
+    "failed": 3,
+    "slams": 2,
+    "peak_force": {
+     "drawer/close": [
+      28.49,
+      228.08
+     ],
+     "drawer/open": [
+      109.78,
+      326.6
+     ],
+     "lid/close": [
+      86.0,
+      106.88
+     ],
+     "lid/open": [
+      55.09,
+      104.01
+     ],
+     "pneumatic/close": [
+      null,
+      null
+     ],
+     "pneumatic/open": [
+      null,
+      null
+     ]
+    }
+   },
+   "learned": [
+    "door",
+    "insertion"
+   ],
+   "learned_skills": {
+    "insertion": {
+     "success": 178,
+     "failures": {
+      "not_released": 1
+     }
+    }
+   },
+   "lead_time_median_s": [
+    99.4,
+    95.3,
+    95.9,
+    96.33,
+    95.53,
+    95.45
+   ],
+   "insertion_first_try_rate": 0.9944
+  },
+  "v41style_seed2": {
+   "judged": 172,
+   "modules": 180,
+   "escapes": 0,
+   "false_rejects": 7,
+   "false_rejects_by_reason": {
+    "vision": 7
+   },
+   "sort_correct_rate": 0.9593,
+   "not_sorted": 8,
+   "not_tested": 0,
+   "not_tested_by_reason": {},
+   "operator_interventions": 8,
+   "operator_by_reason": {
+    "tray swap": 18,
+    "jammed in the nest": 8
+   },
+   "failures_by_stage": {
+    "insert": 19,
+    "unload": 4
+   },
+   "pick_failures_by_tester": {
+    "pooled": {
+     "TA": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TB": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TC": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "unreadable": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     }
+    },
+    "total": {
+     "first_try_missed": 0,
+     "lost": 0,
+     "recovered": 0
+    },
+    "per_shift": {
+     "2001": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2002": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2003": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2004": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2005": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2006": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     }
+    },
+    "records_agree": true
+   },
+   "unreadable_picks": {
+    "pooled": {
+     "picked": 2,
+     "held": 2,
+     "failed": 0,
+     "first_try_missed": 0
+    },
+    "per_shift": {
+     "2001": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2002": {
+      "picked": 1,
+      "held": 1,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2003": {
+      "picked": 1,
+      "held": 1,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2004": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2005": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2006": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     }
+    }
+   },
+   "fail_bin_by_fill": {
+    "capacity": 4,
+    "fill_from": "recorded",
+    "pooled": {
+     "0": {
+      "places": 6,
+      "success": 6,
+      "landed": 6,
+      "set_down_by_slot": 0,
+      "mean_s": 4.17
+     },
+     "1": {
+      "places": 5,
+      "success": 5,
+      "landed": 5,
+      "set_down_by_slot": 0,
+      "mean_s": 4.18
+     },
+     "2": {
+      "places": 3,
+      "success": 3,
+      "landed": 3,
+      "set_down_by_slot": 0,
+      "mean_s": 4.45
+     },
+     "3": {
+      "places": 2,
+      "success": 2,
+      "landed": 2,
+      "set_down_by_slot": 0,
+      "mean_s": 5.53
+     }
+    },
+    "per_shift": {
+     "2001": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.5
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2002": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 3.15
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2003": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 3.15
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.5
+      },
+      "3": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.5
+      }
+     },
+     "2004": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.4
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2005": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "1": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2006": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.35
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.5
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.5
+      },
+      "3": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.55
+      }
+     }
+    },
+    "empties_agree": true
+   },
+   "nest_force": {
+    "insertion": {
+     "n": 189,
+     "median": 17.8,
+     "p90": 25.0,
+     "max": 1726.7,
+     "over_30n": 13,
+     "over_50n": 10
+    },
+    "unload_2ms": {
+     "n": 197,
+     "median": 10.1,
+     "p90": 29.5,
+     "max": 420.0,
+     "over_30n": 19,
+     "over_50n": 2
+    }
+   },
+   "tray_force": {
+    "n": 156,
+    "median": 9.4,
+    "p90": 15.9,
+    "max": 31.3,
+    "over_30n": 1,
+    "over_50n": 0
+   },
+   "handoff_error": {
+    "n": 172,
+    "median_mm": 0.5,
+    "p90_mm": 1.37,
+    "max_mm": 3.49,
+    "over_3mm": 1,
+    "by_bin_all": {
+     "0-1 mm": {
+      "places": 140,
+      "ok": 140
+     },
+     "1-2 mm": {
+      "places": 27,
+      "ok": 27
+     },
+     "2-3 mm": {
+      "places": 4,
+      "ok": 4
+     },
+     ">3 mm": {
+      "places": 1,
+      "ok": 1
+     }
+    },
+    "by_bin_trays": {
+     "0-1 mm": {
+      "places": 127,
+      "ok": 127
+     },
+     "1-2 mm": {
+      "places": 24,
+      "ok": 24
+     },
+     "2-3 mm": {
+      "places": 4,
+      "ok": 4
+     },
+     ">3 mm": {
+      "places": 1,
+      "ok": 1
+     }
+    }
+   },
+   "robot_time_per_job": {
+    "pick": {
+     "jobs": 180,
+     "median_s": 6.9,
+     "total_s": 1228.9,
+     "per_judged_s": 7.14
+    },
+    "insertion": {
+     "jobs": 189,
+     "median_s": 6.45,
+     "total_s": 1741.5,
+     "per_judged_s": 10.12
+    },
+    "door": {
+     "jobs": 279,
+     "median_s": 4.0,
+     "total_s": 1043.9,
+     "per_judged_s": 6.07
+    },
+    "unload": {
+     "jobs": 197,
+     "median_s": 5.5,
+     "total_s": 1115.8,
+     "per_judged_s": 6.49
+    },
+    "present": {
+     "jobs": 170,
+     "median_s": 4.85,
+     "total_s": 818.5,
+     "per_judged_s": 4.76
+    },
+    "place": {
+     "jobs": 172,
+     "median_s": 7.95,
+     "total_s": 1338.0,
+     "per_judged_s": 7.78
+    }
+   },
+   "activity_total_s": {
+    "close": 510.0,
+    "drive": 1384.9,
+    "fetch": 1942.8,
+    "insert": 1741.5,
+    "open": 534.3,
+    "sort": 1690.4,
+    "unjam": 81.8,
+    "unload": 969.4,
+    "vision": 861.0,
+    "wait": 22.4
+   },
+   "utilization_mean": 0.2596,
+   "utilization_by_tester": {
+    "TA": 0.3712,
+    "TB": 0.0275,
+    "TC": 0.3802
+   },
+   "doors": {
+    "moves": 279,
+    "failed": 1,
+    "slams": 9,
+    "peak_force": {
+     "drawer/close": [
+      17.61,
+      38.35
+     ],
+     "drawer/open": [
+      235.41,
+      285.17
+     ],
+     "lid/close": [
+      65.91,
+      111.19
+     ],
+     "lid/open": [
+      19.52,
+      50.76
+     ],
+     "pneumatic/close": [
+      null,
+      null
+     ],
+     "pneumatic/open": [
+      null,
+      null
+     ]
+    }
+   },
+   "learned": [
+    "door",
+    "insertion"
+   ],
+   "learned_skills": {
+    "insertion": {
+     "success": 170,
+     "failures": {
+      "not_released": 19
+     }
+    }
+   },
+   "lead_time_median_s": [
+    97.95,
+    96.43,
+    96.45,
+    97.43,
+    95.85,
+    96.08
+   ],
+   "insertion_first_try_rate": 0.9157
+  },
+  "v42_seed0": {
+   "judged": 165,
+   "modules": 180,
+   "escapes": 0,
+   "false_rejects": 6,
+   "false_rejects_by_reason": {
+    "vision": 6
+   },
+   "sort_correct_rate": 0.9636,
+   "not_sorted": 15,
+   "not_tested": 0,
+   "not_tested_by_reason": {},
+   "operator_interventions": 15,
+   "operator_by_reason": {
+    "tray swap": 16,
+    "jammed in the nest": 7,
+    "door would not open": 3,
+    "fallen at the pass_tray": 4,
+    "fell out of the nest": 1
+   },
+   "failures_by_stage": {
+    "insert": 12,
+    "door_open": 3,
+    "sort_pass_tray": 4,
+    "unload": 3
+   },
+   "pick_failures_by_tester": {
+    "pooled": {
+     "TA": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TB": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TC": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "unreadable": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     }
+    },
+    "total": {
+     "first_try_missed": 0,
+     "lost": 0,
+     "recovered": 0
+    },
+    "per_shift": {
+     "2001": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2002": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2003": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2004": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2005": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2006": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     }
+    },
+    "records_agree": true
+   },
+   "unreadable_picks": {
+    "pooled": {
+     "picked": 2,
+     "held": 2,
+     "failed": 0,
+     "first_try_missed": 0
+    },
+    "per_shift": {
+     "2001": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2002": {
+      "picked": 1,
+      "held": 1,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2003": {
+      "picked": 1,
+      "held": 1,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2004": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2005": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2006": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     }
+    }
+   },
+   "fail_bin_by_fill": {
+    "capacity": 4,
+    "fill_from": "recorded",
+    "pooled": {
+     "0": {
+      "places": 6,
+      "success": 4,
+      "landed": 6,
+      "set_down_by_slot": 2,
+      "mean_s": 9.7
+     },
+     "1": {
+      "places": 5,
+      "success": 5,
+      "landed": 5,
+      "set_down_by_slot": 0,
+      "mean_s": 3.85
+     },
+     "2": {
+      "places": 4,
+      "success": 4,
+      "landed": 4,
+      "set_down_by_slot": 0,
+      "mean_s": 4.55
+     },
+     "3": {
+      "places": 1,
+      "success": 1,
+      "landed": 1,
+      "set_down_by_slot": 0,
+      "mean_s": 15.45
+     }
+    },
+    "per_shift": {
+     "2001": {
+      "0": {
+       "places": 1,
+       "success": 0,
+       "landed": 1,
+       "set_down_by_slot": 1,
+       "mean_s": 20.2
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.45
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2002": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.45
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 2.95
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.45
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2003": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.45
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 2.95
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.45
+      },
+      "3": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 15.45
+      }
+     },
+     "2004": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.45
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.45
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.45
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2005": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.45
+      },
+      "1": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2006": {
+      "0": {
+       "places": 1,
+       "success": 0,
+       "landed": 1,
+       "set_down_by_slot": 1,
+       "mean_s": 20.2
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.45
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.85
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     }
+    },
+    "empties_agree": true
+   },
+   "nest_force": {
+    "insertion": {
+     "n": 182,
+     "median": 20.4,
+     "p90": 37.4,
+     "max": 1287.5,
+     "over_30n": 20,
+     "over_50n": 12
+    },
+    "unload_2ms": {
+     "n": 185,
+     "median": 13.1,
+     "p90": 31.3,
+     "max": 77.3,
+     "over_30n": 24,
+     "over_50n": 1
+    }
+   },
+   "tray_force": {
+    "n": 153,
+    "median": 23.3,
+    "p90": 30.1,
+    "max": 56.1,
+    "over_30n": 16,
+    "over_50n": 1
+   },
+   "handoff_error": {
+    "n": 169,
+    "median_mm": 0.62,
+    "p90_mm": 1.55,
+    "max_mm": 7.29,
+    "over_3mm": 13,
+    "by_bin_all": {
+     "0-1 mm": {
+      "places": 130,
+      "ok": 130
+     },
+     "1-2 mm": {
+      "places": 23,
+      "ok": 23
+     },
+     "2-3 mm": {
+      "places": 3,
+      "ok": 3
+     },
+     ">3 mm": {
+      "places": 13,
+      "ok": 9
+     }
+    },
+    "by_bin_trays": {
+     "0-1 mm": {
+      "places": 120,
+      "ok": 120
+     },
+     "1-2 mm": {
+      "places": 22,
+      "ok": 22
+     },
+     "2-3 mm": {
+      "places": 2,
+      "ok": 2
+     },
+     ">3 mm": {
+      "places": 9,
+      "ok": 5
+     }
+    }
+   },
+   "robot_time_per_job": {
+    "pick": {
+     "jobs": 180,
+     "median_s": 4.65,
+     "total_s": 836.0,
+     "per_judged_s": 5.07
+    },
+    "insertion": {
+     "jobs": 182,
+     "median_s": 7.0,
+     "total_s": 1536.7,
+     "per_judged_s": 9.31
+    },
+    "door": {
+     "jobs": 290,
+     "median_s": 4.5,
+     "total_s": 1281.2,
+     "per_judged_s": 7.76
+    },
+    "unload": {
+     "jobs": 185,
+     "median_s": 5.5,
+     "total_s": 1083.3,
+     "per_judged_s": 6.57
+    },
+    "present": {
+     "jobs": 167,
+     "median_s": 4.85,
+     "total_s": 787.0,
+     "per_judged_s": 4.77
+    },
+    "place": {
+     "jobs": 169,
+     "median_s": 6.45,
+     "total_s": 1209.6,
+     "per_judged_s": 7.33
+    }
+   },
+   "activity_total_s": {
+    "close": 525.0,
+    "drive": 1358.7,
+    "fetch": 1550.0,
+    "insert": 1536.7,
+    "open": 756.4,
+    "sort": 1557.8,
+    "unjam": 45.0,
+    "unload": 983.6,
+    "vision": 828.7,
+    "wait": 92.2
+   },
+   "utilization_mean": 0.2737,
+   "utilization_by_tester": {
+    "TA": 0.3012,
+    "TB": 0.1094,
+    "TC": 0.4105
+   },
+   "doors": {
+    "moves": 290,
+    "failed": 12,
+    "slams": 39,
+    "peak_force": {
+     "drawer/close": [
+      14.88,
+      118.91
+     ],
+     "drawer/open": [
+      126.0,
+      315.17
+     ],
+     "lid/close": [
+      54.7,
+      168.65
+     ],
+     "lid/open": [
+      57.64,
+      309.51
+     ],
+     "pneumatic/close": [
+      null,
+      null
+     ],
+     "pneumatic/open": [
+      null,
+      null
+     ]
+    }
+   },
+   "learned": [
+    "pick",
+    "insertion",
+    "door",
+    "place"
+   ],
+   "learned_skills": {
+    "pick": {
+     "success": 180,
+     "failures": {}
+    },
+    "insertion": {
+     "success": 170,
+     "failures": {
+      "not_released": 9,
+      "damage": 3
+     }
+    },
+    "place": {
+     "success": 160,
+     "failures": {
+      "not_released": 8,
+      "damage": 1
+     }
+    }
+   },
+   "lead_time_median_s": [
+    91.25,
+    91.9,
+    104.45,
+    92.35,
+    91.85,
+    91.4
+   ],
+   "insertion_first_try_rate": 0.9494
+  },
+  "v42_seed1": {
+   "judged": 164,
+   "modules": 180,
+   "escapes": 0,
+   "false_rejects": 7,
+   "false_rejects_by_reason": {
+    "vision": 7
+   },
+   "sort_correct_rate": 0.9573,
+   "not_sorted": 2,
+   "not_tested": 14,
+   "not_tested_by_reason": {
+    "not_seated": 10,
+    "not_running": 4
+   },
+   "operator_interventions": 2,
+   "operator_by_reason": {
+    "tray swap": 17,
+    "pick failed": 2
+   },
+   "failures_by_stage": {
+    "insert": 26,
+    "pick": 2,
+    "not_running": 4
+   },
+   "pick_failures_by_tester": {
+    "pooled": {
+     "TA": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TB": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TC": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "unreadable": {
+      "first_try_missed": 2,
+      "lost": 2,
+      "recovered": 0
+     }
+    },
+    "total": {
+     "first_try_missed": 2,
+     "lost": 2,
+     "recovered": 0
+    },
+    "per_shift": {
+     "2001": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2002": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 1,
+       "lost": 1,
+       "recovered": 0
+      }
+     },
+     "2003": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 1,
+       "lost": 1,
+       "recovered": 0
+      }
+     },
+     "2004": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2005": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2006": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     }
+    },
+    "records_agree": true
+   },
+   "unreadable_picks": {
+    "pooled": {
+     "picked": 2,
+     "held": 0,
+     "failed": 2,
+     "first_try_missed": 2
+    },
+    "per_shift": {
+     "2001": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2002": {
+      "picked": 1,
+      "held": 0,
+      "failed": 1,
+      "first_try_missed": 1
+     },
+     "2003": {
+      "picked": 1,
+      "held": 0,
+      "failed": 1,
+      "first_try_missed": 1
+     },
+     "2004": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2005": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2006": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     }
+    }
+   },
+   "fail_bin_by_fill": {
+    "capacity": 4,
+    "fill_from": "recorded",
+    "pooled": {
+     "0": {
+      "places": 6,
+      "success": 6,
+      "landed": 6,
+      "set_down_by_slot": 0,
+      "mean_s": 4.72
+     },
+     "1": {
+      "places": 5,
+      "success": 5,
+      "landed": 5,
+      "set_down_by_slot": 0,
+      "mean_s": 4.71
+     },
+     "2": {
+      "places": 3,
+      "success": 3,
+      "landed": 3,
+      "set_down_by_slot": 0,
+      "mean_s": 4.7
+     },
+     "3": {
+      "places": 1,
+      "success": 1,
+      "landed": 1,
+      "set_down_by_slot": 0,
+      "mean_s": 4.05
+     }
+    },
+    "per_shift": {
+     "2001": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.65
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.65
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2002": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.7
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.55
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2003": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.65
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.9
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.8
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2004": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.9
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.55
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.7
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2005": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.55
+      },
+      "1": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2006": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.85
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.9
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.6
+      },
+      "3": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.05
+      }
+     }
+    },
+    "empties_agree": true
+   },
+   "nest_force": {
+    "insertion": {
+     "n": 194,
+     "median": 20.0,
+     "p90": 51.4,
+     "max": 57.3,
+     "over_30n": 54,
+     "over_50n": 26
+    },
+    "unload_2ms": {
+     "n": 194,
+     "median": 8.9,
+     "p90": 21.7,
+     "max": 34.6,
+     "over_30n": 6,
+     "over_50n": 0
+    }
+   },
+   "tray_force": {
+    "n": 163,
+    "median": 21.5,
+    "p90": 26.7,
+    "max": 53.7,
+    "over_30n": 7,
+    "over_50n": 1
+   },
+   "handoff_error": {
+    "n": 178,
+    "median_mm": 0.52,
+    "p90_mm": 1.39,
+    "max_mm": 2.71,
+    "over_3mm": 0,
+    "by_bin_all": {
+     "0-1 mm": {
+      "places": 137,
+      "ok": 137
+     },
+     "1-2 mm": {
+      "places": 37,
+      "ok": 37
+     },
+     "2-3 mm": {
+      "places": 4,
+      "ok": 4
+     },
+     ">3 mm": {
+      "places": 0,
+      "ok": 0
+     }
+    },
+    "by_bin_trays": {
+     "0-1 mm": {
+      "places": 126,
+      "ok": 126
+     },
+     "1-2 mm": {
+      "places": 33,
+      "ok": 33
+     },
+     "2-3 mm": {
+      "places": 4,
+      "ok": 4
+     },
+     ">3 mm": {
+      "places": 0,
+      "ok": 0
+     }
+    }
+   },
+   "robot_time_per_job": {
+    "pick": {
+     "jobs": 182,
+     "median_s": 4.85,
+     "total_s": 962.4,
+     "per_judged_s": 5.87
+    },
+    "insertion": {
+     "jobs": 194,
+     "median_s": 7.07,
+     "total_s": 1387.0,
+     "per_judged_s": 8.46
+    },
+    "door": {
+     "jobs": 273,
+     "median_s": 4.0,
+     "total_s": 1026.3,
+     "per_judged_s": 6.26
+    },
+    "unload": {
+     "jobs": 194,
+     "median_s": 5.4,
+     "total_s": 1228.0,
+     "per_judged_s": 7.49
+    },
+    "present": {
+     "jobs": 164,
+     "median_s": 4.85,
+     "total_s": 718.4,
+     "per_judged_s": 4.38
+    },
+    "place": {
+     "jobs": 178,
+     "median_s": 6.4,
+     "total_s": 1157.4,
+     "per_judged_s": 7.06
+    }
+   },
+   "activity_total_s": {
+    "close": 530.6,
+    "drive": 1257.4,
+    "fetch": 1672.9,
+    "insert": 1386.9,
+    "open": 495.8,
+    "rework": 143.6,
+    "sort": 1365.4,
+    "unjam": 85.2,
+    "unload": 1089.7,
+    "vision": 759.4,
+    "wait": 55.7
+   },
+   "utilization_mean": 0.2783,
+   "utilization_by_tester": {
+    "TA": 0.0303,
+    "TB": 0.3953,
+    "TC": 0.4093
+   },
+   "doors": {
+    "moves": 273,
+    "failed": 0,
+    "slams": 1,
+    "peak_force": {
+     "drawer/close": [
+      35.71,
+      186.7
+     ],
+     "drawer/open": [
+      108.26,
+      326.37
+     ],
+     "lid/close": [
+      86.53,
+      109.24
+     ],
+     "lid/open": [
+      56.38,
+      126.49
+     ],
+     "pneumatic/close": [
+      null,
+      null
+     ],
+     "pneumatic/open": [
+      null,
+      null
+     ]
+    }
+   },
+   "learned": [
+    "pick",
+    "insertion",
+    "door",
+    "place"
+   ],
+   "learned_skills": {
+    "pick": {
+     "success": 178,
+     "failures": {
+      "not_held": 4
+     }
+    },
+    "insertion": {
+     "success": 168,
+     "failures": {
+      "damage": 26
+     }
+    },
+    "place": {
+     "success": 177,
+     "failures": {
+      "damage": 1
+     }
+    }
+   },
+   "lead_time_median_s": [
+    91.45,
+    91.15,
+    96.45,
+    91.08,
+    90.25,
+    90.45
+   ],
+   "insertion_first_try_rate": 0.9101
+  },
+  "v42_seed2": {
+   "judged": 169,
+   "modules": 180,
+   "escapes": 0,
+   "false_rejects": 6,
+   "false_rejects_by_reason": {
+    "vision": 6
+   },
+   "sort_correct_rate": 0.9645,
+   "not_sorted": 11,
+   "not_tested": 0,
+   "not_tested_by_reason": {},
+   "operator_interventions": 11,
+   "operator_by_reason": {
+    "jammed in the nest": 11,
+    "tray swap": 18
+   },
+   "failures_by_stage": {
+    "insert": 17,
+    "unload": 3,
+    "pick": 2
+   },
+   "pick_failures_by_tester": {
+    "pooled": {
+     "TA": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TB": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "TC": {
+      "first_try_missed": 0,
+      "lost": 0,
+      "recovered": 0
+     },
+     "unreadable": {
+      "first_try_missed": 2,
+      "lost": 0,
+      "recovered": 2
+     }
+    },
+    "total": {
+     "first_try_missed": 2,
+     "lost": 0,
+     "recovered": 2
+    },
+    "per_shift": {
+     "2001": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2002": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 1,
+       "lost": 0,
+       "recovered": 1
+      }
+     },
+     "2003": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 1,
+       "lost": 0,
+       "recovered": 1
+      }
+     },
+     "2004": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2005": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     },
+     "2006": {
+      "TA": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TB": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "TC": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      },
+      "unreadable": {
+       "first_try_missed": 0,
+       "lost": 0,
+       "recovered": 0
+      }
+     }
+    },
+    "records_agree": true
+   },
+   "unreadable_picks": {
+    "pooled": {
+     "picked": 2,
+     "held": 2,
+     "failed": 0,
+     "first_try_missed": 2
+    },
+    "per_shift": {
+     "2001": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2002": {
+      "picked": 1,
+      "held": 1,
+      "failed": 0,
+      "first_try_missed": 1
+     },
+     "2003": {
+      "picked": 1,
+      "held": 1,
+      "failed": 0,
+      "first_try_missed": 1
+     },
+     "2004": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2005": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     },
+     "2006": {
+      "picked": 0,
+      "held": 0,
+      "failed": 0,
+      "first_try_missed": 0
+     }
+    }
+   },
+   "fail_bin_by_fill": {
+    "capacity": 4,
+    "fill_from": "recorded",
+    "pooled": {
+     "0": {
+      "places": 6,
+      "success": 6,
+      "landed": 6,
+      "set_down_by_slot": 0,
+      "mean_s": 5.35
+     },
+     "1": {
+      "places": 4,
+      "success": 4,
+      "landed": 4,
+      "set_down_by_slot": 0,
+      "mean_s": 8.07
+     },
+     "2": {
+      "places": 2,
+      "success": 2,
+      "landed": 2,
+      "set_down_by_slot": 0,
+      "mean_s": 8.2
+     },
+     "3": {
+      "places": 2,
+      "success": 2,
+      "landed": 2,
+      "set_down_by_slot": 0,
+      "mean_s": 7.95
+     }
+    },
+    "per_shift": {
+     "2001": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.05
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.1
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2002": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 6.85
+      },
+      "1": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2003": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.05
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 17.3
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.0
+      },
+      "3": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.85
+      }
+     },
+     "2004": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.0
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 4.9
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2005": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.0
+      },
+      "1": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "2": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      },
+      "3": {
+       "places": 0,
+       "success": 0,
+       "landed": 0,
+       "set_down_by_slot": 0,
+       "mean_s": null
+      }
+     },
+     "2006": {
+      "0": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.15
+      },
+      "1": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 5.0
+      },
+      "2": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 11.4
+      },
+      "3": {
+       "places": 1,
+       "success": 1,
+       "landed": 1,
+       "set_down_by_slot": 0,
+       "mean_s": 11.05
+      }
+     }
+    },
+    "empties_agree": true
+   },
+   "nest_force": {
+    "insertion": {
+     "n": 184,
+     "median": 19.0,
+     "p90": 26.8,
+     "max": 1815.0,
+     "over_30n": 16,
+     "over_50n": 12
+    },
+    "unload_2ms": {
+     "n": 195,
+     "median": 9.8,
+     "p90": 28.9,
+     "max": 69.4,
+     "over_30n": 12,
+     "over_50n": 1
+    }
+   },
+   "tray_force": {
+    "n": 155,
+    "median": 24.2,
+    "p90": 29.8,
+    "max": 50.5,
+    "over_30n": 13,
+    "over_50n": 1
+   },
+   "handoff_error": {
+    "n": 169,
+    "median_mm": 0.53,
+    "p90_mm": 1.27,
+    "max_mm": 12.67,
+    "over_3mm": 2,
+    "by_bin_all": {
+     "0-1 mm": {
+      "places": 127,
+      "ok": 127
+     },
+     "1-2 mm": {
+      "places": 38,
+      "ok": 38
+     },
+     "2-3 mm": {
+      "places": 2,
+      "ok": 2
+     },
+     ">3 mm": {
+      "places": 2,
+      "ok": 2
+     }
+    },
+    "by_bin_trays": {
+     "0-1 mm": {
+      "places": 119,
+      "ok": 119
+     },
+     "1-2 mm": {
+      "places": 35,
+      "ok": 35
+     },
+     "2-3 mm": {
+      "places": 1,
+      "ok": 1
+     },
+     ">3 mm": {
+      "places": 0,
+      "ok": 0
+     }
+    }
+   },
+   "robot_time_per_job": {
+    "pick": {
+     "jobs": 182,
+     "median_s": 5.1,
+     "total_s": 967.1,
+     "per_judged_s": 5.72
+    },
+    "insertion": {
+     "jobs": 184,
+     "median_s": 6.43,
+     "total_s": 1668.3,
+     "per_judged_s": 9.87
+    },
+    "door": {
+     "jobs": 273,
+     "median_s": 4.0,
+     "total_s": 973.8,
+     "per_judged_s": 5.76
+    },
+    "unload": {
+     "jobs": 195,
+     "median_s": 5.65,
+     "total_s": 1109.5,
+     "per_judged_s": 6.57
+    },
+    "present": {
+     "jobs": 167,
+     "median_s": 4.85,
+     "total_s": 804.0,
+     "per_judged_s": 4.76
+    },
+    "place": {
+     "jobs": 169,
+     "median_s": 6.4,
+     "total_s": 1099.1,
+     "per_judged_s": 6.5
+    }
+   },
+   "activity_total_s": {
+    "close": 500.3,
+    "drive": 1402.5,
+    "fetch": 1677.0,
+    "insert": 1668.2,
+    "open": 473.6,
+    "sort": 1434.3,
+    "unjam": 82.4,
+    "unload": 951.7,
+    "vision": 845.7,
+    "wait": 32.5
+   },
+   "utilization_mean": 0.2738,
+   "utilization_by_tester": {
+    "TA": 0.3885,
+    "TB": 0.0295,
+    "TC": 0.4035
+   },
+   "doors": {
+    "moves": 273,
+    "failed": 0,
+    "slams": 12,
+    "peak_force": {
+     "drawer/close": [
+      23.27,
+      46.65
+     ],
+     "drawer/open": [
+      233.52,
+      284.67
+     ],
+     "lid/close": [
+      66.31,
+      106.62
+     ],
+     "lid/open": [
+      19.14,
+      44.93
+     ],
+     "pneumatic/close": [
+      null,
+      null
+     ],
+     "pneumatic/open": [
+      null,
+      null
+     ]
+    }
+   },
+   "learned": [
+    "pick",
+    "insertion",
+    "door",
+    "place"
+   ],
+   "learned_skills": {
+    "pick": {
+     "success": 180,
+     "failures": {
+      "not_held": 2
+     }
+    },
+    "insertion": {
+     "success": 167,
+     "failures": {
+      "not_released": 17
+     }
+    },
+    "place": {
+     "success": 168,
+     "failures": {
+      "damage": 1
+     }
+    }
+   },
+   "lead_time_median_s": [
+    89.65,
+    90.37,
+    90.35,
+    89.55,
+    89.65,
+    90.0
+   ],
+   "insertion_first_try_rate": 0.9213
+  }
+ },
+ "C4": {
+  "seed0": {
+   "v41style": {
+    "shifts": [
+     2001,
+     2002,
+     2003,
+     2004,
+     2005,
+     2006
+    ],
+    "judged": 175,
+    "shift_s": 11170.3,
+    "per_hour": 56.4,
+    "per_hour_exact": 56.399559546296885,
+    "not_tested": 0,
+    "not_tested_verdict": 0,
+    "never_tested": 5,
+    "per_shift": {
+     "2001": 43.3,
+     "2002": 46.0,
+     "2003": 67.9,
+     "2004": 65.4,
+     "2005": 66.2,
+     "2006": 60.3
+    }
+   },
+   "robot_time_per_job": {
+    "pick": {
+     "jobs": 180,
+     "median_s": 6.9,
+     "total_s": 1229.6,
+     "per_judged_s": 7.03
+    },
+    "insertion": {
+     "jobs": 178,
+     "median_s": 7.0,
+     "total_s": 1325.3,
+     "per_judged_s": 7.57
+    },
+    "door": {
+     "jobs": 316,
+     "median_s": 1.5,
+     "total_s": 1290.6,
+     "per_judged_s": 7.37
+    },
+    "unload": {
+     "jobs": 175,
+     "median_s": 5.45,
+     "total_s": 1053.8,
+     "per_judged_s": 6.02
+    },
+    "present": {
+     "jobs": 173,
+     "median_s": 4.85,
+     "total_s": 796.1,
+     "per_judged_s": 4.55
+    },
+    "place": {
+     "jobs": 175,
+     "median_s": 7.95,
+     "total_s": 1411.7,
+     "per_judged_s": 8.07
+    }
+   },
+   "v42_minus_v41style_per_hour": 7.26,
+   "v42_minus_v41style_not_tested": 0,
+   "paired_v42_minus_v41style": {
+    "shifts": [
+     2001,
+     2002,
+     2003,
+     2004,
+     2005,
+     2006
+    ],
+    "per_shift": {
+     "2001": 27.7,
+     "2002": 17.6,
+     "2003": -9.6,
+     "2004": -8.4,
+     "2005": 2.5,
+     "2006": 3.7
+    },
+    "n": 6,
+    "mean": 5.58,
+    "sd": 14.65,
+    "ci95": [
+     -9.79,
+     20.95
+    ],
+    "within_noise": true,
+    "excludes_0_above": false
+   },
+   "robot_time_saved_per_judged_s": {
+    "pick": 1.96,
+    "place": 0.74,
+    "total": 2.7
+   },
+   "v41style_minus_fair_per_hour": 1.65,
+   "paired_v41style_minus_fair": {
+    "shifts": [
+     2001,
+     2002,
+     2003,
+     2004,
+     2005,
+     2006
+    ],
+    "per_shift": {
+     "2001": -6.4,
+     "2002": -11.3,
+     "2003": 13.2,
+     "2004": 6.8,
+     "2005": 14.9,
+     "2006": 2.7
+    },
+    "n": 6,
+    "mean": 3.32,
+    "sd": 10.51,
+    "ci95": [
+     -7.71,
+     14.35
+    ],
+    "within_noise": true,
+    "excludes_0_above": false
+   }
+  },
+  "seed1": {
+   "v41style": {
+    "shifts": [
+     2001,
+     2002,
+     2003,
+     2004,
+     2005,
+     2006
+    ],
+    "judged": 176,
+    "shift_s": 9352.1,
+    "per_hour": 67.75,
+    "per_hour_exact": 67.74948941948867,
+    "not_tested": 3,
+    "not_tested_verdict": 3,
+    "never_tested": 4,
+    "per_shift": {
+     "2001": 65.6,
+     "2002": 68.2,
+     "2003": 71.2,
+     "2004": 68.4,
+     "2005": 70.7,
+     "2006": 62.8
+    }
+   },
+   "robot_time_per_job": {
+    "pick": {
+     "jobs": 180,
+     "median_s": 6.9,
+     "total_s": 1229.1,
+     "per_judged_s": 6.98
+    },
+    "insertion": {
+     "jobs": 179,
+     "median_s": 7.1,
+     "total_s": 1336.8,
+     "per_judged_s": 7.6
+    },
+    "door": {
+     "jobs": 290,
+     "median_s": 3.95,
+     "total_s": 1119.5,
+     "per_judged_s": 6.36
+    },
+    "unload": {
+     "jobs": 178,
+     "median_s": 5.75,
+     "total_s": 1136.8,
+     "per_judged_s": 6.46
+    },
+    "present": {
+     "jobs": 174,
+     "median_s": 4.85,
+     "total_s": 769.9,
+     "per_judged_s": 4.37
+    },
+    "place": {
+     "jobs": 179,
+     "median_s": 7.95,
+     "total_s": 1389.7,
+     "per_judged_s": 7.9
+    }
+   },
+   "v42_minus_v41style_per_hour": -1.55,
+   "v42_minus_v41style_not_tested": 11,
+   "paired_v42_minus_v41style": {
+    "shifts": [
+     2001,
+     2002,
+     2003,
+     2004,
+     2005,
+     2006
+    ],
+    "per_shift": {
+     "2001": 3.0,
+     "2002": -4.8,
+     "2003": -10.6,
+     "2004": -1.8,
+     "2005": -3.5,
+     "2006": 8.5
+    },
+    "n": 6,
+    "mean": -1.53,
+    "sd": 6.6,
+    "ci95": [
+     -8.46,
+     5.4
+    ],
+    "within_noise": true,
+    "excludes_0_above": false
+   },
+   "robot_time_saved_per_judged_s": {
+    "pick": 1.11,
+    "place": 0.84,
+    "total": 1.95
+   },
+   "v41style_minus_fair_per_hour": 13.0,
+   "paired_v41style_minus_fair": {
+    "shifts": [
+     2001,
+     2002,
+     2003,
+     2004,
+     2005,
+     2006
+    ],
+    "per_shift": {
+     "2001": 15.9,
+     "2002": 10.9,
+     "2003": 16.5,
+     "2004": 9.8,
+     "2005": 19.4,
+     "2006": 5.2
+    },
+    "n": 6,
+    "mean": 12.95,
+    "sd": 5.24,
+    "ci95": [
+     7.45,
+     18.45
+    ],
+    "within_noise": false,
+    "excludes_0_above": true
+   }
+  },
+  "seed2": {
+   "v41style": {
+    "shifts": [
+     2001,
+     2002,
+     2003,
+     2004,
+     2005,
+     2006
+    ],
+    "judged": 172,
+    "shift_s": 9846.4,
+    "per_hour": 62.89,
+    "per_hour_exact": 62.88592785180371,
+    "not_tested": 0,
+    "not_tested_verdict": 0,
+    "never_tested": 8,
+    "per_shift": {
+     "2001": 55.6,
+     "2002": 64.7,
+     "2003": 66.7,
+     "2004": 59.9,
+     "2005": 65.4,
+     "2006": 65.8
+    }
+   },
+   "robot_time_per_job": {
+    "pick": {
+     "jobs": 180,
+     "median_s": 6.9,
+     "total_s": 1228.9,
+     "per_judged_s": 7.14
+    },
+    "insertion": {
+     "jobs": 189,
+     "median_s": 6.45,
+     "total_s": 1741.5,
+     "per_judged_s": 10.12
+    },
+    "door": {
+     "jobs": 279,
+     "median_s": 4.0,
+     "total_s": 1043.9,
+     "per_judged_s": 6.07
+    },
+    "unload": {
+     "jobs": 197,
+     "median_s": 5.5,
+     "total_s": 1115.8,
+     "per_judged_s": 6.49
+    },
+    "present": {
+     "jobs": 170,
+     "median_s": 4.85,
+     "total_s": 818.5,
+     "per_judged_s": 4.76
+    },
+    "place": {
+     "jobs": 172,
+     "median_s": 7.95,
+     "total_s": 1338.0,
+     "per_judged_s": 7.78
+    }
+   },
+   "v42_minus_v41style_per_hour": 3.34,
+   "v42_minus_v41style_not_tested": 0,
+   "paired_v42_minus_v41style": {
+    "shifts": [
+     2001,
+     2002,
+     2003,
+     2004,
+     2005,
+     2006
+    ],
+    "per_shift": {
+     "2001": 4.5,
+     "2002": -7.0,
+     "2003": 2.9,
+     "2004": 14.2,
+     "2005": 5.5,
+     "2006": 0.4
+    },
+    "n": 6,
+    "mean": 3.42,
+    "sd": 6.92,
+    "ci95": [
+     -3.85,
+     10.68
+    ],
+    "within_noise": true,
+    "excludes_0_above": false
+   },
+   "robot_time_saved_per_judged_s": {
+    "pick": 1.42,
+    "place": 1.28,
+    "total": 2.7
+   },
+   "v41style_minus_fair_per_hour": 8.14,
+   "paired_v41style_minus_fair": {
+    "shifts": [
+     2001,
+     2002,
+     2003,
+     2004,
+     2005,
+     2006
+    ],
+    "per_shift": {
+     "2001": 5.9,
+     "2002": 7.4,
+     "2003": 12.0,
+     "2004": 1.3,
+     "2005": 14.1,
+     "2006": 8.2
+    },
+    "n": 6,
+    "mean": 8.15,
+    "sd": 4.53,
+    "ci95": [
+     3.39,
+     12.91
+    ],
+    "within_noise": false,
+    "excludes_0_above": true
+   }
+  }
+ },
+ "C5": {
+  "seed0": {
+   "pick": {
+    "loo": {
+     "shifts": [
+      2001,
+      2002,
+      2003,
+      2004,
+      2005,
+      2006
+     ],
+     "judged": 168,
+     "shift_s": 10230.9,
+     "per_hour": 59.12,
+     "per_hour_exact": 59.11503386798816,
+     "not_tested": 0,
+     "not_tested_verdict": 0,
+     "never_tested": 4,
+     "per_shift": {
+      "2001": 68.4,
+      "2002": 46.9,
+      "2003": 62.3,
+      "2004": 58.6,
+      "2005": 60.9,
+      "2006": 62.4
+     }
+    },
+    "job_time": {
+     "jobs": 180,
+     "median_s": 6.8,
+     "total_s": 1227.0,
+     "per_judged_s": 7.3
+    },
+    "skill_adds_per_hour": 4.54,
+    "skill_adds_not_tested": 0,
+    "paired": {
+     "shifts": [
+      2001,
+      2002,
+      2003,
+      2004,
+      2005,
+      2006
+     ],
+     "per_shift": {
+      "2001": 2.6,
+      "2002": 16.7,
+      "2003": -4.0,
+      "2004": -1.6,
+      "2005": 7.8,
+      "2006": 1.6
+     },
+     "n": 6,
+     "mean": 3.85,
+     "sd": 7.47,
+     "ci95": [
+      -3.98,
+      11.68
+     ],
+     "within_noise": true,
+     "excludes_0_above": false
+    },
+    "v42_job_time": {
+     "jobs": 180,
+     "median_s": 4.65,
+     "total_s": 836.0,
+     "per_judged_s": 5.07
+    }
+   },
+   "place": {
+    "loo": {
+     "shifts": [
+      2001,
+      2002,
+      2003,
+      2004,
+      2005,
+      2006
+     ],
+     "judged": 174,
+     "shift_s": 9289.9,
+     "per_hour": 67.43,
+     "per_hour_exact": 67.42806704054941,
+     "not_tested": 1,
+     "not_tested_verdict": 1,
+     "never_tested": 6,
+     "per_shift": {
+      "2001": 66.5,
+      "2002": 65.4,
+      "2003": 71.1,
+      "2004": 70.5,
+      "2005": 65.7,
+      "2006": 65.6
+     }
+    },
+    "job_time": {
+     "jobs": 175,
+     "median_s": 7.95,
+     "total_s": 1368.2,
+     "per_judged_s": 7.86
+    },
+    "skill_adds_per_hour": -3.77,
+    "skill_adds_not_tested": -1,
+    "paired": {
+     "shifts": [
+      2001,
+      2002,
+      2003,
+      2004,
+      2005,
+      2006
+     ],
+     "per_shift": {
+      "2001": 4.5,
+      "2002": -1.8,
+      "2003": -12.8,
+      "2004": -13.5,
+      "2005": 3.0,
+      "2006": -1.6
+     },
+     "n": 6,
+     "mean": -3.7,
+     "sd": 7.73,
+     "ci95": [
+      -11.82,
+      4.42
+     ],
+     "within_noise": true,
+     "excludes_0_above": false
+    },
+    "v42_job_time": {
+     "jobs": 169,
+     "median_s": 6.45,
+     "total_s": 1209.6,
+     "per_judged_s": 7.33
+    }
+   }
+  },
+  "seed1": {
+   "pick": {
+    "loo": {
+     "shifts": [
+      2001,
+      2002,
+      2003,
+      2004,
+      2005,
+      2006
+     ],
+     "judged": 178,
+     "shift_s": 9015.6,
+     "per_hour": 71.08,
+     "per_hour_exact": 71.0768002129642,
+     "not_tested": 2,
+     "not_tested_verdict": 2,
+     "never_tested": 2,
+     "per_shift": {
+      "2001": 72.4,
+      "2002": 65.9,
+      "2003": 72.9,
+      "2004": 70.4,
+      "2005": 72.6,
+      "2006": 72.4
+     }
+    },
+    "job_time": {
+     "jobs": 180,
+     "median_s": 6.8,
+     "total_s": 1228.3,
+     "per_judged_s": 6.9
+    },
+    "skill_adds_per_hour": -4.88,
+    "skill_adds_not_tested": 12,
+    "paired": {
+     "shifts": [
+      2001,
+      2002,
+      2003,
+      2004,
+      2005,
+      2006
+     ],
+     "per_shift": {
+      "2001": -3.8,
+      "2002": -2.5,
+      "2003": -12.3,
+      "2004": -3.8,
+      "2005": -5.4,
+      "2006": -1.1
+     },
+     "n": 6,
+     "mean": -4.82,
+     "sd": 3.94,
+     "ci95": [
+      -8.95,
+      -0.68
+     ],
+     "within_noise": false,
+     "excludes_0_above": false
+    },
+    "v42_job_time": {
+     "jobs": 182,
+     "median_s": 4.85,
+     "total_s": 962.4,
+     "per_judged_s": 5.87
+    }
+   },
+   "place": {
+    "loo": {
+     "shifts": [
+      2001,
+      2002,
+      2003,
+      2004,
+      2005,
+      2006
+     ],
+     "judged": 175,
+     "shift_s": 9082.4,
+     "per_hour": 69.36,
+     "per_hour_exact": 69.36492557033384,
+     "not_tested": 3,
+     "not_tested_verdict": 3,
+     "never_tested": 3,
+     "per_shift": {
+      "2001": 72.7,
+      "2002": 69.3,
+      "2003": 69.3,
+      "2004": 68.7,
+      "2005": 67.7,
+      "2006": 68.7
+     }
+    },
+    "job_time": {
+     "jobs": 178,
+     "median_s": 7.95,
+     "total_s": 1389.2,
+     "per_judged_s": 7.94
+    },
+    "skill_adds_per_hour": -3.16,
+    "skill_adds_not_tested": 11,
+    "paired": {
+     "shifts": [
+      2001,
+      2002,
+      2003,
+      2004,
+      2005,
+      2006
+     ],
+     "per_shift": {
+      "2001": -4.1,
+      "2002": -5.9,
+      "2003": -8.7,
+      "2004": -2.1,
+      "2005": -0.5,
+      "2006": 2.6
+     },
+     "n": 6,
+     "mean": -3.12,
+     "sd": 4.01,
+     "ci95": [
+      -7.33,
+      1.09
+     ],
+     "within_noise": true,
+     "excludes_0_above": false
+    },
+    "v42_job_time": {
+     "jobs": 178,
+     "median_s": 6.4,
+     "total_s": 1157.4,
+     "per_judged_s": 7.06
+    }
+   }
+  },
+  "seed2": {
+   "pick": {
+    "loo": {
+     "shifts": [
+      2001,
+      2002,
+      2003,
+      2004,
+      2005,
+      2006
+     ],
+     "judged": 168,
+     "shift_s": 9479.9,
+     "per_hour": 63.8,
+     "per_hour_exact": 63.79814133060476,
+     "not_tested": 2,
+     "not_tested_verdict": 2,
+     "never_tested": 12,
+     "per_shift": {
+      "2001": 70.2,
+      "2002": 51.8,
+      "2003": 66.9,
+      "2004": 59.6,
+      "2005": 66.9,
+      "2006": 68.7
+     }
+    },
+    "job_time": {
+     "jobs": 180,
+     "median_s": 6.9,
+     "total_s": 1228.9,
+     "per_judged_s": 7.31
+    },
+    "skill_adds_per_hour": 2.43,
+    "skill_adds_not_tested": -2,
+    "paired": {
+     "shifts": [
+      2001,
+      2002,
+      2003,
+      2004,
+      2005,
+      2006
+     ],
+     "per_shift": {
+      "2001": -10.1,
+      "2002": 5.9,
+      "2003": 2.7,
+      "2004": 14.5,
+      "2005": 4.0,
+      "2006": -2.5
+     },
+     "n": 6,
+     "mean": 2.42,
+     "sd": 8.27,
+     "ci95": [
+      -6.26,
+      11.09
+     ],
+     "within_noise": true,
+     "excludes_0_above": false
+    },
+    "v42_job_time": {
+     "jobs": 182,
+     "median_s": 5.1,
+     "total_s": 967.1,
+     "per_judged_s": 5.72
+    }
+   },
+   "place": {
+    "loo": {
+     "shifts": [
+      2001,
+      2002,
+      2003,
+      2004,
+      2005,
+      2006
+     ],
+     "judged": 166,
+     "shift_s": 9510.0,
+     "per_hour": 62.84,
+     "per_hour_exact": 62.839116719242895,
+     "not_tested": 1,
+     "not_tested_verdict": 2,
+     "never_tested": 14,
+     "per_shift": {
+      "2001": 59.4,
+      "2002": 52.8,
+      "2003": 72.1,
+      "2004": 60.7,
+      "2005": 64.3,
+      "2006": 69.6
+     }
+    },
+    "job_time": {
+     "jobs": 168,
+     "median_s": 7.95,
+     "total_s": 1300.8,
+     "per_judged_s": 7.84
+    },
+    "skill_adds_per_hour": 3.39,
+    "skill_adds_not_tested": -1,
+    "paired": {
+     "shifts": [
+      2001,
+      2002,
+      2003,
+      2004,
+      2005,
+      2006
+     ],
+     "per_shift": {
+      "2001": 0.7,
+      "2002": 4.9,
+      "2003": -2.5,
+      "2004": 13.4,
+      "2005": 6.6,
+      "2006": -3.4
+     },
+     "n": 6,
+     "mean": 3.28,
+     "sd": 6.34,
+     "ci95": [
+      -3.37,
+      9.93
+     ],
+     "within_noise": true,
+     "excludes_0_above": false
+    },
+    "v42_job_time": {
+     "jobs": 169,
+     "median_s": 6.4,
+     "total_s": 1099.1,
+     "per_judged_s": 6.5
+    }
+   }
+  }
+ },
+ "pending": [],
+ "C5_verdict": {
+  "skills": {
+   "pick": {
+    "adds_per_hour": {
+     "seed0": 4.54,
+     "seed1": -4.88,
+     "seed2": 2.43
+    },
+    "ci95": {
+     "seed0": [
+      -3.98,
+      11.68
+     ],
+     "seed1": [
+      -8.95,
+      -0.68
+     ],
+     "seed2": [
+      -6.26,
+      11.09
+     ]
+    },
+    "n": {
+     "seed0": 6,
+     "seed1": 6,
+     "seed2": 6
+    },
+    "mean_adds_per_hour": 0.7,
+    "moves_the_cell": false
+   },
+   "place": {
+    "adds_per_hour": {
+     "seed0": -3.77,
+     "seed1": -3.16,
+     "seed2": 3.39
+    },
+    "ci95": {
+     "seed0": [
+      -11.82,
+      4.42
+     ],
+     "seed1": [
+      -7.33,
+      1.09
+     ],
+     "seed2": [
+      -3.37,
+      9.93
+     ]
+    },
+    "n": {
+     "seed0": 6,
+     "seed1": 6,
+     "seed2": 6
+    },
+    "mean_adds_per_hour": -1.18,
+    "moves_the_cell": false
+   }
+  },
+  "named": null,
+  "wording": "not shown on 6 shifts"
+ }
+}

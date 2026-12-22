@@ -326,6 +326,15 @@ def kpis(ctl: TestCellController) -> dict:
         "not_tested_by_reason": dict(Counter(r.rework_reason for r in rework)),
         "not_tested_truth": dict(Counter("good" if r.good else "bad" for r in rework)),
         "not_tested_rate": round(len(rework) / len(taken), 4) if taken else None,
+        # (bug hunt d832398, for the user's decision; C2 itself unchanged) beside C2: every
+        # module the robot judged "not tested", wherever it ended (a REWORK place that fell
+        # out of its pocket is cleared by an operator, and drops out of `not_tested`), and every
+        # readable module taken that was never tested nor judged (operator clears: jammed in
+        # the nest, a door that would not open, a failed pick)
+        "not_tested_verdict": sum(r.verdict == "not_tested" for r in recs),
+        "never_tested": sum(r.t_taken is not None and not r.judged
+                            and r.test_result not in ("pass", "fail")
+                            and (r.scan or {}).get("read", True) for r in recs),
         "not_sorted": sum(r.sorted_to is None and r.t_taken is not None for r in recs),
         "shift_s": round(span, 1), "timed_out": bool(ctl.timed_out),
         "modules_per_hour": round(len(sorted_) / span * 3600.0, 1),
@@ -382,7 +391,7 @@ def run_shift(n: int, seed: int = 0, door="feel_v2", handover: str = "door_start
               max_time: float | None = None, log=None, unload="script",
               slots: dict | None = None, speed_limit=None, check_contracts: bool = False,
               sensing: str = "truth", place=None, fast_scripts=False, scheduler: str = "lw",
-              visit_times=None, **cell) -> dict:
+              visit_times=None, force_watch: str = "v4.1", **cell) -> dict:
     """One shift of `n` modules (or the given `truths`), seeded by `seed`. `door` and
     `insertion` fill the controller's actor slots (a door actor's name or the actor; an
     insertion actor, default the straight-down placeholder). `unload`: the unload slot (its
@@ -395,7 +404,9 @@ def run_shift(n: int, seed: int = 0, door="feel_v2", handover: str = "door_start
     .TrayPlaceConfig, None: the plain place): v4.2's options of the controller. `fast_scripts`
     (v4.2: the speed-matched scripts, control/fast_scripts.py; needs `speed_limit`), `scheduler`
     ("lw" or v4.3's "svf") and `visit_times` (svf's mean times: a Timing or its JSON path): the
-    controller's too. `cell`: further TestCellConfig fields (e.g. `testers`, `tray_walls`,
+    controller's too, and `force_watch` ("v4.1" or "2ms": the cell's own 2 ms watches on every
+    insertion and every tray place, whatever actor; control/test_cell.FORCE_WATCHES).
+    `cell`: further TestCellConfig fields (e.g. `testers`, `tray_walls`,
     `grasp_torquescale`)."""
     from dataclasses import asdict
     limit = speed_limit_config(speed_limit)
@@ -408,7 +419,8 @@ def run_shift(n: int, seed: int = 0, door="feel_v2", handover: str = "door_start
                              slots=slots, speed_limit=limit,
                              check_contracts=check_contracts,
                              sensing=sensing, place=place, fast_scripts=fast_scripts,
-                             scheduler=scheduler, visit_times=visit_times)
+                             scheduler=scheduler, visit_times=visit_times,
+                             force_watch=force_watch)
     try:
         ctl.run_shift(truths, seed=seed, max_time=max_time)
     finally:
@@ -433,6 +445,7 @@ def run_shift(n: int, seed: int = 0, door="feel_v2", handover: str = "door_start
                    **({"fast_scripts": asdict(ctl.fast)} if ctl.fast is not None else {}),
                    **({"scheduler": scheduler, "visit_times": ctl.visit_times.name}
                       if scheduler != "lw" else {}),
+                   **({"force_watch": force_watch} if force_watch != "v4.1" else {}),
                    **({"grasp_torquescale": cell_cfg.grasp_torquescale}
                       if cell_cfg.grasp_torquescale != 1.0 else {}),
                    **({"tray_walls": True, "tray_clearance": cell_cfg.tray_clearance}
