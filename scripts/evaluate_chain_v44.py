@@ -4,7 +4,10 @@ presentation, the place, under C2, failures by stage), written as polypanda.eval
 `chain` / `baseline` read it.
 
 The real set (`chain_final_v1`, eval_sets/chain_final_v1.json) runs only:
-- with --one-shot, whole (no --n) and once (an existing output is never overwritten);
+- with --one-shot, whole (no --n) and once: an existing output is never overwritten, and each arm
+  and seed takes a run-once marker, ~/scratch/logs/v44/oneshots/chain_final_v1_<arm>.started
+  (scripted, learned_seed<s>, baseline_seed<s>), after every check and before any physics;
+- where an offscreen renderer can be made (v44_oneshot.renderer_problems);
 - at the APPROVED pre-registration (HEAD's text: no DRAFT/CANDIDATE banner, its approval line);
 - with the user's GO line "chain <40-hex commit>" (HEAD or an ancestor) in
   ~/scratch/logs/v44/GO_V44 (runbook G9; read here, never written);
@@ -36,16 +39,29 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from polypanda.evaluation import v44_chain as vc  # noqa: E402
 from polypanda.evaluation import v44_ledger as vl  # noqa: E402
+from polypanda.evaluation import v44_oneshot as vo  # noqa: E402
 from polypanda.evaluation import v44_sets as vs  # noqa: E402
 from polypanda.training import v44_v42rule as vr  # noqa: E402
 
 GO_FILE = Path("~/scratch/logs/v44/GO_V44").expanduser()
+MARKERS = vl.LOGS / "v44" / "oneshots"
 
 
 def git_head() -> str:
     r = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True,
                        text=True)
     return r.stdout.strip()
+
+
+def marker(a) -> Path:
+    """The run-once marker of this arm and seed. The scripted chain has no seed: one marker,
+    whatever --seed says."""
+    who = vc.arm_of(a.unload, a.place)
+    if who == "other":
+        who = f"{vc.unload_kind(a.unload)}-{vc.place_kind(a.place)}"
+    if who != "scripted":
+        who += f"_seed{a.seed}"
+    return Path(a.markers) / f"{vc.CHAIN_SET}_{who}.started"
 
 
 def preflight(a, data: dict) -> list[str]:
@@ -71,6 +87,8 @@ def preflight(a, data: dict) -> list[str]:
     bad += vs.go_problems(a.go, "chain", ROOT)
     bad += v42_problems(a)
     bad += ledger_problems(a)
+    if marker(a).exists():
+        bad.append(f"already run once: {marker(a)} ({marker(a).read_text().strip()})")
     return bad
 
 
@@ -133,6 +151,7 @@ def main(argv: list[str] | None = None) -> int:
                     help="proxy: a rehearsal without a renderer only (recorded)")
     ap.add_argument("--go", type=Path, default=GO_FILE)
     ap.add_argument("--ledger", default=str(vl.LEDGER))
+    ap.add_argument("--markers", default=str(MARKERS))
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     try:
@@ -147,12 +166,21 @@ def main(argv: list[str] | None = None) -> int:
         bad.append("the real set is judged by the rendered rule")
     if not data.get("rehearsal"):            # one job, under the machine's slot (S5 v44-code5)
         bad += vr.under_slot_problems(what="the chain's one-shot")
+        bad = bad or vo.renderer_problems()
     if bad:
         print("REFUSE:\n  " + "\n  ".join(bad))
         return 2
     eps = data["episodes"][: a.n] if a.n else data["episodes"]
-    # the output's folder before any physics: the partial saves go beside it
+    # the output's folder (the partial saves go beside it) before the run-once marker: if it
+    # cannot be made, no marker is taken
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    if not data.get("rehearsal"):
+        try:
+            vo.take_marker(marker(a), f"{time.strftime('%F %T')} unload {a.unload} place "
+                                      f"{a.place} seed {a.seed} at {git_head()} -> {a.out}")
+        except FileExistsError:
+            print(f"REFUSE: {marker(a)} appeared meanwhile (run once)")
+            return 2
     runner = vc.ChainRunner(actors, present_judge=a.present_judge)
     rows, t0 = [], time.time()
     try:

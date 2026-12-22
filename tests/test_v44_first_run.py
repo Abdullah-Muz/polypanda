@@ -115,6 +115,8 @@ def test_a_one_shots_folder_comes_before_its_marker(tool, monkeypatch, tmp_path,
     monkeypatch.setattr(ev, "run_problems" if "unload" in name else "problems",
                         lambda *a, **k: [])
     monkeypatch.setattr(ev.vr, "under_slot_problems", lambda **k: [])
+    if hasattr(ev, "vo"):
+        monkeypatch.setattr(ev.vo, "renderer_problems", lambda: [])
     if "place" in name:
         monkeypatch.setattr(ev.vp, "load_set", lambda p: data)
     (tmp_path / "file").write_text("not a folder")
