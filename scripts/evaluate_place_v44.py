@@ -168,6 +168,8 @@ def main(argv=None) -> int:
     import torch
     from evaluate_v42_dev_scripts import dump, git_head
     torch.set_num_threads(1)
+    # the output's folder before the run-once marker: if it cannot be made, no marker is taken
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     if data["set"] in vp.ONE_SHOT and not data.get("rehearsal"):
         try:
             take_marker(a.markers, data["set"], a.actor,

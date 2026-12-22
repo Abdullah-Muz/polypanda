@@ -206,6 +206,7 @@ def merge(parts: list[Path], out: Path) -> None:
         head |= {"fast": True, "how": data[0]["how"]}
     if data[0].get("v44_set"):
         head |= {"v44_set": data[0]["v44_set"]}
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({**head, "n": sum(d["n"] for d in data), "skipped": skipped,
                                "digest": digest, "handoffs": handoffs}, indent=1))
     print(f"{len(handoffs)} hand-offs, digest {digest}: {out}")

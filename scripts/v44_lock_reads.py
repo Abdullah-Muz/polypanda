@@ -115,7 +115,9 @@ def locked_place_run(st: dict | None, s: int) -> str:
 
 
 def gate_spec(skill: str, out: Path, place_reads: Path | None = None) -> dict:
-    """The spec v44_gates reads (paths), per seed."""
+    """The spec v44_gates reads (paths), per seed. Absolute: v44_gates takes a relative path from
+    the spec's own folder, not from the working directory --out-dir and --place-reads are in."""
+    out = Path(out).absolute()
     o = {k: str(out / f"{k}.json") for k in ("dev_script", "off_script")}
     if skill == "place_v2":
         return {"seeds": {str(s): {"dev": str(out / f"dev_seed{s}.json"),
@@ -123,7 +125,7 @@ def gate_spec(skill: str, out: Path, place_reads: Path | None = None) -> dict:
                                    "dev_v42": str(out / f"dev_v42_seed{s}.json"),
                                    "off": str(out / f"off_seed{s}.json"),
                                    "off_script": o["off_script"]} for s in SEEDS}}
-    pr = Path(place_reads)
+    pr = Path(place_reads).absolute()
     return {"place_locked": True,
             "seeds": {str(s): {"dev": str(out / f"dev_seed{s}.json"),
                                "dev_script": o["dev_script"],

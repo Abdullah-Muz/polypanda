@@ -168,7 +168,9 @@ def test_a_chain_set_is_checked_on_load(tmp_path):
 def test_the_real_set_is_refused_before_any_physics(tmp_path):
     import evaluate_chain_v44 as cli
     a = argparse.Namespace(out=str(tmp_path / "o.json"), one_shot=False, n=5,
-                           go=tmp_path / "GO_V44", ledger=str(tmp_path / "ledger.jsonl"))
+                           go=tmp_path / "GO_V44", ledger=str(tmp_path / "ledger.jsonl"),
+                           unload="script", place="script", seed=None,
+                           markers=str(tmp_path / "m"))
     real = {"name": "chain_final_v1", "seed": 20261298, "n": 1200}
     why = " ".join(cli.preflight(a, real))
     assert "--one-shot" in why and "no --n" in why and "GO" in why

@@ -889,7 +889,8 @@ def main(argv: list[str] | None = None) -> int:
     manifest = {k: v for k, v in json.loads(mp.read_text()).items() if not k.startswith("_")}
     res = collect(manifest, mp.parent)
     res["manifest"] = {"path": str(mp), "sha256": sha16(mp)}
-    outs[0].parent.mkdir(parents=True, exist_ok=True)
+    for o in outs:
+        o.parent.mkdir(parents=True, exist_ok=True)
     outs[0].write_text(json.dumps(res, indent=1, default=float))
     if a.md:
         Path(a.md).write_text(markdown(res))

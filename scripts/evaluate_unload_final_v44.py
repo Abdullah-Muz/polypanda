@@ -22,7 +22,8 @@ output. (A question for the user, listed in docs/v4_4_code_notes_tools3.md.)
 
 A real set runs only:
 - whole (no --n), once (the output never overwritten; a run-once marker per set and actor in
-  ~/scratch/logs/v44/oneshots/, created before any physics), the rendered judge;
+  ~/scratch/logs/v44/oneshots/, created before any physics), the rendered judge, where an
+  offscreen renderer can be made (v44_oneshot.renderer_problems, checked before the marker);
 - at the APPROVED pre-registration at HEAD (its first line "Approved by the user on ...", no
   DRAFT/CANDIDATE banner, no marker), with the user's GO line "oneshots <40-hex commit>" in
   ~/scratch/logs/v44/GO_V44 naming HEAD or an ancestor, the pre-registration unchanged since that
@@ -65,6 +66,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from polypanda.evaluation import v44_chain as vc  # noqa: E402
 from polypanda.evaluation import v44_gates as vg  # noqa: E402
 from polypanda.evaluation import v44_ledger as vl  # noqa: E402
+from polypanda.evaluation import v44_oneshot as vo  # noqa: E402
 from polypanda.evaluation import v44_sets as vs  # noqa: E402
 from polypanda.training import v44_v42rule as vr  # noqa: E402
 
@@ -288,6 +290,7 @@ def main(argv: list[str] | None = None) -> int:
     bad = run_problems(data, a)
     if not data.get("rehearsal"):            # one job, under the machine's slot (S5 v44-code5)
         bad += vr.under_slot_problems(what=f"the one-shot {data.get('set')}")
+        bad = bad or vo.renderer_problems()
     if bad:
         print("REFUSE:\n  " + "\n  ".join(bad))
         return 2
@@ -297,6 +300,8 @@ def main(argv: list[str] | None = None) -> int:
     torch.set_num_threads(1)
     head = git_head()
     name = data["set"]
+    # the output's folder before the run-once marker: if it cannot be made, no marker is taken
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     if not data.get("rehearsal"):
         try:
             take_marker(a, head, name)
@@ -327,7 +332,6 @@ def main(argv: list[str] | None = None) -> int:
            **({"rehearsal": True, "not_the_set": data.get("not_the_set")}
               if data.get("rehearsal") else {}),
            "summary": summarize(rows, data), "rows": rows}
-    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(res, indent=1, default=float))
     Path(a.out + ".part").unlink(missing_ok=True)
     s = res["summary"]

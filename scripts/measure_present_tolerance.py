@@ -115,6 +115,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0                        # (reached only if exec_in_slot is a stand-in)
     import torch
     torch.set_num_threads(1)
+    # the output's folder before any physics: the partial saves go beside it
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     eps = up.tolerance_episodes(a.seed0, a.present0, a.n)
     reading = up.ToleranceReading(a.judge)
     res: dict = {"what": "the presentation-tolerance reading (docs/v4_4_preregistration.md "
@@ -141,7 +143,6 @@ def main(argv: list[str] | None = None) -> int:
         reading.close()
     res["summary"] = up.summarize_tolerance(res["rows"])
     res["wall_s"] = round(time.time() - t0)
-    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(res, indent=1, default=float))
     Path(a.out + ".part").unlink(missing_ok=True)
     print(json.dumps({k: v["ok_n"] for k, v in res["summary"]["shifts"].items()}))
