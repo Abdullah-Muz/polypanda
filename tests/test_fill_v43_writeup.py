@@ -165,7 +165,8 @@ def skeleton_targets(tmp: Path) -> Path:
     placeholder left. The repository's own file is approved from 9e1797c (2026-12-22) on, so the
     tests read a skeleton from here and the repository's file as it is."""
     text = (ROOT / "docs" / "v4_3_targets.md").read_text()
-    text = re.sub(r"^\*Approved by the user on \d{4}-\d{2}-\d{2}.*\n?", "", text, flags=re.MULTILINE)
+    text = re.sub(r"^\*Approved by the user on \d{4}-\d{2}-\d{2}.*\n?", "", text,
+                  flags=re.MULTILINE)
     f = tmp / "skeleton.md"
     f.write_text(text + "\n| S0 | TBD (after baselines on dev) |\n")
     return f
