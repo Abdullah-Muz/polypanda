@@ -173,3 +173,58 @@ No v4.4 seed, set, comparator byte or code path is affected.
   - No bar, seed, set, cell or tolerance changes. Check 1 runs on 780020-780039 and must pass on its own.
 - **Not chosen: a recentred constant.** The maximin constant on check 0's data, −0.63 mm, would likely pass. It would put the usual hand-offs about +0.17 mm and the flipped ones about −0.60 mm from u, which passes a bimodal error through the bounds instead of removing it.
 - **Where this departs from the text's words.** "u − 0.8 mm, R2's method" was the correction section 2 lets be fixed. It is now per hand-off, with a typical value of −0.87 mm and −0.08 mm for the flipped ones.
+
+## 10b. If a one-shot crashes (2026-12-22, before any one-shot)
+
+Written before any final set was drawn or run. It covers `unload_final_v2`, `unload_stretch_v2`, `place_final_v2`, `place_offcentre_final_v1`, `place_stretch_v2` and `chain_final_v1`. **The user decided on 2026-12-22 that a crashed final test may be rerun once,** with the same command at the same commit, as long as nobody has seen its partial results. The remaining steps were adopted under the user's standing approval of Claude's recommendations.
+
+It rests on these sentences of §0: "a crashed training run is rerun from scratch with the same seed and config, logged in its round's doc; a crashed evaluation job only is rerun alone. Nothing is rerun because of its result."
+
+**The procedure.** A crash is a job that ended without its whole output file. `<k>` counts the crashes of that set, actor and seed.
+
+1. **Nobody reads the partial results:** not the `.part`, a cut-off output file or the episode lines in the log. The last episode reached and the error come from these two commands, which show no result:
+
+       grep -oE '^[0-9]+ ' <log> | tail -1
+       sed -n '/^Traceback/,$p' <log>
+
+2. **Everything is kept, renamed with `mv -n`:**
+   - the run-once marker, to `<marker>.crashed<k>`;
+   - the `.part`, to `<out>.part.crashed<k>`;
+   - the log, to `<log>.crashed<k>`;
+   - a cut-off output file, if there is one, to `<out>.crashed<k>`.
+3. **The crash is logged in these notes before the rerun:** the set, actor and seed, the time, the commit, the cause and the last episode reached.
+4. **The same command is rerun alone, once, at the same commit.** With the marker renamed, the tool takes a new one. If the rerun crashes too, nothing more is run until the user decides.
+5. **If the code must be fixed first, nothing is rerun until the user decides.**
+6. **A stretch set runs only after the same actor's final set has finished,** with its whole output written. The tools check only that the final set's marker exists, so this is checked by hand.
+
+**What §0 does not settle.** These points are this procedure's, not the pre-registration's:
+
+- **That a crash does not use up the one shot.** §0 also says "final sets run once". It names no exception for final sets in its rule on crashed evaluation jobs, and does not say outright that the rule covers them. The user settled this reading on 2026-12-22 (above): one rerun.
+- **Not reading partial results, keeping the files, and logging the crash.** §0 asks for a log entry only for trainings. These steps add to it and loosen nothing.
+- **The same commit.** §0 asks for "the same seed and config" for trainings and says nothing about evaluations.
+- **Finishing the final set first.** §5 gives the order, "`unload_final_v2` (then `unload_stretch_v2`)", but does not mention crashes.
+
+**Open, for the user if it happens:**
+
+- **A rerun after a code fix.** §0 says nothing about it.
+- **A run that a person stopped, or whose partial results someone saw.** The rerun could then depend on the result, which §0 forbids.
+
+## 11. The presentation-tolerance reading and G's sweep (§4 item 1, §8, §15; 2026-12-22)
+
+Both ran before round 1's configs were committed, whole, at `74f4a81`. They use no `moved_handoff`, so the pad correction (section 10) does not enter them.
+
+- **The tolerance reading** (`results/v4/v44/present_tolerance.json`; diagnostic, never gating): 60 of 60 scripted unloads succeeded and were presented. Presented without failure:
+
+  | Shift | OK |
+  |---|---|
+  | none | 60/60 |
+  | z −4 / −2 mm | 60/60 / 60/60 |
+  | z +1 / +2 / +3 / +4 / +6 mm | 60/60 / 53/60 / 10/60 / 0/60 / 0/60 |
+  | x −4 / −2 / +2 / +4 mm | 60/60 / 60/60 / 60/60 / 60/60 |
+  | twist −4 / −2 / +2 / +4° | 1/60 / 60/60 / 60/60 / 60/60 |
+
+- **G's sweep** (`results/v4/v44/unload_g_sweep.json`): verdict `G`. 22 candidates from +20 mm down.
+  - g\* is +0.5 mm (100/100 at realized z ≤ 0 mm, 0 failed unloads).
+  - At g\* the grip closed at a median of −1.15 mm, −1.5 mm rounded down to the 0.5 mm grid.
+  - **G = −1.5 mm**, set by the close median at g*.
+- **A first start crashed.** Both tools were first started at 14:52 and stopped at their first partial save, because `results/v4/v44/` did not exist. Nothing was written or read. The folder was made and both were rerun unchanged, on the same seeds at the same commit. The tools are fixed on `v44-firstrun`.
