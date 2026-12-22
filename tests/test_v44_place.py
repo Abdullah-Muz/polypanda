@@ -406,9 +406,12 @@ def test_a_real_set_needs_the_approved_text_and_a_one_shot_the_go(tmp_path):
                                                          text=APPROVED))
 
 
-def test_the_evaluator_refuses(tmp_path, pool):
+def test_the_evaluator_refuses(tmp_path, pool, monkeypatch):
     sys.path.insert(0, str(ROOT / "scripts"))
     import evaluate_place_v44 as ev
+
+    # the text "at HEAD" is a stand-in: HEAD carries the approved text since 739420d
+    monkeypatch.setattr(vp, "prereg_at_head", lambda root=vp.ROOT: CANDIDATE)
 
     def args(**kw):
         d = {"actor": "script", "v42_clamp": None, "one_shot": False, "n": 0,
@@ -428,10 +431,18 @@ def test_the_evaluator_refuses(tmp_path, pool):
     bad = ev.problems(real, args(out=str(tmp_path / "o2.json")))
     assert any("one-shot" in p for p in bad)
     assert any("preregistration" in p or "banner" in p or "Approved" in p for p in bad)
+    # approved: still a one-shot set without --one-shot, and no GO line in the stand-in GO file
+    monkeypatch.setattr(vp, "prereg_at_head", lambda root=vp.ROOT: APPROVED)
+    bad = ev.problems(real, args(out=str(tmp_path / "o2.json")))
+    assert any("one-shot" in p for p in bad) and any("GO file" in p for p in bad)
+    assert not any("preregistration" in p or "banner" in p for p in bad)
     f = tmp_path / "real.json"
     f.write_text(json.dumps(real))
-    assert ev.main([str(f), "--actor", "script", "--out", str(tmp_path / "o3.json")]) == 2
-    assert not (tmp_path / "o3.json").exists()
+    # never the machine's GO file, ledger or run-once markers (main's defaults)
+    assert ev.main([str(f), "--actor", "script", "--out", str(tmp_path / "o3.json"),
+                    "--go", str(tmp_path / "GO"), "--ledger", str(tmp_path / "ledger.jsonl"),
+                    "--markers", str(tmp_path / "m")]) == 2
+    assert not (tmp_path / "o3.json").exists() and not (tmp_path / "m").exists()
 
 
 def test_a_one_shot_follows_the_ledger_the_lock_and_runs_once(tmp_path, pool):
