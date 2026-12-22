@@ -239,7 +239,7 @@ def test_the_reported_probes_parameters(lz):
 def test_the_gate_refuses_a_reported_record_as_item_2(lz):
     rows = [{"i": i, "success": True, "realized_mm": [0.0, 0.0, -4.0]} for i in range(100)]
     want = {"which": "final", "deterministic": True, "z_mm": -4.0, "x_mm": 0.0,
-            "pad_correction_mm": -0.8, "belief_model": "I", "clamp": "x+zo"}
+            "pad_correction_mm": g.PAD_CORRECTION_MM, "belief_model": "I", "clamp": "x+zo"}
     ok = g.probe_reading("low z", {"meta": lz.meta(782000, 100, False, "r@final"),
                                    "rows": rows}, g.LOW_Z, want)
     assert ok["holds"] and ok["problems"] == []
@@ -252,14 +252,16 @@ def test_the_gate_refuses_a_reported_record_as_item_2(lz):
 def test_the_corner_moves_the_hand_off_by_its_own_u(lz):
     from polypanda.control.sensing import InHand
     from polypanda.simulation.panda import TCP_OFFSET
-    h = {"rel_pos": [0.0003, 0.00002, TCP_OFFSET - 0.0010],
+    # the module 0.9 mm along x off where its weld holds it (as the pool's usual hand-offs)
+    h = {"rel_pos": [0.0003 - 0.0009, 0.00002, TCP_OFFSET - 0.0010],
          "weld": [0.0, 0.0, 0.0, 0.0003, 0.00002, TCP_OFFSET - 0.0010, 1.0, 0.0, 0.0, 0.0, 5.0],
          "belief_offset": [0.0002, 0.00001, -0.0012], "belief_rib": 0.0}
     p = lz.PROBES["corner"]
     moved, handed = lz.handed_handoff(h, lambda b: InHand(np.asarray(b.offset), b.rib),
                                       (p["x_mm"], p["z_mm"]))
     assert np.allclose(moved["belief_offset"], [0.0002 - 0.004, 0.0, -0.0012 - 0.003])
-    assert moved["rel_pos"][0] == pytest.approx(0.0002 - 0.004 - 0.0008)   # the pad correction
+    assert moved["weld"][3] == pytest.approx(0.0002 - 0.004)    # the weld at the corner's x
+    assert moved["rel_pos"][0] == pytest.approx(0.0002 - 0.004 - 0.0009)   # its own correction
     assert moved["rel_pos"][2] - TCP_OFFSET == pytest.approx(-0.0042)
     assert handed["belief_offset"] == pytest.approx(moved["belief_offset"])
 

@@ -157,7 +157,9 @@ def test_an_off_centre_set_is_assembled_as_section_6_orders_it(tmp_path):
     g = eps[3]["handoff"]
     assert eps[3]["offcentre"]["cell_mm"] == [-6.0, -4.0]                    # cell 0: z first
     put = 1000 * (g["rel_pos"][0]), 1000 * (g["rel_pos"][2] - TCP_OFFSET)
-    assert put == pytest.approx((-4.0 - 0.8, -6.0), abs=1e-6)               # x less the c
+    own = g["rel_pos"][0] - g["weld"][3]                                 # the hand-off's own c
+    assert put == pytest.approx((-4.0 + 1000 * own, -6.0), abs=1e-6)      # x less its own c
+    assert 1000 * g["weld"][3] == pytest.approx(-4.0, abs=1e-6)            # the weld at the cell
     assert g["belief_offset"] == pytest.approx([-0.004, 0.0, -0.006])       # model I: the cell
     assert d["capture_verdicts_reported"] == {**d["capture_verdicts_reported"], "captured": 2,
                                               "n": 3}

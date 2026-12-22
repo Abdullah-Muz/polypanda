@@ -55,7 +55,7 @@ def test_section_3_numbers(mo):
     assert mo.POOL_SEED == 790000 and len(mo.SOURCES) == 5 and mo.PER_SOURCE == 90
     assert mo.PER_SOURCE * len(mo.SOURCES) == 450 and mo.N_TOPUPS == 150
     assert mo.BOUND_X_MM == (-5.0, 5.0) and mo.BOUND_Z_MM == (-7.0, 22.0)
-    assert mo.TOPUP_Z_MM == (-7.0, -2.0) and mo.PAD_CORRECTION_MM == -0.8
+    assert mo.TOPUP_Z_MM == (-7.0, -2.0) and mo.PAD_CORRECTION_MM == "weld"
     runs = [r for _, r in mo.SOURCES]
     assert runs == [f"runs/cell_unload_r2_seed{s}@final" for s in (0, 1, 2)] + [
         "runs/cell_unload_r3b_pilot_seed0@final", "runs/cell_unload_r3b2_pilot_seed0@final"]
@@ -116,6 +116,16 @@ def test_a_topup_is_model_I_at_its_target_put_with_the_correction(mo):
     assert h["u_mm"] == pytest.approx([1.9, 0.0, -4.0])
     # the weld moved with the module
     assert h["weld"][5] - base["weld"][5] == pytest.approx(-0.004)
+
+
+def test_a_topup_with_the_weld_correction(mo):
+    base = _h(3, 0.1, -1.0)
+    base["rel_pos"][0] -= 0.0009             # the module 0.9 mm off where its weld holds it
+    h = mo.topup_handoff(base, [2.0, 0.0, -5.0], "weld")
+    assert np.allclose(h["belief_offset"], [0.002, 0.0, -0.005])          # model I: the target
+    assert h["weld"][3] == pytest.approx(0.002)                           # held at the target
+    assert mo.realized_mm(h)[0] == pytest.approx(2.0 - 0.9, abs=1e-4)      # put at its own gap
+    assert mo.intended_mm(h, "weld") == pytest.approx([2.0, 0.02, -5.0], abs=1e-4)
 
 
 def test_topups_spread_jointly_in_bounds_and_repeatable(mo):
@@ -224,7 +234,7 @@ def test_a_rehearsal_topups_run_writes_a_marked_file(mo, tmp_path):
 def test_section_3s_topup_x_range_and_measure_for_the_real_builder(mo, tmp_path, capsys):
     assert mo.TOPUP_X_MM == (-5.0, 5.0)
     args = ["--out", str(tmp_path / "t.json"), "--go", str(tmp_path / "GO_V44"),
-            "--ledger", str(tmp_path / "ledger.jsonl"), "--pad-correction-mm", "-0.8"]
+            "--ledger", str(tmp_path / "ledger.jsonl"), "--pad-correction-mm", "weld"]
     assert mo.main(["topups", "--x-mm", "-4", "4", "--measure", "intended", *args]) == 2
     out = capsys.readouterr().out
     assert "x range" in out and "reset of the place env" in out
@@ -239,8 +249,10 @@ def test_a_topup_is_filtered_on_its_place_env_reset(mo):
     base = json.loads((ROOT / mo.SCRIPTED_POOL).read_text())["handoffs"]
     meas = mo.PlaceReset()
     try:
-        kept, skipped = mo.build_topups(base, THROWAWAY, 2, mo.TOPUP_X_MM, -0.8, measure=meas)
-        again, _ = mo.build_topups(base, THROWAWAY, 2, mo.TOPUP_X_MM, -0.8, measure=meas)
+        kept, skipped = mo.build_topups(base, THROWAWAY, 2, mo.TOPUP_X_MM, mo.PAD_CORRECTION_MM,
+                                        measure=meas)
+        again, _ = mo.build_topups(base, THROWAWAY, 2, mo.TOPUP_X_MM, mo.PAD_CORRECTION_MM,
+                                   measure=meas)
     finally:
         meas.close()
     assert kept == again and len(kept) == 2

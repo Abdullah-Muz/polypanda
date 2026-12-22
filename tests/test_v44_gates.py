@@ -74,14 +74,14 @@ def test_not_worse():
 
 
 # --- section 2: the bias check -----------------------------------------------------------------
-def bias_check(k=0, med=0.0, p10=-0.5, p90=0.5, seed=None, corr=-0.8):
+def bias_check(k=0, med=0.0, p10=-0.5, p90=0.5, seed=None, corr=None):
     cells = {}
     for x, z in g.BIAS_CELLS:
         r = {"n": 20, "median": med, "p10": p10, "p90": p90}
         cells[f"x{x:+.1f}_z{z:+.1f}"] = {"residual_x": dict(r), "residual_z": dict(r)}
     return {"seed": 780000 + 20 * k if seed is None else seed, "n": 20,
             "envs": ["place", "script"], "cells": [list(c) for c in g.BIAS_CELLS],
-            "pad_correction_mm": corr,
+            "pad_correction_mm": g.bias_pad_correction(k) if corr is None else corr,
             "summary": {"median_tol_mm": 0.3, "spread_tol_mm": 0.75,
                         "envs": {e: {"cells": cells} for e in ("place", "script")}}}
 
@@ -106,6 +106,10 @@ def test_bias_fail_then_recheck_then_user():
 def test_bias_refuses_other_parameters():
     assert g.read_bias_check([bias_check(seed=780040)])["verdict"] == "INCOMPLETE"   # not next
     assert g.read_bias_check([bias_check(corr=0.0)])["verdict"] == "INCOMPLETE"
+    assert g.read_bias_check([bias_check(corr="weld")])["verdict"] == "INCOMPLETE"   # check 0: -0.8
+    # a recheck runs the fixed correction, not check 0's -0.8 mm
+    r = g.read_bias_check([bias_check(0, med=0.4), bias_check(1, corr=-0.8)])
+    assert r["verdict"] == "INCOMPLETE" and "check 1's weld" in " ".join(r["problems"])
     c = bias_check()
     c["envs"] = ["place"]
     assert g.read_bias_check([c])["verdict"] == "INCOMPLETE"
@@ -134,7 +138,7 @@ def flipped(ok=24, seed0=782150, **meta):
 
 def low_z(ok=100, **meta):
     m = {"seed0": 782000, "which": "final", "deterministic": True, "z_mm": -4.0, "x_mm": 0.0,
-         "pad_correction_mm": -0.8, "belief_model": "I", "clamp": "x+zo", **meta}
+         "pad_correction_mm": g.PAD_CORRECTION_MM, "belief_model": "I", "clamp": "x+zo", **meta}
     return {"meta": m, "rows": rows(100, fail=set(range(100 - ok)))}
 
 
@@ -188,7 +192,8 @@ def test_pilot_incomplete():
     assert g.read_pilot(c2, flipped(), low_z())["verdict"] == "INCOMPLETE"
     for bad in (flipped(seed0=730000), flipped(deterministic=False), flipped(which="900000")):
         assert g.read_pilot(cells(), bad, low_z())["verdict"] == "INCOMPLETE"
-    for bad in (low_z(belief_model="E"), low_z(clamp="x"), low_z(pad_correction_mm=0.0)):
+    for bad in (low_z(belief_model="E"), low_z(clamp="x"), low_z(pad_correction_mm=0.0),
+                low_z(pad_correction_mm=-0.8)):
         assert g.read_pilot(cells(), flipped(), bad)["verdict"] == "INCOMPLETE"
 
 

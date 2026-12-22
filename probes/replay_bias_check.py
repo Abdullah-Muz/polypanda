@@ -12,8 +12,12 @@ median within `--median-tol-mm` and its p10 and p90 within `--spread-tol-mm` of 
 
 The defaults are the pre-registration's bias check (docs/v4_4_preregistration.md section 2,
 the text at HEAD): cells x -5, 0, +5 (z 0), z -4 (x 0) and x -5 / +5 with z -4; tolerances 0.3
-and 0.75 mm; 20 episodes per cell; the pad correction -0.8 mm ("from v4.4 it puts it at
-u - 0.8 mm"; v4.2's replay used 0).
+and 0.75 mm; 20 episodes per cell; the pad correction v44_gates.PAD_CORRECTION_MM: "weld", each
+hand-off's own (place_gap_replay.pad_correction_m) since check 0 (780000-780019), which ran
+section 2's -0.8 mm ("from v4.4 it puts it at u - 0.8 mm"; v4.2's replay used 0) and failed on
+the flipped hand-offs, whose weld holds the module about 0.8 mm nearer its put place than the
+others' (docs/v4_4_run_notes.md, the clarification of 2026-12-22). A number of mm is still taken
+(`--pad-correction-mm`), for a rehearsal.
 
 The envs (`--envs`, default both):
   place   the locked place's training env (`--env-config`, configs/cell_place_r2.yaml) for
@@ -67,7 +71,7 @@ from polypanda.evaluation.v44_seeds import BIAS_CHECK, check_seeds  # noqa: E402
 
 ENV_CONFIG = vb.ENV_CONFIG                    # the locked place's training env (round 2)
 ENVS = ("place", "script")
-PAD_CORRECTION_MM = -0.8                      # section 2: "puts it at u - 0.8 mm"
+PAD_CORRECTION_MM = vb.vg.PAD_CORRECTION_MM   # "weld" (section 2's correction, fixed after check 0)
 # the draft's six cells (u_x, u_z) mm
 CELLS = ((-5.0, 0.0), (0.0, 0.0), (5.0, 0.0), (0.0, -4.0), (-5.0, -4.0), (5.0, -4.0))
 MEDIAN_TOL_MM = 0.3
@@ -254,7 +258,8 @@ def main(argv=None) -> None:
     p.add_argument("--cells", type=parse_cell, nargs="+", default=list(CELLS),
                    help="x,z mm each (default: the draft's six)")
     p.add_argument("--envs", nargs="+", choices=ENVS, default=list(ENVS))
-    p.add_argument("--pad-correction-mm", type=float, default=PAD_CORRECTION_MM)
+    p.add_argument("--pad-correction-mm", type=pgr.parse_pad_correction,
+                   default=PAD_CORRECTION_MM, help="mm, or 'weld' (each hand-off's own)")
     p.add_argument("--median-tol-mm", type=float, default=MEDIAN_TOL_MM)
     p.add_argument("--spread-tol-mm", type=float, default=SPREAD_TOL_MM)
     p.add_argument("--env-config", default=ENV_CONFIG)

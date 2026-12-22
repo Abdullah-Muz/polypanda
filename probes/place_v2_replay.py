@@ -21,7 +21,7 @@ stays as it ran):
 - the hand-off (v44_place.replay_handoff), **the TCP frame, literal** (the user, 2026-12-18; the
   only frame, `--u-frame tcp`; v4.2's "set-belief" frame, the module put relative to the set's
   own belief, is neither v4.2's Cb nor the chain's case and is gone): the set's hand-off, the
-  module's true centre put at the row's realized place (x less the pad correction, -0.8 mm,
+  module's true centre put at the row's realized place (x less the pad correction, "weld",
   section 2; y the set's), the cell's belief the row's grip belief (y 0), the rib the set's;
 - C2: place v2 (`--place-run`, its run's env, the trained-in Zo) is handed the belief with x
   clipped to its pool's range, z clipped in its observation only, the interlock reading the
@@ -64,6 +64,13 @@ sys.path.insert(0, str(ROOT / "probes"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from polypanda.evaluation import v44_place as vp  # noqa: E402
+
+
+def _pad_correction(s):
+    """A pad correction: "weld" or mm (place_gap_replay.parse_pad_correction)."""
+    import place_gap_replay as pgr
+    return pgr.parse_pad_correction(s)
+
 
 SEEDS = (0, 1, 2)
 
@@ -197,7 +204,9 @@ def main(argv=None) -> int:
     r.add_argument("--unload", required=True, help="unload v2 seed s's unload_dev_v2 rows")
     r.add_argument("--u-frame", choices=vp.U_FRAMES, default="tcp",
                    help="the TCP frame, literal (section 4 (b); the only frame)")
-    r.add_argument("--pad-correction-mm", type=float, default=vp.PAD_CORRECTION_MM)
+    r.add_argument("--pad-correction-mm", type=_pad_correction, default=vp.PAD_CORRECTION_MM,
+                   help="mm, or 'weld' (each hand-off's own; section 2's, fixed after bias "
+                        "check 0)")
     r.add_argument("--model", choices=vp.REPLAY_MODELS, default=vp.REPLAY_MODEL,
                    help="C2 (section 4 (b), the one that decides) or a reported model, E, I, C, "
                         "Cb (section 2; v44_place.model_handoff)")

@@ -388,7 +388,8 @@ def _cells(steps=1_000_000):
 
 def _low_z(seed0, run, fail=0):
     return {"meta": {"seed0": seed0, "n": 100, "which": "final", "deterministic": True,
-                     "z_mm": -4.0, "x_mm": 0.0, "pad_correction_mm": -0.8, "belief_model": "I",
+                     "z_mm": -4.0, "x_mm": 0.0, "pad_correction_mm": g.PAD_CORRECTION_MM,
+                     "belief_model": "I",
                      "clamp": "x+zo", "run": f"{run}@final"},
             "rows": [{"i": i, "success": i >= fail, "realized_mm": [0.0, 0.0, -4.0]}
                      for i in range(100)]}

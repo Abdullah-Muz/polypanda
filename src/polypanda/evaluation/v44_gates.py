@@ -56,7 +56,23 @@ BIAS_RECHECKS = 9
 BIAS_CELLS = ((-5.0, 0.0), (0.0, 0.0), (5.0, 0.0), (0.0, -4.0), (-5.0, -4.0), (5.0, -4.0))
 BIAS_MEDIAN_TOL_MM = 0.3
 BIAS_SPREAD_TOL_MM = 0.75
-PAD_CORRECTION_MM = -0.8                 # section 2: "from v4.4 it puts it at u - 0.8 mm"
+# Section 2: "from v4.4 it puts it at u - 0.8 mm ... if it fails: ... the correction is fixed and
+# rechecked on the next unused 20 (tooling, not a round)". Check 0 (780000-780019) ran -0.8 mm and
+# failed on x's p10 in every cell: its 3 flipped hand-offs (rib at pi, 17 % of the pool) settled
+# -0.76 to -0.85 mm from u, the 17 others -0.17 to +0.20 mm. The module settles where the grasp
+# weld holds it, and the pool's weld holds it +0.87 mm (median) from its put place in the usual
+# hand-offs and +0.08 mm in the flipped ones, so no constant fits both. Fixed (tooling, 2026-12-22;
+# docs/v4_4_run_notes.md): "weld", each hand-off's own correction, its module's place less its
+# weld's along x (probes/place_gap_replay.pad_correction_m), no value fitted. A check, a grid
+# hand-off or a top-up made from now on carries it; the checks already read keep theirs.
+PAD_CORRECTION_MM = "weld"
+BIAS_PAD_CORRECTIONS = (-0.8,)           # the correction checks 0, 1, ... ran with, in order;
+#                                          every later check runs PAD_CORRECTION_MM
+
+
+def bias_pad_correction(k: int):
+    """The pad correction check k of section 2 runs with (its recorded `pad_correction_mm`)."""
+    return BIAS_PAD_CORRECTIONS[k] if 0 <= k < len(BIAS_PAD_CORRECTIONS) else PAD_CORRECTION_MM
 
 # section 3: the place v2 pilot
 PILOT_STEPS = 1_000_000
@@ -344,7 +360,8 @@ def read_bias_check(checks: list[dict]) -> dict:
     check in the order run. Each must be probes/replay_bias_check.py's output with section 2's
     parameters: the six cells (x -5, 0, +5 at z 0; z -4 at x 0; x -5 and +5 at z -4), 20
     episodes per cell, the same episodes in every cell and in both envs (`place`, `script`;
-    `bias_episode_problems`), not a rehearsal, the pad correction -0.8 mm, the tolerances
+    `bias_episode_problems`), not a rehearsal, the pad correction it ran with
+    (`bias_pad_correction`: check 0 -0.8 mm, every later check "weld"), the tolerances
     0.3 (median) and 0.75 mm (p10 and p90) of the residual, the first check on 780000-780019 and
     each recheck on the next unused 20 (at most 9 rechecks, all within 780000-780199). Every cell
     and axis is re-judged here from the summary's residuals (not from its `pass`). PASS at the
@@ -366,8 +383,10 @@ def read_bias_check(checks: list[dict]) -> dict:
             bad.append(f"envs {c.get('envs')}, not both place and script")
         if sorted(tuple(map(float, x)) for x in c.get("cells") or []) != sorted(BIAS_CELLS):
             bad.append(f"cells {c.get('cells')}, not section 2's six")
-        if c.get("pad_correction_mm") != PAD_CORRECTION_MM:
-            bad.append(f"pad correction {c.get('pad_correction_mm')}, not {PAD_CORRECTION_MM}")
+        want_corr = bias_pad_correction(k)
+        if c.get("pad_correction_mm") != want_corr:
+            bad.append(f"pad correction {c.get('pad_correction_mm')}, not check {k}'s "
+                       f"{want_corr}")
         s = c.get("summary") or {}
         if (s.get("median_tol_mm"), s.get("spread_tol_mm")) != (BIAS_MEDIAN_TOL_MM,
                                                                  BIAS_SPREAD_TOL_MM):

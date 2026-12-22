@@ -54,8 +54,8 @@ pool:                                       # section 3; built (scripts/make_pla
   x_range_mm: [-5.0, 5.0]                   # realized, along the pads
   topup_below_z_mm: -2.0                    # top-ups below this, drawn jointly with x
   topups: "[[TO DECIDE: how many top-ups; the draft gives no count]]"
-  pad_correction_mm: -0.8                   # section 2: put at u - 0.8 mm along x (the bias
-  #                                           check binding first)
+  pad_correction_mm: weld                   # section 2's correction as fixed after bias check 0:
+  #                                           each hand-off's own (the bias check binding first)
   offcentre_streams_from: 790000            # fresh training streams for the off-centre rollouts
 
 c2:                                         # section 2: the belief clipped to the pool's own

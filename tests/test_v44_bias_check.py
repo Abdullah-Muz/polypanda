@@ -80,7 +80,7 @@ def fake_check(rbc, k: int, off_x: float = 0.0, **extra) -> dict:
              "realized_mm": [ux + off_x + 0.02 * (i - 10) / 10, 0.01, uz - 0.01]}
             for env in ("place", "script") for ux, uz in rbc.CELLS for i in range(20)]
     return {"seed": seed, "n": 20, "envs": ["place", "script"],
-            "cells": [list(c) for c in rbc.CELLS], "pad_correction_mm": -0.8,
+            "cells": [list(c) for c in rbc.CELLS], "pad_correction_mm": vg.bias_pad_correction(k),
             "env_config": "configs/cell_place_r2.yaml", "draw_env": "place", "rows": rows,
             "summary": rbc.summarize(rows), **extra}
 
@@ -102,10 +102,22 @@ def test_params_are_section_2s_whole():
     assert vb.params_problems(**good()) == []
     assert vb.params_problems(**good(cells=list(reversed(vg.BIAS_CELLS)))) == []
     for kw in ({"seed": 780010}, {"n": 19}, {"pad_correction_mm": 0.0},
+               {"pad_correction_mm": "weld"},
                {"envs": ["place"]}, {"cells": [list(c) for c in vg.BIAS_CELLS[:5]]},
                {"median_tol_mm": 0.5}, {"spread_tol_mm": 1.0},
                {"env_config": "configs/cell_place_r1.yaml"}, {"cells": None}):
         assert len(vb.params_problems(**good(**kw))) == 1, kw
+
+
+def test_each_check_takes_its_own_correction():
+    """Section 2: the correction is fixed after a failed check. Check 0 ran -0.8 mm (R2's
+    constant) and failed; every later check runs each hand-off's own ("weld")."""
+    assert vg.BIAS_PAD_CORRECTIONS == (-0.8,) and vg.PAD_CORRECTION_MM == "weld"
+    assert vg.bias_pad_correction(0) == -0.8
+    assert [vg.bias_pad_correction(k) for k in range(1, 10)] == ["weld"] * 9
+    assert vb.params_problems(**good(seed=780020, pad_correction_mm="weld")) == []
+    for c in (-0.8, -0.63, 0.0):
+        assert len(vb.params_problems(**good(seed=780020, pad_correction_mm=c))) == 1, c
 
 
 def test_the_ledger_order(tmp_path):
@@ -141,7 +153,10 @@ def test_a_real_check_needs_the_text_the_go_and_its_turn(rbc, tmp_path, go, ledg
     assert any("not the ledger's next" in b for b in rbc.real_problems(
         probe_args(tmp_path, go, ledger, seed=780020), APPROVED))
     ledger.write_text(json.dumps({"kind": "bias", "verdict": "FAIL_FIX_AND_RECHECK"}) + "\n")
-    assert rbc.real_problems(probe_args(tmp_path, go, ledger, seed=780020), APPROVED) == []
+    assert rbc.real_problems(probe_args(tmp_path, go, ledger, seed=780020,
+                                        pad_correction_mm="weld"), APPROVED) == []
+    assert any("pad correction" in b for b in rbc.real_problems(
+        probe_args(tmp_path, go, ledger, seed=780020), APPROVED))      # -0.8 was check 0's
     assert rbc.real_problems(a, APPROVED)                       # 780000 is spent
 
 
@@ -165,7 +180,7 @@ def test_the_probe_refuses_before_any_physics(rbc, tmp_path, monkeypatch, ledger
     rc = rbc.main(["--seed", "780000", "--out", str(out), "--go", str(tmp_path / "none"),
                    "--ledger", str(ledger)])
     assert rc == 2 and not out.exists()
-    assert rbc.PAD_CORRECTION_MM == vg.PAD_CORRECTION_MM == -0.8
+    assert rbc.PAD_CORRECTION_MM == vg.PAD_CORRECTION_MM == "weld"
 
 
 class StubEnv:
@@ -289,6 +304,7 @@ def test_the_probe_takes_the_runners_command_as_section_2s(rb, rbc, tmp_path, go
                               envs=a.envs, cells=a.cells, median_tol_mm=a.median_tol_mm,
                               spread_tol_mm=a.spread_tol_mm, env_config=a.env_config) == []
     assert a.seed == 780060 and a.go == str(go) and a.ledger == str(ledger)
+    assert a.pad_correction_mm == "weld" and cmd[cmd.index("--pad-correction-mm") + 1] == "weld"
 
 
 def test_a_recheck_reads_every_check_so_far(rb, rbc, tmp_path, go, ledger):

@@ -155,3 +155,21 @@ Two values are checked only against a range:
 - every `v4_2_cell.md` section v4.4 cites keeps its number.
 
 No v4.4 seed, set, comparator byte or code path is affected.
+
+## 10. The pad correction after bias check 0 (§2; 2026-12-22)
+
+§2: "`moved_handoff` leaves the module about +0.8 mm along x from where it is put; from v4.4 it puts it at u − 0.8 mm, R2's method ... if it fails: ... the correction is fixed and rechecked on the next unused 20 (tooling, not a round)".
+
+- **Check 0 failed** (780000-780019, recorded FAIL_FIX_AND_RECHECK). x's p10 was −0.76 mm in every cell and both envs. Medians were −0.03 to −0.05 mm and p90 +0.11 to +0.13 mm. z passed.
+- **The cause is the tooling, not the spread of the settle.**
+  - The reset's settle brings the module along x to where the grasp weld holds it.
+  - The pool records the module's place at the end of its presentation (`rel_pos`) and the weld as the unload engaged it.
+  - In the 497 usual hand-offs (presented +90°) the weld holds the module +0.87 mm from `rel_pos` (median; p10-p90 +0.72 to +0.94). In the 103 flipped ones (rib at π, presented −90°) it holds it +0.08 mm away (−0.01 to +0.14).
+  - The −0.8 mm constant fits the first group. Check 0's three flipped episodes realized −0.76 to −0.86 mm from u, and its 17 others −0.17 to +0.20 mm.
+- **The fix: the correction "weld".** The module is put at u less its own module-to-weld gap, so the weld, and the settled module, is at the base's belief plus u.
+  - No value is fitted to check 0 or to anything else.
+  - Every user of `moved_handoff` takes it: the bias check from check 1, the grid quarter, the top-ups, the replays and the pilot's low-z probe.
+  - Check 0 stays as recorded, with −0.8 mm (`v44_gates.BIAS_PAD_CORRECTIONS`).
+  - No bar, seed, set, cell or tolerance changes. Check 1 runs on 780020-780039 and must pass on its own.
+- **Not chosen: a recentred constant.** The maximin constant on check 0's data, −0.63 mm, would likely pass. It would put the usual hand-offs about +0.17 mm and the flipped ones about −0.60 mm from u, which passes a bimodal error through the bounds instead of removing it.
+- **Where this departs from the text's words.** "u − 0.8 mm, R2's method" was the correction section 2 lets be fixed. It is now per hand-off, with a typical value of −0.87 mm and −0.08 mm for the flipped ones.

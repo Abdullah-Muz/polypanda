@@ -41,6 +41,10 @@ v4.4 plumbing (docs/v4_4_code_notes.md; NOT pre-registered, every default v4.2's
          reset's settle it sits at about u (the replay leaves it about +0.8 mm along x from where
          it is put: docs/future_place_tolerance.md 4.1); default 0: v4.2's replay. Model I's
          belief is the intended place (the set's belief plus u), not where the module is put.
+         c "weld" (v4.4, after bias check 0): the hand-off's own correction, its module's place
+         less its weld's along x (`pad_correction_m`): the module settles where the weld holds
+         it, and the pool's hand-offs hold it about +0.87 mm from rel_pos (the usual ones) or
+         about +0.08 mm (the flipped ones, presented the other way round), so no constant fits.
   --clamp-axes x|z|xz|none, --clamp-pool <pool>  (run, model C) the belief's axes clipped and
          the pool whose min/max per axis is the range; default x and CLAMP_POOL: section 13's.
          probes/replay_bias_check.py measures the realized offset (no place run).
@@ -74,7 +78,9 @@ ALL_MODELS = (*MODELS, "C")
 # v4.4 plumbing (docs/v4_4_code_notes.md): the pad-axis (x) correction of the module's put place,
 # mm; 0 is v4.2's replay (the value is the caller's, from the CLI, never this constant)
 PAD_CORRECTION_MM = 0.0
-AXES = {"x": 0, "z": 2}           # the belief's clampable axes (y: the closing axis, centred)
+# v4.4 (bias check 0, 2026-12-22): the correction "weld", each hand-off's own (`pad_correction_m`)
+WELD = "weld"
+AXES ={"x": 0, "z": 2}           # the belief's clampable axes (y: the closing axis, centred)
 ASSIGN_SEED = 20261209
 LOSS_MIN = 4             # section 10.3, T1: a net loss of 4 of 312 (over 1 %)
 ALPHA = 0.05             # section 10.3, T2: exact McNemar
@@ -107,7 +113,40 @@ def assign(n_offsets: int, n_episodes: int, seed: int) -> list[int]:
     return [int(perm[i % n_offsets]) for i in range(n_episodes)]
 
 
-def moved_handoff(h: dict, u_mm, model: str, pad_correction_mm: float = PAD_CORRECTION_MM,
+def parse_pad_correction(s) -> float | str:
+    """A pad correction as given on a command line: "weld" (WELD) or a number of mm."""
+    if isinstance(s, str) and s.strip() == WELD:
+        return WELD
+    try:
+        return float(s)
+    except (TypeError, ValueError):
+        raise argparse.ArgumentTypeError(f"a pad correction is {WELD!r} or mm, not {s!r}") \
+            from None
+
+
+def pad_correction_m(h: dict, pad_correction_mm: float | str) -> float:
+    """The correction c (m, along x, the pads) by which `moved_handoff` puts the module off the
+    place it is meant to settle at: a number of mm as given (0: v4.2's replay; -0.8: R2's
+    constant, bias check 0), or WELD: the hand-off's own, its module's place (`rel_pos`) less its
+    weld's (`weld[3:6]`, the module's centre as the grasp weld holds it; the weld's anchor must
+    be the centre, as Workcell.attach sets it). The reset's settle brings the module to the weld
+    along x (bias check 0: realized minus the weld's place -0.18 to +0.06 mm, median -0.05), and
+    the pool's hand-offs hold it off rel_pos by +0.72 to +0.94 mm (p10-p90; the 497 presented
+    with the wrist turned +90 deg) or -0.01 to +0.14 mm (the 103 flipped ones, turned -90 deg):
+    no one constant puts both at u. `moved_handoff` moves the module and the weld together, so a
+    moved hand-off's own WELD correction is its base's."""
+    if isinstance(pad_correction_mm, str):
+        if pad_correction_mm != WELD:
+            raise ValueError(f"pad correction {pad_correction_mm!r}: {WELD!r} or mm")
+        weld = [float(x) for x in h["weld"]]
+        if any(abs(a) > 1e-12 for a in weld[:3]):
+            raise ValueError(f"hand-off {h.get('i')}: its weld's anchor {weld[:3]} is not the "
+                             "module's centre: the weld's relpos is not the module's held place")
+        return float(h["rel_pos"][0]) - weld[3]
+    return float(pad_correction_mm) / 1000.0
+
+
+def moved_handoff(h: dict, u_mm, model: str, pad_correction_mm: float | str = PAD_CORRECTION_MM,
                   clamp_ranges: dict | None = None) -> dict:
     """The hand-off `h` (as the place env stores one) with the module moved in the hand so that
     its true centre (TCP frame) is the belief plus `u_mm` along x and z (y kept), the weld moved
@@ -117,7 +156,9 @@ def moved_handoff(h: dict, u_mm, model: str, pad_correction_mm: float = PAD_CORR
 
     `pad_correction_mm` (v4.4 plumbing, default 0: v4.2's replay exactly): the module is put at
     u + c along x (so that it settles at about u); model I's belief stays the intended place,
-    the belief plus u (y 0), not the put place."""
+    the belief plus u (y 0), not the put place. c is `pad_correction_m`'s: a constant (mm), or
+    WELD, the hand-off's own (the weld is then put at the belief plus u along x: where the
+    settle brings the module)."""
     from polypanda.simulation.panda import TCP_OFFSET
     if model not in ALL_MODELS:
         raise ValueError(f"model {model!r}: one of {ALL_MODELS}")
@@ -125,7 +166,7 @@ def moved_handoff(h: dict, u_mm, model: str, pad_correction_mm: float = PAD_CORR
         return clamped(moved_handoff(h, u_mm, "I", pad_correction_mm), clamp_ranges)
     h = copy.deepcopy(h)
     u = np.asarray(u_mm, dtype=float) / 1000.0
-    c = float(pad_correction_mm) / 1000.0
+    c = pad_correction_m(h, pad_correction_mm)
     rel = np.asarray(h["rel_pos"], dtype=float)
     truth = rel - [0.0, 0.0, TCP_OFFSET]
     belief = np.asarray(h["belief_offset"], dtype=float)
@@ -377,8 +418,9 @@ def main() -> None:
     r.add_argument("--model", choices=ALL_MODELS, required=True)
     r.add_argument("--unload", required=True)
     r.add_argument("--out", required=True)
-    r.add_argument("--pad-correction-mm", type=float, default=PAD_CORRECTION_MM,
-                   help="v4.4 plumbing: put the module at u + this along x (default 0: v4.2)")
+    r.add_argument("--pad-correction-mm", type=parse_pad_correction, default=PAD_CORRECTION_MM,
+                   help="v4.4 plumbing: put the module at u + this along x (mm, or 'weld': the "
+                        "hand-off's own; default 0: v4.2)")
     r.add_argument("--clamp-axes", choices=("x", "z", "xz", "none"), default="x",
                    help="v4.4 plumbing, model C: the belief's axes clipped (default x: v4.2)")
     r.add_argument("--clamp-pool", default=CLAMP_POOL,

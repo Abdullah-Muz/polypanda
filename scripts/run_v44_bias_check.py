@@ -11,7 +11,8 @@ the spec of every check so far, the gate's reading, and the line that records it
    recorded reading read (sha256); fewer than two jobs on the machine (section 9).
 2. The probe, as one job under the machine's slot lock (polypanda.training.v44_jobs.run, shared
    with v4.3), niced, OMP_NUM_THREADS=1: probes/replay_bias_check.py --seed 780000+20k --n 20
-   --pad-correction-mm -0.8 --out <out-dir>/check<k>.json. Section 2's six cells, both envs, the
+   --pad-correction-mm <check k's: v44_gates.bias_pad_correction(k), -0.8 for check 0 and
+   "weld" after it> --out <out-dir>/check<k>.json. Section 2's six cells, both envs, the
    same 20 episodes in each, the tolerances 0.3 / 0.75 mm and configs/cell_place_r2.yaml are the
    probe's defaults; on these seeds it refuses any other (and re-checks the GO and the ledger).
 3. The output checked as check k of section 2 (v44_bias.output_problems: its parameters, its
@@ -21,7 +22,8 @@ the spec of every check so far, the gate's reading, and the line that records it
    reads them) and `v44_gates bias` -> <readings>/bias_<k>.json (a reader: no physics, not a job).
 5. The command that records the reading is printed (the user's step), and what the verdict leads
    to: PASS, then G2 (the draw); FAIL_FIX_AND_RECHECK, the correction fixed in the code (tooling,
-   not a round; the gate takes -0.8 mm only) and this command again for check k+1; TO_THE_USER,
+   not a round; the gate takes each check's own, v44_gates.bias_pad_correction) and this
+   command again for check k+1; TO_THE_USER,
    stop: the spread goes to the user before anything is drawn.
 
 No ledger line and no GO file is written. Outputs are written once: a probe whose output exists
@@ -67,7 +69,7 @@ def paths(a, k: int) -> dict[str, Path]:
 def probe_cmd(a, k: int, python: str = sys.executable) -> list[str]:
     """Check k's probe: section 2's parameters (the probe's defaults, spelled out)."""
     return ["nice", "-n", str(a.nice), python, PROBE, "--seed", str(vb.seed0_of(k)),
-            "--n", str(vb.N), "--pad-correction-mm", str(vg.PAD_CORRECTION_MM),
+            "--n", str(vb.N), "--pad-correction-mm", str(vg.bias_pad_correction(k)),
             "--env-config", vb.ENV_CONFIG, "--go", str(a.go), "--ledger", str(a.ledger),
             "--out", str(paths(a, k)["check"])]
 
@@ -110,7 +112,7 @@ def preflight(a, text: str | None = None, root: Path = ROOT, jobs: int | None = 
         from polypanda.evaluation.v44_place import prereg_at_head
         text = prereg_at_head(root)
     bad += vb.real_problems(seed=vb.seed0_of(k), n=vb.N,
-                            pad_correction_mm=vg.PAD_CORRECTION_MM, envs=vb.ENVS,
+                            pad_correction_mm=vg.bias_pad_correction(k), envs=vb.ENVS,
                             cells=vg.BIAS_CELLS, median_tol_mm=vg.BIAS_MEDIAN_TOL_MM,
                             spread_tol_mm=vg.BIAS_SPREAD_TOL_MM, env_config=vb.ENV_CONFIG,
                             text=text, go=Path(a.go), ledger=Path(a.ledger), root=root)

@@ -9,7 +9,9 @@ Section 2, the parts this module applies:
 - the cells x -5, 0, +5 mm (z 0); z -4 mm (x 0); x -5 / z -4 and x +5 / z -4; per axis of each
   cell, in both envs, the median of the realized place minus the base hand-off's belief within
   +-0.3 mm of the target u, and its p10 and p90 within +-0.75 mm;
-- `moved_handoff` "from v4.4 ... puts it at u - 0.8 mm" (the pad correction);
+- `moved_handoff` "from v4.4 ... puts it at u - 0.8 mm" (the pad correction; check 0 ran it and
+  failed, and it is fixed to each hand-off's own, "weld": v44_gates.PAD_CORRECTION_MM and
+  bias_pad_correction);
 - binding before any replay, top-up or grid hand-off; if a check fails, the correction is fixed
   (tooling, not a round) and rechecked on the next unused 20; if it cannot be met within
   780000-780199, the spread goes to the user before anything is drawn.
@@ -81,9 +83,11 @@ def params_problems(*, seed, n, pad_correction_mm, envs, cells, median_tol_mm, s
                    "(section 2)")
     if n != N:
         bad.append(f"n {n}: section 2 runs {N} episodes a check")
-    if pad_correction_mm != vg.PAD_CORRECTION_MM:
-        bad.append(f"pad correction {pad_correction_mm} mm: section 2's is "
-                   f"{vg.PAD_CORRECTION_MM} mm (u - 0.8 mm)")
+    k = index_of(seed)
+    want = vg.bias_pad_correction(k) if k is not None else None
+    if k is not None and pad_correction_mm != want:     # (not a block: refused above)
+        bad.append(f"pad correction {pad_correction_mm!r}: check {k}'s is {want!r} (section 2's "
+                   "-0.8 mm for check 0, fixed after it to each hand-off's own, 'weld')")
     if sorted(envs or []) != sorted(ENVS):
         bad.append(f"envs {list(envs or [])}: section 2 runs both, {list(ENVS)}")
     try:

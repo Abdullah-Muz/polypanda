@@ -138,7 +138,8 @@ def bias_check(k=0, n=20, drop=None):
     if drop:
         cells.pop(drop)
     return {"seed": 780000 + 20 * k, "n": 20, "envs": ["place", "script"],
-            "cells": [list(c) for c in g.BIAS_CELLS], "pad_correction_mm": -0.8,
+            "cells": [list(c) for c in g.BIAS_CELLS],
+            "pad_correction_mm": g.bias_pad_correction(k),
             "summary": {"median_tol_mm": 0.3, "spread_tol_mm": 0.75,
                         "envs": {e: {"cells": cells} for e in ("place", "script")}}}
 

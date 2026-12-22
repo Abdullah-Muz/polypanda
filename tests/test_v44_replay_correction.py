@@ -4,6 +4,7 @@ simulation."""
 
 from __future__ import annotations
 
+import argparse
 import importlib
 import json
 import sys
@@ -139,3 +140,97 @@ def test_run_refuses_a_clamp_option_with_no_effect(gap, monkeypatch, tmp_path):
         monkeypatch.setattr(sys, "argv", base + extra)
         gap.main()
     assert len(ran) == 3
+
+
+# --- v4.4, bias check 0 (2026-12-22): the correction "weld", each hand-off's own ----------------
+def _gapped(gap_mm: float, rib: float = 0.0):
+    """_handoff with its module `gap_mm` along x off where its weld holds it."""
+    h = _handoff()
+    h["rel_pos"][0] = h["weld"][3] - gap_mm / 1000.0
+    h["belief_rib"] = rib
+    return h
+
+
+def test_parse_pad_correction(gap):
+    assert gap.parse_pad_correction("weld") == gap.WELD == "weld"
+    assert gap.parse_pad_correction("-0.8") == -0.8 and gap.parse_pad_correction(0.0) == 0.0
+    for bad in ("Weld", "", "x", None):
+        with pytest.raises(argparse.ArgumentTypeError):
+            gap.parse_pad_correction(bad)
+    with pytest.raises(ValueError):
+        gap.pad_correction_m(_handoff(), "other")
+
+
+@pytest.mark.parametrize("model", ["E", "I", "C"])
+@pytest.mark.parametrize("gap_mm", [0.87, 0.08, -0.05, 0.0])
+def test_the_weld_correction_puts_the_weld_at_u(gap, model, gap_mm):
+    """With "weld" the module is put at u less its own weld gap, so the weld (where the reset's
+    settle brings the module along x) is at the belief plus u; z as without a correction; model
+    I's belief the intended place. It equals the constant correction of that hand-off's gap."""
+    h = _gapped(gap_mm)
+    before = json.loads(json.dumps(h))
+    assert gap.pad_correction_m(h, "weld") == pytest.approx(-gap_mm / 1000.0, abs=1e-15)
+    b0 = np.asarray(h["belief_offset"])
+    for u in OFFSETS:
+        m = gap.moved_handoff(h, u, model, "weld")
+        assert m["weld"][3] == pytest.approx(b0[0] + u[0] / 1000.0, abs=1e-12)
+        assert m["rel_pos"][0] - m["weld"][3] == pytest.approx(-gap_mm / 1000.0, abs=1e-12)
+        base = gap.moved_handoff(h, u, model)
+        assert m["rel_pos"][1:] == base["rel_pos"][1:] and m["weld"][4:] == base["weld"][4:]
+        const = gap.moved_handoff(h, u, model, -gap_mm)
+        np.testing.assert_allclose(m["rel_pos"], const["rel_pos"], atol=1e-12)
+        np.testing.assert_allclose(m["weld"][3:6], const["weld"][3:6], atol=1e-12)
+        np.testing.assert_allclose(m["belief_offset"], const["belief_offset"], atol=1e-12)
+        if model == "I":
+            np.testing.assert_allclose(m["belief_offset"],
+                                       [b0[0] + u[0] / 1000.0, 0.0, b0[2] + u[2] / 1000.0],
+                                       atol=1e-12)
+        # a moved hand-off's own correction is its base's (module and weld moved together)
+        assert gap.pad_correction_m(m, "weld") == pytest.approx(-gap_mm / 1000.0, abs=1e-12)
+    assert h == before
+
+
+def test_the_weld_correction_needs_the_weld_at_the_modules_centre(gap):
+    h = _handoff()
+    h["weld"][0] = 0.001
+    with pytest.raises(ValueError, match="anchor"):
+        gap.moved_handoff(h, [0.0, 0.0, 0.0], "E", "weld")
+    assert gap.moved_handoff(h, [0.0, 0.0, 0.0], "E", -0.8)            # a constant: as before
+
+
+def test_the_pools_weld_gap_is_two_modes_by_the_flip(gap):
+    """Why one constant cannot fit (bias check 0): in the place env's training pool the weld
+    holds the module +0.72 to +0.94 mm (p10-p90) along x from its put place in the usual
+    hand-offs, and -0.01 to +0.14 mm in the flipped ones (rib at pi, presented the other way
+    round); every one of them is moved so that its weld is at the belief plus u."""
+    pool = json.loads((ROOT / "data/handoff/cell_place_handoffs_train_v2.json").read_text())
+    hs = pool["handoffs"]
+    flipped = np.array([np.cos(h["belief_rib"]) < -0.5 for h in hs])
+    c = np.array([-1000.0 * gap.pad_correction_m(h, "weld") for h in hs])    # the gap, mm
+    assert (len(hs), int(flipped.sum())) == (600, 103)
+    assert all(h["present_turn_deg"] < 0 for h, f in zip(hs, flipped, strict=True) if f)
+    assert np.median(c[~flipped]) == pytest.approx(0.87, abs=0.01) and c[~flipped].min() > 0.25
+    assert np.median(c[flipped]) == pytest.approx(0.08, abs=0.01) and c[flipped].max() < 0.2
+    for h in hs[:: 7]:
+        m = gap.moved_handoff(h, [-5.0, 0.0, -4.0], "I", "weld")
+        assert m["weld"][3] == pytest.approx(h["belief_offset"][0] - 0.005, abs=1e-12)
+        assert m["belief_offset"][0] == pytest.approx(h["belief_offset"][0] - 0.005, abs=1e-12)
+
+
+def test_every_v44_user_takes_the_gates_correction():
+    """The bias check's correction is v44_gates': the probe, the grid, the replays, the top-ups
+    and the pilot's low-z probe use the same, and check 0 keeps its -0.8 mm."""
+    sys.path.insert(0, str(ROOT / "probes"))
+    sys.path.insert(0, str(ROOT / "scripts"))
+    try:
+        rbc = importlib.import_module("replay_bias_check")
+        lz = importlib.import_module("place_v2_low_z")
+        mo = importlib.import_module("make_place_v2_offcentre")
+    finally:
+        sys.path.remove(str(ROOT / "probes"))
+        sys.path.remove(str(ROOT / "scripts"))
+    from polypanda.evaluation import v44_gates as vg
+    from polypanda.evaluation import v44_place as vp
+    assert vg.PAD_CORRECTION_MM == "weld" and vg.bias_pad_correction(0) == -0.8
+    for m in (rbc, lz, mo, vp):
+        assert m.PAD_CORRECTION_MM == vg.PAD_CORRECTION_MM, m.__name__

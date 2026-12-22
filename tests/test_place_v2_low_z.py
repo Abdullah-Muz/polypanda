@@ -77,7 +77,8 @@ def test_seed_refusals(lz):
 def test_the_hand_off_model_I_then_C2(lz):
     from polypanda.control.sensing import InHand
     from polypanda.simulation.panda import TCP_OFFSET
-    h = {"rel_pos": [0.0003, 0.00002, TCP_OFFSET - 0.0010],
+    # the module 0.9 mm along x off where its weld holds it (as the pool's usual hand-offs)
+    h = {"rel_pos": [0.0003 - 0.0009, 0.00002, TCP_OFFSET - 0.0010],
          "weld": [0.0, 0.0, 0.0, 0.0003, 0.00002, TCP_OFFSET - 0.0010, 1.0, 0.0, 0.0, 0.0, 5.0],
          "belief_offset": [0.0002, 0.00001, -0.0012], "belief_rib": 0.0}
 
@@ -89,9 +90,11 @@ def test_the_hand_off_model_I_then_C2(lz):
     moved, handed = lz.handed_handoff(h, clip_x)
     # model I: the belief is the intended place, the episode's belief plus (0, -4) mm, y 0
     assert np.allclose(moved["belief_offset"], [0.0002, 0.0, -0.0052])
-    # the module put at the belief plus u, x less the 0.8 mm the settle returns
+    # the module put at the belief plus u, x less its own weld gap (0.9 mm), which the settle
+    # returns: the weld holds it at the belief plus u
     assert moved["rel_pos"][2] - TCP_OFFSET == pytest.approx(-0.0052)
-    assert moved["rel_pos"][0] == pytest.approx(0.0002 - 0.0008)
+    assert moved["rel_pos"][0] == pytest.approx(0.0002 - 0.0009)
+    assert moved["weld"][3] == pytest.approx(0.0002)
     # C2: x clipped in the handed belief; z (the interlock's) unclipped
     assert np.allclose(handed["belief_offset"], [0.0001, 0.0, -0.0052])
     assert handed["rel_pos"] == moved["rel_pos"]

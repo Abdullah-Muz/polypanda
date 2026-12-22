@@ -11,8 +11,9 @@ Episode i (reset seed seed0 + i):
    on its pool) draws its episode, as probes/pr1_probe_ckpt.py's (`env.reset(seed=seed0 + i)`:
    the target, the tray, the neighbours and the hand-off from the run's training pool);
 2. the hand-off is moved (probes/place_gap_replay.moved_handoff, belief model I, the pad
-   correction -0.8 mm of section 2): the module put at u = (x 0, z -4 mm) from the episode's
-   own belief (x at u - 0.8 mm, which the reset's settle returns), the belief model I's, the
+   correction of section 2 as fixed after bias check 0, "weld": each hand-off's own): the
+   module put at u = (x 0, z -4 mm) from the episode's own belief (x at u less the hand-off's
+   own weld gap, which the reset's settle returns), the belief model I's, the
    intended place (the episode's belief plus u, y 0);
 3. C2 (section 2): the belief as place v2 is handed it, x clipped to its pool's range
    (control/cell_actors.PolicyPlace.clamp_belief with PlaceClamp "x+zo"), z clipped in its
@@ -82,7 +83,7 @@ from polypanda.evaluation import v44_sets as vs  # noqa: E402
 SEED0, N = 782000, 100
 OWN = (782000, 782099)                   # v44_seeds: "v4.4 place v2 pilot" (782000-782149)
 Z_MM, X_MM = -4.0, 0.0
-PAD_CORRECTION_MM = -0.8                 # section 2
+PAD_CORRECTION_MM = "weld"               # section 2's, fixed after bias check 0 (v44_gates')
 WHICH = "final"
 CLAMP = "x+zo"                           # C2
 BELIEF_MODEL = "I"
@@ -270,7 +271,7 @@ def run(run_dir: str, seed0: int, n: int, rehearsal: bool, probe: str = "low_z",
             "meta": meta(seed0, n, rehearsal, spec, extra, probe),
             "episode": f"the pilot run's env's own draw at reset seed seed0 + i, its hand-off "
                        f"moved (moved_handoff, model I, u = (x {u_mm[0]:g}, z {u_mm[1]:g}) mm, "
-                       f"pad correction -0.8 mm), handed {who}, reset again on the same seed",
+                       f"pad correction {PAD_CORRECTION_MM}), handed {who}, reset again on the same seed",
             "wall_s": round(time.time() - t0), "summary": summary(rows), "rows": rows}
 
 

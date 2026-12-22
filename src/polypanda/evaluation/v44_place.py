@@ -36,9 +36,10 @@ v44_sets.draw_offcentre_set): a place episode (target, tray, neighbours, noise s
 {"part": "rollout" | "grid", ...}:
 - a rolled-out quarter's hand-off (scripts/make_place_v2_offcentre.py's roll-out format) carries
   the cell's recorded grip belief as its `belief_offset`, and `grip_belief_mm` (the same, mm);
-- a grid quarter's hand-off is moved (moved_handoff, model I, the pad correction -0.8 mm) so its
-  intended place is its cell, `offcentre.cell_mm` = [z, x] mm (`grid_cells`' order), its belief
-  model I's (`belief_model` "I", `pad_correction_mm` -0.8): `grid_handoff`, the cell in the TCP
+- a grid quarter's hand-off is moved (moved_handoff, model I, the pad correction "weld": each
+  hand-off's own, section 2's -0.8 mm as fixed after bias check 0) so its intended place is its
+  cell, `offcentre.cell_mm` = [z, x] mm (`grid_cells`' order), its belief model I's
+  (`belief_model` "I", `pad_correction_mm` "weld"): `grid_handoff`, the cell in the TCP
   frame (section 6, revision 2).
 C2 is then the same for every episode and every set: the policy is handed `clamp_belief` of the
 hand-off's belief; the script the belief as it is.
@@ -63,8 +64,8 @@ PLACE_SETS = ("place_dev_v2", "place_final_v2", "place_stretch_v2", "place_offce
 ONE_SHOT = ("place_final_v2", "place_stretch_v2", "place_offcentre_final_v1")
 OFFCENTRE_PARTS = {"place_offcentre_dev_v1": {"rollout": 234, "grid": 78},
                    "place_offcentre_final_v1": {"rollout": 468, "grid": 156}}
-PAD_CORRECTION_MM = -0.8                 # section 2
-C2 = "x+zo"                              # section 2: x clipped as v4.2 (its pool), z input only
+PAD_CORRECTION_MM = "weld"               # section 2's, fixed after bias check 0 (v44_gates')
+C2 ="x+zo"                              # section 2: x clipped as v4.2 (its pool), z input only
 V42_CLAMP = "x"                          # section 3: the comparator's belief, x as v4.2's cell
 V42_CLAMPS = (V42_CLAMP,)
 GO_FILE = Path("~/scratch/logs/v44/GO_V44").expanduser()
@@ -142,7 +143,7 @@ def load_set(path: str | Path) -> dict:
     return data
 
 
-def grid_handoff(base: dict, cell_mm, pad_correction_mm: float = PAD_CORRECTION_MM) -> dict:
+def grid_handoff(base: dict, cell_mm, pad_correction_mm: float | str = PAD_CORRECTION_MM) -> dict:
     """A grid quarter's hand-off (section 6; the contract above): `base` moved so that the
     module's intended place is the cell (`cell_mm` = [z, x] mm, realized, the TCP frame; y as the
     base has it), the module put at x less the pad correction, the belief model I's (the cell,
@@ -158,7 +159,7 @@ def grid_handoff(base: dict, cell_mm, pad_correction_mm: float = PAD_CORRECTION_
     u = [x - float(b[0]), 0.0, z - float(b[2])]
     h = pgr.moved_handoff(base, u, "I", pad_correction_mm)
     return {**h, "u_mm": [round(v, 4) for v in u], "belief_model": "I",
-            "pad_correction_mm": float(pad_correction_mm)}
+            "pad_correction_mm": pgr.parse_pad_correction(pad_correction_mm)}
 
 
 # --- the actors --------------------------------------------------------------------------------
@@ -395,7 +396,8 @@ def unload_handoffs(data: dict, rehearsal: bool) -> list[dict]:
     return out
 
 
-def replay_handoff(h: dict, off: dict, *, pad_correction_mm: float = PAD_CORRECTION_MM) -> dict:
+def replay_handoff(h: dict, off: dict, *,
+                   pad_correction_mm: float | str = PAD_CORRECTION_MM) -> dict:
     """Section 4 (b)'s hand-off, in the TCP frame, literal (the user, 2026-12-18): the set's
     hand-off `h` (its target, neighbours, tray, arm, noise seed, the module's orientation and the
     belief's rib all the set's) with
@@ -442,7 +444,7 @@ CLIPS_X = {"C2": True, "E": False, "I": False, "C": True, "Cb": True}
 
 
 def model_handoff(h: dict, off: dict, model: str, *,
-                  pad_correction_mm: float = PAD_CORRECTION_MM) -> tuple[dict, bool]:
+                  pad_correction_mm: float | str = PAD_CORRECTION_MM) -> tuple[dict, bool]:
     """Section 2's replay models for place v2 (the table above): (the hand-off, whether place
     v2's handed belief x is clipped by C2). `off` is a presented unload row
     (`unload_handoffs`): its `realized_mm` at the end of its presentation, its `grip_belief_mm`."""

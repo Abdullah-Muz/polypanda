@@ -51,7 +51,7 @@ def _offcentre(pool, name):
         h["belief_offset"] = [x / 1000 for x in h["grip_belief_mm"]]
         eps.append(_ep(h, k, offcentre={"part": "rollout"}))
     for j, (z, x) in enumerate(vs.grid_cells(counts["grid"])):
-        h = {**pool[j % len(pool)], "belief_model": "I", "pad_correction_mm": -0.8}
+        h = {**pool[j % len(pool)], "belief_model": "I", "pad_correction_mm": vp.PAD_CORRECTION_MM}
         eps.append(_ep(h, j, offcentre={"part": "grid", "cell_mm": [z, x]}))
     return eps
 
@@ -128,10 +128,11 @@ def test_a_grid_handoff_is_put_at_its_cell_with_model_is_belief(pool):
     import make_place_v2_offcentre as mo
     for z, x in vs.grid_cells(15):
         h = vp.grid_handoff(pool[3], [z, x])
-        assert h["belief_model"] == "I" and h["pad_correction_mm"] == -0.8
+        assert h["belief_model"] == "I" and h["pad_correction_mm"] == "weld"
         assert np.allclose(1000 * np.asarray(h["belief_offset"]), [x, 0.0, z], atol=1e-9)
-        assert np.allclose(mo.intended_mm(h, -0.8), [x, mo.realized_mm(pool[3])[1], z],
+        assert np.allclose(mo.intended_mm(h, "weld"), [x, mo.realized_mm(pool[3])[1], z],
                            atol=1e-3)
+        assert np.isclose(1000 * h["weld"][3], x, atol=1e-6)       # the weld holds it at x
 
 
 def test_the_replay_handoff_is_the_tcp_frame_literal_and_keeps_the_sets_rib(pool):
@@ -148,8 +149,10 @@ def test_the_replay_handoff_is_the_tcp_frame_literal_and_keeps_the_sets_rib(pool
         m = vp.replay_handoff(h, off)
         assert m["belief_offset"] == [0.0003, 0.0, -0.0005]
         assert m["belief_rib"] == h["belief_rib"]                     # the set's rib, not 0.25
-        real = mo.realized_mm(m)                    # where the module is put (x less 0.8 mm)
-        assert np.allclose([real[0], real[2]], [2.0 - 0.8, -3.0], atol=1e-3)
+        real = mo.realized_mm(m)    # where the module is put: x less its own weld gap
+        gap = 1000 * (h["rel_pos"][0] - h["weld"][3])
+        assert np.allclose([real[0], real[2]], [2.0 + gap, -3.0], atol=1e-3)
+        assert np.isclose(1000 * m["weld"][3], 2.0, atol=1e-6)    # where the settle brings it
         assert np.isclose(real[1], mo.realized_mm(h)[1], atol=1e-6)    # y as the set's
         assert m["arm_q"] == h["arm_q"] and m["rel_quat"] == h["rel_quat"]
         # the cell's error is the row's: realized place minus grip belief (x before settling)

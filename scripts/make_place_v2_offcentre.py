@@ -43,7 +43,8 @@ uniform on -7 to -2 mm, along the pads uniform on `--x-mm` (-5 to +5 mm, section
 may give another), a base hand-off of v4.2's training pool (`--base`, uniform), then (`--measure
 reset`) a place episode and its noise seed. The base is moved by `moved_handoff(base, u, "I",
 pad_correction)` with u = target - base belief (x, z; y kept), so the module is put at the target
-(x less the pad correction, which the reset's settle returns: section 2's bias check) and its
+(x less the pad correction, "weld": the hand-off's own, so that the reset's settle brings it
+there; section 2's bias check) and its
 belief is model I's, the intended place (the target, y 0).
 
 **Realized** (the filter's, section 2): the module's centre in the TCP frame, mm: for a roll-out,
@@ -54,9 +55,10 @@ check's "place" env, its settle; `in_hand_truth`). `--measure intended` (a rehea
 physics) takes the intended place instead.
 
 **Refusals.** The real builder (seed 790000, the five sources, 90 each, 150 top-ups, the pad
-correction -0.8 mm) runs only from the APPROVED pre-registration at HEAD (no DRAFT/CANDIDATE
-banner, the approval line, no marker: v44_sets.prereg_problems), with the user's GO line
-"draw <40-hex commit>" in ~/scratch/logs/v44/GO_V44 (runbook G2; read, never written), and the
+correction "weld", section 2's as fixed after bias check 0) runs only from the APPROVED
+pre-registration at HEAD (no DRAFT/CANDIDATE banner, the approval line, no marker:
+v44_sets.prereg_problems), with the user's GO line "draw <40-hex commit>" in
+~/scratch/logs/v44/GO_V44 (runbook G2; read, never written), and the
 bias check PASS in the ledger (section 2: nothing that uses moved_handoff runs before it). A
 **rehearsal** (`--rehearsal`, at any banner) runs the same code on a THROWAWAY seed (`--seed`,
 refused if v44_seeds reserves any seed it would use or it is a section 6 set seed), optionally
@@ -67,7 +69,7 @@ the real pool.
   python scripts/make_place_v2_offcentre.py rollouts --source unload_r2_seed0 --out <part.json>
   python scripts/make_place_v2_offcentre.py merge --parts <5 parts> --out <rollouts.json>
   python scripts/make_place_v2_offcentre.py topups \\
-      --base data/handoff/cell_place_handoffs_train_v2.json --pad-correction-mm -0.8 \\
+      --base data/handoff/cell_place_handoffs_train_v2.json --pad-correction-mm weld \\
       --out <topups.json>
   python scripts/make_place_v2_offcentre.py set-rollouts --set place_offcentre_dev_v1 \\
       --out <place_offcentre_dev_v1_rollouts.json>
@@ -99,6 +101,13 @@ from polypanda.evaluation import v44_seeds  # noqa: E402
 from polypanda.evaluation import v44_sets as vs  # noqa: E402
 from polypanda.training import v44_v42rule as vr  # noqa: E402
 
+
+def _pad_correction(s):
+    """A pad correction: "weld" or mm (place_gap_replay.parse_pad_correction)."""
+    import place_gap_replay as pgr
+    return pgr.parse_pad_correction(s)
+
+
 # --- section 3, as the code reads it ----------------------------------------------------------
 POOL_SEED = 790000                       # "the builder seeded at 790000"
 SOURCES = (                              # (name, run): round 2's three seeds, round 3's pilots 1, 2
@@ -119,7 +128,7 @@ JUDGES = ("render", "proxy")             # the capture verdict's judge (the real
 OFFCENTRE_SETS = ("place_offcentre_dev_v1", "place_offcentre_final_v1")
 BOUND_X_MM = (-5.0, 5.0)                 # the bounds, a filter: along the pads
 BOUND_Z_MM = (-7.0, 22.0)                # along the fingers
-PAD_CORRECTION_MM = -0.8                 # section 2: "it puts it at u - 0.8 mm"
+PAD_CORRECTION_MM = "weld"               # section 2's correction, fixed after bias check 0
 BLOCK = 2000                             # reset seeds per source: seed + BLOCK k + j
 STREAM = "place_v2_pool"                 # the named streams: "place_v2_pool/<source>", "/topups"
 SCRIPTED_POOL = "data/handoff/cell_place_handoffs_train_v2.json"   # v4.2's 600 (the base)
@@ -233,14 +242,14 @@ class PlaceReset:
         self.env.close()
 
 
-def intended_measure(pad_correction_mm: float):
+def intended_measure(pad_correction_mm: float | str):
     """A rehearsal's no-physics measure: the intended place."""
     def m(h: dict, rng) -> tuple[list[float], dict]:
         return intended_mm(h, pad_correction_mm), {}
     return m
 
 
-def topup_handoff(base: dict, target_mm, pad_correction_mm: float) -> dict:
+def topup_handoff(base: dict, target_mm, pad_correction_mm: float | str) -> dict:
     """The base hand-off moved so that the module's intended place is `target_mm` (x, z; y as
     the base has it), its belief model I's (the target, y 0): moved_handoff(base, u, "I", c)
     with u = target - the base's belief."""
@@ -252,14 +261,16 @@ def topup_handoff(base: dict, target_mm, pad_correction_mm: float) -> dict:
     return {**h, "u_mm": [round(x, 4) for x in u]}
 
 
-def intended_mm(h: dict, pad_correction_mm: float) -> list[float]:
-    """A top-up's intended place: its put place (realized_mm) with the pad correction undone."""
+def intended_mm(h: dict, pad_correction_mm: float | str) -> list[float]:
+    """A top-up's intended place: its put place (realized_mm) with the pad correction undone
+    (place_gap_replay.pad_correction_m: "weld" is the moved hand-off's own, its base's)."""
+    import place_gap_replay as pgr
     r = realized_mm(h)
-    return [round(r[0] - float(pad_correction_mm), 4), r[1], r[2]]
+    return [round(r[0] - 1000.0 * pgr.pad_correction_m(h, pad_correction_mm), 4), r[1], r[2]]
 
 
 def build_topups(base: list[dict], seed: int, n: int, x_mm: tuple[float, float],
-                 pad_correction_mm: float, measure=None) -> tuple[list[dict], list[dict]]:
+                 pad_correction_mm: float | str, measure=None) -> tuple[list[dict], list[dict]]:
     """n top-ups (kept, skipped): attempt j on the top-up stream, dropped if its realized place
     is out of bounds. `measure(h, rng)` -> (realized mm, record): PlaceReset (section 3: a reset
     of the place env), or None / intended_measure (no physics: the intended place, a rehearsal's
@@ -283,7 +294,7 @@ def build_topups(base: list[dict], seed: int, n: int, x_mm: tuple[float, float],
                          "target_mm": [round(x, 4) for x in d["target_mm"]],
                          "intended_mm": intended_mm(h, pad_correction_mm),
                          "realized_mm": real, **how, "belief_model": "I",
-                         "pad_correction_mm": float(pad_correction_mm)})
+                         "pad_correction_mm": _pad_correction(pad_correction_mm)})
         j += 1
     return kept, skipped
 
@@ -597,7 +608,9 @@ def main(argv=None) -> int:
     t.add_argument("--base", default=SCRIPTED_POOL)
     t.add_argument("--x-mm", type=float, nargs=2, default=list(TOPUP_X_MM), metavar=("LO", "HI"),
                    help="the top-ups' x range, mm (section 3: -5 to +5; a rehearsal may vary it)")
-    t.add_argument("--pad-correction-mm", type=float, required=True)
+    t.add_argument("--pad-correction-mm", type=_pad_correction, required=True,
+                   help="mm, or 'weld' (each hand-off's own; section 2's, fixed after bias "
+                        "check 0)")
     t.add_argument("--measure", choices=MEASURES, default="reset",
                    help="the realized place: a reset of the place env (section 3), or (a "
                         "rehearsal only) the intended place")

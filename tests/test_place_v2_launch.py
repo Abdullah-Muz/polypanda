@@ -325,7 +325,7 @@ def test_the_candidate_preregistration_and_the_code_agree(tmp_path):
     q = t["pool"]
     assert pv.POOL_STREAMS[0] == v44_seeds.POOL_STREAMS[0] == q["offcentre_streams_from"] == 790000
     assert q["path"] == pv.POOL and q["x_range_mm"] == [-5.0, 5.0] and q["z_range_mm"][1] == 22.0
-    assert q["topup_below_z_mm"] == -2.0 and q["pad_correction_mm"] == -0.8
+    assert q["topup_below_z_mm"] == -2.0 and q["pad_correction_mm"] == "weld"
     # the pilot: seed 0, 1M steps, 95/100 at z -4 mm (782000-782099), the corner reported
     # (782100-782149); the seeds train its length
     for fact in (f"**Pilot** (seed 0, `{pv.pilot_run()}`, **1M steps**",
