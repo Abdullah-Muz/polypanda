@@ -188,7 +188,9 @@ def refused(main, argv, capsys) -> str:
     return out
 
 
-def test_the_physics_report_refuses(tmp_path, capsys):
+def test_the_physics_report_refuses(tmp_path, capsys, monkeypatch):
+    from polypanda.scheduling import v43_lock as lk
+    monkeypatch.setattr(lk, "load_entry", lambda *a, **k: None)    # (before the lock, always)
     r = script("v43_physics_report")
     names = ("fair", "v42_seed0", "allrl_seed0")
     # the fixture read as final shifts: every final check fails, by name

@@ -203,6 +203,10 @@ json.dump({"v43_cell": cell, "shifts": shifts}, open(out, "w"))
 then = os.environ.get("STANDIN_THEN_PS")
 if then:                                     # the machine changes after this cell
     shutil.copy(then, os.environ["V43_JOBCAP_PS"])
+if os.environ.get("STANDIN_THEN_COMMIT"):    # HEAD moves after this cell
+    import subprocess
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit",
+                    "-q", "--allow-empty", "-m", "moved"], check=True)
 """
 
 
@@ -360,6 +364,46 @@ def test_final_cell_stops_when_a_v42_stage_starts_and_keeps_what_ran(repo, tmp_p
     assert [(r["cell"], r["jobs"]) for r in runs(tmp_path)] == [("fair", 2)]
     assert list(outputs(repo)) == ["fair_n30_seeds3001-3002-3003-3004-3005-3006.json"]
     assert "STOPPED before allrl_seed0" in launcher_log(tmp_path)
+
+
+# --- one commit for a phase's cells: scripts/v43_physics_report.py refuses more ---
+def _kept(repo, commit) -> Path:
+    p = repo / "results/v4/v43_cell/final/fair_n30_seeds3001-3002-3003-3004-3005-3006.json"
+    p.parent.mkdir(parents=True)
+    p.write_text(json.dumps({"v43_cell": "fair", "git": {"commit": commit}} if commit else {}))
+    return p
+
+
+def _resume(repo, tmp_path):
+    return subprocess.run(["bash", str(repo / "scripts/final_cell_v43.sh"), "--phase", "final",
+                           "--cells", "fair allrl_seed0", "--resume-after-crash"], cwd=repo,
+                          env=launch_env(tmp_path, ""), capture_output=True, text=True,
+                          timeout=120)
+
+
+def test_a_resume_keeps_a_result_of_this_commit(repo, tmp_path):
+    head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True,
+                          text=True, check=True).stdout.strip()
+    kept = _kept(repo, head)
+    before = kept.read_text()
+    out = _resume(repo, tmp_path)
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert [r["cell"] for r in runs(tmp_path)] == ["allrl_seed0"] and kept.read_text() == before
+
+
+@pytest.mark.parametrize("commit", ["0" * 40, None])
+def test_a_resume_refuses_a_kept_result_of_another_commit(repo, tmp_path, commit):
+    _kept(repo, commit)
+    out = _resume(repo, tmp_path)
+    assert out.returncode == 3, out.stdout + out.stderr
+    assert f"records commit {commit or '?'}" in out.stdout and runs(tmp_path) == []
+
+
+def test_the_launcher_stops_if_head_moves_between_cells(repo, tmp_path):
+    out = final(repo, launch_env(tmp_path, "", STANDIN_THEN_COMMIT=1))
+    assert out.returncode == 8, out.stdout + out.stderr
+    assert "STOPPED before allrl_seed0: HEAD moved" in out.stdout
+    assert [r["cell"] for r in runs(tmp_path)] == ["fair"]
 
 
 def test_the_dev_phase_asks_for_its_two_shifts(repo, tmp_path):

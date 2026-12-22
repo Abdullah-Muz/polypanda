@@ -177,12 +177,12 @@ def main(argv=None) -> None:
     if args.dry_run:
         print("dry run: every check passed; nothing run")
         return
+    out.parent.mkdir(parents=True, exist_ok=True)            # (before the hours of shifts)
     start = time.perf_counter()
     with Pool(min(args.jobs, len(jobs)), maxtasksperchild=1) as pool:
         shifts = pool.map(_shift, jobs, chunksize=1)
     wall = time.perf_counter() - start
     summary = pooled(shifts)
-    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({
         "args": vars(args) | {"out": str(out)}, "git": git,
         "env": {"MUJOCO_GL": os.environ.get("MUJOCO_GL")}, "v43_cell": args.cell,

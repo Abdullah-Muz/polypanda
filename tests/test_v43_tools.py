@@ -197,8 +197,13 @@ def test_the_raw_ablation_is_not_armed_and_runs_once(tmp_path):
     assert out.returncode == 1 and "GO_raw_r1 marker (not armed" in out.stdout
     (tmp_path / "GO_raw_r1").touch()
     out = bash([RAW_SH, "--round", "r1", "--dry-run"], env)
-    assert out.returncode == 1 and "not armed" not in out.stdout
-    assert "REFUSED, the raw ablation of round r1" in out.stdout
+    assert "not armed" not in out.stdout
+    if out.returncode == 0:     # (round 1 locked and the ablation's config committed: armed)
+        assert "dry run: every check passed; nothing run" in out.stdout
+    else:
+        assert out.returncode == 1
+        assert "REFUSED, the raw ablation of round r1" in out.stdout or \
+            "the tree is not clean" in out.stdout
     # (round 1's config is committed before round 1; the ablation's only after the lock)
     if not (ROOT / "configs" / "cell_scheduler_ppo_r1.yaml").exists():
         assert "configs/cell_scheduler_ppo_r1.yaml does not exist" in out.stdout
@@ -348,8 +353,17 @@ def _args(**kw):
     return argparse.Namespace(**(a | kw))
 
 
-def test_the_one_shot_refuses_without_a_lock_and_on_the_dev_set(capsys, tmp_path):
+def test_the_one_shot_refuses_without_a_lock_and_on_the_dev_set(capsys, tmp_path, monkeypatch):
+    # The test's own state, no lock, whatever the repository's: from the lock commit on, the
+    # stretch call below would otherwise pass every check and play the held-out set. The play
+    # itself is blocked too.
     o = script("evaluate_scheduler_v43")
+    monkeypatch.setattr(o.lk, "load_entry", lambda *a, **k: None)
+
+    def never(*a, **k):
+        raise AssertionError("a test started the one-shot")
+
+    monkeypatch.setattr(o.ev, "run", never)
     out = str(tmp_path / "x.json")
     assert "not a one-shot set" in refused(
         o.main, ["--set", "dev", "--one-shot", "--rules", "--out", out], capsys)

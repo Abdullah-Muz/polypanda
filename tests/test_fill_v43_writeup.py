@@ -27,6 +27,11 @@ from polypanda.scheduling import v43_eval as ev
 ROOT = Path(__file__).resolve().parents[1]
 FIX = ROOT / "tests" / "data" / "v43_physics"
 SEEDS = ("seed0", "seed1", "seed2")
+# the write-up's three files with every v4.3 placeholder (c6f36bc's), as tests/data/fill_v42 is
+# v4.2's: the filler's tests run on these, so filling the live docs changes nothing in them
+PINNED = {"README.md": ROOT / "tests/data/fill_v43/README.md.unfilled",
+          "docs/results.md": ROOT / "tests/data/fill_v43/results.md.unfilled",
+          "docs/model_cards.md": ROOT / "tests/data/fill_v43/model_cards.md.unfilled"}
 
 
 def script(name: str):
@@ -212,7 +217,7 @@ def physics(tmp_path_factory, prediction):
 def tree(tmp_path):
     for f in fw.FILES:
         (tmp_path / f).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(ROOT / f, tmp_path / f)
+        shutil.copy(PINNED[f], tmp_path / f)
     return tmp_path
 
 
@@ -284,11 +289,17 @@ def test_the_binding_unit_is_the_codes(model):
 
 
 def test_the_docs_hold_each_marker_once():
-    t = texts(ROOT)
+    """The pinned copy holds each marker once; the live docs at most once (the filler takes them
+    out, the model's and the physics' in one run or two)."""
+    pinned = {f: p.read_text(encoding="utf-8") for f, p in PINNED.items()}
+    assert set(pinned) == set(fw.FILES)
+    live = texts(ROOT)
     for fl in fw.FILLS:
-        assert t[fl.file].count(fl.old) == 1, fl.name
-    tags = {m[1] for x in t.values() for m in fw.TODO_RE.finditer(x)}
-    assert tags <= set(fw.MANUAL), tags
+        assert pinned[fl.file].count(fl.old) == 1, fl.name
+        assert live[fl.file].count(fl.old) <= 1, fl.name
+    for t in (pinned, live):
+        tags = {m[1] for x in t.values() for m in fw.TODO_RE.finditer(x)}
+        assert tags <= set(fw.MANUAL), tags
 
 
 def test_the_synthetic_model_report_is_as_planned(model):
