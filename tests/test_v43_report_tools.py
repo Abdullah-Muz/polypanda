@@ -69,6 +69,17 @@ def approved_targets(tmp: Path, gap: str = "3") -> Path:
     return f
 
 
+def skeleton_targets(tmp: Path) -> Path:
+    """docs/v4_3_targets.md as it was before its approval (a test's copy): no approval line and a
+    placeholder left. The repository's own file is approved from 9e1797c (2026-12-22) on, so the
+    tests read a skeleton from here and the repository's file as it is."""
+    text = (ROOT / "docs" / "v4_3_targets.md").read_text()
+    text = re.sub(r"^\*Approved by the user on \d{4}-\d{2}-\d{2}.*\n?", "", text, flags=re.MULTILINE)
+    f = tmp / "skeleton.md"
+    f.write_text(text + "\n| S0 | TBD (after baselines on dev) |\n")
+    return f
+
+
 # --- the model side: loads per tester, feature names ----------------------------------------------
 def test_each_play_counts_the_loads_per_tester():
     cells = ev.resolve_cells([], PH[:1], smoke=True)
@@ -90,9 +101,14 @@ def test_the_feature_names():
 # --- the physics scorer ---------------------------------------------------------------------------
 def test_the_bars_are_read_from_the_targets_file(tmp_path):
     r = script("v43_physics_report")
-    b = r.read_bars(ROOT / "docs" / "v4_3_targets.md")       # today: a skeleton
+    b = r.read_bars(skeleton_targets(tmp_path))               # before the approval: a skeleton
     assert (b["C1"], b["C2"], b["C6_gap_pct"]) == ("higher", "no more than", 3.0)
     assert b["tbd"] and not b["approved"] and not b["apply"] and not b["problems"]
+    text = (ROOT / "docs" / "v4_3_targets.md").read_text()     # the repository's, as it is now
+    b = r.read_bars(ROOT / "docs" / "v4_3_targets.md")
+    assert (b["C1"], b["C2"], b["C6_gap_pct"]) == ("higher", "no more than", 3.0)
+    assert b["approved"] == bool(r.APPROVED.search(text)) and b["tbd"] == ("TBD" in text)
+    assert b["apply"] == (b["approved"] and not b["tbd"]) and not b["problems"]
     b = r.read_bars(approved_targets(tmp_path, "2.5"))
     assert b["apply"] and b["C6_gap_pct"] == 2.5              # read from the file, not hard-coded
     f = tmp_path / "broken.md"
@@ -139,7 +155,9 @@ def test_the_verdicts_follow_the_files_bars(tmp_path):
         assert c1["met"] == (c1["allrl"] > c1["fair"])
         c2 = rep["C2"]["seed0"]
         assert c2["met"] == (c2["allrl"] <= c2["fair"])
-    assert r.report(cells, r.read_bars(ROOT / "docs" / "v4_3_targets.md"))["verdicts"] is False
+    assert r.report(cells, r.read_bars(skeleton_targets(tmp_path)))["verdicts"] is False
+    repo = r.read_bars(ROOT / "docs" / "v4_3_targets.md")       # as the repository's file is
+    assert bool(r.report(cells, repo)["verdicts"]) == repo["apply"]
 
 
 def test_c6_compares_the_unrounded_change(tmp_path, monkeypatch):

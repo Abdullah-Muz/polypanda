@@ -13,6 +13,7 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -151,6 +152,17 @@ def approved_targets(tmp: Path) -> Path:
     text = (ROOT / "docs" / "v4_3_targets.md").read_text().replace("TBD", "filled")
     f = tmp / "targets.md"
     f.write_text("*Approved by the user on 2027-01-01*\n\n" + text)
+    return f
+
+
+def skeleton_targets(tmp: Path) -> Path:
+    """docs/v4_3_targets.md as it was before its approval (a test's copy): no approval line and a
+    placeholder left. The repository's own file is approved from 9e1797c (2026-12-22) on, so the
+    tests read a skeleton from here and the repository's file as it is."""
+    text = (ROOT / "docs" / "v4_3_targets.md").read_text()
+    text = re.sub(r"^\*Approved by the user on \d{4}-\d{2}-\d{2}.*\n?", "", text, flags=re.MULTILINE)
+    f = tmp / "skeleton.md"
+    f.write_text(text + "\n| S0 | TBD (after baselines on dev) |\n")
     return f
 
 
@@ -524,7 +536,7 @@ def test_the_physics_report_is_refused(tree, physics, prediction, capsys, tmp_pa
     cases = {
         "DEVELOPMENT shifts: never a verdict": physics_report(tmp_path, prediction, dev=True),
         "docs/v4_3_targets.md is not approved": physics_report(
-            tmp_path, prediction, targets=ROOT / "docs" / "v4_3_targets.md"),
+            tmp_path, prediction, targets=skeleton_targets(tmp_path)),
         "pending cells: allrl_seed2": physics_report(
             tmp_path, prediction, cells=physics_cells(v43c.cell_names()[:-1])),
         "PENDING at C6.seed0.model_prediction": physics_report(tmp_path, None),
