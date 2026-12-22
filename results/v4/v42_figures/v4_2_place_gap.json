@@ -1,0 +1,227 @@
+{
+ "figure": "docs/figures/v4_2_place_gap.png",
+ "script": "scripts/plot_v42_writeup.py",
+ "inputs": {
+  "results/v4/v42_cell/place_gap/judge_seeds01.json": {
+   "sha256": "a21ce4a1d378b4377db3f686f8d91e7f6ee0dec47ba35ba828513aa882a8a3ca",
+   "source": "v42-cell 50d5bc4:results/v4/v42_cell/place_gap/judge_seeds01.json"
+  },
+  "results/v4/v42_cell/place_gap/judge_C_seeds01.json": {
+   "sha256": "e723b069a4b26aa0256db135efe228a55c21cb3acdd6021b8a743692bebb0894",
+   "source": "v42-cell 50d5bc4:results/v4/v42_cell/place_gap/judge_C_seeds01.json"
+  },
+  "results/v4/v42_cell/place_gap/judge_seed2.json": {
+   "sha256": "830247e1fc357c5eb6ae712067b2502357242789529e31efbba7db4083c1836f",
+   "source": "v42-cell 50d5bc4:results/v4/v42_cell/place_gap/judge_seed2.json"
+  },
+  "results/v4/v42_cell/place_gap/judge_C_seed2.json": {
+   "sha256": "1d7d04abc5974039d6d6f8902bc3da899795c5d152669a0bd356af22668107cc",
+   "source": "v42-cell 50d5bc4:results/v4/v42_cell/place_gap/judge_C_seed2.json"
+  },
+  "results/v4/v42_cell/place_gap/describe_EIC_seeds01.json": {
+   "sha256": "0a32f09ea33c0599e939f45a6df6ae9b60c648645c3cdc5d2c0dd072854c51aa",
+   "source": "v42-cell 50d5bc4:results/v4/v42_cell/place_gap/describe_EIC_seeds01.json"
+  },
+  "results/v4/v42_cell/place_gap/describe_EIC_seeds2.json": {
+   "sha256": "d159588497cccab67430b059b598821dd511262307033113f3908565953a83a5",
+   "source": "v42-cell 50d5bc4:results/v4/v42_cell/place_gap/describe_EIC_seeds2.json"
+  }
+ },
+ "what": "the place-gap replay, docs/v4_2_cell.md sections 10.3, 13.5 and 15: places of n per unload seed and belief model",
+ "models": {
+  "E": "E: belief centred, module off by the offset",
+  "I": "I: the offset in the place's input",
+  "C": "C: I with the pads axis clamped (the cell's)"
+ },
+ "rules": [
+  {
+   "file": "results/v4/v42_cell/place_gap/judge_seeds01.json",
+   "rule": "docs/v4_2_cell.md section 10.3",
+   "fires": true,
+   "fires_under": [
+    "E",
+    "I"
+   ]
+  },
+  {
+   "file": "results/v4/v42_cell/place_gap/judge_C_seeds01.json",
+   "rule": "docs/v4_2_cell.md section 10.3",
+   "fires": true,
+   "fires_under": [
+    "C"
+   ]
+  },
+  {
+   "file": "results/v4/v42_cell/place_gap/judge_seed2.json",
+   "rule": "docs/v4_2_cell.md section 10.3",
+   "fires": true,
+   "fires_under": [
+    "E",
+    "I"
+   ]
+  },
+  {
+   "file": "results/v4/v42_cell/place_gap/judge_C_seed2.json",
+   "rule": "docs/v4_2_cell.md section 10.3",
+   "fires": true,
+   "fires_under": [
+    "C"
+   ]
+  }
+ ],
+ "runs": {
+  "seed0_E": {
+   "n": 312,
+   "policy_success": 225,
+   "script_success": 307,
+   "reference_success": 305,
+   "lost": 85,
+   "won": 5,
+   "net_loss": 80,
+   "T1": true,
+   "T2": false,
+   "fires": true,
+   "mcnemar_vs_script": {
+    "only_policy": 82,
+    "only_script": 0,
+    "p": 0.0
+   }
+  },
+  "seed0_I": {
+   "n": 312,
+   "policy_success": 204,
+   "script_success": 311,
+   "reference_success": 305,
+   "lost": 105,
+   "won": 4,
+   "net_loss": 101,
+   "T1": true,
+   "T2": false,
+   "fires": true,
+   "mcnemar_vs_script": {
+    "only_policy": 107,
+    "only_script": 0,
+    "p": 0.0
+   }
+  },
+  "seed1_E": {
+   "n": 312,
+   "policy_success": 109,
+   "script_success": 271,
+   "reference_success": 311,
+   "lost": 202,
+   "won": 0,
+   "net_loss": 202,
+   "T1": true,
+   "T2": true,
+   "fires": true,
+   "mcnemar_vs_script": {
+    "only_policy": 166,
+    "only_script": 4,
+    "p": 0.0
+   }
+  },
+  "seed1_I": {
+   "n": 312,
+   "policy_success": 120,
+   "script_success": 312,
+   "reference_success": 311,
+   "lost": 192,
+   "won": 1,
+   "net_loss": 191,
+   "T1": true,
+   "T2": true,
+   "fires": true,
+   "mcnemar_vs_script": {
+    "only_policy": 192,
+    "only_script": 0,
+    "p": 0.0
+   }
+  },
+  "seed0_C": {
+   "n": 312,
+   "policy_success": 276,
+   "script_success": 311,
+   "reference_success": 305,
+   "lost": 36,
+   "won": 7,
+   "net_loss": 29,
+   "T1": true,
+   "T2": false,
+   "fires": true,
+   "mcnemar_vs_script": {
+    "only_policy": 36,
+    "only_script": 1,
+    "p": 0.0
+   }
+  },
+  "seed1_C": {
+   "n": 312,
+   "policy_success": 214,
+   "script_success": 312,
+   "reference_success": 311,
+   "lost": 98,
+   "won": 1,
+   "net_loss": 97,
+   "T1": true,
+   "T2": true,
+   "fires": true,
+   "mcnemar_vs_script": {
+    "only_policy": 98,
+    "only_script": 0,
+    "p": 0.0
+   }
+  },
+  "seed2_E": {
+   "n": 312,
+   "policy_success": 176,
+   "script_success": 280,
+   "reference_success": 312,
+   "lost": 136,
+   "won": 0,
+   "net_loss": 136,
+   "T1": true,
+   "T2": true,
+   "fires": true,
+   "mcnemar_vs_script": {
+    "only_policy": 110,
+    "only_script": 6,
+    "p": 0.0
+   }
+  },
+  "seed2_I": {
+   "n": 312,
+   "policy_success": 184,
+   "script_success": 312,
+   "reference_success": 312,
+   "lost": 128,
+   "won": 0,
+   "net_loss": 128,
+   "T1": true,
+   "T2": true,
+   "fires": true,
+   "mcnemar_vs_script": {
+    "only_policy": 128,
+    "only_script": 0,
+    "p": 0.0
+   }
+  },
+  "seed2_C": {
+   "n": 312,
+   "policy_success": 249,
+   "script_success": 312,
+   "reference_success": 312,
+   "lost": 63,
+   "won": 0,
+   "net_loss": 63,
+   "T1": true,
+   "T2": true,
+   "fires": true,
+   "mcnemar_vs_script": {
+    "only_policy": 63,
+    "only_script": 0,
+    "p": 0.0
+   }
+  }
+ }
+}
