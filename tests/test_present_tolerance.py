@@ -40,7 +40,7 @@ def test_section_8s_shifts_and_section_6s_seeds():
     assert [sum(e["tester"] == t for e in eps) for t in ("TA", "TB", "TC")] == [20, 20, 20]
 
 
-def test_the_reading_refuses_until_approved_and_on_other_seeds():
+def test_the_reading_refuses_until_approved_and_on_other_seeds(tmp_path, monkeypatch):
     m = _script()
     ns = dict(seed0=780200, present0=780430, n=60, judge="render", rehearsal=False, out="x")
     assert any("Approved" in p for p in m.problems(argparse.Namespace(**ns), text=CAND))
@@ -52,8 +52,15 @@ def test_the_reading_refuses_until_approved_and_on_other_seeds():
     assert m.problems(argparse.Namespace(**reh)) == []
     for change in ({"seed0": 780200}, {"present0": 780430}, {"present0": 551301}):
         assert m.problems(argparse.Namespace(**{**reh, **change})), change
-    # the CLI: the real reading at this HEAD (a CANDIDATE or no text) is refused, nothing written
-    assert m.main(["--out", str(ROOT / "nonexistent_dir_never" / "t.json")]) == 2
+    # the CLI: the real reading with a CANDIDATE text at HEAD is refused, nothing written. Both the
+    # text and the slot are stand-ins: HEAD carries the approved text since 739420d, so without
+    # them main() would replace pytest with the real reading (exec_in_slot)
+    from polypanda.evaluation import v44_place as vp
+    started = []
+    monkeypatch.setattr(m.ss, "exec_in_slot", started.append)
+    monkeypatch.setattr(vp, "prereg_at_head", lambda root=ROOT: CAND)
+    assert m.main(["--out", str(tmp_path / "missing" / "t.json")]) == 2
+    assert started == [] and not (tmp_path / "missing").exists()
 
 
 def test_the_summary():
