@@ -140,6 +140,7 @@ def main(argv=None) -> None:
     if a.dry_run:
         print("dry run: every check passed; nothing run")
         return
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)    # (before the hours of play)
     t0 = time.time()
     res = ev.run(players, cells, variants, shifts, held_out=True, stretch=stretch, jobs=a.jobs,
                  search_index=look, search_variants=list(ev.JUDGED))

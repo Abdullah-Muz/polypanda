@@ -319,8 +319,14 @@ def test_the_raw_ablation_needs_the_lock_and_its_round(tmp_path):
     assert rc.lock_round_problems("r2", tmp_path) == []
     got = rc.lock_round_problems("r1", tmp_path)
     assert len(got) == 1 and "not the scheduler lock's round ('r2'" in got[0]
-    # the committed lock today has no entry: every round is refused
-    assert "no scheduler lock" in rc.lock_round_problems("r1", ROOT)[0]
+    # the repository's own: no entry refuses every round; from the lock on, every other round
+    locked = lk.load_entry()
+    for r in rc.ROUNDS:
+        got = rc.lock_round_problems(r, ROOT)
+        if locked is None:
+            assert "no scheduler lock" in got[0]
+        else:
+            assert (got == []) == (r == lk.round_of(locked)), (r, got)
 
 
 def test_the_raw_ablation_of_a_warm_started_round_trains_from_scratch(tmp_path):

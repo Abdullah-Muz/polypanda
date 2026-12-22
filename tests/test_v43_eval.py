@@ -387,10 +387,14 @@ def good_entry() -> dict:
             "judged_unit": "hybrid"}
 
 
-def test_the_lock_file_has_no_entry_yet_and_its_form_is_checked():
-    assert lk.load_entry() is None
+def test_the_lock_file_and_its_form_are_checked(tmp_path):
+    entry = lk.load_entry()              # the repository's: none before the lock, then a good one
+    assert entry is None or lk.entry_problems(entry) == []
+    empty = tmp_path / "locks.yaml"
+    empty.write_text("# no entry\n{}\n")
+    assert lk.load_entry(empty) is None
     with pytest.raises(lk.NoSchedulerLock):
-        lk.require_entry()
+        lk.require_entry(empty)
     assert lk.entry_problems(good_entry()) == []
     for change, msg in (({"seeds": {0: ["a", "b"]}}, "training seeds"),
                         ({"task": "cell_scheduler_raw"}, "only cell_scheduler"),

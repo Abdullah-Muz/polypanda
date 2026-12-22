@@ -12,7 +12,12 @@
 #                                                              # allrl_seed0-2) x seeds 3001-3006
 # options:
 #   --cells "..."          a subset of the phase's cells
-#   --resume-after-crash   only for a launch that crashed: runs the cells whose result is missing
+#   --resume-after-crash   only for a launch that crashed: runs the cells whose result is missing,
+#                          at the commit the kept results record
+#
+# ONE COMMIT for a phase's cells: scripts/v43_physics_report.py refuses cells that record different
+# commits, so a kept result of another commit than HEAD refuses the resume, and a HEAD that moves
+# while the launcher runs stops it before the next cell (exit 8), before any shift is spent.
 #
 # Guards: a dirty tree; any existing result of the phase (unless --resume-after-crash); MuJoCo
 # unable to render with EGL; the final phase without every development result (the gap check's
@@ -71,6 +76,7 @@ say() { echo "$(date '+%F %T') $*" | tee -a "$LOG"; }
 source "$REPO/scripts/v43_jobcap.sh"
 JOBCAP_LOG="$LOG"
 
+HEAD0=$(git rev-parse HEAD)
 # --- guards ----------------------------------------------------------------------------------
 REFUSED=0
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
@@ -98,7 +104,15 @@ fi
 say "v4.3 $PHASE shifts at $(git rev-parse HEAD) (branch $(git branch --show-current)); cells: $CELLS"
 for c in $CELLS; do
   out="$OUTDIR/${c}_$TAG.json"
-  if [ -f "$out" ]; then say "  $c: $out exists, kept (resume)"; continue; fi
+  if [ -f "$out" ]; then
+    at=$($PY -c "import json, sys; print(json.load(open(sys.argv[1]))['git']['commit'])" "$out" 2> /dev/null)
+    if [ "$at" = "$HEAD0" ]; then
+      say "  $c: $out exists, kept (resume)"
+    else
+      say "  $c: REFUSED ($out records commit ${at:-?}, HEAD is $HEAD0: a phase's cells run at one commit; resume at that commit)"; REFUSED=1
+    fi
+    continue
+  fi
   if $PY scripts/run_v43_cell.py --cell "$c" --seeds $SEEDS --n 30 $FLAG --dry-run --out "$out" >> "$LOG" 2>&1; then
     if [ "$PHASE" = dev ] && grep -q "NON-BINDING" <(tail -20 "$LOG"); then
       say "  $c: REFUSED (a development shift of this launcher runs the locks only)"; REFUSED=1
@@ -134,6 +148,9 @@ for c in $CELLS; do
       sleep "$PLAN_POLL"; continue
     fi
     jobs=$JOBCAP_PLAN_JOBS
+    if [ "$(git rev-parse HEAD)" != "$HEAD0" ]; then
+      say "STOPPED before $c: HEAD moved from $HEAD0 (a phase's cells run at one commit): go back to it, then --resume-after-crash"; exit 8
+    fi
     say "START $c with $jobs parallel shift(s) of $NSHIFTS ($JOBCAP_PLAN_SLOTS job slot(s), $(( JOBCAP_PLAN_FLOOR_MB / 1024 )) GB available needed$([ $JOBCAP_PLAN_V42 = 1 ] && echo '; beside a v4.2 stage'))"
     t0=$(date +%s)
     JOBCAP_LABEL="$c" JOBCAP_SLOTS=$JOBCAP_PLAN_SLOTS JOBCAP_NO_WAIT=1 JOBCAP_MIN_AVAIL_MB=$JOBCAP_PLAN_FLOOR_MB \

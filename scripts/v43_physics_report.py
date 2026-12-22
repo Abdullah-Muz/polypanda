@@ -444,6 +444,7 @@ def main(argv=None) -> int:
         a.json.parent.mkdir(parents=True, exist_ok=True)
         a.json.write_text(json.dumps(rep, indent=1, default=str))
     if a.md:
+        a.md.parent.mkdir(parents=True, exist_ok=True)
         a.md.write_text(md)
     return 0
 

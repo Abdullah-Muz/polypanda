@@ -23,7 +23,11 @@ checks; final shifts need the locks, `--dev` reads development shifts only), and
 is not an all-RL cell's; a visit-times file not the one the result ran (sha256); a training range
 whose features are not the logged observations'.
 
-  uv run python scripts/v43_decision_log.py [RESULTS_DIR] [--model-policy seed0=<json> ...]
+The final shifts are read whole (`--files` is for `--dev`), but the seeds ran different scheduler
+runs and the default training range is one run's: `--seed S` checks every all-RL cell of
+RESULTS_DIR and summarises seed S's. Run it once per training seed.
+
+  uv run python scripts/v43_decision_log.py [RESULTS_DIR] [--seed S] [--model-policy seedS=<json>]
       [--env-config configs/cell_scheduler_v1.yaml] [--range-shifts 300]
       [--range-player policy|svf] [--json PATH] [--md PATH] [--dev --files ...]
 """
@@ -255,6 +259,8 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("results", nargs="?", type=Path, default=RESULTS)
     p.add_argument("--files", nargs="+", type=Path, help="these files (with --dev)")
+    p.add_argument("--seed", type=int, help="summarise this training seed's all-RL cell; every "
+                                            "all-RL cell of the results is still checked")
     p.add_argument("--model-policy", nargs="+", default=[], help="seedS=<one-shot json>")
     p.add_argument("--env-config", type=Path, default=ENV_CONFIG)
     p.add_argument("--range-shifts", type=int, default=300)
@@ -270,6 +276,10 @@ def main(argv=None) -> int:
     if not a.files:        # a results directory: its all-RL cells (named files: each checked)
         cells = {n: c for n, c in cells.items() if is_allrl(n)}
     problems = dup + integrity(cells, a.dev, None, lk.load_entry())["problems"]
+    if a.seed is not None:
+        if f"allrl_seed{a.seed}" not in cells:
+            problems.append(f"--seed {a.seed}: no allrl_seed{a.seed} among {sorted(cells)}")
+        cells = {n: c for n, c in cells.items() if n == f"allrl_seed{a.seed}"}
     rng = None
     if not problems:
         if a.range_json:
@@ -278,7 +288,7 @@ def main(argv=None) -> int:
             runs = {(c.get("scheduler") or {}).get("run") for c in cells.values()}
             if a.range_player == "policy" and len(runs) != 1:
                 problems.append(f"--range-player policy: one scheduler run per invocation (the "
-                                f"results ran {sorted(map(str, runs))}): name one seed's files")
+                                f"results ran {sorted(map(str, runs))}): name one with --seed")
             else:
                 try:
                     rng = training_range(a.env_config, a.range_shifts, a.range_player,
@@ -305,6 +315,7 @@ def main(argv=None) -> int:
         a.json.parent.mkdir(parents=True, exist_ok=True)
         a.json.write_text(json.dumps(rep, indent=1, default=str))
     if a.md:
+        a.md.parent.mkdir(parents=True, exist_ok=True)
         a.md.write_text(md)
     return 0
 
