@@ -149,6 +149,8 @@ def run(a) -> int:
     torch.set_num_threads(1)
     eps = data["episodes"]
     which = pgr.assign(len(offs), len(eps), a.seed)
+    # the output's folder before any physics: the partial saves go beside it
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     spec = a.place_run if a.actor == "policy" else "script"
     env, act, actor, rec = vp.make_env(spec, False, rehearsal=reh)
     rec = {**rec, "spec": spec}
@@ -184,7 +186,6 @@ def run(a) -> int:
         "place_run": a.place_run, "unload": str(a.unload),
         "unload_digest": hashlib.sha256(raw).hexdigest()[:16], "n_offsets": len(offs),
         "assign_seed": [pgr.ASSIGN_SEED, a.seed], "wall_s": round(time.time() - t0)})
-    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(res, indent=1, default=float))
     Path(a.out + ".part").unlink(missing_ok=True)
     print(json.dumps({k: res["summary"][k] for k in ("set", "n", "success", "failures")}),

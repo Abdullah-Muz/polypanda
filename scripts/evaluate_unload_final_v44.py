@@ -297,6 +297,8 @@ def main(argv: list[str] | None = None) -> int:
     torch.set_num_threads(1)
     head = git_head()
     name = data["set"]
+    # the output's folder before the run-once marker: if it cannot be made, no marker is taken
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     if not data.get("rehearsal"):
         try:
             take_marker(a, head, name)
@@ -327,7 +329,6 @@ def main(argv: list[str] | None = None) -> int:
            **({"rehearsal": True, "not_the_set": data.get("not_the_set")}
               if data.get("rehearsal") else {}),
            "summary": summarize(rows, data), "rows": rows}
-    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(res, indent=1, default=float))
     Path(a.out + ".part").unlink(missing_ok=True)
     s = res["summary"]

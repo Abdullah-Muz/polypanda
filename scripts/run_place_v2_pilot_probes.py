@@ -275,7 +275,9 @@ def run_all(a, runner=subprocess_runner, python: str = sys.executable, root: Pat
     if missing:
         return {"steps": status, "consistency": cons, "reading": None,
                 "problems": [f"{m} missing: rerun with --resume" for m in missing]}
-    spec = {"cells": str(run / CELLS), "flipped": str(flipped), "low_z": str(out / "low_z.json"),
+    # absolute: v44_gates takes a relative path from the spec's own folder
+    spec = {"cells": str((run / CELLS).absolute()), "flipped": str(flipped.absolute()),
+            "low_z": str((out / "low_z.json").absolute()),
             **({"gate": load_gate(root, rnd)} if rnd > 1 else {})}
     (out / "spec.json").write_text(json.dumps(spec, indent=1))
     rc = vg.main(["pilot", "--in", str(out / "spec.json"), "--out", str(out / "reading.json")])

@@ -151,6 +151,8 @@ def main(argv: list[str] | None = None) -> int:
         print("REFUSE:\n  " + "\n  ".join(bad))
         return 2
     eps = data["episodes"][: a.n] if a.n else data["episodes"]
+    # the output's folder before any physics: the partial saves go beside it
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     runner = vc.ChainRunner(actors, present_judge=a.present_judge)
     rows, t0 = [], time.time()
     try:
@@ -167,7 +169,6 @@ def main(argv: list[str] | None = None) -> int:
         "git": git_head(), "set_file": str(a.set), "set_sha256": vc.sha16(a.set),
         "one_shot": bool(a.one_shot), "envs": runner.record,
         "wall_s": round(time.time() - t0)})
-    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(res, indent=1))
     Path(a.out + ".part").unlink(missing_ok=True)
     print(json.dumps(res["summary"], indent=1))

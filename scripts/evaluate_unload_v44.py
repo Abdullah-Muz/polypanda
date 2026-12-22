@@ -195,6 +195,8 @@ def main(argv: list[str] | None = None) -> int:
     from evaluate_v42_dev_scripts import git_head
     torch.set_num_threads(1)
     t0 = time.time()
+    # the output's folder before any physics: the partial saves go beside it
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     runner = vc.ChainRunner(vc.ChainActors(a.actor, vc.SCRIPT), present_judge=a.judge)
     eps = data["episodes"][: a.n] if a.n else data["episodes"]
     try:
@@ -211,7 +213,6 @@ def main(argv: list[str] | None = None) -> int:
            **({"rehearsal": True, "not_the_set": data.get("not_the_set")}
               if data.get("rehearsal") else {}),
            "summary": summarize(rows, data), "rows": rows}
-    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(res, indent=1, default=float))
     Path(a.out + ".part").unlink(missing_ok=True)
     s = res["summary"]

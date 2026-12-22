@@ -331,7 +331,9 @@ def run_all(a, runner=subprocess_runner, python: str = sys.executable, root: Pat
         p = out / f"{s}.json"
         files[s] = json.loads(p.read_text()) if p.exists() else None
     cons = consistency(run, before, files)
-    spec = {"cells": str(run / CELLS), **{s: str(out / f"{s}.json") for s in STEPS},
+    # absolute: v44_gates takes a relative path from the spec's own folder
+    spec = {"cells": str((run / CELLS).absolute()),
+            **{s: str((out / f"{s}.json").absolute()) for s in STEPS},
             **({"g_sweep": str(Path(a.g_sweep).resolve())} if a.g_sweep else {}),
             **({"gate": load_gate(gate_path)} if gate_path else {})}
     (out / "spec.json").write_text(json.dumps(spec, indent=1))

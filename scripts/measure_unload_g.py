@@ -103,6 +103,8 @@ def main(argv: list[str] | None = None) -> int:
     import torch
     torch.set_num_threads(1)
     from polypanda.environments.cell_unload import CellUnloadEnv, ScriptedUnloadPolicy
+    # the output's folder before any physics: the partial saves go beside it
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     cfg, sha = ug.sweep_config(ROOT)
     env = CellUnloadEnv(cfg)
     policy = ScriptedUnloadPolicy(cfg)
@@ -149,7 +151,6 @@ def main(argv: list[str] | None = None) -> int:
     else:
         res["reading"] = ug.select_g(results, a.n, close=closes)
     res["wall_s"] = round(time.time() - t0)
-    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(res, indent=1))
     Path(a.out + ".part").unlink(missing_ok=True)
     print(json.dumps({k: v for k, v in res["reading"].items() if k != "sweep"}, indent=1))

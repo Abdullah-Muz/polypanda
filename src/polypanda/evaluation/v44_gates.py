@@ -1548,6 +1548,7 @@ def main(argv: list[str] | None = None) -> int:
         meta = dict(kv.split("=", 1) for kv in a.meta)
         res = {"meta": {k: _meta_value(v) for k, v in meta.items()},
                "rows_file": str(p), "rows_sha256": _sha(p), "rows": rows}
+        out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(res, indent=1))
         print(f"wrapped {len(rows)} rows: {res['meta']}")
         return 0
