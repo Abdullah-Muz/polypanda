@@ -193,3 +193,38 @@ Still open:
    - CI's `scripts/verify_install.py --steps 10000`. It takes training steps, which this branch's rules exclude.
    - Any cell shift or dry run of the final-shift launchers.
    - Any evaluation on a dev, final or stretch set.
+
+## 7. Merge day (2026-12-22): stale wording (D4)
+
+*Written 2026-12-22 on `v42-integration`, after the final results (`227433d`) and merge A (`a80e02e`), before the merge into main. A note only, as D4 decided (the user, 2026-12-10; `docs/v4_2_release_checklist.md` section 6): no old text is reworded, and no target, lock, cell, code or result changed. It is the dated note section 6, item 2 above asks about. Each item quotes the wording as it stands and says what holds now; where they differ, this section holds.*
+
+1. **`configs/cell_locks.yaml`, its header** (kept at merge 2, section 2 above): "The unload and the presentation are not locked yet: the v4.2 cell's final shifts refuse to run until each has its entry (docs/v4_2_cell.md)".
+   - **Now:** neither has an entry, and neither needs one. Since `658feea` (merge 7) the final-shift guard needs a lock only for the skills some cell learns, and the presentation is scripted in every cell. Under D6 (`87f65ef`, merged as `c7ab833`) the unload is scripted in every cell too.
+   - The table's locks are the door, the insertion, the place and the pick. The final shifts ran with them, once, at the cell lock `27b1b08` (`docs/v4_2_cell.md` section 22).
+2. **`docs/v4_2_targets.md` section 4.2, the pick lock's prerequisite** (2026-12-08): "the pick joins the cell when that branch is merged".
+   - **Now:** it is merged. `v42-pick-r2` came into this branch at merge 2 (`e371d16`) and again at its stretch-set tip (merge 5, `b28ba5b`), with round 3's environment code and the pick's evaluators.
+   - In the final shifts the pick ran its lock in every cell that learns it: `v42_seedS` and `loo_place_seedS`, for seeds 0-2.
+3. **`docs/v4_2_cell.md` section 2, the locks table** (2026-12-08): "pick, unload, presentation | not yet | each joins in the same form when locked".
+   - **Now:** the pick is locked (2026-12-08; its `pick` entry, item 2).
+   - The presentation was never locked. It stays the fair cell's script in every cell (that document's section 9).
+   - The unload was never locked. Its round 3 failed, and it stays the fair cell's script, the compliant pull, in every cell (section 16 there, D6).
+   - The same section's "the presentation's env (`cell_present`) is only on `v42-present-env` today" is past too: it came in at merge 3 (`29e24cb`). The document's opening note ("until the pick, the unload and the presentation are locked") and section 0 ("when the pick, the unload and the presentation are locked") read the same way.
+4. **`docs/v4_2_cell.md` section 6, step 1:** the skills' environment code and lock entries "on main" before the cell runs (and section 2's "Two prerequisites on main first").
+   - **Now:** D3 holds. The cell ran on `v42-integration`, not on main: the development stage at `242ca0d`, the cell lock at `27b1b08`, and the final shifts at that commit.
+   - Main has none of it yet. It gets this branch's tree when `v42-integration` is merged into main with `--no-ff`, after this note, so main's tree is the evaluated tree plus the docs, results and release scripts committed since the lock.
+5. **`docs/v4_2_cell.md`, the cell counts.** Sections 0-8 say 19 cells and 190 shifts (section 0; section 6's run plan, 76 development and 114 final; section 8's tests). Section 9 (2026-12-09) says 16 cells and 160 shifts, and holds over sections 0-8.
+   - **Now:** 13 cells (D6; section 16 there): `fair`, plus `v42`, `v41style`, `loo_pick` and `loo_place` for each of training seeds 0-2, with 13 fits.
+   - Section 16's plan is 130 shifts: 52 development and 78 final. The final shifts as run were those 78: the 13 cells on seeds 2001-2006, 30 modules, svf (section 22 there).
+   - Section 7's decision 3 still holds as decided, C4 and C5 on all three training seeds; under D6 that is 9 cells, not "15 cells".
+6. **`docs/v4_2_release_checklist.md`** (2026-12-10 to 2026-12-20, merged with `v42-figures` at merge A):
+   - **Section 0's boxes** from step 3 on are left unticked as written. The record is this branch's commits: the final shifts and the cell report in `227433d`; the packaging and `scripts/fetch_models.sh` (`TAG="v4.2"` and the archive's sha256) in `ed9c5c7`; the filled write-up and the C1 figure in their own commit. The tag and the release follow the merge into main.
+   - **Section 5's note of 2026-12-12:** "14 of the 20 `TODO(v4.2 cell)` markers to remain after `--apply` (11 of 17 before)". **Now:** 18 of 24, as the same section's notes of 2026-12-19 and 2026-12-20 say, and as `tests/test_fill_v42_writeup.py` asserts.
+   - **Section 0, step 10** names the release notes' drafts file `v4_2_release_drafts.md`. That file was revised outside the repository, and the release notes are drafted from a later file. No release-notes draft is in the repository.
+
+**This document's own sections 1-6** date from 2026-12-09 (`778aeb9`, `93b8104`) and are left as written too:
+- section 1's "Not merged" unload;
+- section 4's 16 cells and its guard refusing the unload;
+- section 5's prediction;
+- section 6's open items.
+
+Since then the unload's branch was merged with round 3 failed and no lock (`4e186f4`), D6 came in as `c7ab833`, and `v43-plan` stays on this branch (D1). Merges after `778aeb9` are not in section 1's table; each merge commit's message records its tip.
