@@ -477,6 +477,29 @@ Run once with the user's go, 13:10-14:00, at `5c5a7de` (its code that of the loc
 
 Every fit also carries `_fill`'s older estimates (drives from the vision stop, the FAIL bin and home; the fetch from the vision stop; the REWORK-tray place if never logged), as the fair cell's always did. Check 7 (b) (the place-gap rule) is not needed: outcome S, the unload is scripted. The final shifts (2001-2006, 30 modules, svf) run once at this commit through `scripts/final_cell_v42.sh`, launched by `launch_cell_B.sh final`. No target changed.
 
+### The final shifts, as they came (2026-12-20)
+
+*Written 2026-12-22.* Run once at clean `27b1b08` (the cell lock), 11:27:18-16:27:37, by `scripts/final_cell_v42.sh` (`launch_cell_B.sh final`): the 13 cells of outcome S on seeds 2001-2006, 30 modules each, svf, one cell after another, every cell exit 0 (none rerun). Scored by `scripts/v42_cell_report.py` at the lock (exit 0): every integrity check passed. Results: `results/v4/v42_cell/final/` (the 13 cells' results, `report.md`, `report.json`); the run and the counts beside it in [v4_2_cell.md](v4_2_cell.md) section 22.
+
+**C1 and C2, each training seed separately:**
+
+| | seed 0 | seed 1 | seed 2 |
+|---|---|---|---|
+| judged modules per hour, pooled: v4.2 / fair | 63.66 / 54.75 | 66.2 / 54.75 | 66.23 / 54.75 |
+| change | +16.3 % | +20.9 % | +21.0 % |
+| shifts above the fair cell (descriptive) | 5 of 6 | 6 of 6 | 6 of 6 |
+| **C1** | **MET** | **MET** | **MET** |
+| modules not tested: v4.2 / fair | 0 / 4 | 14 / 4 | 0 / 4 |
+| **C2** | **MET** | **MISSED** | **MET** |
+| beside C2 (descriptive, no bar), v4.2 / fair: not-tested verdicts; never tested | 0 / 4; 11 / 4 | 14 / 4; 14 / 4 | 0 / 4; 11 / 4 |
+
+- **C1 is met by every seed:** pooled, the v4.2 cell judged 63.66, 66.2 and 66.23 modules per hour against the fair cell's 54.75, and was higher on 5, 6 and 6 of the 6 shifts. As the lock's note above says, MET says the pooled rate is higher, not that the difference is significant.
+- **C2 is met by seeds 0 and 2 and missed by seed 1:** 14 modules not tested against the fair cell's 4 (seed 1: `not_seated` 10, `not_running` 4; fair: `not_seated` 4). Seeds 0 and 2 had none, but beside C2 each had 11 readable modules never tested against the fair cell's 4, mostly operator clears, which C2 does not count ([v4_2_cell.md](v4_2_cell.md) section 21).
+- **C3 (reported, no bar):** no escapes in any of the 13 cells; false rejects 4-7 per cell; sorted correctly 0.9573-0.977 of the judged modules (fair 0.9659; the v4.2 cells 0.9636, 0.9573 and 0.9645). Not sorted (operator cleared): fair 0, the v4.2 cells 15, 2 and 11. Over the 13 cells, 84 operator clears besides 228 routine tray swaps: jammed in the nest 54, fallen at the pass_tray 12, door would not open 11, pick failed 4, fell out of the nest 2, fallen at the rework_tray 1. No module was knocked out of the FAIL bin.
+- **C4 (reported, no bar):** the v4.2 cell minus the v4.1-style cell, seed 0 7.26 /h (paired mean 5.58 [-9.79, 20.95]), seed 1 -1.55 /h (-1.53 [-8.46, 5.4]), seed 2 3.34 /h (3.42 [-3.85, 10.68]): within the shifts' noise for every seed. The v4.1-style cells judged 56.4, 67.75 and 62.89 per hour (not tested 0, 3 and 0); the robot time saved per judged module by the learned pick and place was 2.7, 1.95 and 2.7 s. The v4.1-style cell minus the fair cell: 1.65 /h (3.32 [-7.71, 14.35], within the shifts' noise), 13.0 /h (12.95 [7.45, 18.45], outside the shifts' noise) and 8.14 /h (8.15 [3.39, 12.91], outside the shifts' noise). So for seeds 1 and 2 the v4.1-style cell's lead over the fair cell is larger than C4's difference, as "Why C4 is the honest number" expected; for seed 0 it is smaller (1.65 against 7.26 /h), both within the shifts' noise. **Seeds 0 and 1 carry the disclosure of 2026-12-20** (`713a492`; `docs/results.md`, the end of the v4.2 cell section): `v41style_seed0` and `v41style_seed1` are two of the four cells whose fits lack a drive between testers, so C4 for those seeds may be biased upward, by an amount not known. Seed 2 is not affected.
+- **C5 (reported, no bar): not shown on 6 shifts.** The learned pick adds 4.54, -4.88 and 2.43 /h (intervals [-3.98, 11.68], [-8.95, -0.68], [-6.26, 11.09]); the learned place -3.77, -3.16 and 3.39 /h ([-11.82, 4.42], [-7.33, 1.09], [-3.37, 9.93]). Neither is positive on every seed. The one difference outside the shifts' noise is seed 1's learned pick, at -4.88 /h. The learned pick's C5 for seeds 0 and 1 carries the same disclosure (`loo_pick_seed0`, `loo_pick_seed1`); if the disclosed bias applies, it is upward, so it does not explain a negative difference. The place's C5 is not affected.
+- **F6 (descriptive, never a target):** the not-seated path's second final unload ran 21 times over the 13 cells and held 0 ([v4_2_cell.md](v4_2_cell.md) section 22).
+
 ## 7. Not targets
 
 - Barcode reading, judging the image (vision code), the rail drive, the electrical test and the operator's tray swap: not robot learning jobs (plan §1).
