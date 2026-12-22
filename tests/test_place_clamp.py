@@ -101,7 +101,7 @@ def test_a_scripted_place_shift_never_goes_through_the_clamp(monkeypatch):
         try:
             ctl.run_shift([ModuleTruth("one", True)], seed=0)
         except Exception as exc:  # noqa: BLE001
-            if "renderer" in repr(exc).lower() or " gl" in repr(exc).lower():
+            if "renderer" in repr(exc).lower() or "gl" in repr(exc).lower():
                 pytest.skip(f"no offscreen renderer: {exc}")
             raise
         assert ctl.records[0].places, "no place"

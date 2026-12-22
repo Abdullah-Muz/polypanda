@@ -139,6 +139,7 @@ def test_the_rule_alone_is_fooled_off_the_front_and_the_premise_catches_it(env):
 
 
 def test_the_capture_waits_for_the_capture_limit_and_the_interlock_holds_far_off(env):
+    _render_or_skip(env)
     ep = _episode(env, 2)
     obs, _ = env.reset(seed=2, options={"episode": ep})
     # far from the station: the capture is ignored, the step goes on
@@ -208,6 +209,7 @@ def test_the_command_never_leads_the_arm_by_more_than_the_cap(env):
     command never comes near the cap."""
     cap = env.config.action.max_lead
     assert cap == 0.25
+    _render_or_skip(env)
     env.reset(seed=9, options={"episode": _episode(env, 6)})
     for _ in range(40):
         q = env.data.qpos[env.arm.arm_qpos].copy()
@@ -230,6 +232,7 @@ def test_a_command_ahead_capture_is_no_longer_blurred_and_failing_early_saves_no
     ask for the image the moment the interlock passes. The command can no longer be far ahead,
     so the image waits for a hand under the capture limit; and a failure, early or late, pays the
     time cost of the whole budget."""
+    _render_or_skip(env)
     r = env.config.reward
     budget = int(round(env.config.success.budget_s / env.dt))
     env.reset(seed=10, options={"episode": _episode(env, 7)})
@@ -332,6 +335,7 @@ def test_validation_replays_fixed_episodes_with_the_presentations_cells(env):
     summarised per tester (training/fixed_eval.PRESENT)."""
     from polypanda.training.fixed_eval import PRESENT, FixedEpisodes, cells_for
     assert cells_for(env) is PRESENT
+    _render_or_skip(env)
     w = FixedEpisodes(env, 2, 100000)
     pol = ScriptedPresentPolicy(env)
     for _ in range(2):

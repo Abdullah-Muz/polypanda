@@ -316,6 +316,11 @@ def test_a_skills_actor_through_its_live_env_is_its_envs_episode(skill):
     cfg = spec.config_cls.from_yaml(ROOT / "configs" / "insertion_v2.yaml").for_evaluation() \
         if skill == "insertion" else spec.config_cls().for_evaluation()
     env = spec.env_cls(cfg)
+    if skill == "present":                     # its capture is judged on a rendered image
+        try:
+            env.line.camera_image("vision")
+        except Exception as exc:  # noqa: BLE001
+            pytest.skip(f"no offscreen renderer: {exc}")
     act = _standin_policy(env)
     ep = env.draw_episode(np.random.default_rng(7), *(("TA",) if skill == "insertion" else ()))
     if skill == "insertion":
