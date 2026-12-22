@@ -418,7 +418,11 @@ The physics controller's own svf (`TestCellController.visit_time`, v4.2's) is un
 
 ### 2026-12-22: rounds 2 and 3, decided before any round-1 data (decided by the user)
 
-*Added 2026-12-22, before any round-1 data: round 1 (`configs/cell_scheduler_ppo_r1.yaml`, d1d2309) had not trained, and no round-1 run, log or development reading had been read. Decided by the user on 2026-12-22. Sections 0-13 above are left as written; where they disagree with this entry, it holds.*
+*Added 2026-12-22, ~~before any round-1 data: round 1 (`configs/cell_scheduler_ppo_r1.yaml`, d1d2309) had not trained, and no round-1 run, log or development reading had been read~~ before any round-1 development reading existed. Decided by the user on 2026-12-22.*
+
+*Corrected 2026-12-22, after round 1's readings and before round 2 started. The struck words were wrong, and so are "before any round-1 data" in this entry's heading and in its commit message (`5b4f771`). Round 1 had been training since 04:59 that day. This entry was committed at 11:50. By then seeds 0 and 1 had each trained a little over 100,000 of 5,000,000 steps, and their training-time evaluation reward at 100,000 steps (about −29.6) had been seen. That reward is not a comparison with the scripts. The first development readings were written at 14:45 and 14:47, the entry was pushed at about 14:51, and the readings were first opened after the third was written at 18:25. The decisions below are unchanged.*
+
+*Sections 0-13 above are left as written; where they disagree with this entry, it holds.*
 
 Until this entry, round 2's change was pre-registered nowhere: section 4.5, the targets (section 6) and the readiness doc say only "each round's config committed before it trains". The triggers stay U12's (2026-12-19, 2): round n+1 only if round n missed on the model's development set. This entry fixes what each further round changes.
 
