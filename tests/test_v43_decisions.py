@@ -360,3 +360,67 @@ def test_the_videos_shift_seed_is_declared():
 def test_the_decisions_are_dated_in_the_docs(doc):
     text = (ROOT / doc).read_text()
     assert "2026-12-19" in text and "seed 100" in text and "last round run" in text
+
+
+# --- 2026-12-22: rounds 2 and 3, decided before any round-1 data ---------------------------------
+def test_round_2_is_round_1_warm_started_from_each_seeds_final_checkpoint():
+    """configs/cell_scheduler_ppo_r2.yaml is round 1's config plus the warm start, nothing else
+    (docs/v4_3_plan.md section 13, 2026-12-22, 1); "{seed}" resolves to the round-1 launcher's
+    run dir of the same seed, and the checkpoint is the final one (the runner's default is
+    best)."""
+    from polypanda.training.config import TrainConfig
+    r1 = yaml.safe_load((ROOT / "configs" / "cell_scheduler_ppo_r1.yaml").read_text())
+    r2 = yaml.safe_load((ROOT / "configs" / "cell_scheduler_ppo_r2.yaml").read_text())
+    own = ("init_from", "init_checkpoint")
+    assert "init_from" not in r1 and {k: v for k, v in r2.items() if k not in own} == r1
+    cfg = TrainConfig.from_yaml(ROOT / "configs" / "cell_scheduler_ppo_r2.yaml")
+    assert TrainConfig.init_checkpoint == "best" and cfg.init_checkpoint == "final"
+    sh = (ROOT / "scripts" / "train_scheduler_v43.sh").read_text()
+    assert 'N=cell_scheduler_${ROUND}_seed$1' in sh and "RUNS=${V43_RUNS_DIR:-$REPO/runs}" in sh
+    for s in (0, 1, 2):
+        assert cfg.init_from.format(seed=s) == f"runs/cell_scheduler_r1_seed{s}"
+    # the round check's own form (an earlier round of the scheduler) and its budget note
+    rc = script("scheduler_round_check")
+    assert "cell_scheduler_r" in cfg.init_from
+    # the raw ablation of a locked round 2, made as the runbook says (task, env, no init_from),
+    # differs from round 2 only where the check allows
+    raw = {**{k: v for k, v in r2.items() if k != "init_from"}, "task": "cell_scheduler_raw",
+           "env_config": "configs/cell_scheduler_raw_v1.yaml"}
+    assert rc._differ(r2, raw, rc.RAW_OWN) == []
+
+
+def test_round_2s_warm_start_reads_a_run_that_normalized_no_observations(tmp_path):
+    """Round 1's runs normalize no observations, so their final_vecnormalize.pkl has no
+    obs_rms; the warm start read it anyway and raised a RecursionError (found 2026-12-22,
+    before round 1 trained). A few hundred steps on PLACEHOLDER timing, in tmp: round 1's
+    settings, then round 2's warm start from its final checkpoint."""
+    from dataclasses import replace
+
+    from polypanda.environments.cell_scheduler import CellSchedulerConfig
+    from polypanda.training.config import TrainConfig
+    from polypanda.training.runner import train
+    env = CellSchedulerConfig(timing_files=(str(ROOT / "tests/data/placeholder_timing_a.json"),
+                                            str(ROOT / "tests/data/placeholder_timing_b.json")),
+                              allow_placeholder=True, modules=(3, 4))
+    r1 = TrainConfig.from_yaml(ROOT / "configs" / "cell_scheduler_ppo_r1.yaml")
+    r2 = TrainConfig.from_yaml(ROOT / "configs" / "cell_scheduler_ppo_r2.yaml")
+    small = replace(r1, total_timesteps=128, eval_freq=64, eval_episodes=1, eval_paired_svf=0,
+                    checkpoint_freq=1000, ppo=replace(r1.ppo, n_steps=64, batch_size=32,
+                                                      n_epochs=1))
+    src = train(small, env, tmp_path / "cell_scheduler_r1_seed0")
+    warm = replace(small, init_from=str(tmp_path / "cell_scheduler_r1_seed{seed}"),
+                   init_checkpoint=r2.init_checkpoint)
+    run = train(warm, env, tmp_path / "cell_scheduler_r2_seed0")
+    init = yaml.safe_load((run / "metadata.yaml").read_text())["init_from"]
+    assert init["run"] == str(src) and init["checkpoint"] == "final"
+    with pytest.raises(ValueError, match="normalized no observations"):
+        train(replace(warm, normalize_obs=True), env, tmp_path / "normalizing")
+
+
+def test_rounds_2_and_3_are_dated_in_the_plan():
+    text = (ROOT / "docs" / "v4_3_plan.md").read_text()
+    entry = text[text.index("### 2026-12-22: rounds 2 and 3"):]
+    for s in ("before any round-1 data", "configs/cell_scheduler_ppo_r2.yaml",
+              "configs/cell_scheduler_ppo_r3.yaml", "MaskablePPO", "at least 0.1 %",
+              "cells_failing_S1_or_S3", "Otherwise there is no round 3"):
+        assert s in entry, s

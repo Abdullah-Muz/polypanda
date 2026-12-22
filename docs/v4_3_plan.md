@@ -415,3 +415,57 @@ From `ad43c1c` (the merge of v43-drive-estimate 9d4a0c6), the cell model, svf, e
 The loaded Timing records each such drive and its rule in `estimated`. On 27b1b08 all six take (a): TB->TA 1.60 s and TA->TC 2.35 s. In leave-one-out over the 66 fitted drives between testers, (a)'s error is at most 0.1 s. The model's svf throughput in those cells moves by +0.1 to +0.5 judged/h.
 
 The physics controller's own svf (`TestCellController.visit_time`, v4.2's) is unchanged and still plans such a drive with the fallback. The physics svf baseline is v4.2's svf as v4.2 ran it, and in these 4 cells it may choose differently from the model's svf, about once per shift. The policy's observation is the same in the model and in physics.
+
+### 2026-12-22: rounds 2 and 3, decided before any round-1 data (decided by the user)
+
+*Added 2026-12-22, before any round-1 data: round 1 (`configs/cell_scheduler_ppo_r1.yaml`, d1d2309) had not trained, and no round-1 run, log or development reading had been read. Decided by the user on 2026-12-22. Sections 0-13 above are left as written; where they disagree with this entry, it holds.*
+
+Until this entry, round 2's change was pre-registered nowhere: section 4.5, the targets (section 6) and the readiness doc say only "each round's config committed before it trains". The triggers stay U12's (2026-12-19, 2): round n+1 only if round n missed on the model's development set. This entry fixes what each further round changes.
+
+1. **Round 2.**
+   - **Trigger:** U12 as written. All three of round 1's development readings (`dev_cell_scheduler_r1_seed<S>.json`) are binding, and at least one seed's hybrid verdict is a miss in S-45 or S-v43. `scripts/scheduler_round_check.py --round r2` refuses round 2 otherwise.
+   - **Change (one only):** each training seed **warm-starts from its own round-1 run's final checkpoint** (`init_from: runs/cell_scheduler_r1_seed{seed}`, `init_checkpoint: final`; the runner's default would be `best`) and trains **5 M more decisions**. Round 1's PPO settings, seeds 0-2, env config, cells, reward and observation are unchanged. All three seeds train, whichever seed missed (the launcher's `SEEDS`; targets section 6).
+   - **Config:** `configs/cell_scheduler_ppo_r2.yaml`, committed with this entry. It is round 1's file plus those two keys.
+   - **A fix it needed, made with this entry.** Round 1's runs normalize no observations (`normalize_obs: false`), so their `final_vecnormalize.pkl` has no `obs_rms`. The runner's warm start (`training/runner._warm_start`) read it anyway and raised a RecursionError: round 2 would have stopped before its first step. The warm start now takes only the return statistics from such a run. It refuses to normalize, pad or re-measure observations that the source read raw. Runs that normalize their observations, and round 1 itself, are not affected. A test trains a few hundred steps on PLACEHOLDER timing and warm-starts from them (`tests/test_v43_decisions.py`).
+   - **What follows from it** (recorded, not changed):
+     - A round-2 policy has trained 10 M decisions. If round 2 is locked, the raw ablation still trains 5 M from scratch, and the difference is disclosed (U13; `raw_budget_note`). The ablation's config keeps `init_checkpoint: final`, which is unused without `init_from`, because the round check lets only `task`, `env_config` and `init_from` differ.
+     - With the same seed, a round-2 seed draws the same training shifts in the same order as its round-1 run did. Only the policy, and so every trajectory, differs.
+2. **Round 3.**
+   - **Trigger:** both of these hold.
+     - (a) Round 2 missed, by the same U12 reading of round 2's three readings.
+     - (b) Invalid choices matter in round 2's readings (item 3).
+   - **Change (one only):** **MaskablePPO** (decision 6's alternative: still pure PPO; invalid actions are masked out of the policy's choice in training and in every reading, by sb3-contrib's MaskablePPO with the env's `action_masks()`). Each seed warm-starts from its own round-2 run's final checkpoint (`init_from: runs/cell_scheduler_r2_seed{seed}`, `init_checkpoint: final`) and trains 5 M more decisions. The PPO settings, seeds, env config, cells, reward and observation are unchanged.
+   - **Config:** `configs/cell_scheduler_ppo_r3.yaml`. It is written and committed only if (a) and (b) hold: round 2's file with `algorithm: maskable_ppo` and `init_from` naming round 2.
+   - **Needs code and a dependency first.** As committed, the runner and the round check accept only `algorithm: ppo`. The code that accepts `maskable_ppo` is prepared on the local branch `v43-maskable`. sb3-contrib is not in `uv.lock`, and adding it is a separate step for the user, made only if round 3 is armed.
+3. **"Invalid choices matter" (fixed now, for item 2 (b)).**
+   - **How an invalid choice is treated today** (decision 6; `environments/cell_scheduler.py`). An action that names a tester with nothing to do, or a blocked one, becomes a visit to the first valid tester in the order A, B, C, with the same load preference.
+     - In training it also costs `invalid_penalty` 0.5, the reward of 50 s of shift time.
+     - In the development and final readings (`ModelPolicyScheduler`) the same fallback applies, with no penalty, and is counted (`invalid`).
+     - So an invalid choice is never a no-op: the robot makes a real visit the policy did not choose. In the three S-45 cells whose bar never serves tester A (fair, `v42_seed1`, `v41style_seed0`), the fallback sends it to A whenever A has work.
+   - **The count.** Take round 2's readings (`dev_cell_scheduler_r2_seed<S>.json`). For each seed and judged scenario whose hybrid verdict is a miss, take each cell in `judgement[<scenario>].hybrid.cells_failing_S1_or_S3`. Its **share of invalid choices** is `judgement[<scenario>].per_cell[<cell>].choices.invalid / .decisions`, over that cell's 1,000 development shifts.
+   - **The threshold.** Invalid choices matter if that share is **at least 0.1 %** (1 in 1,000 decisions) in at least one such cell.
+   - **Why 0.1 %.** An invalid choice costs at most about the fallback visit it causes. When svf plays 20 validation-stream shifts of 30 and of 40 modules per evaluation cell (stream 2,000,000-2,000,019, never a set's), the cost bound is:
+
+     | Scenario | Mean time per decision | Longest single decision | Ratio | Worst-case throughput lost per unit of invalid share | Below 0.1 %, at most |
+     | --- | --- | --- | --- | --- | --- |
+     | S-45 | 49.3 s | 152.8 s | 3.1 | about 3.1 times the share | 0.31 % |
+     | S-v43 | 72.4 s | 292.7 s | 4.0 | about 4.0 times the share | 0.41 % |
+
+     - Below 0.1 %, invalid choices cost less than S1's 0.5 % margin even in the worst case, so they cannot explain a cell's miss, and masking them could not repair it.
+     - At 0.1 % or more, they could. With about 40,000 decisions per cell on the development set, 0.1 % is about 40 invalid choices, far from a count of zero or one.
+   - Round 1's invalid counts are reported for the record and decide nothing.
+4. **Otherwise there is no round 3.** The rounds end in either case:
+   - round 2 does not miss;
+   - round 2 misses, but invalid choices do not matter by item 3.
+
+   The lock then takes the last round run (U12), and any miss is reported as it is, with its per-cell readings. No other change (the PPO settings, the steps, the env, the reward, the cells, the training mix) is made in round 2 or 3. Such a change would need its own dated entry, written before that round trains.
+5. **Can one policy learn the S-45 bars? (read-only check, recorded; no setting changed).**
+   - **The bars differ by cell.** The S-45 bars are svf variants that never serve one tester, and the tester differs by cell:
+     - A in fair (+2.64 % over svf), `v42_seed1` and `v41style_seed0`;
+     - B in `v42_seed0`, `v42_seed2` and `v41style_seed2`;
+     - none in `v41style_seed1`.
+   - **What the policy sees in S-45.** There is no cell identity in the observation. Apart from the six expected visit times, no input carries anything fixed per cell: the family table reads 45 s for every tester in every cell, and at a shift's first decision every other input is identical in all 13 cells. The expected visit times come from each cell's believed Timing, so they carry the cell's robot times:
+     - at a shift's first decision, they differ by at least 0.68 s between any two of the 13 training cells;
+     - under svf, their mean A-minus-B difference separates the three never-A cells (−5 s to −33 s) from the three never-B cells (+16 s to +37 s).
+   - **So the rule is learnable in principle.** "Never serve A in this cell, B in that one" can be learned from what the judged scheduler sees, decision by decision. An S-45 miss would not be a design limit of the observation. Whether PPO finds a policy worth 0.14-2.64 % is what the rounds test.
+   - **The raw ablation is the exception.** It has no expected visit times, so in S-45 it sees no cell-specific input. Decision 5 gives it no bar.

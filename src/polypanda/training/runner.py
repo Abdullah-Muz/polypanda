@@ -199,9 +199,18 @@ def _warm_start(cfg: TrainConfig, model, env: VecNormalize, env_cls: type, env_c
         model.policy.log_std.data.fill_(cfg.init_log_std)
     with open(source / f"{which}_vecnormalize.pkl", "rb") as f:
         stats = pickle.load(f)
-    if pad:
-        stats.obs_rms = pad_rms(stats.obs_rms, pad)
-    env.obs_rms, env.ret_rms = stats.obs_rms, stats.ret_rms
+    if "obs_rms" not in vars(stats):
+        # A source that normalized no observations (normalize_obs false, as the v4.3 scheduler's
+        # runs) saved no obs_rms: its weights read raw observations, so this run must not
+        # normalize them either (v4.3 round 2, 2026-12-22: reading it raised a RecursionError).
+        if pad or cfg.init_renormalize_steps or env.norm_obs:
+            raise ValueError(f"{source}: its run normalized no observations; this one would "
+                             "(normalize_obs, init_pad_obs or init_renormalize_steps)")
+        env.ret_rms = stats.ret_rms
+    else:
+        if pad:
+            stats.obs_rms = pad_rms(stats.obs_rms, pad)
+        env.obs_rms, env.ret_rms = stats.obs_rms, stats.ret_rms
     meta = yaml.safe_load((source / "metadata.yaml").read_text())
     info = {"run": str(source), "checkpoint": which, "policy_id": meta["policy_id"],
             "git": meta.get("git", {}).get("commit"), "log_std": cfg.init_log_std}
