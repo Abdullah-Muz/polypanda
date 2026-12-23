@@ -1,5 +1,7 @@
 # v4.2 cell runs: readiness for either outcome of the unload's round 3
 
+*Working notes from the v4.2 release, not a results page. They are kept as they were written. v4.2 was released on 2026-12-22; unticked boxes below are not open work. Paths under `~/` are on the author's machine and are not in this repository. For results, see [results.md](results.md#v42-the-test-cells-remaining-motion-jobs).*
+
 *Branch `v42-integration-dryrun2` (worktree `~/projects/polypanda_intdry2`), 2026-12-10. This is a throwaway rehearsal of [the release checklist](v4_2_release_checklist.md) (on `v42-release-prep` `0904013`), sections 1-3. It was prepared while unload round 3's pilot (`cell_unload_r3b_pilot_seed0`) was still training.*
 
 *Nothing ran: no development shift, no final shift and no one-shot, and no GO marker was made. The real `v42-integration` (`93b8104`, `~/projects/polypanda_integ`) was not touched. Nothing was pushed, tagged or merged into main. No target changed.*

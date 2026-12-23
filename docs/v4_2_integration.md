@@ -1,5 +1,7 @@
 # v4.2 integration branch (merge prep)
 
+*Working notes from the v4.2 release, not a results page. They are kept as they were written. v4.2 was released on 2026-12-22; unticked boxes below are not open work. Paths under `~/` are on the author's machine and are not in this repository. For results, see [results.md](results.md#v42-the-test-cells-remaining-motion-jobs).*
+
 *Branch `v42-integration` (worktree `~/projects/polypanda_integ`), from main `6f61c9e`, 2026-12-09. Merge preparation only: main untouched, nothing pushed, nothing merged into main. No evaluation on any dev, final or stretch set, no training and no dev read ran for this branch.*
 
 ## 1. What was merged

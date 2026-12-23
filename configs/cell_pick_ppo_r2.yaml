@@ -25,7 +25,7 @@ eval_seed: 100000
 eval_fixed_episodes: true
 checkpoint_freq: 100000
 torch_threads: 1
-init_from: /home/fwdev/projects/polypanda/runs/cell_pick_r1_seed{seed}
+init_from: runs/cell_pick_r1_seed{seed}
 init_checkpoint: final
 
 ppo:
