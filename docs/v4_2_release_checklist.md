@@ -1,5 +1,7 @@
 # v4.2 release checklist (prepared ahead of the last results)
 
+*Working notes from the v4.2 release, not a results page. They are kept as they were written. v4.2 was released on 2026-12-22; unticked boxes below are not open work. Paths under `~/` are on the author's machine and are not in this repository. For results, see [results.md](results.md#v42-the-test-cells-remaining-motion-jobs).*
+
 *Branch `v42-release-prep` (worktree `~/projects/polypanda_release`), from `v42-integration` `93b8104`, 2026-12-10. Preparation only. Nothing was merged into a real branch, nothing was pushed, tagged or released, and no training, evaluation or cell shift ran. The merge predictions below come from `git merge-tree --write-tree` on committed tips only. `v42-unload-r2` and `v42-cell` have uncommitted work in their worktrees, which was not read into any merge. Re-run section 2's check at the tips you actually merge.*
 
 The release is ready when every box in sections 4 and 5 is ticked and `grep -n "TODO(" README.md` prints nothing.
