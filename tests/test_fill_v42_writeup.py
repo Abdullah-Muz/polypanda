@@ -120,6 +120,15 @@ def texts(root):
     return {f: (root / f).read_text(encoding="utf-8") for f in fw.FILES}
 
 
+def live_texts():
+    """The live docs. Since 2026-12-22 the filled README text is docs/readme_v4_2_full.md (README.md
+    is a short page): it is read here with its relative links put back as they were at the root."""
+    full = (ROOT / "docs" / "readme_v4_2_full.md").read_text(encoding="utf-8")
+    full = re.sub(r"\]\((?!https?:|#|\.\./)", "](docs/", full).replace("](../", "](")
+    return {f: full if f == "README.md" else (ROOT / f).read_text(encoding="utf-8")
+            for f in fw.FILES}
+
+
 def run(root, *args, cell=None, unload=None, apply=False, archive=True, outcome=None):
     out = root / "out.json"
     argv = ["--root", str(root), "--json", str(out)]
@@ -161,7 +170,7 @@ def written(old: str, new: str) -> str:
 @pytest.mark.parametrize("which", ["pinned", "live"])
 def test_the_docs_are_resolved_to_outcome_S(which):
     """The write-up is resolved to outcome S (round 3 failed; the unload stays scripted)."""
-    t = pinned_texts() if which == "pinned" else texts(ROOT)
+    t = pinned_texts() if which == "pinned" else live_texts()
     assert fw.docs_outcome(t["README.md"]) == "S"
     assert not any("TODO(unload r3)" in x for x in t.values())
 
@@ -186,7 +195,7 @@ def test_the_live_docs_are_unfilled_or_filled_from_the_committed_results(tmp_pat
     report and scripts/fetch_models.sh's archive sha256; and no file holds a placeholder the
     filler would not leave in the pinned copy (at most 18 TODO(v4.2 cell), fewer once the prose
     is written)."""
-    live, pinned = texts(ROOT), pinned_texts()
+    live, pinned = live_texts(), pinned_texts()
     outcome = fw.docs_outcome(live["README.md"])
     fills = [fl for fl in fw.FILLS if fl.outcome in (None, outcome) and fl.old in pinned[fl.file]]
     assert len(fills) == 7
