@@ -1,7 +1,8 @@
 """v4.2: the cell's comparison (docs/v4_2_targets.md section 6; docs/v4_2_cell.md).
 
 The cells are **named definitions** (configs/v42_cells.yaml): `fair` (the fully scripted fair
-cell) and, per training seed S, `v42_seedS` (every motion learned), `v41style_seedS` (the
+cell) and, per training seed S, `v42_seedS` (the learned pick,
+insertion, door and place), `v41style_seedS` (the
 learned door and insertion, C4) and `loo_<skill>_seedS` (the v4.2 cell with one v4.2 skill back
 to its script, C5). Each runs with every v4.2 condition and the svf scheduler.
 
