@@ -235,3 +235,26 @@ Both ran before round 1's configs were committed, whole, at `74f4a81`. They use 
 - **The scripted place sets' hand-off streams.** §6 gives each set its own new stream but not its length. They hold 300 hand-offs for `place_dev_v2`, 600 for `place_final_v2` and 300 for `place_stretch_v2`, as v4.2's sets had (decided by the user on 2026-12-22). Each episode draws one from its set's stream, so hand-offs repeat. Fixed here, before anything is drawn.
 - **The off-centre grids' streams** hold 78 (dev) and 156 (final), one a grid episode in order (§6). If the builder skips an attempt, the stream is continued from the next index until the grid is full, and the skipped attempts are stated.
 - **`v44-testiso`** (`f58375a`, tests only) and **`v44-firstrun`** (`f793bf3`: output folders made before the first save, the chain's run-once marker, the renderer check before a marker) are merged before the draw. No computed value changes. The full suite on the trial merge of v44-testiso and v44-firstrun: 1955 passed, 9 skipped, 0 failed (2026-12-22; run file by file).
+
+## 13. The seed regrep and the draw (§3, §6, §11, §17 A7; 2026-12-22)
+
+- **The regrep** ran at the drawing commit `7246809` with `--include-shifts`: 139 refs, 3,987 files. 49 distinct hits lie outside v4.4's own files; Claude, on the user's behalf (approved by the user on 2026-12-22), read none as a use and the rest as step counts in v4.2 training logs and package sizes in `uv.lock`. The listing and the readings are `results/v4/v44/seed_regrep.json` and `seed_regrep_read.json`.
+- **Place v2's pool:** 1,200 hand-offs, digest `1267992cf438`, belief z −6.97 to 16.93 mm. Roll-outs kept / attempts: round 2's seeds 0, 1, 2 90/94, 90/123, 90/124; pilots 1 and 2 90/93, 90/91. Top-ups: 150 kept, 0 skipped, all with the "weld" correction (section 10).
+- **The grid** lies inside the pool's belief range: x −5.73 to 5.05 mm, z −6.97 to 16.93 mm.
+- **The sets:**
+
+  | Set | Episodes | Digest | Belief x outside the v4.2 clip |
+  |---|---|---|---|
+  | `unload_dev_v2` | 200 | `8381ddcf41ab` | |
+  | `unload_final_v2` | 300 | `9a332fe71154` | |
+  | `unload_stretch_v2` | 300 | `cb89e5451708` | |
+  | `place_dev_v2` | 312 | `ac72a79daa15` | 0 |
+  | `place_final_v2` | 624 | `3745ff025d1e` | 0 |
+  | `place_stretch_v2` | 312 | `db9ebe824096` | 0 |
+  | `place_offcentre_dev_v1` | 312 | `0d3435878d4c` | 280 |
+  | `place_offcentre_final_v1` | 624 | `7b700e51f4da` | 553 |
+  | `chain_final_v1` | 1,200 | `ff2bd4b70e38` | |
+
+- **Off-centre roll-outs** kept / attempts: dev 234/237, final 468/473; captured under §5's rule 46/234 and 86/468 (reported, not a filter). Testers TA / TB / TC: dev 79/77/78, final 150/145/173.
+- **Skipped** in the scripted streams: one attempt (index 108) of `place_final_v2`'s 600, so its stream holds 599 hand-offs, not the 600 of section 12; none in the others. Left as drawn.
+- **Interrupted once.** At 19:53-20:20 the machine ran out of memory (a runaway helper process, unrelated to v4.4). Eighteen steps were finished and kept; the remaining six ran afterwards, unchanged. No step was run twice to its end.
