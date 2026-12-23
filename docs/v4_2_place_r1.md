@@ -82,7 +82,7 @@
 - **4 h 16 min for 500k**, validation every 50k included. Validations took about 7 min each while the policy hovered (60 × 300 steps), about 2 min once it succeeded.
 - 50k-step blocks took 20-34 min.
 - Throughput: 58 steps/s early, about 40 later. Late episodes are short (about 35 steps), so the 0.45 s reset (settle plus scripted aim) dominates.
-- The machine was shared throughout (load 9-13 on 16 cores, from Rubiknetic and the set drawing).
+- The machine was shared throughout (load 9-13 on 16 cores, from another project and the set drawing).
 - **Memory: 2.8-3.5 GB for the run** (learner with its validation env 0.65 GB, 4 env processes of about 0.55 GB each). WSL's free memory stayed at 4-10 GB, except one 2-minute dip to 2.8 GB at the start, while another project's probe peaked. No worker was cut.
 
 ### 3.1 Validation (60 fixed training-stream episodes, deterministic, the carry start)
