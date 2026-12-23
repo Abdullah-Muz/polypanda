@@ -1,4 +1,6 @@
-# v4.2: the cell (targets section 6), ready to run
+# v4.2: the cell (targets section 6), from design to lock
+
+*Status, 2026-12-22: finished. The final shifts ran once at the cell lock `27b1b08`; the results are in [results.md](results.md#the-cell-part-iii-1). This is the working record, kept as it was written at the time, so its early sections describe plans that later sections change. The controller bugs are in sections 17-21.*
 
 *Branch `v42-cell` (from main `6f61c9e`), 2026-12-08. Everything the cell runs of [v4_2_targets.md](v4_2_targets.md) section 6 need (C1-C5), built and tested, so the cell can run as soon as the last skill locks. **No final shift ran, nor can one run yet:** the guard refuses every cell until the pick, the unload and the presentation are locked and the cell lock fixes each cell's visit times. No target changed. The smoke shifts below are development shifts (seed 4, 6 modules) and **non-binding**.*
 
