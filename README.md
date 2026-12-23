@@ -98,11 +98,17 @@ Watch the scripted cell with the learned door (needs a display):
 uv run python scripts/view_test_cell.py --door run:runs/door_v3_ppo_r3_seed0@final --speed 2
 ```
 
-Score the learned insertion on its development set, in about 4 minutes:
+Check the headline result yourself. This rescores the committed cell shifts in about 10 seconds and needs no models:
 
 ```bash
-uv run python scripts/evaluate_insertion.py --policy run:runs/insertion_ppo_r2_seed0 \
-    --set eval_sets/insertion_dev_v1.json --out /tmp/polypanda/insertion.json
+uv run python scripts/v42_cell_report.py results/v4/v42_cell/final --json /tmp/report.json
+```
+
+Run the learned pick against the script on 10 episodes, in under 2 minutes:
+
+```bash
+MUJOCO_GL=egl uv run python scripts/evaluate_pick_policy_dev.py runs/cell_pick_r3_seed1 \
+    --n 10 --out /tmp/pick.json
 ```
 
 [Every other command](docs/readme_v4_2_full.md#quickstart), including the tests, the full cell and the videos.
