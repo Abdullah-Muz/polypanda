@@ -1,6 +1,21 @@
 # Results
 
-All numbers come from [`scripts/evaluate.py`](../scripts/evaluate.py) on the held-out set `reach_nominal_v1` (200 targets, digest `5b4bf7e75eec`) under the [evaluation protocol](evaluation_protocol.md). Raw outputs are in [`results/reach/`](../results/reach/).
+This page has the full result tables for every release, oldest first, with the misses and the dated corrections. The [README](../README.md) is the short version.
+
+**The latest result, v4.2:** on six held-out shifts, the cell with the learned pick, insertion, door and place judged **63.7 / 66.2 / 66.2 modules per hour** (training seeds 0 / 1 / 2) against **54.7** for the fully scripted cell. The main misses are seed 0's pick (the insertion failed from 10 of its grasps, against 2 of the script's), seed 1's 14 untested modules against 4, the force targets (the learned pick and place press 1.7–1.9 times as hard as their scripts), and no gain shown over the cell with only v4.1's learned skills.
+
+| Release | What was tested |
+|---|---|
+| v4.2 | [The test cell's remaining motion jobs](#v42-the-test-cells-remaining-motion-jobs): [place](#place-into-a-tray-pocket-pure-ppo), [pick](#pick-from-the-belt-for-insertion-pure-ppo), [unload](#unload-from-the-nest-not-locked-scripted), [presentation](#presentation-to-the-vision-camera-stopped-scripted), [the whole cell](#the-cell-part-iii-1) |
+| v4.1 | [An electronics test cell](#v41-an-electronics-test-cell-a-learned-insertion-and-the-door-on-testers): [insertion](#precision-insertion-pure-ppo), [door](#the-door-on-testers), [the whole cell](#the-cell-part-iii) |
+| v4.0 | [A learned door for machines it has not seen](#v40-a-learned-door-for-machines-it-has-not-seen) |
+| v3.2 | [A grasp round for the cell's picks](#v32-a-grasp-round-for-the-cells-picks) |
+| v3.1 | [New skills and a clutter-clearing rule](#v31-new-skills-and-a-clutter-clearing-rule-milestone-11) |
+| v3.0 | [Recovering from knocks](#recovering-from-knocks-milestone-10) |
+| v2.0 | [Generalizing the grasp](#generalizing-the-grasp-milestone-7), [the learned pick-and-place chain](#hand-motion-actions-and-the-fully-learned-chain-milestone-8); the work-order cell is in [workcell.md](workcell.md) |
+| v1.0 | [Reach](#reach-baselines-milestone-2), [grasp](#grasp-learned-ppo-vs-scripted), [transport](#transport-milestone-4), [place](#place-milestone-5), [pick-and-place, end to end](#pick-and-place-end-to-end-milestone-5) |
+
+**The Reach sections:** all numbers come from [`scripts/evaluate.py`](../scripts/evaluate.py) on the held-out set `reach_nominal_v1` (200 targets, digest `5b4bf7e75eec`) under the [evaluation protocol](evaluation_protocol.md). Raw outputs are in [`results/reach/`](../results/reach/).
 
 ## Reach: baselines (Milestone 2)
 
