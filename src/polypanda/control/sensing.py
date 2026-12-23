@@ -73,13 +73,22 @@ class InHand:
     rib: float
 
 
-def in_hand_from_grasp(ctl, centre, rib: float) -> InHand:
+def in_hand_from_grasp(ctl, centre, rib: float, tcp_pose=None) -> InHand:
     """The belief of a module just gripped (called at the grip, the fingers closed): the grasp
     aimed at the module's believed `centre` with its rib believed at yaw `rib` (world). Its
     place along the pads: the believed centre seen from the TCP; across the pads (the TCP's y,
-    the fingers' closing axis): centred; its rib: square to the fingers, on the nearest face."""
-    tcp = ctl.d.site_xpos[ctl.arm.tcp_site]
-    R = ctl.d.site_xmat[ctl.arm.tcp_site].reshape(3, 3)
+    the fingers' closing axis): centred; its rib: square to the fingers, on the nearest face.
+    `tcp_pose`: the TCP's (position, rotation matrix) from which the module still sat where the
+    grasp aimed (a learned pick's, CellPickEnv.grip_tcp_pose: its policy acts on every step of
+    the 0.6 s grasp cycle, and the belief is recorded only at the cycle's end, when the grasp
+    assist engages, by when the hand may have carried the module on); None: the TCP now (a
+    scripted grasp holds the hand still while the fingers close)."""
+    if tcp_pose is None:
+        tcp = ctl.d.site_xpos[ctl.arm.tcp_site]
+        R = ctl.d.site_xmat[ctl.arm.tcp_site].reshape(3, 3)
+    else:
+        tcp = np.asarray(tcp_pose[0], dtype=float)
+        R = np.asarray(tcp_pose[1], dtype=float).reshape(3, 3)
     offset = R.T @ (np.asarray(centre, dtype=float) - tcp)
     offset[1] = 0.0
     rel = rib - closing_yaw(R)

@@ -571,6 +571,9 @@ class CellPickEnv(InsertionEnv):
         self._set_held(self.line.attached(self.part))
         self.grip_closed = ctl.grip == GRIPPER_CLOSED
         self.closed_steps = 0
+        # the TCP's pose the cell's in-hand belief is seen from at the grip
+        # (TestCellController._on_attach), taken in the last grasp cycle: _note_grip_pose
+        self.grip_tcp_pose: tuple | None = None
         self.ever_held_right = False
         self.lifted_held = False
         self.finished = False
@@ -586,6 +589,31 @@ class CellPickEnv(InsertionEnv):
         self._last_force = float(np.linalg.norm(self.ext()[0]))
         self._attach_hooks()
         self._prev = self._potentials()
+
+    def _note_grip_pose(self) -> None:
+        """After each control step of a grasp cycle: `grip_tcp_pose`, the hand's pose from which
+        the module still sat where the camera saw it (2026-12-22). The policy acts on every step
+        of the cycle, and a learned pick is still coming down when it closes the fingers and
+        carries the module on before the grasp assist engages, so the TCP at the grip is off by
+        that travel. Two facts give the pose. **Sideways** the module goes with the hand from the
+        first step at which both fingers press on it (the cell's own grip check): the pose is
+        taken then. **Down** the module stands on the belt, so the fingers slide along it until
+        the hand rises: the pose's height is the lowest since. Read from the robot's kinematics
+        and its grip check; nothing in the simulation changes."""
+        if self.held:
+            return
+        if self.grip_tcp_pose is None:
+            if self.line.grasp_verified(self.part):
+                self.grip_tcp_pose = self.tcp_pose()
+            return
+        at = self.grip_tcp_pose[0]
+        at[2] = min(at[2], float(self.data.site_xpos[self.arm.tcp_site][2]))
+
+    def tcp_pose(self) -> tuple:
+        """The TCP's (position, rotation matrix) now: the robot's own kinematics."""
+        d = self.data
+        return (d.site_xpos[self.arm.tcp_site].copy(),
+                d.site_xmat[self.arm.tcp_site].reshape(3, 3).copy())
 
     def _attach_hooks(self) -> None:
         self.ctl.control_hook = self._after_control_step
@@ -704,6 +732,7 @@ class CellPickEnv(InsertionEnv):
                 dz = float(self.data.site_xpos[self.arm.tcp_site][2] - self.origin[2])
                 if c.grip_low <= dz <= c.grip_high:
                     self.grip_closed, self.closed_steps = True, 0
+                    self.grip_tcp_pose = None      # (this cycle's: _note_grip_pose)
                     self.stats["grip_closes"] += 1
                 else:
                     self.stats["grip_blocked"] += 1
@@ -740,6 +769,7 @@ class CellPickEnv(InsertionEnv):
         if not self.grip_closed:
             return
         self.closed_steps += 1
+        self._note_grip_pose()
         if self.closed_steps == self.ctl.config.grip_steps and not self.held:
             if self.line.attach(self.part):
                 self._set_held(True)

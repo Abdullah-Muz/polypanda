@@ -555,13 +555,21 @@ class LiveActor:
         `part` records the cell's in-hand belief as a scripted grasp does
         (TestCellController.grip_aim, `grasped`), from the same information: the cell's camera
         estimate `seen` the actor was handed (None, with the cell's sensing "truth": the env's
-        own estimate, which it aims by; no belief is read then). The part's old belief is
-        dropped first. A controller without beliefs: nothing."""
+        own estimate, which it aims by; no belief is read then), seen from the env's
+        `grip_tcp_pose` (the pick's: the TCP while the module still sat where it was seen, before
+        the policy carried it on; an env without one, as the unload's: the TCP at the grip). The
+        part's old belief is dropped first. A controller without beliefs: nothing."""
         f = getattr(ctl, "grip_aim", None)
         if f is None:
             return nullcontext()
         env = self.env(ctl)
-        return f(part, lambda: seen if seen is not None else getattr(env, "seen", None))
+
+        def aim():
+            s = seen if seen is not None else getattr(env, "seen", None)
+            if s is None:
+                return None
+            return (s[0], s[1], getattr(env, "grip_tcp_pose", None))
+        return f(part, aim)
 
     @staticmethod
     def judged(out: dict, stats: dict, keys=()) -> dict:

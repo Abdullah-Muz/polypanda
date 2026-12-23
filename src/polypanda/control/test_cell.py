@@ -1060,10 +1060,11 @@ class TestCellController(ScriptedTending):
             return None
         return self.camera.see(self.d, part, self.sense_rng)
 
-    def grasped(self, cube: CubeIndices, centre, faces: float) -> None:
+    def grasped(self, cube: CubeIndices, centre, faces: float, tcp_pose=None) -> None:
         """After a grip: the belief of the module's place in the hand that it leaves
-        (sensing.in_hand_from_grasp; used with realistic `sensing` only)."""
-        self.in_hand[cube.body] = in_hand_from_grasp(self, centre, faces)
+        (sensing.in_hand_from_grasp; used with realistic `sensing` only). `tcp_pose`: a
+        learned pick's TCP while the module still sat where it was seen, else the TCP now."""
+        self.in_hand[cube.body] = in_hand_from_grasp(self, centre, faces, tcp_pose)
 
     def _on_attach(self, cube: CubeIndices) -> None:
         """Every verified grip in the cell (Workcell.on_attach; 2026-12-10): the belief an
@@ -1075,7 +1076,7 @@ class TestCellController(ScriptedTending):
         aim = self.grip_aims.get(cube.body)
         seen = aim() if aim is not None else None
         if seen is not None:
-            self.grasped(cube, seen[0], seen[1])
+            self.grasped(cube, seen[0], seen[1], seen[2] if len(seen) > 2 else None)
 
     @contextmanager
     def grip_aim(self, part: CubeIndices, aim):
