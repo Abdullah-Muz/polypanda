@@ -418,7 +418,7 @@ def plot51(data: dict, out: Path, tag: str = "") -> None:
 
 
 # --- figure 6.1: training, the policy against svf on the validation stream ------------------------
-RUN_NAME = re.compile(r"cell_scheduler(?:_raw)?_(r\d)_seed(\d+)")
+RUN_NAME = re.compile(r"cell_scheduler(?:_raw)?_(r\d+[a-z]?)_seed(\d+)")
 
 
 def read_run(run: Path) -> tuple[dict | None, list[str]]:

@@ -7,7 +7,10 @@ there) and the checks every binding v4.3 run makes against it: the one-shot mode
   held-out sets' digests the committed ones, the judged unit the binding one, `JUDGED_UNIT`:
   hybrid, no cell worse and the win pooled, decided by the user on 2026-12-19, superseding
   every_cell of 2026-12-11);
-- `policy_problems`: a run is the lock's run for training seed S and its final checkpoint is the
+- `judged_checkpoint`: what a round is judged on and the lock names: "final", or for round 2b
+  "averaged" (the mean of the late checkpoints, training/averaging.py; decided by the user on
+  2026-12-22, after round 1's readings: docs/v4_3_plan.md section 13, "round 2 replaced");
+- `policy_problems`: a run is the lock's run for training seed S and its judged checkpoint is the
   lock's (sha256 of the model and the normalization);
 - `timing_problems`: the cells run are the lock's (`timings`: the seven evaluation cells), each
   Timing file the one the lock records (`training_timings`, the leave-one-out cells trained on
@@ -40,6 +43,15 @@ SEEDS = (0, 1, 2)
 FIELDS = ("run", "doc", "task", "observation_schema", "seeds", "timings", "training_timings",
           "baselines", "sets", "judged_unit")
 _HEX16 = re.compile(r"[0-9a-f]{16}")
+# The rounds, in order. Round 2 as pre-registered (configs/cell_scheduler_ppo_r2.yaml) was voided
+# on 2026-12-22 without a reading and replaced by round 2b (docs/v4_3_plan.md section 13).
+ROUNDS = ("r1", "r2b", "r3")
+VOID_ROUNDS = ("r2",)
+AVERAGED = "averaged"
+AVERAGED_ROUNDS = ("r2b",)                 # judged on the averaged policy, not the final one
+UNDECIDED_ROUNDS = ("r3",)                 # needs its own dated entry (and this line) first
+SAVED_STEPS = tuple(range(500_000, 5_000_001, 500_000))      # what such a round's run saves
+AVERAGED_STEPS = tuple(s for s in SAVED_STEPS if s >= 2_500_000)       # and averages, 1/6 each
 
 
 class NoSchedulerLock(RuntimeError):
@@ -63,8 +75,9 @@ def entry_problems(entry: dict) -> list[str]:
     out = [f"the lock has no {f!r}" for f in FIELDS if f not in entry]
     if out:
         return out
-    if "{seed}" not in str(entry["run"]) or not str(entry["run"]).endswith("@final"):
-        out.append(f"the lock's run {entry['run']!r} must name {{seed}} and @final")
+    want = judged_checkpoint(round_of(entry))
+    if "{seed}" not in str(entry["run"]) or not str(entry["run"]).endswith(f"@{want}"):
+        out.append(f"the lock's run {entry['run']!r} must name {{seed}} and @{want}")
     if entry["task"] != "cell_scheduler":
         out.append(f"the locked task is {entry['task']!r}: only cell_scheduler is locked")
     seeds = {int(s): v for s, v in (entry["seeds"] or {}).items()}
@@ -110,8 +123,24 @@ def run_of(entry: dict, seed: int) -> tuple[str, str]:
     return path, which or "final"
 
 
-_LOCK_RUN = re.compile(r"cell_scheduler_(r\d+)_seed\{seed\}")
-_ROUND_RUN = re.compile(r"cell_scheduler_(r\d+)_seed\d+")
+_LOCK_RUN = re.compile(r"cell_scheduler_(r\d+[a-z]?)_seed\{seed\}")
+_ROUND_RUN = re.compile(r"cell_scheduler_(?:raw_)?(r\d+[a-z]?)_seed\d+")
+
+
+def judged_checkpoint(rnd: str | None) -> str:
+    """The checkpoint round `rnd` is judged on ("final" for a run of no round)."""
+    return AVERAGED if rnd in AVERAGED_ROUNDS else "final"
+
+
+def judged_checkpoint_of(run_dir: str | Path) -> str:
+    """The same, for a run directory: its round's (the raw ablation's: the round it ablates)."""
+    m = _ROUND_RUN.fullmatch(Path(run_dir).name)
+    return judged_checkpoint(m.group(1) if m else None)
+
+
+def _order(rnd: str) -> tuple[int, str]:
+    m = re.fullmatch(r"r(\d+)([a-z]?)", rnd)
+    return int(m.group(1)), m.group(2)
 
 
 def round_of(entry: dict) -> str | None:
@@ -123,10 +152,10 @@ def round_of(entry: dict) -> str | None:
 
 def rounds_run(runs_dir: Path) -> list[str]:
     """The scheduler's training rounds with a run directory in `runs_dir` (never the raw
-    ablation's, cell_scheduler_raw_r<R>), in order."""
-    found = {m.group(1) for p in Path(runs_dir).glob("cell_scheduler_r*_seed*")
+    ablation's, cell_scheduler_raw_r<R>, nor a voided round's), in order."""
+    found = {m.group(1) for p in Path(runs_dir).glob("cell_scheduler_r[0-9]*_seed*")
              if p.is_dir() and (m := _ROUND_RUN.fullmatch(p.name))}
-    return sorted(found, key=lambda r: int(r[1:]))
+    return sorted(found - set(VOID_ROUNDS), key=_order)
 
 
 def last_round_problems(entry: dict, root: Path = ROOT) -> list[str]:
@@ -137,12 +166,15 @@ def last_round_problems(entry: dict, root: Path = ROOT) -> list[str]:
     if rnd is None:
         return [f"the lock's run {entry.get('run')!r} names no training round "
                 "(runs/cell_scheduler_r<R>_seed{seed}@final): the lock takes the last round run"]
+    if rnd in VOID_ROUNDS:
+        return [f"the lock names round {rnd}, which was voided without a reading (2026-12-22, "
+                "docs/v4_3_plan.md section 13)"]
     runs = (root / str(entry["run"]).partition("@")[0]).parent
     ran = rounds_run(runs)
     if rnd not in ran:
         return [f"the lock names round {rnd}, which was never run (no cell_scheduler_{rnd}_seed<S> "
                 f"in {runs})"]
-    later = [r for r in ran if int(r[1:]) > int(rnd[1:])]
+    later = [r for r in ran if _order(r) > _order(rnd)]
     if later:
         return [f"the lock names round {rnd}, but {later} ran after it ({runs}): the lock takes "
                 "the last round run, not the best (decided by the user on 2026-12-19)"]
@@ -160,18 +192,22 @@ def policy_problems(entry: dict, seed: int | None, run_dir: str | Path,
     path, which = run_of(entry, seed)
     run = Path(run_dir)
     out = []
-    if which != "final":
-        out.append(f"the lock names checkpoint {which!r}; the one-shot runs the final")
+    judged = judged_checkpoint(round_of(entry))
+    if which != judged:
+        out.append(f"the lock names checkpoint {which!r}; its round is judged on the {judged}")
     if run.resolve() != (root / path).resolve():
         out.append(f"{run} is not the lock's run {path}")
     try:
         meta = yaml.safe_load((run / "metadata.yaml").read_text())
-        sha = [sha16(run / meta["checkpoints"]["final"]),
-               sha16(run / meta["normalization"]["final"])]
+        sha = [sha16(run / meta["checkpoints"][judged]),
+               sha16(run / meta["normalization"][judged])]
     except (OSError, KeyError, TypeError) as exc:
-        return out + [f"{run}: cannot read its final checkpoint ({exc})"]
+        return out + [f"{run}: cannot read its {judged} checkpoint ({exc})"]
     if sha != seeds[seed]:
-        out.append(f"{run}'s final checkpoint {sha} is not the lock's {seeds[seed]}")
+        out.append(f"{run}'s {judged} checkpoint {sha} is not the lock's {seeds[seed]}")
+    if judged == AVERAGED:
+        from polypanda.training import averaging
+        out += averaging.problems(run)
     if meta.get("skill") != entry["task"]:
         out.append(f"{run} is a {meta.get('skill')!r} run, the lock's task {entry['task']!r}")
     if meta.get("observation_schema") != entry["observation_schema"]:

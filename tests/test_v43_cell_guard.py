@@ -168,7 +168,7 @@ def test_the_scheduler_check(run, tmp_path):
     entry = _entry(run, defs)
     assert v43.scheduler_problems(None, 0, alias)[0].startswith("no scheduler lock")
     assert v43.scheduler_problems(entry, 0, alias, defs=defs) == []
-    later = run.parent / "cell_scheduler_r2_seed0"     # a later round run: the lock takes it
+    later = run.parent / "cell_scheduler_r2b_seed0"    # a later round run: the lock takes it
     later.mkdir()
     assert any("ran after it" in p for p in v43.scheduler_problems(entry, 0, alias, defs=defs))
     later.rmdir()

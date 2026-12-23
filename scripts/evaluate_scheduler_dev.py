@@ -36,6 +36,7 @@ import time
 from pathlib import Path
 
 from polypanda.scheduling import v43_eval as ev
+from polypanda.scheduling import v43_lock as lk
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINES = ROOT / "results" / "v4" / "v43_baselines" / "dev.json"
@@ -91,7 +92,9 @@ def spot_check(b: dict, cells: list[ev.CellTiming], shifts: list[dict], spot: in
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("run", help="the trained scheduler's run directory")
-    p.add_argument("--which", default="final", help="final, best (or a checkpoint's key)")
+    p.add_argument("--which", default="final",
+                   help="final, best or averaged; only the round's judged checkpoint decides "
+                        "(scheduling/v43_lock.judged_checkpoint), any other is descriptive")
     p.add_argument("--baselines", type=Path, default=BASELINES)
     p.add_argument("--smoke", action="store_true",
                    help="with a smoke baseline on PLACEHOLDER timing: NOT a reading")
@@ -119,6 +122,12 @@ def main(argv=None) -> None:
     bad = spot_check(b, cells, shifts, a.spot)
     if bad:
         p.error("REFUSED, the baselines do not reproduce:\n  - " + "\n  - ".join(bad))
+    if a.which == lk.AVERAGED:
+        from polypanda.training import averaging
+        bad = averaging.problems(a.run, sources=True)
+        if bad:
+            p.error("REFUSED, the averaged policy:\n  - " + "\n  - ".join(bad))
+    judged = lk.judged_checkpoint_of(a.run)
     spec = f"run:{a.run}@{a.which}"
     rec = ev.policy_record(spec)
     if rec["task"] not in ("cell_scheduler", "cell_scheduler_raw"):
@@ -129,8 +138,8 @@ def main(argv=None) -> None:
     res = ev.run([player], cells, b["variants"], shifts, held_out=False, jobs=a.jobs)
     ev.attach_lengths(res, shifts)
     policy = {v: {c: res[v][c][player] for c in res[v]} for v in res}
-    judged = ev.judge_seed(policy, b["results"], b["bar"], b["variants"])
-    for v, r in judged.items():
+    readings = ev.judge_seed(policy, b["results"], b["bar"], b["variants"])
+    for v, r in readings.items():
         pr = r["pooled"]
         print(f"{v:9s} pooled {pr['S1']['mean_%']:+.3f} % {pr['S1']['ci95_%']}  "
               f"better/worse {pr['S1']['better']}/{pr['S1']['worse']}  S1 {pr['S1']['met']} "
@@ -139,14 +148,17 @@ def main(argv=None) -> None:
     ev.dump(a.out, {
         "what": f"the scheduler {spec} (deterministic) on the model's development set, paired "
                 "with the baselines' bar: a DEVELOPMENT reading, not a result"
+                + ("" if a.which == judged else
+                   f" (DESCRIPTIVE: this run is judged on its {judged} checkpoint)")
                 + (" -- SMOKE on PLACEHOLDER timing" if a.smoke else ""),
         "tool": "scripts/evaluate_scheduler_dev.py", "smoke": a.smoke, "set": "dev",
+        "judged_checkpoint": judged,
         "set_digest": data["digest"], "policy": rec,
         "baselines": {"file": str(a.baselines), "sha256": ev.sha16(a.baselines),
                       "git": b.get("git")},
         "cells": {c.name: c.as_dict() for c in cells}, "bar": b["bar"],
         "git": ev.git_state(), "wall_s": round(time.time() - t0, 1),
-        "judgement": judged, "results": policy})
+        "judgement": readings, "results": policy})
     print(f"wrote {a.out} ({time.time() - t0:.0f} s)")
 
 

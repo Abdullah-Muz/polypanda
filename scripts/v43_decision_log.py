@@ -97,7 +97,8 @@ def training_range(env_config: Path, shifts: int, player: str, run: str | None =
     env = (CellSchedulerEnv if cfg.visit_features else CellSchedulerRawEnv)(cfg, timings=timings)
     if player == "policy":
         from polypanda.control.cell_scheduler import load_policy
-        predict, _, _ = load_policy(f"run:{run}@final")
+        from polypanda.scheduling.v43_lock import judged_checkpoint_of
+        predict, _, _ = load_policy(f"run:{run}@{judged_checkpoint_of(run)}")
     obs_all = []
     obs, _ = env.reset(seed=seed)
     for _ in range(shifts):

@@ -190,6 +190,7 @@ The plan judges "per seed and judged scenario", with the bar per cell, but does 
 - At most 3 rounds per seed (r1-r3); a change after the physics development shifts counts as a round (decision 13).
   *Noted 2026-12-19 (review; nothing changed): as the launcher and the lock's form stand, a round trains all three seeds (`scripts/train_scheduler_v43.sh`, `SEEDS="0 1 2"`) and the scheduler lock names one round for all three (`run: runs/cell_scheduler_r<R>_seed{seed}@final`), so the rounds are r1-r3 of every seed together; one seed cannot lock an earlier round than the others.*
   *Decided 2026-12-19 (U12, by the user before any v4.3 data):* a round 2 or 3 is run only if the round before it missed on the development set (`scripts/scheduler_round_check.py` reads that round's three development readings and refuses otherwise), and the lock takes the last round run, not the best (`scheduling/v43_lock.last_round_problems`, checked by the one-shot and the physics guard).
+  *Decided 2026-12-22 (by the user, **after** round 1's development readings; no target, bar, margin or set changes):* the pre-registered round 2 was voided without a reading and replaced by round 2b. It starts from each seed's round-1 final checkpoint, and its learning rate falls from 3e-4 to 1e-6. For round 2b, the policy used for a seed is the **averaged** one (the equal-weight mean of its run's checkpoints at 2.5-5 M steps), not the final checkpoint, here and in section 7. [v4_3_plan.md](v4_3_plan.md) section 13, "2026-12-22: round 2 replaced".
 
 ## 7. The scheduler lock
 

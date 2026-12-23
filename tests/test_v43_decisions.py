@@ -170,7 +170,7 @@ def _reading(d: Path, rnd: str, seed: int, s45: str = "tie", v43_: str = "tie", 
     rec = {"tool": "scripts/evaluate_scheduler_dev.py", "smoke": False, "set": "dev",
            "set_digest": ev.DIGESTS["dev"],
            "policy": {"run": f"/somewhere/runs/cell_scheduler_{rnd}_seed{seed}",
-                      "checkpoint": "final", "task": "cell_scheduler"},
+                      "checkpoint": lk.judged_checkpoint(rnd), "task": "cell_scheduler"},
            "judgement": {"s45": {"hybrid": {"verdict": s45}},
                          "v43": {"hybrid": {"verdict": v43_}}}}
     rec.update(over)
@@ -180,7 +180,7 @@ def _reading(d: Path, rnd: str, seed: int, s45: str = "tie", v43_: str = "tie", 
 def test_round_1_needs_no_reading_and_round_2_needs_round_1s(tmp_path):
     rc = script("scheduler_round_check")
     assert rc.previous_round_problems("r1", tmp_path) == []
-    got = rc.previous_round_problems("r2", tmp_path)
+    got = rc.previous_round_problems("r2b", tmp_path)
     assert len(got) == 3 and all("round r1's development reading" in p for p in got)
 
 
@@ -190,15 +190,15 @@ def test_a_further_round_only_after_a_miss(tmp_path):
     rc = script("scheduler_round_check")
     for s in (0, 1, 2):
         _reading(tmp_path, "r1", s, "tie", "win")
-    got = rc.previous_round_problems("r2", tmp_path)
+    got = rc.previous_round_problems("r2b", tmp_path)
     assert len(got) == 1 and "round r1 did not miss on the development set" in got[0]
     _reading(tmp_path, "r1", 1, "tie", "miss")
-    assert rc.previous_round_problems("r2", tmp_path) == []
+    assert rc.previous_round_problems("r2b", tmp_path) == []
     # round 3 reads round 2's, not round 1's
     got = rc.previous_round_problems("r3", tmp_path)
-    assert len(got) == 3 and all("round r2's development reading" in p for p in got)
+    assert len(got) == 3 and all("round r2b's development reading" in p for p in got)
     for s in (0, 1, 2):
-        _reading(tmp_path, "r2", s, "miss" if s == 2 else "tie", "tie")
+        _reading(tmp_path, "r2b", s, "miss" if s == 2 else "tie", "tie")
     assert rc.previous_round_problems("r3", tmp_path) == []
 
 
@@ -208,33 +208,33 @@ def test_only_a_binding_reading_counts(tmp_path):
     _reading(tmp_path, "r1", 1, "miss", "miss", set_digest="000000000000")
     _reading(tmp_path, "r1", 2, "miss", "miss",
              policy={"run": "runs/cell_scheduler_r1_seed0", "checkpoint": "best"})
-    got = "\n".join(rc.previous_round_problems("r2", tmp_path))
+    got = "\n".join(rc.previous_round_problems("r2b", tmp_path))
     for msg in ("a smoke reading", "not the development set's",
                 "not cell_scheduler_r1_seed2@final"):
         assert msg in got, msg
     _reading(tmp_path, "r1", 0, "miss", "miss", judgement={"s45": {}})
-    assert "no hybrid verdict in s45" in "\n".join(rc.previous_round_problems("r2", tmp_path))
+    assert "no hybrid verdict in s45" in "\n".join(rc.previous_round_problems("r2b", tmp_path))
 
 
 def test_the_round_check_and_its_launcher_read_the_readings(tmp_path, capsys):
     rc = script("scheduler_round_check")
     for s in (0, 1, 2):
         _reading(tmp_path, "r1", s)
-    got = "\n".join(rc.round_problems("r2", 5_000_000, tmp_path / "repo", build=False,
+    got = "\n".join(rc.round_problems("r2b", 5_000_000, tmp_path / "repo", build=False,
                                       dev_dir=tmp_path))
-    assert "round r1 did not miss" in got and "cell_scheduler_ppo_r2.yaml does not exist" in got
+    assert "round r1 did not miss" in got and "cell_scheduler_ppo_r2b.yaml does not exist" in got
     assert not any("did not miss" in p for p in rc.round_problems(
-        "r2", 5_000_000, tmp_path / "repo", build=False, dev_dir=tmp_path, arming=False))
-    assert rc.main(["--round", "r2", "--steps", "5000000", "--dev-dir", str(tmp_path)]) == 1
+        "r2b", 5_000_000, tmp_path / "repo", build=False, dev_dir=tmp_path, arming=False))
+    assert rc.main(["--round", "r2b", "--steps", "5000000", "--dev-dir", str(tmp_path)]) == 1
     assert "round r1 did not miss" in capsys.readouterr().out
     sh = (ROOT / "scripts" / "train_scheduler_v43.sh").read_text()
     assert '--dev-dir "$L"' in sh
 
 
 def test_the_lock_names_a_round():
-    e = {"run": "runs/cell_scheduler_r2_seed{seed}@final"}
-    assert lk.round_of(e) == "r2"
-    assert lk.round_of({"run": "runs/cell_scheduler_raw_r2_seed{seed}@final"}) is None
+    e = {"run": "runs/cell_scheduler_r2b_seed{seed}@final"}
+    assert lk.round_of(e) == "r2b"
+    assert lk.round_of({"run": "runs/cell_scheduler_raw_r2b_seed{seed}@final"}) is None
     assert lk.round_of({"run": "runs/smoke{seed}@final"}) is None
     assert "names no training round" in lk.last_round_problems({"run": "runs/x{seed}@final"})[0]
 
@@ -249,19 +249,20 @@ def test_the_lock_takes_the_last_round_run_not_the_best(tmp_path):
           "cell_scheduler_raw_r3_seed0", "cell_scheduler_launch_smoke_seed0")
     assert lk.rounds_run(tmp_path / "runs") == ["r1"]          # (never the raw ablation's)
     r1 = {"run": "runs/cell_scheduler_r1_seed{seed}@final"}
-    r2 = {"run": "runs/cell_scheduler_r2_seed{seed}@final"}
+    r2 = {"run": "runs/cell_scheduler_r2b_seed{seed}@final"}
     assert lk.last_round_problems(r1, tmp_path) == []
     assert "never run" in lk.last_round_problems(r2, tmp_path)[0]
-    _runs(tmp_path, *[f"cell_scheduler_r2_seed{s}" for s in (0, 1, 2)])
-    assert lk.rounds_run(tmp_path / "runs") == ["r1", "r2"]
+    _runs(tmp_path, *[f"cell_scheduler_r2b_seed{s}" for s in (0, 1, 2)])
+    assert lk.rounds_run(tmp_path / "runs") == ["r1", "r2b"]
     got = lk.last_round_problems(r1, tmp_path)
-    assert len(got) == 1 and "['r2'] ran after it" in got[0] and "not the best" in got[0]
+    assert len(got) == 1 and "['r2b'] ran after it" in got[0] and "not the best" in got[0]
     assert lk.last_round_problems(r2, tmp_path) == []
 
 
 def _entry(rnd: str) -> dict:
     h = "0123456789abcdef"
-    return {"run": f"runs/cell_scheduler_{rnd}_seed{{seed}}@final", "doc": "test",
+    return {"run": f"runs/cell_scheduler_{rnd}_seed{{seed}}@{lk.judged_checkpoint(rnd)}",
+            "doc": "test",
             "task": "cell_scheduler", "observation_schema": "x",
             "seeds": {s: [h, h] for s in (0, 1, 2)}, "timings": {c: h for c in ev.EVAL_CELLS},
             "training_timings": {}, "baselines": {"file": "x.json", "sha256": h},
@@ -272,7 +273,7 @@ def _entry(rnd: str) -> dict:
 def test_the_binding_consumers_refuse_a_lock_on_an_earlier_round(tmp_path):
     """The one-shot and the physics final shifts' scheduler check name the later round,
     with their other reasons, before anything is played."""
-    _runs(tmp_path, "cell_scheduler_r1_seed0", "cell_scheduler_r2_seed0")
+    _runs(tmp_path, "cell_scheduler_r1_seed0", "cell_scheduler_r2b_seed0")
     entry = _entry("r1")
     assert lk.entry_problems(entry) == []
     phys = v43.scheduler_problems(entry, 0, tmp_path / "runs" / "cell_scheduler_r1_seed0",
@@ -283,7 +284,7 @@ def test_the_binding_consumers_refuse_a_lock_on_an_earlier_round(tmp_path):
                            out=str(tmp_path / "x.json"), rules=True)
     bad, _ = o.problems(a, entry, tmp_path)
     assert any("ran after it" in p for p in bad)
-    bad, _ = o.problems(a, _entry("r2"), tmp_path)
+    bad, _ = o.problems(a, _entry("r2b"), tmp_path)
     assert not any("ran after it" in p or "never run" in p for p in bad)
 
 
@@ -297,10 +298,12 @@ def _raw_repo(root: Path, lock_round: str | None, main_init=None, raw_init=None)
     main = yaml.safe_load((ROOT / "configs" / "cell_scheduler_ppo.yaml").read_text())
     raw = yaml.safe_load((ROOT / "configs" / "cell_scheduler_raw_ppo.yaml").read_text())
     (cfgs / "cell_scheduler_ppo_r1.yaml").write_text(yaml.safe_dump(main))
-    (cfgs / "cell_scheduler_ppo_r2.yaml").write_text(yaml.safe_dump(
-        {**main, "init_from": main_init} if main_init else main))
-    (cfgs / "cell_scheduler_raw_ppo_r2.yaml").write_text(yaml.safe_dump(
-        {**raw, "init_from": raw_init} if raw_init else raw))
+    # (round 2b's own keys: scheduler_round_check.PINNED)
+    own = {"init_checkpoint": "final", "ppo": {**main["ppo"], "learning_rate_final": 1.0e-6}}
+    (cfgs / "cell_scheduler_ppo_r2b.yaml").write_text(yaml.safe_dump(
+        {**main, **own, **({"init_from": main_init} if main_init else {})}))
+    (cfgs / "cell_scheduler_raw_ppo_r2b.yaml").write_text(yaml.safe_dump(
+        {**raw, **own, **({"init_from": raw_init} if raw_init else {})}))
     if lock_round is not None:
         (cfgs / "scheduler_locks.yaml").write_text(yaml.safe_dump(
             {"scheduler": {"run": f"runs/cell_scheduler_{lock_round}_seed{{seed}}@final"}}))
@@ -310,15 +313,15 @@ def _raw_repo(root: Path, lock_round: str | None, main_init=None, raw_init=None)
 
 def test_the_raw_ablation_needs_the_lock_and_its_round(tmp_path):
     rc = script("scheduler_round_check")
-    assert "no scheduler lock" in rc.lock_round_problems("r2", tmp_path)[0]
+    assert "no scheduler lock" in rc.lock_round_problems("r2b", tmp_path)[0]
     (tmp_path / "configs").mkdir()
     (tmp_path / "configs" / "scheduler_locks.yaml").write_text("{}\n")
-    assert "no scheduler lock" in rc.lock_round_problems("r2", tmp_path)[0]
+    assert "no scheduler lock" in rc.lock_round_problems("r2b", tmp_path)[0]
     (tmp_path / "configs" / "scheduler_locks.yaml").write_text(yaml.safe_dump(
-        {"scheduler": {"run": "runs/cell_scheduler_r2_seed{seed}@final"}}))
-    assert rc.lock_round_problems("r2", tmp_path) == []
+        {"scheduler": {"run": "runs/cell_scheduler_r2b_seed{seed}@final"}}))
+    assert rc.lock_round_problems("r2b", tmp_path) == []
     got = rc.lock_round_problems("r1", tmp_path)
-    assert len(got) == 1 and "not the scheduler lock's round ('r2'" in got[0]
+    assert len(got) == 1 and "not the scheduler lock's round ('r2b'" in got[0]
     # the repository's own: no entry refuses every round; from the lock on, every other round
     locked = lk.load_entry()
     for r in rc.ROUNDS:
@@ -334,12 +337,12 @@ def test_the_raw_ablation_of_a_warm_started_round_trains_from_scratch(tmp_path):
     (its init_from is refused), needs no development reading (the previous-round rule is the
     rounds'), and its budget difference is the note to disclose."""
     rc = script("scheduler_round_check")
-    _raw_repo(tmp_path, "r2", main_init="runs/cell_scheduler_r1_seed{seed}")
-    got = rc.raw_problems("r2", 5_000_000, tmp_path, build=False)
+    _raw_repo(tmp_path, "r2b", main_init="runs/cell_scheduler_r1_seed{seed}")
+    got = rc.raw_problems("r2b", 5_000_000, tmp_path, build=False)
     assert not any("init_from" in p or "differs from" in p or "scheduler lock" in p
                    or "development reading" in p for p in got), got
-    note = rc.raw_budget_note("r2", tmp_path)
-    assert note.startswith("DISCLOSE") and "r2 <- r1" in note and "10,000,000" in note
+    note = rc.raw_budget_note("r2b", tmp_path)
+    assert note.startswith("DISCLOSE") and "r2b <- r1" in note and "10,000,000" in note
     assert "5,000,000 from scratch" in note
     assert rc.raw_budget_note("r1", tmp_path) == ""
     raw_sh = (ROOT / "scripts" / "train_scheduler_raw_v43.sh").read_text()
@@ -349,9 +352,9 @@ def test_the_raw_ablation_of_a_warm_started_round_trains_from_scratch(tmp_path):
 def test_the_raw_ablation_refuses_a_warm_start_and_another_round(tmp_path):
     rc = script("scheduler_round_check")
     _raw_repo(tmp_path, "r1", raw_init="runs/cell_scheduler_raw_r1_seed{seed}")
-    got = "\n".join(rc.raw_problems("r2", 5_000_000, tmp_path, build=False))
+    got = "\n".join(rc.raw_problems("r2b", 5_000_000, tmp_path, build=False))
     assert "trains from scratch" in got
-    assert "round r2 is not the scheduler lock's round ('r1'" in got
+    assert "round r2b is not the scheduler lock's round ('r1'" in got
 
 
 # --- 4. the video's development shift ------------------------------------------------------------

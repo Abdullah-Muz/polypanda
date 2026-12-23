@@ -52,7 +52,7 @@ OUT = Path("results/v4/v43_cell")
 def scheduler_record(run_dir: str, entry: dict | None, seed: int) -> dict:
     from polypanda.scheduling import v43_lock as lk
     from polypanda.scheduling.v43_eval import policy_record
-    rec = policy_record(f"run:{run_dir}@final")
+    rec = policy_record(f"run:{run_dir}@{lk.judged_checkpoint_of(run_dir)}")
     rec["locked"] = bool(entry is not None and not lk.entry_problems(entry)
                          and not lk.last_round_problems(entry)
                          and not lk.policy_problems(entry, seed, run_dir))
@@ -134,7 +134,7 @@ def plan(args, p: argparse.ArgumentParser, entry: dict | None):
     for s in args.seeds:
         kw = vc.run_kwargs(cell, args.n, s, "svf", visit)
         if sched == "policy":
-            kw.update(scheduler="policy", policy=f"run:{run_dir}@final")
+            kw.update(scheduler="policy", policy=f"run:{run_dir}@{srec['checkpoint']}")
         if args.max_time is not None:
             kw["max_time"] = args.max_time
         jobs.append(kw)
@@ -172,7 +172,7 @@ def main(argv=None) -> None:
         print(f"   {slot:9s} {rec['actor']}{lock}")
     if srec:
         which = "the lock" if srec["locked"] else "NOT the lock"
-        print(f"   scheduler {srec['run']}@final ({which}, {srec['model_sha256']} "
+        print(f"   scheduler {srec['run']}@{srec['checkpoint']} ({which}, {srec['model_sha256']} "
               f"{srec['vecnormalize_sha256']})")
     if args.dry_run:
         print("dry run: every check passed; nothing run")

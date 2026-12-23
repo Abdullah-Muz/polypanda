@@ -125,7 +125,7 @@ def _git(root: Path, *args):
 def test_the_round_checks(tmp_path):
     rc = script("scheduler_round_check")
     assert rc.round_problems("r4", 5_000_000, tmp_path) == [
-        "round 'r4': at most three rounds, ('r1', 'r2', 'r3') (section 4.5)"]
+        "round 'r4': at most three rounds, ('r1', 'r2b', 'r3') (section 4.5)"]
     assert rc.training_cells()[:7] == list(ev.EVAL_CELLS)
     _git(tmp_path, "init", "-q")
     (tmp_path / "configs").mkdir()
@@ -227,7 +227,7 @@ def test_the_raw_ablation_checks(tmp_path):
     without the v4.2 cell lock its env does not build."""
     rc = script("scheduler_round_check")
     assert rc.raw_problems("r4", 5_000_000, tmp_path) == [
-        "round 'r4': at most three rounds, ('r1', 'r2', 'r3') (section 4.5)"]
+        "round 'r4': at most three rounds, ('r1', 'r2b', 'r3') (section 4.5)"]
     _git(tmp_path, "init", "-q")
     cfgs = tmp_path / "configs"
     cfgs.mkdir()

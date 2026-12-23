@@ -90,6 +90,7 @@ PHYSICS_SHIFTS = [3001, 3002, 3003, 3004, 3005, 3006]
 PHYSICS_MODULES = 30
 ARCHIVE_NAME = "polypanda-models-v4.3.tar.gz"
 RUN_FILES = ("final_model.zip", "final_vecnormalize.pkl")    # training/runner.py's names
+AVERAGED_FILES = ("averaged_model.zip", "averaged_vecnormalize.pkl")   # training/averaging.py's
 RAW_SEED = 0                                 # scripts/train_scheduler_raw_v43.sh's one seed
 SCENARIO = {"s45": "S-45", "v43": "S-v43 (5 %)", "v43_ff02": "S-v43 at 2 %",
             "v43_ff10": "S-v43 at 10 %"}
@@ -955,7 +956,7 @@ def _card_archive(ctx, text, pos):
         raise Unavailable("needs --archive or --archive-list to confirm the run directories "
                           "are in the archive")
     head = [ln for ln in text[:pos].splitlines() if ln.startswith("## ")][-1]
-    m = re.search(r"\(`(cell_scheduler_(r\d+))_seed\{0,1,2\}`\)", head)
+    m = re.search(r"\(`(cell_scheduler_(r\d+[a-z]?))_seed\{0,1,2\}`\)", head)
     if not m:
         raise Unavailable(f"no run name in the card's heading {head!r} (fill it first: "
                           "--model-report)")
@@ -964,8 +965,11 @@ def _card_archive(ctx, text, pos):
     # checkpoint and normalization; no intermediate checkpoint
     members = {x.rstrip("/") for x in ctx.archive["members"]}
     raw = f"cell_scheduler_raw_{m.group(2)}_seed{RAW_SEED}"
+    from polypanda.scheduling.v43_lock import AVERAGED, judged_checkpoint
+    averaged = judged_checkpoint(m.group(2)) == AVERAGED
+    what = "averaged policy" if averaged else "final checkpoint"
     need = [f"runs/{n}/{f}" for n in (*(f"{m.group(1)}_seed{s}" for s in range(3)), raw)
-            for f in RUN_FILES]
+            for f in (AVERAGED_FILES if averaged else RUN_FILES)]
     absent = [x for x in need if x not in members]
     if absent:
         raise Unavailable(f"not in the archive: {', '.join(absent)}")
@@ -974,7 +978,7 @@ def _card_archive(ctx, text, pos):
         raise Unavailable(f"intermediate checkpoints in the archive (none ship): {inter[0]}"
                           + (f" and {len(inter) - 1} more" if len(inter) > 1 else ""))
     return (f"Its run directories, `{m.group(1)}_seed{{0,1,2}}`, and the raw-observation "
-            f"ablation's, `{raw}`, each with its final checkpoint and normalization, are in "
+            f"ablation's, `{raw}`, each with its {what} and normalization, are in "
             f"the v4.3 model archive `{ARCHIVE_NAME}` ({ctx.archive['bytes'] / 1e6:.1f} MB, "
             f"sha256 `{ctx.archive['sha256']}`; `scripts/package_models.py --tag v4.3`).")
 

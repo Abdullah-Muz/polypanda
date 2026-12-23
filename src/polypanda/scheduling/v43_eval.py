@@ -695,7 +695,7 @@ def dump(path: str | Path, data: dict) -> None:
 
 def policy_record(run_spec: str) -> dict:
     """A trained scheduler run "run:<dir>@<which>" as recorded: its checkpoint's sha256
-    prefixes (model, normalization) and task."""
+    prefixes (model, normalization) and task, and an averaged policy's sources."""
     import yaml
     path, _, which = run_spec[len("run:"):].partition("@")
     which = which or "final"
@@ -705,4 +705,5 @@ def policy_record(run_spec: str) -> dict:
             "observation_schema": meta.get("observation_schema"),
             "model_sha256": sha16(run_dir / meta["checkpoints"][which]),
             "vecnormalize_sha256": sha16(run_dir / meta["normalization"][which]),
-            "git": meta.get("git")}
+            "git": meta.get("git"),
+            **({"averaged": meta["averaged"]} if which == "averaged" else {})}

@@ -1,12 +1,17 @@
 """v4.3 phase 3: the checks a scheduler training round must pass before it is launched
 (scripts/train_scheduler_v43.sh runs them; docs/v4_3_plan.md section 4.5; docs/v4_3_tooling.md).
 
-For round R (r1, r2 or r3: at most three rounds), every reason at once:
+For round R (r1, r2b or r3: at most three rounds; r2 was voided on 2026-12-22 without a reading
+and replaced by r2b, and nothing is decided about r3: docs/v4_3_plan.md section 13), every reason
+at once:
 - the round's PPO config `configs/cell_scheduler_ppo_<R>.yaml` exists and is committed; pure PPO
   (algorithm ppo, task cell_scheduler; no warm start except from an earlier round of the
   scheduler itself, never a rule or demonstrations); its total steps the launcher's; its
   validation paired with svf (`eval_paired_svf` >= 1: Figure 6.1's input, decided by the user
   2026-12-11; training/scheduler_eval.py);
+- round 2b's config is round 1's plus the three keys its entry fixes (`PINNED`), and each seed's
+  start is the very file round 1 was judged on: the round-1 run's final checkpoint with the
+  sha256 that seed's round-1 reading recorded;
 - its env config is committed, takes the cells by name from the v4.2 cell lock (no files by
   path, no PLACEHOLDER), names decision 8's cells and every leave-one-out cell the v4.2 cell
   defines (training only, 2026-12-10), and builds (the cell lock lists each cell's visit times,
@@ -15,13 +20,14 @@ For round R (r1, r2 or r3: at most three rounds), every reason at once:
   v4_2_targets.md's header, and no TBD left);
 - the baselines (the bar, decision 4) are committed, a complete binding dev run on the seven
   evaluation cells' Timing files as the cell lock has them now (sha256);
-- round 2 or 3 only if the round before it MISSED on the model's development set (decided by
+- round 2b or 3 only if the round before it MISSED on the model's development set (decided by
   the user on 2026-12-19, before any v4.3 data): its three seeds' development readings
   (`<dev-dir>/dev_cell_scheduler_<R-1>_seed<S>.json`, scripts/evaluate_scheduler_dev.py's, as
   scripts/train_scheduler_v43.sh writes them) all exist, are binding (not smoke, the dev set's
-  digest, the round's final checkpoints), and at least one seed's binding verdict (`hybrid`)
-  is a miss in a judged scenario. A round whose readings are all ties or wins is not followed
-  by another.
+  digest, the round's judged checkpoints: round 1's final ones, round 2b's averaged
+  policies, scheduling/v43_lock.judged_checkpoint), and at least one seed's binding verdict
+  (`hybrid`) is a miss in a judged scenario. A round whose readings are all ties or wins is
+  not followed by another.
 
 With --raw, the raw-observation ablation of round R (decision 5: one seed, no bar;
 scripts/train_scheduler_raw_v43.sh): every check of round R above but the previous-round rule,
@@ -35,7 +41,7 @@ config committed, `visit_features: false`, every other setting round R's env con
 building on the cell lock.
 
   uv run python scripts/scheduler_round_check.py --round r1 --steps 5000000
-  uv run python scripts/scheduler_round_check.py --round r2 --steps 5000000 --dev-dir <logs>
+  uv run python scripts/scheduler_round_check.py --round r2b --steps 5000000 --dev-dir <logs>
   uv run python scripts/scheduler_round_check.py --raw --round r1 --steps 5000000
 Exit 0: every check passed; 1: refused (the reasons printed).
 """
@@ -52,8 +58,19 @@ from pathlib import Path
 
 import yaml
 
+from polypanda.scheduling.v43_lock import (
+    ROUNDS,
+    UNDECIDED_ROUNDS,
+    VOID_ROUNDS,
+    judged_checkpoint,
+    round_of,
+)
+
 ROOT = Path(__file__).resolve().parents[1]
-ROUNDS = ("r1", "r2", "r3")
+# What round 2b's config changes from round 1's, and to what (docs/v4_3_plan.md section 13,
+# "2026-12-22: round 2 replaced"); every other key is round 1's.
+PINNED = {"r2b": {"init_from": "runs/cell_scheduler_r1_seed{seed}", "init_checkpoint": "final",
+                  "ppo.learning_rate_final": 1.0e-6}}
 CELLS = ("fair", "v42_seed0", "v42_seed1", "v42_seed2", "v41style_seed0", "v41style_seed1",
          "v41style_seed2")                       # decision 8: the evaluation cells
 TARGETS = "docs/v4_3_targets.md"
@@ -87,9 +104,10 @@ def dev_reading_problems(d: dict, rnd: str, seed: int) -> list[str]:
                    f"set's {DIGESTS['dev']}")
     pol = d.get("policy") or {}
     want = f"cell_scheduler_{rnd}_seed{seed}"
-    if Path(str(pol.get("run", ""))).name != want or pol.get("checkpoint") != "final":
+    which = judged_checkpoint(rnd)
+    if Path(str(pol.get("run", ""))).name != want or pol.get("checkpoint") != which:
         out.append(f"the policy read is {pol.get('run')!r}@{pol.get('checkpoint')}, not {want}"
-                   "@final")
+                   f"@{which}")
     for v in JUDGED:
         if not (((d.get("judgement") or {}).get(v) or {}).get(JUDGED_UNIT) or {}).get("verdict"):
             out.append(f"no {JUDGED_UNIT} verdict in {v}")
@@ -128,19 +146,63 @@ def previous_round_problems(rnd: str, dev_dir: Path) -> list[str]:
     return []
 
 
+def pinned_problems(rnd: str, cfg: dict, root: Path) -> list[str]:
+    """Round `rnd`'s config against round 1's: only the keys its entry fixes differ (`PINNED`)."""
+    def flat(d: dict) -> dict:
+        ppo = {f"ppo.{k}": v for k, v in (d.get("ppo") or {}).items()}
+        return {**{k: v for k, v in d.items() if k != "ppo"}, **ppo}
+
+    if rnd not in PINNED:
+        return []
+    first = root / "configs/cell_scheduler_ppo_r1.yaml"
+    if not first.exists():
+        return [f"configs/cell_scheduler_ppo_r1.yaml does not exist: round {rnd}'s config is "
+                "checked against it"]
+    want = {**flat(yaml.safe_load(first.read_text()) or {}), **PINNED[rnd]}
+    got = flat(cfg)
+    return [f"configs/cell_scheduler_ppo_{rnd}.yaml: {k} is {got.get(k)!r}, not "
+            f"{want.get(k)!r} (docs/v4_3_plan.md section 13, 2026-12-22: round 1's settings "
+            f"plus {sorted(PINNED[rnd])})"
+            for k in sorted(set(want) | set(got)) if want.get(k) != got.get(k)]
+
+
+def start_problems(rnd: str, dev_dir: Path, root: Path) -> list[str]:
+    """Round `rnd`'s start: each seed's round-1 final checkpoint, the file its round-1 reading
+    played (sha256 of the model and the normalization)."""
+    from polypanda.scheduling.v43_eval import sha16
+    if rnd not in PINNED:
+        return []
+    out = []
+    for s in SEEDS:
+        run = root / PINNED[rnd]["init_from"].format(seed=s)
+        try:
+            pol = json.loads((Path(dev_dir) / f"dev_cell_scheduler_r1_seed{s}.json").read_text()
+                             )["policy"]
+            want = [pol["model_sha256"], pol["vecnormalize_sha256"]]
+            got = [sha16(run / f) for f in ("final_model.zip", "final_vecnormalize.pkl")]
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            out.append(f"seed {s}'s start {run}@final cannot be checked against its round-1 "
+                       f"reading ({type(exc).__name__}: {exc})")
+            continue
+        if got != want:
+            out.append(f"seed {s}'s start {run}@final {got} is not the checkpoint round 1 was "
+                       f"read on {want}")
+    return out
+
+
 def lock_round_problems(rnd: str, root: Path) -> list[str]:
     """The raw ablation runs against the locked round (decided by the user on 2026-12-11; the
     guard 2026-12-19): the scheduler lock exists and its `run` names round `rnd`."""
-    from polypanda.scheduling import v43_lock as lk
+    from polypanda.scheduling.v43_lock import load_entry
     p = root / LOCK
     try:
-        entry = lk.load_entry(p) if p.exists() else None
+        entry = load_entry(p) if p.exists() else None
     except (OSError, ValueError, yaml.YAMLError) as exc:
         return [f"{LOCK} cannot be read ({exc}): the raw ablation runs against the locked round"]
     if entry is None:
         return [f"no scheduler lock in {LOCK}: the raw ablation runs only against the locked "
                 "round, after the lock"]
-    locked = lk.round_of(entry)
+    locked = round_of(entry)
     if locked != rnd:
         return [f"round {rnd} is not the scheduler lock's round ({locked!r}, run "
                 f"{entry.get('run')!r}): the raw ablation runs against the locked round"]
@@ -182,9 +244,17 @@ def round_problems(rnd: str, steps: int, root: Path = ROOT, build: bool = True,
                    dev_dir: Path | None = None, arming: bool = True) -> list[str]:
     """Every reason round `rnd` may not launch (the module doc). `arming`: with the rule that
     round n+1 needs round n's development miss (the ablation's check of round R skips it)."""
+    if rnd in VOID_ROUNDS:
+        return [f"round {rnd!r} was voided on 2026-12-22 without a reading and replaced by r2b "
+                "(docs/v4_3_plan.md section 13): it is never run again"]
     if rnd not in ROUNDS:
         return [f"round {rnd!r}: at most three rounds, {ROUNDS} (section 4.5)"]
-    out = previous_round_problems(rnd, DEV_DIR if dev_dir is None else dev_dir) if arming \
+    if rnd in UNDECIDED_ROUNDS:
+        return [f"round {rnd!r}: nothing is decided about it: it needs its own dated entry in "
+                "docs/v4_3_plan.md section 13 before it trains (2026-12-22), and that entry's "
+                "settings in scheduling/v43_lock and here"]
+    dev_dir = DEV_DIR if dev_dir is None else dev_dir
+    out = previous_round_problems(rnd, dev_dir) + start_problems(rnd, dev_dir, root) if arming \
         else []
     cfg_path = f"configs/cell_scheduler_ppo_{rnd}.yaml"
     bad = committed_problems(cfg_path, root)
@@ -199,6 +269,7 @@ def round_problems(rnd: str, steps: int, root: Path = ROOT, build: bool = True,
     if cfg.get("total_timesteps") != steps:
         out.append(f"{cfg_path}: {cfg.get('total_timesteps')} steps, the launcher's {steps}")
     out += paired_problems(cfg, cfg_path)
+    out += pinned_problems(rnd, cfg, root)
     init = cfg.get("init_from")
     if init is not None and "cell_scheduler_r" not in str(init):
         out.append(f"{cfg_path}: init_from {init!r}: only an earlier round of the scheduler "
@@ -336,7 +407,7 @@ def raw_budget_note(rnd: str, root: Path = ROOT) -> str:
         cfg = cfg_of(cur)
         chain.append(cur)
         total += int(cfg.get("total_timesteps") or 0)
-        m = re.search(r"cell_scheduler_(r\d+)_seed", str(cfg.get("init_from") or ""))
+        m = re.search(r"cell_scheduler_(r\d+[a-z]?)_seed", str(cfg.get("init_from") or ""))
         cur = m.group(1) if m else None
     own = int(first.get("total_timesteps") or 0)
     return (f"DISCLOSE: the locked round {rnd} warm-started ({' <- '.join(chain)}): its policy "

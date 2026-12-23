@@ -136,7 +136,8 @@ class PolicyScheduler:
 
 
 def load_policy(spec: str) -> tuple[Callable[[np.ndarray, np.ndarray], int], bool, str]:
-    """A trained scheduler run "run:<dir>[@final|@best]" as (predict, visit_features, name):
+    """A trained scheduler run "run:<dir>[@final|@best|@averaged]" as (predict, visit_features,
+    name) (averaged: training/averaging.py, loaded like any checkpoint):
     its model and observation normalization, deterministic. The run's task must be
     cell_scheduler (with the expected visit times) or cell_scheduler_raw (without)."""
     import yaml
@@ -144,7 +145,7 @@ def load_policy(spec: str) -> tuple[Callable[[np.ndarray, np.ndarray], int], boo
     from stable_baselines3.common.vec_env import VecNormalize
 
     if not spec.startswith("run:"):
-        raise ValueError(f"a policy run is \"run:<dir>[@final|@best]\", not {spec!r}")
+        raise ValueError(f"a policy run is \"run:<dir>[@final|@best|@averaged]\", not {spec!r}")
     path, _, which = spec[4:].partition("@")
     which = which or "final"
     run = Path(path)

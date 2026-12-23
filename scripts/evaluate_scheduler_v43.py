@@ -6,7 +6,7 @@ them:
 - `--rules`: every rule, svf without one tester, and (final set only) the 8- and 32-future
   look-aheads and the offline best on their subsets (configs/v43_baselines.yaml: the first N of
   each length, the plan's 100 by default; judged scenarios), on every cell of the lock;
-- `--policy-seed S`: the locked scheduler of training seed S (its final checkpoint,
+- `--policy-seed S`: the locked scheduler of training seed S (its judged checkpoint,
   deterministic), on every cell of the lock.
 
 The final set (2,000 shifts of 30 and of 40 modules) runs S-45 and S-v43 at 5 % (judged) and
@@ -95,7 +95,7 @@ def problems(a, entry: dict | None, root: Path = ROOT) -> tuple[list[str], dict]
         out.append(f"the cells' Timing files: {exc}")
     if a.policy_seed is not None:
         path, which = lk.run_of(entry, a.policy_seed)
-        got["run"] = a.policy or str(root / path)
+        got["run"], got["which"] = a.policy or str(root / path), which
         out += lk.policy_problems(entry, a.policy_seed, got["run"], root)
     out += [f"not a clean tree: {x}" for x in ev.tree_problems(root)]
     if Path(a.out).exists():
@@ -130,7 +130,7 @@ def main(argv=None) -> None:
         what = "the rules" + ("" if stretch else " and the searches")
         record = None
     else:
-        spec = f"run:{got['run']}@final"
+        spec = f"run:{got['run']}@{got['which']}"
         players = ["policy:" + spec]
         what = f"the locked scheduler of seed {a.policy_seed} ({spec})"
         record = ev.policy_record(spec)
