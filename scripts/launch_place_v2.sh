@@ -107,6 +107,17 @@ MODE=""; DRY=0; NICE=10; ATONCE=2; OVERRIDE=0; JOBPAT=(); RND=1; RERUN=""
 # kept free, two trainings at once at most, as v4.2's launchers.
 PER_RUN_MB=3584; RESERVE_MB=3072; MAX_TRAININGS=2
 gb() { awk -v m="$1" 'BEGIN {printf "%.1f", m / 1024}'; }
+other_launches() {   # $1 this launch's pid; a `ps -eo pid=,ppid=,args=` listing on stdin: the other
+                     # launches of this script in it. This launch is its whole family: the shell
+                     # that called it, and its own pipelines' subshells, which until they exec
+                     # carry its command line under a pid and a parent that are not $1
+  awk -v me="$1" '{ parent[$1] = $2; pid[NR] = $1; line[NR] = $0 }
+    END { for (p = me; p > 1 && !(p in above); p = parent[p]) above[p] = 1
+          for (i = 1; i <= NR; i++) {
+            if (line[i] !~ /launch_place_v2\.sh (pilot|seeds|rerun)( |$)/ || pid[i] in above) continue
+            n = 0; for (p = pid[i]; p > 1 && p != me && n < 64; p = parent[p]) n++
+            if (p != me) print line[i] } }'
+}
 PILOT_SEED=0; SEEDS="0 1 2"
 PREREG=docs/v4_4_preregistration.md; PREREG_DRAFT=docs/v4_4_preregistration_DRAFT.md
 PROBES=scripts/run_place_v2_pilot_probes.py
@@ -325,7 +336,7 @@ if [ "$MODE" = rerun ]; then   # section 0: a crashed training rerun from scratc
     [ -e "$OLDLOG" ] && bad "$OLDLOG exists: the earlier log is never overwritten" \
       || ok "its log $HERE/$RERUN.log kept: moved aside to $OLDLOG at the launch"
   fi
-  others=$(ps -eo pid=,ppid=,args= | awk -v me=$$ '$1 != me && $2 != me && $0 ~ /launch_place_v2\.sh (pilot|seeds|rerun)( |$)/' | grep -v ' awk ' | head -2)
+  others=$(ps -eo pid=,ppid=,args= | other_launches $$ | head -2)
   [ -z "$others" ] && ok "no launch of place v2 running" || bad "a place v2 launch is running: $(echo "$others" | tr '\n' ';' | cut -c1-200)"
 else
   [ -e "$STARTED" ] && bad "already launched once: $STARTED ($(head -1 "$STARTED"))" || ok "$MODE not launched before"
