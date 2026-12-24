@@ -517,3 +517,12 @@ Until this entry, round 2's change was pre-registered nowhere: section 4.5, the 
    In S-v43 no cell fails for any seed. In S-45 the cells `fair`, `v42_seed2`, `v41style_seed0` and `v41style_seed2` fail for every seed; `v42_seed0` also fails for seed 1 and `v42_seed1` for seed 2.
 2. **The rounds end here.** One round remained (the entry above, item 7). It is not used: a full pass was judged unlikely, and U12 would lock it even if it lost the S-v43 ties. This was decided with these readings known.
 3. **What is locked:** round 2b's averaged policies, as the last round run (U12). The S-45 miss is reported as a miss.
+
+### 2026-12-24: the ablation's config, and three small rules for the final tests
+
+*Decided by the user on 2026-12-24, after the scheduler lock and before the physics development shifts. No target, bar, set or seed changes.*
+
+- **The raw-observation ablation** of the locked round 2b trains on `configs/cell_scheduler_raw_ppo_r2b.yaml`: 5 M steps from scratch, where the locked policies trained 10 M. The difference is disclosed beside its reading. It has no bar.
+- **If the ablation crashes,** it is restarted once from scratch, as a round's seed is.
+- **Memory:** the physics shifts run under their launcher's own floor, 2 GB a shift plus 3 GB free.
+- **`9211614`** (v4.3's table moved to `docs/v4_3_summary.md`) is merged after the physics final shifts, so the tested code does not change.
