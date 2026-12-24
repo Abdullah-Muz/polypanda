@@ -550,3 +550,18 @@ Until this entry, round 2's change was pre-registered nowhere: section 4.5, the 
    - **The wiring works:** 240 decisions, none invalid, 1 outside the training range (seed 1, tester B's expected visit times). No escapes. One module was not tested.
    - **Seed 2's shift 100** lost 7 modules, all to the v4.2 insertion skill not releasing (6 at tester C, 1 at tester A) and jamming in the nest. The same weakness is in v4.2's development shifts (12 of 118 for seed 2). Seven in one shift is more than any seed 2 shift there (at most 5). Nothing was changed for it.
    - The gap check C6 has no development reading: the svf cells were not run on these seeds.
+
+### 2026-12-24: the final set's reading, as it came
+
+*The one-shot, run once at `35dd224` after the lock (`results/v4/v43_final/`, `scheduler_final_v1`, 4,000 shifts a cell). Written before the stretch set and the physics final shifts. Nothing is retrained or rerun.*
+
+| Seed | S-45, pooled | S-45 verdict | S-v43 at 5 %, pooled | S-v43 verdict |
+|---|---|---|---|---|
+| 0 | -0.47 % [-0.49, -0.44] | **miss** | -0.14 % [-0.16, -0.13] | **tie** |
+| 1 | -0.32 % [-0.34, -0.29] | **miss** | -0.15 % [-0.17, -0.13] | **miss** |
+| 2 | -0.34 % [-0.36, -0.31] | **miss** | -0.13 % [-0.15, -0.12] | **tie** |
+
+- **S-v43, seed 1** misses in one cell of seven, `v42_seed1`, on S1's sign clause: 2,078 of its 3,631 differing shifts are worse (57.2 %, p = 0.004 against the 55 % margin). Its mean, -0.24 % [-0.30, -0.19], is inside the -0.5 % margin. On the development set all three seeds tied, so this was not expected. It is reported as a miss.
+- **S-45** fails in `fair`, `v42_seed2`, `v41style_seed0` and `v41style_seed2` for every seed, and also in `v42_seed0` (seed 1) and `v42_seed1` (seed 2), as on the development set.
+- **S3** (skipped retests) holds in every cell. No seed meets S2 in either scenario, so there is no win.
+- **Decision 3's gate is not met** (tie, miss, tie; +1 % needed for every seed): the v4.3 tester change stays in the model only.
