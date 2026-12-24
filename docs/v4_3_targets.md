@@ -196,6 +196,12 @@ The plan judges "per seed and judged scenario", with the bar per cell, but does 
 
 Written once, after the rounds, in `configs/scheduler_locks.yaml` (the form is there): the locked run per seed with the sha256 of its final checkpoint's model and normalization; the seven evaluation cells' Timing sha256 and the training-only cells'; the baselines file (the bar) and its sha256; the held-out sets' digests; the judged unit (section 5.3). The model's final and stretch sets, the physics development shifts and the physics final shifts each refuse to run without it, or on any mismatch.
 
+#### The scheduler lock (2026-12-23, approved by the user)
+
+- **Locked:** `runs/cell_scheduler_r2b_seed{0,1,2}@averaged`, the last round run (U12), in `configs/scheduler_locks.yaml`. Judged unit: hybrid.
+- **What was known:** the development readings of rounds 1 and 2b. Round 2b ties the bar in S-v43 for all three seeds and misses in S-45 for all three ([v4_3_round2b_readings.md](v4_3_round2b_readings.md)). A third round was allowed and is not used ([v4_3_plan.md](v4_3_plan.md) section 13).
+- **What was not known:** anything from the final set, the stretch set or v4.3's physics final shifts. None has been run.
+
 ## 8. Not targets
 
 - The stretch set (reported, no bar), S-v43 at 2 % and 10 %, the raw-observation ablation, the scheduler in the fair scripted cell (not run, decision 11).

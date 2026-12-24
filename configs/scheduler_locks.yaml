@@ -2,10 +2,9 @@
 # docs/v4_3_tooling.md). Written once, at the scheduler lock, after the rounds and before the
 # model's final set, the physics development shifts and the physics final shifts.
 #
-# NO ENTRY YET: the scheduler is not trained (training waits for the v4.2 cell lock). Until the
-# entry below is written, the one-shot evaluator (scripts/evaluate_scheduler_v43.py) and the
-# v4.3 physics final shifts (scripts/run_v43_cell.py --final-shift, scripts/final_cell_v43.sh)
-# refuse to run.
+# Locked on 2026-12-23: round 2b's averaged policies. Without the entry below, the one-shot
+# evaluator (scripts/evaluate_scheduler_v43.py) and the v4.3 physics final shifts
+# (scripts/run_v43_cell.py --final-shift, scripts/final_cell_v43.sh) refuse to run.
 #
 # Why a file of its own, not an entry in configs/cell_locks.yaml: every top-level key there is a
 # motion skill's slot (evaluation/test_cell.LOCK_TABLE; `--learned S` runs every skill locked for
@@ -47,4 +46,19 @@
 #   # "pooled" (each judged scenario over every cell and both lengths) are always reported too.
 #   # scheduling/v43_lock refuses another value.
 #   judged_unit: hybrid
-{}
+scheduler:
+  run: runs/cell_scheduler_r2b_seed{seed}@averaged
+  doc: 'docs/v4_3_targets.md, #### The scheduler lock (2026-12-23, approved by the user)'
+  task: cell_scheduler
+  observation_schema: cell-schedule-v1-78d
+  seeds:
+    0: [8460777de9f25dc0, d24560f4e934af71]
+    1: [7a2b8c469f279dc4, 9bb3c01efaa14e88]
+    2: [a21a1acae66a652a, 0d6d0f482e407942]
+  timings: {fair: 23c3feefc5c8f76e, v42_seed0: e919369801fbbbd7, v42_seed1: 40703f612fc16197, v42_seed2: d5dcb990bc89efd6,
+    v41style_seed0: 9975f7e252c8741b, v41style_seed1: a92b96f79f27a5b4, v41style_seed2: 9f89e62a5b5cc0e4}
+  training_timings: {loo_pick_seed0: 92df6b2e2f262aa2, loo_pick_seed1: 7d6e63caa4eaeb77, loo_pick_seed2: 58ba1933632d78f7,
+    loo_place_seed0: c71bbc14de230bee, loo_place_seed1: f7903ef2eb38c7cb, loo_place_seed2: 651d47927f39f63f}
+  baselines: {file: results/v4/v43_baselines/dev.json, sha256: 7e47e432521ad87f}
+  sets: {final: f994d06b39d1, stretch: ca9e64dde066}
+  judged_unit: hybrid

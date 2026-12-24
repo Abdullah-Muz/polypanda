@@ -501,3 +501,19 @@ Until this entry, round 2's change was pre-registered nowhere: section 4.5, the 
    - Every report of round 2b says that it was chosen after round 1's readings.
 7. **Round 3: one round then remains, and nothing is decided about it.** The entry above fixed a trigger and a change for it (invalid choices; MaskablePPO). Neither carries over. **Any round 3 needs its own dated entry before it trains**, saying what it changes, what it is judged on and what was known. `scripts/scheduler_round_check.py` refuses round 3 until such an entry changes it. If round 2b does not miss, there is no round 3 (U12).
 8. **A crashed seed.** A seed whose training stops before it finishes (killed, or the machine down) starts again **from scratch**, meaning from its round-1 final checkpoint at step 0, with the same seed, config and code. It is never continued part way. `scripts/train_scheduler_v43.sh --round r2b --resume-seed <S>` does this: it refuses changed code or configs and a seed that is still running or complete, keeps the partial run under `runs/_crashed/`, and logs the restart in `chain.log` and `r2b.restarts`. A seed whose training finished is never trained again; only its missing averaging or readings are done. A crash is a failure to finish, never a disappointing reading. The number of restarts is reported.
+
+### 2026-12-23: round 2b's readings, and the end of the rounds (decided by the user after those readings)
+
+*Added 2026-12-23, after round 2b's development readings and before the scheduler lock. No target, bar, margin, set or seed changes.*
+
+1. **The readings: round 2b missed.** All three are binding, on the averaged policies, with no restart. Every cell is in [v4_3_round2b_readings.md](v4_3_round2b_readings.md).
+
+   | Seed | S-45, pooled against the bar | S-v43 at 5 % |
+   |---|---|---|
+   | 0 | miss, -0.47 % [-0.52, -0.41] | tie, -0.16 % [-0.20, -0.13] |
+   | 1 | miss, -0.33 % [-0.38, -0.28] | tie, -0.16 % [-0.20, -0.13] |
+   | 2 | miss, -0.33 % [-0.38, -0.27] | tie, -0.12 % [-0.16, -0.09] |
+
+   In S-v43 no cell fails for any seed. In S-45 the cells `fair`, `v42_seed2`, `v41style_seed0` and `v41style_seed2` fail for every seed; `v42_seed0` also fails for seed 1 and `v42_seed1` for seed 2.
+2. **The rounds end here.** One round remained (the entry above, item 7). It is not used: a full pass was judged unlikely, and U12 would lock it even if it lost the S-v43 ties. This was decided with these readings known.
+3. **What is locked:** round 2b's averaged policies, as the last round run (U12). The S-45 miss is reported as a miss.
