@@ -77,12 +77,14 @@ No entry yet (`{}`). Its own file because every key of `configs/cell_locks.yaml`
 ## 7. The one-shot: `scripts/evaluate_scheduler_v43.py` and `scripts/scheduler_v43_report.py`
 
 ```
-uv run python scripts/evaluate_scheduler_v43.py --set final --one-shot --rules --out results/v4/v43_final/rules.json --jobs 4
-uv run python scripts/evaluate_scheduler_v43.py --set final --one-shot --policy-seed 0 --out results/v4/v43_final/seed0.json --jobs 4
+uv run python scripts/evaluate_scheduler_v43.py --set final --one-shot --rules --out results/v4/v43_final/rules_final.json --jobs 4
+uv run python scripts/evaluate_scheduler_v43.py --set final --one-shot --policy-seed 0 --out results/v4/v43_final/seed0_final.json --jobs 4
    (seeds 1, 2 the same)
-uv run python scripts/scheduler_v43_report.py --rules results/v4/v43_final/rules.json \
-    --policy seed0=results/v4/v43_final/seed0.json seed1=... seed2=... --out results/v4/v43_final/report.json
+uv run python scripts/scheduler_v43_report.py --rules results/v4/v43_final/rules_final.json \
+    --policy seed0=results/v4/v43_final/seed0_final.json seed1=... seed2=... --out results/v4/v43_final/report.json
 ```
+The file names are fixed (`docs/v4_3_targets.md` section 10, item 3): the run-once check looks only at the file named in the command.
+
 The rules run once per set (all 18; on the final set also the searches on the 200-shift subset); each locked seed runs once. The report pairs them: per seed and judged scenario S1, S2, S3 and the verdict, pooled and per cell, the binding one the lock's `judged_unit`; S4 (svf, lw, the best rule picked on the final set, the look-aheads, the offline best, per cell and length, choices svf would make, invalid choices, decisions per shift, utilisation, robot waiting; S-v43 at 2 % and 10 %). On the stretch set (`--set stretch`; the rules only, no searches) every number is reported with no bar, each variant read against its base scenario's development bar.
 
 **Refuses** (every reason at once, before any held-out seed is asked for): `--set dev`; no `--one-shot`; no scheduler lock, or a malformed one; the set's file digest not the committed one or the lock's; the cells not the lock's seven, a Timing sha256 not the lock's, or PLACEHOLDER; the lock's baselines missing, changed (sha256), a smoke, incomplete or on other Timing files; a policy not the lock's run for its seed, or whose final model or normalization sha256, task or observation schema is not the lock's; a dirty tree; an existing output (never overwritten). The report refuses runs on different sets, digests, cells, locks or variants, or not the one-shot's.

@@ -210,6 +210,30 @@ Written once, after the rounds, in `configs/scheduler_locks.yaml` (the form is t
 3. Round 1's config committed; the round launched (`scripts/train_scheduler_v43.sh`, armed by the user's go); rounds 2-3 if needed.
 4. The scheduler lock; the model's final set (and stretch) once; the physics development shifts (100-101 per seed); the physics final shifts once; the report.
 
+*Noted 2026-12-23: item 4's order is replaced by section 10, item 4.*
+
+## 10. Rules for the final tests (2026-12-23)
+
+*Decided by the user on 2026-12-23, after this file's approval and before the scheduler lock. No target, bar, margin, set or seed changes.*
+
+**What was known.** Round 1 had missed for all three seeds in both judged scenarios. A diagnosis on development data had read averages of its checkpoints. Its pre-registered successor, round 2, had been voided without a reading after the machine ran out of memory, and then replaced by round 2b (plan section 13). Round 2b was training, and it had no development reading yet. The final and stretch sets had not been opened, and no full v4.3 physics shift had run: only non-binding test fixtures, two modules a shift, on development seeds 100-101 ([v4_3_tooling.md](v4_3_tooling.md)). The crash rule follows the one decided for v4.4 on 2026-12-22.
+
+1. **Crashes.** A crash is a job that ended without its whole output file. A job is one model run (the rules, or one seed) or one physics cell.
+   - A crashed job may be rerun once, alone, with the same command at the same commit, if nobody has seen that job's partial results. Results of jobs that had already finished do not prevent this.
+   - Before the rerun, its log and any cut-off output are kept, renamed with the ending `.crashed1`.
+   - The job, time, commit and cause are written down before the rerun. They are committed here once that phase's runs end, because a commit during a phase stops the tools.
+   - After a second crash, or if the code must change first, nothing is rerun until the user decides.
+   - A launcher that stops between jobs has not crashed. It may be resumed at the same commit.
+2. **Hangs.** A job that a person stops counts as crashed only if one of its workers had died, or none had used CPU for 30 minutes. The evidence is written down. After any other manual stop, the user decides.
+3. **What counts.** Only these outputs are the final tests, each the first complete one:
+   - `results/v4/v43_final/`: `rules_final.json` and `seed0_final.json` to `seed2_final.json`;
+   - `results/v4/v43_stretch/`: the same four names ending in `_stretch.json` (reported, no bar);
+   - `results/v4/v43_cell/final/`: one file for each of the seven cells, seeds 3001-3006.
+
+   These sets are run nowhere else. If one ever is, that is reported with the results.
+4. **Order.** The scheduler lock; the physics development shifts (seeds 100-101); the model's final set; the stretch set, once all four final outputs are complete; the physics final shifts; the report. This is the order decided on 2026-12-19 ([v4_3_plan.md](v4_3_plan.md) section 13), with the stretch set placed. It replaces section 9 item 4, which still had the older order when this file was approved on 2026-12-22. No tool enforces all of it, so it is checked by hand.
+5. **README.** v4.3's results table goes in `docs/v4_3_summary.md`. The README keeps one row, which states the verdict, including a miss, and links there. This replaces the 2026-12-19 decision to give each seed's verdict in the README.
+
 ## Appendix A. The development baselines in full
 
 As `scripts/v43_after_lock.py table` printed them from `dev.json` (2026-12-20); a reading, not a decision. In S-45 every test lasts 45 s, so several rules make the same choices (lw, srt and cyc; imm and bat, with no retests). Each `bar` row is section 4's.
