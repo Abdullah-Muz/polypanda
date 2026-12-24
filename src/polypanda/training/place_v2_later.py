@@ -25,6 +25,10 @@ env's `release_over_pocket` (CellPlaceConfig; None before) set to the sheet's
 tray's interlock could also require the module believed within a few mm of the believed pocket's
 centre in x and y". Its value is pinned at 3.0 mm (E2_RELEASE_OVER_POCKET_MM; section 3, §17 B9,
 decided by the user on 2026-12-19): the sheet must carry exactly that value.
+Or, only under a dated amendment (docs/v4_4_amendment_1.md, 2026-12-24), the bin's waiting cost
+instead of e2 (`change.bin_wait`, the env's training-only `reward.bin_wait`): its value is
+R2_BIN_WAIT, the sheet names the amendment's file, which must be in the repo, and the user's
+approval, dated and naming that value. A sheet with both changes is refused.
 
 **Round 3** (section 3: "round 3's change is committed before it trains"): a placeholder. Its
 sheet names the change's fields (dotted, `env.<CellPlaceConfig field>` or `ppo.<TrainConfig
@@ -68,6 +72,8 @@ E2_FIELD = "release_over_pocket"         # CellPlaceConfig: round 2's change (e2
 # the pocket's 1 mm clearance plus its 1.5 mm chamfer put the wall's flat top at about 2.5-6.5 mm
 # off centre; 3 mm blocks almost all wall-top releases and leaves 0.5 mm for in-hand belief error
 E2_RELEASE_OVER_POCKET_MM = 3.0
+# round 2's change under amendment 1, instead of e2 (reward.bin_wait's value)
+R2_BIN_WAIT = "held"
 PILOT_GATE = "section 3"                 # the round's pilot gate is section 3's own
 HEX40 = re.compile(r"[0-9a-f]{40}")
 HEX64 = re.compile(r"[0-9a-f]{64}")
@@ -187,7 +193,9 @@ def sheet_problems(d: dict, rnd: int) -> list[str]:
     ch = d.get("change") or {}
     if not ch.get("what"):
         bad.append("change.what: the change, in words")
-    if rnd == 2:
+    if rnd == 2 and "bin_wait" in ch:
+        bad += bin_wait_problems(d)
+    elif rnd == 2:
         v = ch.get("release_over_pocket_mm")
         if not _number(v):                 # the final check's M7 (v44-code5): say so
             bad.append(f"change.release_over_pocket_mm {v!r}: not a number (e2's half-width "
@@ -212,6 +220,26 @@ def sheet_problems(d: dict, rnd: int) -> list[str]:
                        "config-only change, the commit that adds its field)")
         if not d.get("approval"):
             bad.append("approval: the user's approval of round 3")
+    return bad
+
+
+def bin_wait_problems(d: dict) -> list[str]:
+    """Round 2's sheet with amendment 1's change, the bin's waiting cost, instead of e2."""
+    ch, bad = d["change"], []
+    if E2_FIELD + "_mm" in ch:
+        bad.append("change: both bin_wait and e2's release_over_pocket_mm: one change per round "
+                   "(section 0)")
+    if ch["bin_wait"] != R2_BIN_WAIT:
+        bad.append(f"change.bin_wait {ch['bin_wait']!r}: not the amendment's {R2_BIN_WAIT!r}")
+    if not ch.get("why"):
+        bad.append("change.why: what in round 1 the change answers (its failure kinds)")
+    if not re.fullmatch(r"docs/[\w.-]+\.md", str(ch.get("amendment"))):
+        bad.append("change.amendment: the dated amendment's file (docs/*.md): section 0 names e2 "
+                   "as round 2's change, so another one needs an amendment")
+    ok = str(d.get("approval") or "")
+    if not re.search(r"\b\d{4}-\d{2}-\d{2}\b", ok) or f"'{R2_BIN_WAIT}'" not in ok:
+        bad.append(f"approval: the user's approval of the amendment, dated and naming "
+                   f"'{R2_BIN_WAIT}'")
     return bad
 
 
@@ -250,7 +278,10 @@ def known_fields(kind: str) -> set[str]:
 
 
 def env_expected_r2(base_env, ch: dict):
-    """Round 2's env from round 1's (`base_env`, CellPlaceConfig) and its sheet's change (e2)."""
+    """Round 2's env from round 1's (`base_env`, CellPlaceConfig) and its sheet's change (e2, or
+    amendment 1's: the bin's waiting cost)."""
+    if "bin_wait" in ch:
+        return replace(base_env, reward=replace(base_env.reward, bin_wait=str(ch["bin_wait"])))
     return replace(base_env, **{E2_FIELD: round(float(ch["release_over_pocket_mm"]) / 1000.0, 6)})
 
 
@@ -269,7 +300,8 @@ def env_problems(env, base_env, d: dict, rnd: int) -> list[str]:
             bad.append(f"round 1's env already has the interlock over the pocket ({E2_FIELD})")
         dd = diff(env, env_expected_r2(base_env, d["change"]))
         if dd:
-            bad.append(f"{rel} is not round 1's env with the sheet's interlock over the pocket "
+            what = "bin_wait" if "bin_wait" in d["change"] else "interlock over the pocket"
+            bad.append(f"{rel} is not round 1's env with the sheet's {what} "
                        f"(differs in {dd[:6]})")
         return bad
     fields = _fields(d, "env")
@@ -380,6 +412,9 @@ def repo_problems(repo, rnd: int, ledger_state: dict | None = None) -> list[str]
     for k in ("ppo", "pilot"):
         if cfg[k] is not None and base[k] is not None:
             bad += ppo_problems(cfg[k], base[k], d, rnd, k)
+    amendment = d["change"].get("amendment") if rnd == 2 else None
+    if amendment and not (root / amendment).exists():
+        bad.append(f"no {amendment}: the amendment the sheet names is not in the repo")
     if rnd == 3 and env is not None and base_env is not None and all(cfg.values()) \
             and all(base.values()) and not diff(env, base_env) and not any(
             [k for k in diff(cfg[w], base[w]) if k != "env_config"] for w in ("ppo", "pilot")):

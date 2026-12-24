@@ -215,6 +215,17 @@ class PlaceRewardConfig(InsertionRewardConfig):
     action: float = 0.0002
     seated_wait: float = 0.03
     knock: float = 5.0              # once, a neighbour knocked (the episode ends)
+    # Place v2 round 2's one change (docs/v4_4_amendment_1.md): where a FAIL-bin episode pays
+    # `seated_wait`. The bin's "seated" is only "over its footprint", at any height, so a held
+    # module costs from the first step, and carrying it away from the bin stops the cost (round
+    # 1's pilot: every flipped bin start). TRAINING ONLY: for_evaluation puts it back to "over";
+    # the trays' cost is unchanged by it. "over" (the default): as before. "release_ready": only
+    # where the interlock would let go. "held": at every held step, wherever the module is, so
+    # that every place over the bin pays what it paid before and leaving it saves nothing
+    bin_wait: str = "over"
+
+
+BIN_WAITS = ("over", "release_ready", "held")      # PlaceRewardConfig.bin_wait
 
 
 def _action_default() -> InsertionActionConfig:
@@ -289,10 +300,12 @@ class CellPlaceConfig:
 
     def for_evaluation(self) -> CellPlaceConfig:
         """The task as evaluated: no training curriculum (every episode starts at the carry
-        height, aimed), the hand-offs drawn from the pool as it is (no bin_flip_share); the
-        policy's controller kept."""
+        height, aimed), the hand-offs drawn from the pool as it is (no bin_flip_share), the bin's
+        waiting cost as it was (no training-only `reward.bin_wait`); the policy's controller
+        kept."""
         return replace(self, curriculum=replace(self.curriculum, enabled=False),
-                       variation=replace(self.variation, bin_flip_share=None))
+                       variation=replace(self.variation, bin_flip_share=None),
+                       reward=replace(self.reward, bin_wait="over"))
 
 
 def scene_config(cfg: CellPlaceConfig):
@@ -357,6 +370,8 @@ class CellPlaceEnv(InsertionEnv):
         if rop is not None and self.config.action.release_window is None:
             raise ValueError("release_over_pocket needs the release interlock on "
                              "(action.release_window)")
+        if self.config.reward.bin_wait not in BIN_WAITS:
+            raise ValueError(f"reward.bin_wait {self.config.reward.bin_wait!r}: one of {BIN_WAITS}")
         v = self.config.variation
         for t in v.targets:
             if t not in TARGETS:
@@ -857,6 +872,11 @@ class CellPlaceEnv(InsertionEnv):
     def judge(self, a: np.ndarray, released_before: bool) -> tuple[dict, bool, dict | None,
                                                                     dict]:
         terms, terminated, out, now = super().judge(a, released_before)
+        r = self.config.reward
+        if r.bin_wait != "over" and r.seated_wait and self.where == "fail_bin":
+            terms.pop("seated_wait", None)
+            if not now["released"] and (r.bin_wait == "held" or self.release_allowed()):
+                terms["seated_wait"] = -r.seated_wait
         if not terminated and self.neighbours and self.knocked():
             terms["knock"] = -self.config.reward.knock
             terminated = True

@@ -1,0 +1,47 @@
+# v4.4 place v2, round 2's sheet: the bin's waiting cost INSTEAD OF the pre-named e2, under
+# docs/v4_4_amendment_1.md (docs/v4_4_preregistration.md section 0 names e2 for round 2). The check
+# refuses it until round 1 has ended in the ledger and the amendment's file is in the repo.
+skill: cell_place_v2
+round: 2
+preregistration: docs/v4_4_preregistration.md
+base:                               # round 1's committed configs (one change per round)
+  round: 1                          # round 2 always builds on round 1 (section 0, §17 B7)
+  env: configs/cell_place_v2.yaml
+  ppo: configs/cell_place_v2_ppo.yaml
+  pilot: configs/cell_place_v2_ppo_pilot.yaml
+  env_sha256: 7b23c0ca2fd4bf391fa2abf5de9f8ca31761e610f32e85ed05d0e6fabd03e9cc
+  ppo_sha256: 3f4aa1fe77ac657f5a7c6659bff6c0d1e623b8fddd579c16b0f85269eb431c85
+  pilot_sha256: b374d4a045d68e97ba5508f7b252c0dd2737800f96a8d7703dad4de6433159a2
+configs:
+  env: configs/cell_place_v2_r2.yaml
+  ppo: configs/cell_place_v2_r2_ppo.yaml
+  pilot: configs/cell_place_v2_r2_ppo_pilot.yaml
+change:                             # round 2's one change under the amendment
+  what: the FAIL bin's waiting cost (reward.seated_wait, 0.03 a step, unchanged in size) is paid at
+    every step the module is held in a bin episode, not only over the bin's footprint; training only,
+    the trays' cost and every evaluation unchanged
+  bin_wait: held                    # env.reward.bin_wait (place_v2_later.R2_BIN_WAIT)
+  why: "round 1's pilot was NO-GO (2026-12-23). The 7 bin episodes of the validation held half a turn
+    round failed at every validation, never released, and the flipped bin was 0/24, the module carried
+    away from the bin, which stopped the cost. The trays reached at most 1 failure of 41 only at 550k and
+    from 800k to 950k; those bin episodes probably slowed them (docs/v4_4_amendment_1.md)"
+  amendment: docs/v4_4_amendment_1.md
+approval: "approved by the user on 2026-12-24, bin_wait 'held'"
+pilot:                              # seed 0 of round 2's configs, round 1's length
+  run: cell_place_v2_r2_pilot_seed0
+  seed: 0
+  steps: 1000000                    # section 3: 1M (a longer run is a later round's one change)
+  gate: section 3                   # items 1 and 2 as round 1's, on round 2's seeds
+  seeds:                            # v44_seeds.place_pilot_seeds(2): 782400-782699, fresh
+    low_z: [782400, 782499]         # item 2 (100)
+    corner: [782500, 782549]        # reported (50)
+    flipped: [782550, 782573]       # item 1's flipped bin (24); the other bin, reported
+    fresh: [782600, 782699]         # the 100 fresh, reported
+seeds:
+  seeds: [0, 1, 2]
+  runs: [cell_place_v2_r2_seed0, cell_place_v2_r2_seed1, cell_place_v2_r2_seed2]
+  steps: 1000000                    # the pilot's length
+resources:                          # section 9: at most two processes, 3.5 GB each + 3 GB free
+  per_run_gb: 3.5
+  reserve_gb: 3
+  max_trainings: 2
