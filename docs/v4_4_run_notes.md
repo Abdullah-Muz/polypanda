@@ -293,3 +293,33 @@ Both ran before round 1's configs were committed, whole, at `74f4a81`. They use 
 - **Low z.** Of the 14 failures, 8 are damage, 5 not released and 1 a neighbour knocked. 12 are on trays and 2 at the bin.
 - **Amendment 1's two predictions both missed.** At 500k: 4,707 tray episodes (at least 5,000 predicted) and a y scale of 100.8 mm (below 60 predicted). Its hypothesis about the trays was therefore not tested as set out. By 1M the pilot had seen 11,534 tray episodes, against round 1's 7,647.
 - **Not a near miss** under amendment 2. Conditions 1 and 2 hold. Condition 3 fails (86, needs 93), condition 4 fails (10 at one validation and 31 in all; at most 3 and 14), and condition 5 fails (4 at 1M). The standing rules therefore apply to any round 3. Whether one runs is not decided here.
+
+## 16. Place v2 stops after two rounds, and why round 2 missed (§0, §7; 2026-12-24)
+
+**Decided by the user on 2026-12-24, after round 2's reading and the analysis below.** Place v2 is reported as a miss after two NO-GO pilots. Its third round is not used.
+
+- §0 allows at most three rounds and has no procedure for stopping early, so the decision is recorded here. The ledger has no entry for it and still lists round 3 as open.
+- **The unload** is not trained in v4.4 and stays scripted. It could not lock without a locked place v2 (§4).
+- **The chain:** no learned chain runs, and the primary endpoint is reported as a miss (§5, §7).
+- **Why not round 3.** The standing rules drop the bin's change, so round 1's bin failure would probably return. The pre-named e2 only blocks releases, and in the late damage failures that were replayed the module had not been released. Keeping the bin's change and adding another would need a third amendment, written after a second miss. Its chance of passing was judged at about 10%.
+
+### Why the trays were missed
+
+From the two pilots' and v4.2's logs and checkpoints, and replays of round 2's own validation and low-z episodes. Nothing was trained, and no dev, final, stretch or chain set was opened. Confidences are judgement.
+
+| Finding | Standing |
+|---|---|
+| The policy corrected sideways errors weakly. Its x/y inputs are divided by their running spread, which reached 75/110 mm at 400k (round 1: 16/149; v4.2's fastest round 2 seed: 12/13) | Spread measured; that it slowed the trays is inferred (about 75%) |
+| Seed luck covers the gap to round 1: 550k against 450k to stay at 10 or fewer tray failures. v4.2's three round 2 seeds took 300k, 500k and 500k | About 70% |
+| Most late damage is the held module pressed on the wall tops: 9 of the 11 cases replayed | Measured; its link to the first finding is inferred (about 65%) |
+| Trays going from 1 failure to 4 at 1M | Consistent with noise (4/41: 95% range 3-23%) |
+| Low z: the same 100 episodes with other sensor noise gave 92, against the gate's 86 | Both miss 95. The gate's reading stands |
+
+- **Against the first finding:** multiplying the 400k policy's position error by 6 rescued 1 of 13 failures, and a policy that wanders also widens its own scale.
+- **Amendment 1's y prediction was badly set.** It watched y only, and even a 10 mm spread from 250k on would have read about 80 mm at 500k, against the 60 predicted.
+- **A possible side effect of the bin's change:** in the low-z probe the median bin episode took 125 steps, against 49 in round 1 (other episodes). The cause is not shown.
+- **The tray bar was a weak test.** 1 failure of 41 fits a true rate from 0.1% to 12.9%, and nine validations in a row at 1 or fewer needs a rate near 0.5%. This is a lesson for the next plan, not a reason to change this result.
+
+### For a later version
+
+Under its own pre-registration: the bin's change kept, a fixed scale on the x/y position inputs, longer training, several seeds, and a gate sized for the failure rate it has to detect.
