@@ -275,3 +275,21 @@ Both ran before round 1's configs were committed, whole, at `74f4a81`. They use 
 - **Low z.** Of the 9 failures, 6 are at the bin (not released) and 3 on trays (one not released, one damage, one neighbour knocked).
 - **The trays** were learned late. The flipped bin episodes probably slowed them: a hypothesis, stated with the evidence against it in `docs/v4_4_amendment_1.md`.
 - **Round 2's change** is the bin's waiting cost, not the pre-named e2, under that amendment (approved by the user on 2026-12-24).
+
+## 15. Place v2 round 2's pilot: NO-GO, and not a near miss (§0, §3, amendments 1 and 2; read 2026-12-24)
+
+`cell_place_v2_r2_pilot_seed0`, 1M steps at `1a79425`. The reading and its inputs are in `results/v4/v44/place_v2_r2_pilot/`. No seed of round 2 trains; the round counts as the second of the three.
+
+| Bar | Needed | Read |
+|---|---|---|
+| Trays at some validation by 500k | at most 1 failure of 41 | best 17 (500k) |
+| Trays at every validation from 600k | at most 1 of 41 | 10, 2, 5, 5, 2, 1, 1, 1, 4 |
+| Bin at every validation from 600k | at least 14 of 19 | 17 or more at each |
+| Flipped bin, final checkpoint | 23/24 | 24/24 |
+| Low z, final checkpoint | 95/100 | 86/100 |
+
+- **The bin's change worked.** No bin failure at any validation from 300k to 500k, and at most 2 of 19 after that.
+- **The trays were learned later than in round 1** up to 600k, and slipped from 1 failure to 4 at 1M (3 of that validation's 5 failures are damage).
+- **Low z.** Of the 14 failures, 8 are damage, 5 not released and 1 a neighbour knocked. 12 are on trays and 2 at the bin.
+- **Amendment 1's two predictions both missed.** At 500k: 4,707 tray episodes (at least 5,000 predicted) and a y scale of 100.8 mm (below 60 predicted). Its hypothesis about the trays was therefore not tested as set out. By 1M the pilot had seen 11,534 tray episodes, against round 1's 7,647.
+- **Not a near miss** under amendment 2. Conditions 1 and 2 hold. Condition 3 fails (86, needs 93), condition 4 fails (10 at one validation and 31 in all; at most 3 and 14), and condition 5 fails (4 at 1M). The standing rules therefore apply to any round 3. Whether one runs is not decided here.
