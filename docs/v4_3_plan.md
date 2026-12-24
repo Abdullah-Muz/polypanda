@@ -526,3 +526,27 @@ Until this entry, round 2's change was pre-registered nowhere: section 4.5, the 
 - **If the ablation crashes,** it is restarted once from scratch, as a round's seed is.
 - **Memory:** the physics shifts run under their launcher's own floor, 2 GB a shift plus 3 GB free.
 - **`9211614`** (v4.3's table moved to `docs/v4_3_summary.md`) is merged after the physics final shifts, so the tested code does not change.
+
+### 2026-12-24: the raw ablation's reading and the physics development shifts, as they came
+
+*Written after both, before the final set is opened. No target, bar, set, seed, policy or setting changes.*
+
+1. **The raw-observation ablation** (`cell_scheduler_raw_r2b_seed0`, averaged, 5 M steps from scratch; no bar). On the development set, against the same bar as the locked policies:
+
+   | Policy | S-45, pooled | S-v43 at 5 %, pooled |
+   |---|---|---|
+   | Raw observation, seed 0 | -2.67 % [-2.73, -2.61] | -0.27 % [-0.31, -0.23] |
+   | Locked round 2b, seed 0 | -0.47 % [-0.52, -0.41] | -0.16 % [-0.20, -0.13] |
+
+   By the verdict rule it would miss in both scenarios: in every S-45 cell, and in `v42_seed2` and `v41style_seed2` in S-v43. The locked policy trained 10 M steps, so the difference is not the observation's alone.
+2. **The physics development shifts** (`results/v4/v43_cell/dev/`, all-RL cells, seeds 100-101, 30 modules each). Development only, never a verdict.
+
+   | Seed | Judged | Modules per hour, by shift | Insertions the skill failed |
+   |---|---|---|---|
+   | 0 | 56 of 60 | 66.4, 66.9 | 1 of 59 |
+   | 1 | 59 of 60 | 69.0, 74.0 | 3 of 62 |
+   | 2 | 52 of 60 | 52.0, 68.6 | 8 of 59 |
+
+   - **The wiring works:** 240 decisions, none invalid, 1 outside the training range (seed 1, tester B's expected visit times). No escapes. One module was not tested.
+   - **Seed 2's shift 100** lost 7 modules, all to the v4.2 insertion skill not releasing (6 at tester C, 1 at tester A) and jamming in the nest. The same weakness is in v4.2's development shifts (12 of 118 for seed 2). Seven in one shift is more than any seed 2 shift there (at most 5). Nothing was changed for it.
+   - The gap check C6 has no development reading: the svf cells were not run on these seeds.
