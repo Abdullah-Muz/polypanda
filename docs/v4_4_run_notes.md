@@ -258,3 +258,20 @@ Both ran before round 1's configs were committed, whole, at `74f4a81`. They use 
 - **Off-centre roll-outs** kept / attempts: dev 234/237, final 468/473; captured under §5's rule 46/234 and 86/468 (reported, not a filter). Testers TA / TB / TC: dev 79/77/78, final 150/145/173.
 - **Skipped** in the scripted streams: one attempt (index 108) of `place_final_v2`'s 600, so its stream holds 599 hand-offs, not the 600 of section 12; none in the others. Left as drawn.
 - **Interrupted once.** At 19:53-20:20 the machine ran out of memory (a runaway helper process, unrelated to v4.4). Eighteen steps were finished and kept; the remaining six ran afterwards, unchanged. No step was run twice to its end.
+
+## 14. Place v2 round 1's pilot: NO-GO (§0, §3, §8; read 2026-12-23)
+
+`cell_place_v2_r1_pilot_seed0`, 1M steps at `c7a5df8`. The reading and its inputs are in `results/v4/v44/place_v2_r1_pilot/`. No seed of round 1 trains; the round counts as one of the three.
+
+| Bar | Needed | Read |
+|---|---|---|
+| Trays at some validation by 500k | at most 1 failure of 41 | best 7 (450k) |
+| Trays at every validation from 600k | at most 1 of 41 | 6, 3, 3, 5, 1, 1, 1, 1, 2 |
+| Bin at every validation from 600k | at least 14 of 19 | 12 at each |
+| Flipped bin, final checkpoint | 23/24 | 0/24 |
+| Low z, final checkpoint | 95/100 | 91/100 |
+
+- **The bin.** With the module held half a turn round, the policy carries it away from the bin and never lets go: the waiting cost is paid only over the bin, so leaving stops it. Seen in replays of the validation episodes at 750k and 1M. The scripted place puts all 7 of the validation's failed flipped modules in the bin.
+- **Low z.** Of the 9 failures, 6 are at the bin (not released) and 3 on trays (one not released, one damage, one neighbour knocked).
+- **The trays** were learned late. The flipped bin episodes probably slowed them: a hypothesis, stated with the evidence against it in `docs/v4_4_amendment_1.md`.
+- **Round 2's change** is the bin's waiting cost, not the pre-named e2, under that amendment (approved by the user on 2026-12-24).
