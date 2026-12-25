@@ -32,6 +32,7 @@ from polypanda.training import v44_selfslot as ss
 from polypanda.training import v44_v42rule as vr
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))      # (its tests import the scripts by name)
 WRAPPER = ROOT / "scripts" / "v44_slot.sh"
 PY = ".venv/bin/python"
 STAGE = "200 1 bash -l scripts/final_cell_v42.sh\n"                  # between two of its cells

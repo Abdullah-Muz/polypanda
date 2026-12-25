@@ -6,6 +6,7 @@ then breaks one thing. The values filled in here are the rehearsal's, not the ro
 
 from __future__ import annotations
 
+import ctypes.util
 import json
 import os
 import shutil
@@ -130,6 +131,10 @@ def make_rig(tmp_path):
     ledger = write_ledger(tmp_path / "ledger.jsonl")
     return {"repo": repo, "logs": logs, "runs": runs, "head": head, "ledger": ledger}
 
+# the dry runs import MuJoCo but render nothing: EGL, as the launches use, only where installed
+# (GitHub's runner has none, and the import fails there with it)
+GL = {"MUJOCO_GL": "egl"} if ctypes.util.find_library("EGL") else {}
+
 
 def dry(rig, mode="pilot", *extra, mem="100", trainings="0"):
     cmd = ["bash", str(LAUNCHER), mode, "--dry-run", "--repo", str(rig["repo"]),
@@ -137,7 +142,7 @@ def dry(rig, mode="pilot", *extra, mem="100", trainings="0"):
            "--mem-gb", mem, *(["--trainings", trainings] if trainings is not None else []),
            "--ledger", str(rig["ledger"]), *extra]
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=600,
-                       env=dict(os.environ, MUJOCO_GL=os.environ.get("MUJOCO_GL", "egl")))
+                       env={**GL, **os.environ})
     return p.returncode, p.stdout + p.stderr
 
 

@@ -7,6 +7,7 @@ then breaks one thing."""
 
 from __future__ import annotations
 
+import ctypes.util
 import hashlib
 import json
 import os
@@ -201,6 +202,10 @@ def rig(tmp_path):
     ledger.write_text("".join(json.dumps(e) + "\n" for e in (BIAS, DRAWN)))
     return {"repo": repo, "logs": logs, "runs": runs, "head": head, "go": go, "ledger": ledger}
 
+# the dry runs import MuJoCo but render nothing: EGL, as the launches use, only where installed
+# (GitHub's runner has none, and the import fails there with it)
+GL = {"MUJOCO_GL": "egl"} if ctypes.util.find_library("EGL") else {}
+
 
 def dry(rig, mode="pilot", *extra, mem="100", jobs="0"):
     cmd = ["bash", str(LAUNCHER), mode, "--dry-run", "--repo", str(rig["repo"]),
@@ -208,7 +213,7 @@ def dry(rig, mode="pilot", *extra, mem="100", jobs="0"):
            "--mem-gb", mem, "--go", str(rig["go"]), "--ledger", str(rig["ledger"]),
            *(["--jobs", jobs] if jobs is not None else []), *extra]
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=600,
-                       env=dict(os.environ, MUJOCO_GL=os.environ.get("MUJOCO_GL", "egl")))
+                       env={**GL, **os.environ})
     return p.returncode, p.stdout + p.stderr
 
 

@@ -20,6 +20,7 @@ import pytest
 from polypanda.training import v44_jobs as J
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))      # (its tests import the scripts by name)
 SHELL = ("scripts/launch_place_v2.sh", "scripts/launch_unload_v2.sh")
 RUNNERS = ("run_place_v2_pilot_probes", "run_unload_v2_pilot_probes", "v44_lock_reads")
 USERS = {"run_place_v2_reported_probes": "run_place_v2_pilot_probes",

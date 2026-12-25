@@ -11,6 +11,7 @@ from __future__ import annotations
 import importlib
 import os
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,7 @@ import pytest
 from polypanda.training import v44_jobs as J
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))      # (its tests import the scripts by name)
 PP = "/home/u/projects/polypanda_integ"            # a PolyPanda checkout
 VENV = f"{PP}/.venv/bin/python"
 OTHER = "/home/u/.venvs/rubiknetic/bin/python"     # another project's interpreter
