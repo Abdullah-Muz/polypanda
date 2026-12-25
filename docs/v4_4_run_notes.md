@@ -323,3 +323,21 @@ From the two pilots' and v4.2's logs and checkpoints, and replays of round 2's o
 ### For a later version
 
 Under its own pre-registration: the bin's change kept, a fixed scale on the x/y position inputs, longer training, several seeds, and a gate sized for the failure rate it has to detect.
+
+## 17. The reported place probes, both rounds (§3, §8; run 2026-12-25)
+
+**Reported, not gating. They change nothing in sections 14 to 16.** Run by `scripts/run_place_v2_reported_probes.py` at `d2991a5`, once a round, after both rounds had been read as NO-GO and the place stopped. The checkpoints were unchanged by the runs. Results: `results/v4/v44/place_v2_r1_pilot_reported/` and `place_v2_r2_pilot_reported/`. Each round has its own episodes.
+
+| Probe | Round 1 | Round 2 |
+|---|---|---|
+| 100 fresh hand-offs | 97 of 100 | 90 of 100 |
+| Corner, x -4 and z -3 mm | 42 of 50 | 44 of 50 |
+| Flipped bin episodes, stochastic | 0 of 24 | 24 of 24 |
+| The same bin seeds, not flipped | 24 of 24 | 23 of 24 |
+| The locked v4.2 place with the z input clamp, on the low-z gate's episodes: seed 0 | 64 of 100 | 67 of 100 |
+| seed 1 | 88 of 100 | 85 of 100 |
+| seed 2 | 95 of 100 | 96 of 100 |
+
+- **Round 2's change fixed the flipped bin** with sampled actions too. Round 1 never placed one.
+- **Round 2 was no better overall.** Its fresh failures are mostly at the rework tray (7 of 23 there).
+- **One v4.2 seed handles the low hold as well as the gate asks, untrained for it.** On the same episodes the pilots scored 91 and 86 of 100. The other two v4.2 seeds fall short, and seed 0 fails nearly all the bin episodes, so this is not a passing place.
