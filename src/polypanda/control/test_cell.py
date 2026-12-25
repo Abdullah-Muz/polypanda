@@ -133,7 +133,8 @@ from polypanda.simulation.test_cell import Station, TestCell
 DOOR_SCRIPTS = ("feel_v2", "feel", "camera", "nominal", "expert")
 LINE_DOOR = "line_camera"
 HANDOVERS = ("carry", "door_start")
-SCHEDULERS = ("lw", "svf")        # longest waiting (v4.1), shortest visit first (v4.3)
+SCHEDULERS = ("lw", "svf", "policy")   # longest waiting (v4.1), shortest visit first (v4.3),
+                                       # a pluggable one (v4.3: control/cell_scheduler.py)
 # the cell's force watches on the insertion and the tray place (TestCellController
 # `force_watch`): v4.1's (the insertion's nest force at the 50 ms control steps; the tray force
 # only inside the scripted tray place), or the 2 ms watches on every insertion and every tray
@@ -620,6 +621,7 @@ class TestCellController(ScriptedTending):
     scan_tries: int = 2             # barcode reads before a module is rejected as unreadable
     scheduler: str = "lw"           # which tester next (v4.3: "svf"); see __init__
     visit_times = None
+    policy = None                   # v4.3: scheduler "policy"'s CellScheduler
 
     def __init__(self, cell: TestCell, door: str | DoorActor = "feel_v2",
                  handover: str = "door_start", insertion: str | InsertionActor | None = None,
@@ -632,7 +634,7 @@ class TestCellController(ScriptedTending):
                  speed_limit=None, check_contracts: bool = False, sensing: str = "truth",
                  place: TrayPlaceConfig | None = None, camera: CameraModel | None = None,
                  fast_scripts=False, scheduler: str = "lw", visit_times=None,
-                 force_watch: str = "v4.1") -> None:
+                 force_watch: str = "v4.1", policy=None) -> None:
         """`unload`: the unload slot (control/cell_actors.UnloadActor): a scripted pull
         (control/extraction.PULLS): "script", v4.1's (the default), or "compliant" (with
         `pull_config`, default CompliantPullConfig()); or a learned unload "run:<path>[@final]",
@@ -662,7 +664,11 @@ class TestCellController(ScriptedTending):
         `scheduler` (v4.3, docs/v4_3_headroom.md): which tester next, "lw" (v4.1's longest
         waiting, the default) or "svf" (shortest visit first, `choose_svf`), which needs
         `visit_times`: the cell's mean times (a scheduling/timing.Timing, or the path of its
-        JSON, as scripts/sched_headroom.py fits them from a cell's shifts).
+        JSON, as scripts/sched_headroom.py fits them from a cell's shifts), or "policy" (v4.3,
+        docs/v4_3_plan.md section 5.2): `policy` chooses (control/cell_scheduler.py: a
+        CellScheduler, a predict(obs, mask) callable or a trained run "run:<dir>[@final]"), its
+        observation's expected visit times from `visit_times` (the cell lock's fit), and every
+        decision is logged (`decisions`).
         `force_watch` (FORCE_WATCHES; the watches only measure: the physics are stepped the same
         either way): "v4.1" (the default: an insertion's `peak_force` is the nest force sampled
         at the 50 ms control steps; a tray's force is watched only inside the scripted tray
@@ -679,12 +685,18 @@ class TestCellController(ScriptedTending):
         self.force_watch = force_watch
         if scheduler not in SCHEDULERS:
             raise ValueError(f"scheduler must be one of {SCHEDULERS}, not {scheduler!r}")
-        if scheduler == "svf":
+        if scheduler in ("svf", "policy"):
             from polypanda.scheduling.timing import Timing
             if visit_times is None:
-                raise ValueError("scheduler 'svf' needs visit_times (a Timing or its JSON path)")
+                raise ValueError(f"scheduler {scheduler!r} needs visit_times (a Timing or its "
+                                 "JSON path)")
             if not isinstance(visit_times, Timing):
                 visit_times = Timing.read(visit_times)
+        if scheduler == "policy":
+            from polypanda.control.cell_scheduler import make_scheduler
+            self.policy = make_scheduler(policy)
+        elif policy is not None:
+            raise ValueError("a policy only with scheduler 'policy'")
         self.scheduler, self.visit_times = scheduler, visit_times
         from polypanda.control.fast_scripts import fast_scripts_of
         fast = fast_scripts_of(fast_scripts)
@@ -763,6 +775,7 @@ class TestCellController(ScriptedTending):
         self.taken = 0
         self.tray_swaps = self.bin_emptied = self.rework_collected = 0
         self._peak = 0.0
+        self.decisions: list[dict] = []    # v4.3: scheduler "policy"'s decision log
 
     @property
     def now(self) -> float:
@@ -1775,6 +1788,8 @@ class TestCellController(ScriptedTending):
         "svf" (v4.3's shortest visit first, docs/v4_3_headroom.md): `choose_svf`."""
         if self.scheduler == "svf":
             return self.choose_svf()
+        if self.scheduler == "policy":                 # (v4.3: control/cell_scheduler.py)
+            return self.policy.choose(self)
         best = None
         for name, m in self.cell.machines.items():
             if name in self.blocked:
@@ -1896,7 +1911,7 @@ class TestCellController(ScriptedTending):
         self.to_carry()
         while not self.finished() and self.now < limit:
             name = self.choose()
-            if name is not None and self.scheduler == "svf" and not self.needs_robot(name):
+            if name is not None and self.scheduler != "lw" and not self.needs_robot(name):
                 self.wait_at(name)
             elif name is not None:
                 self.serve(name)

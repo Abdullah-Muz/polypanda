@@ -55,6 +55,8 @@ v4.1's settings: 45 s tests, no false fails or retests, the longest-waiting rule
 - The model's robot waits 0.01 % of the shift (physics: about 0 %, the cell is robot-bound).
 - 4 of the 18 learned final shifts lost a tester to a door that would not open; the model has no door failures, so against those it reads high. The scripted dev shifts had fewer insertion retries than the final ones (5 against 16); the difference is inside the physics shifts' own spread.
 
+*Noted 2026-12-19 (the table and the bullet above are left as written): those 4 shifts (all learned seed 0's, 1001-1004) lost their testers through a controller bug, not to the door alone. v4.1's controller never released a tester's latch before a door attempt (F1 of the v4.2 cell's bug hunt, `docs/v4_2_cell.md` section 21). In each of the 4 shifts the tester was blocked by a second attempt that started against a latch: after a first lid open that the learned door missed, which left the lid pushed shut and latched, or, for one drawer, after its test faulted under the latch (confirmed by replaying those shifts at `07aec4f`; `docs/results.md`, v4.1's cell, note of 2026-12-19). The figures stand: +3.5 % on all 18 shifts, +0.7 % on the 14 without a blocked tester. But the door failures that the +3.5 % is put down to were each completed by this bug; how much of it the door's own misses would have cost with the latch released is not known ([v4_3_plan.md](v4_3_plan.md) section 13, 2026-12-19).*
+
 ## 3. The policies
 
 **Dispatch rules** (`scheduling/rules.py`), each a tester choice times a retest policy (`imm`: a parked module goes into the first tester it may be retested in; `bat`: parked modules wait until the buffer is full or the conveyor is empty):

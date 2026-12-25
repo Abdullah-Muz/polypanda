@@ -1,0 +1,31 @@
+# SMOKE ONLY (scripts/train_scheduler_v43.sh --smoke): configs/cell_scheduler_ppo.yaml cut to a
+# few thousand steps on the PLACEHOLDER smoke env (configs/cell_scheduler_launch_smoke.yaml).
+# Exercises the launcher's chain; NOT a training round.
+algorithm: ppo
+task: cell_scheduler
+env_config: configs/cell_scheduler_launch_smoke.yaml
+seed: 0
+n_envs: 1
+vec_env: dummy
+total_timesteps: 2048
+normalize_obs: false
+normalize_reward: false
+eval_freq: 1024
+eval_episodes: 2
+eval_seed: 100000
+eval_paired_svf: 1            # Figure 6.1: the policy against svf at each validation, paired (logging only; training/scheduler_eval.py)
+checkpoint_freq: 2048
+torch_threads: 1
+
+ppo:
+  learning_rate: 0.0003
+  n_steps: 512
+  batch_size: 128
+  n_epochs: 2
+  gamma: 0.999
+  gae_lambda: 0.95
+  clip_range: 0.2
+  ent_coef: 0.01
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  net_arch: [64, 64]

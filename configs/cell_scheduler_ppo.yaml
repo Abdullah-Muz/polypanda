@@ -1,0 +1,43 @@
+# v4.3: the scheduler's PPO run (docs/v4_3_plan.md section 4.5: pure PPO, 3 training seeds,
+# each judged separately). Runs through the project's runner:
+#   uv run python scripts/train.py --config configs/cell_scheduler_ppo.yaml --seed 0
+#
+# NOT A ROUND'S CONFIG YET. Training waits for the v4.2 cell lock (the env reads the cells'
+# Timing files from it: configs/cell_scheduler_v1.yaml) and for the approved v4_3_targets.md.
+# Round 1's config is this file reviewed and copied to cell_scheduler_ppo_r1.yaml, committed
+# before it trains (section 4.5). The PPO settings are the feasibility prototype's (section 10:
+# the ones shown to learn, nothing tuned), with plain observations as it ran them; 5 M decisions
+# per seed is section 5.1's budget (about 2 CPU-hours).
+algorithm: ppo
+task: cell_scheduler
+env_config: configs/cell_scheduler_v1.yaml
+seed: 0
+n_envs: 1                     # (as the prototype: one env, one core per seed)
+vec_env: dummy
+total_timesteps: 5000000
+normalize_obs: false
+normalize_reward: false
+eval_freq: 100000
+eval_episodes: 100
+eval_seed: 100000
+# Figure 6.1: at each validation the policy against svf on 10 fixed validation shifts per
+# judged length, every evaluation cell, both judged scenarios, paired (logging only;
+# training/scheduler_eval.py). Decided by the user 2026-12-11
+# (docs/v4_3_training_readiness.md section 3 (e)); a round's config needs it >= 1
+# (scripts/scheduler_round_check.py).
+eval_paired_svf: 10           # decided by the user 2026-12-11
+checkpoint_freq: 500000
+torch_threads: 1
+
+ppo:
+  learning_rate: 0.0003
+  n_steps: 2048
+  batch_size: 256
+  n_epochs: 10
+  gamma: 0.999
+  gae_lambda: 0.95
+  clip_range: 0.2
+  ent_coef: 0.01
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  net_arch: [64, 64]

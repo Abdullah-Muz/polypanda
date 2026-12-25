@@ -1,0 +1,66 @@
+# v4.3 ROUND 2 of the learned scheduler: the PPO run of each training seed (0, 1, 2), trained by
+# scripts/train_scheduler_v43.sh --round r2 through the project's runner:
+#   scripts/train.py --config configs/cell_scheduler_ppo_r2.yaml --seed <S> --name cell_scheduler_r2_seed<S>
+#
+# PRE-REGISTERED 2026-12-22, BEFORE ANY ROUND-1 DATA (docs/v4_3_plan.md section 13, "2026-12-22:
+# rounds 2 and 3"). Armed only if round 1 missed on the model's development set (U12;
+# scripts/scheduler_round_check.py reads round 1's three development readings and refuses
+# otherwise). Round 1's config (configs/cell_scheduler_ppo_r1.yaml, d1d2309) copied, every value
+# unchanged, plus ONE change: each seed starts from ITS OWN round-1 run's FINAL checkpoint
+# (`init_from`, `init_checkpoint: final`) and trains 5 M more decisions, the same PPO settings,
+# the same seeds, the same env config.
+#
+# How the warm start resolves (training/runner._warm_start): "{seed}" is the launcher's --seed,
+# so seed S loads runs/cell_scheduler_r1_seed<S>/final_model.zip and final_vecnormalize.pkl
+# (the round-1 launcher's run dirs, $REPO/runs, relative to the repository the launcher cd's
+# into; a V43_RUNS_DIR elsewhere would not move them). The network weights are loaded; the
+# observation and return normalization are off (normalize_obs, normalize_reward false), so the
+# loaded statistics are unused. `init_checkpoint` must say final: the runner's default is best,
+# and the rounds, the readings and the lock read final (U12; targets section 6).
+#
+# With the same seed, a round-2 seed draws the same training shifts in the same order as its
+# round-1 run did (the env's shift seeds come from its RNG seeded by --seed); the policy, and so
+# every trajectory, differs. Recorded, not changed: "the same seeds" is the user's decision.
+#
+# The raw ablation of this round, if it is the locked one, copies this file with task
+# cell_scheduler_raw, its own env config and NO init_from (from scratch, 2026-12-19, U13); it
+# keeps `init_checkpoint: final` (unused without init_from), because the round check allows
+# only task, env_config and init_from to differ.
+#
+# Everything below `init_checkpoint` is round 1's file, its comments included.
+algorithm: ppo                  # plan section 4.5: pure PPO (stable-baselines3), no demonstrations
+task: cell_scheduler            # targets section 6: environments/cell_scheduler.py (not the raw ablation)
+env_config: configs/cell_scheduler_v1.yaml   # the committed env config (round 1's, unchanged)
+seed: 0                         # overridden by the launcher's --seed (0, 1, 2)
+init_from: runs/cell_scheduler_r1_seed{seed}  # 2026-12-22: each seed from its own round-1 run
+init_checkpoint: final          # 2026-12-22: round 1's FINAL checkpoint (the runner's default is best)
+n_envs: 1                       # build choice 5 (plan section 13, 2026-12-10): the prototype's one env, one core
+vec_env: dummy
+total_timesteps: 5000000        # plan section 5.1 (5 M decisions per seed per round); targets section 6; the launcher's STEPS
+normalize_obs: false            # build choice 5: plain observations, as the prototype ran them (plan section 10)
+normalize_reward: false
+eval_freq: 100000               # validation every 100 k steps on the validation stream 2,000,000-2,099,999 (targets section 2)
+eval_episodes: 100
+eval_seed: 100000               # the RNG of the validation draws (within VALIDATION_SEEDS), never a set's seed
+# Figure 6.1: at each validation the policy against svf on 10 fixed validation shifts per judged
+# length, every evaluation cell, both judged scenarios, paired (logging only;
+# training/scheduler_eval.py). Decided by the user 2026-12-11 (plan section 13, 2026-12-11, 5;
+# docs/v4_3_training_readiness.md section 3 (e)); a round's config needs it >= 1
+# (scripts/scheduler_round_check.py); the after-lock pipeline's r1-check wants exactly 10.
+eval_paired_svf: 10             # decided by the user 2026-12-11
+checkpoint_freq: 500000
+torch_threads: 1
+
+# Round 1's PPO settings, unchanged (build choice 5: the feasibility prototype's; targets B5).
+ppo:
+  learning_rate: 0.0003
+  n_steps: 2048
+  batch_size: 256
+  n_epochs: 10
+  gamma: 0.999
+  gae_lambda: 0.95
+  clip_range: 0.2
+  ent_coef: 0.01
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  net_arch: [64, 64]

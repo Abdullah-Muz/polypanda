@@ -102,6 +102,7 @@ PLANNERS = [f"recovery_planner{tag}_seed{s}" for tag in ("", "_blind-situation",
                                                          "_perfect") for s in range(3)]
 FILES = ["metadata.yaml", "config.yaml", "env_config.yaml", "best_model.zip",
          "best_vecnormalize.pkl", "final_model.zip", "final_vecnormalize.pkl",
+         "averaged_model.zip", "averaged_vecnormalize.pkl",   # (v4.3 scheduler, from round 2b)
          "learning_curves.png", "eval/evaluations.npz",
          "turn_chooser_best.pt", "turn_outcomes_best.npz",   # (v3 stand-up rounds 6-12)
          "eval/cells.jsonl",                                  # (v4 door: validation per cell)

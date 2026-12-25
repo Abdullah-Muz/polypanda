@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from polypanda.scheduling.cell import CONV, NONE, Cell
+from polypanda.scheduling.cell import CONV, NONE, Cell, drive_s
 from polypanda.scheduling.timing import KIND, TESTERS, Timing
 
 CHOICES = ("lw", "ect", "srt", "svf", "cyc", "rnd")
@@ -70,10 +70,12 @@ def _means(tm: Timing) -> tuple:
 def visit_time(c: Cell, k: int, src: int) -> float:
     """The expected robot time from now until a visit to tester k loading `src` ends: the
     drive, any wait for its test, the door, the unload, the camera and a PASS sort (the likely
-    case), the fetch and the load phase and close, from the mean fitted times."""
+    case), the fetch and the load phase and close, from the mean fitted times (a drive the fit
+    lacks as `cell.drive_s` estimates it: its reverse, a rail estimate, or else the physics
+    controller's longest drive from the PASS tray)."""
     tm, name = c.tm, TESTERS[k]
     op, ld, cl = _means(tm)[name]
-    t = max(c.t + tm.drive[c.loc][name], _expected_ready(c, k)) - c.t
+    t = max(c.t + drive_s(tm, c.loc, name), _expected_ready(c, k)) - c.t
     loc = name
     if c.mod[k] >= 0:
         t += (0.0 if KIND[name] == "pneumatic" else op) + tm.unload[name] + tm.vision[name]
@@ -118,7 +120,7 @@ class Rule:
         tm = c.tm
 
         def key(k):
-            arrive = c.t + tm.drive[c.loc][TESTERS[k]]
+            arrive = c.t + drive_s(tm, c.loc, TESTERS[k])
             return (max(arrive, _expected_ready(c, k)), c.ready_key(k))
 
         return min((k for k in range(3) if c.has_work(k)), key=key)
@@ -150,3 +152,23 @@ class Rule:
 
 def all_rules(seed: int = 0) -> list[Rule]:
     return [Rule(ch, ld, seed) for ch in CHOICES for ld in LOADS]
+
+
+class SvfWithout:
+    """v4.3 decision 4's candidate for the bar: svf that never serves tester `skip` (0 A, 1 B,
+    2 C) while another tester has work (docs/v4_3_plan.md sections 6 and 10.3; the feasibility
+    prototype's probe in scripts/v43_feasibility.py, made a rule). Only if no other tester has
+    work (never in an unblocked shift) is `skip` considered, so a shift always finishes."""
+
+    def __init__(self, skip: int, load: str = "imm") -> None:
+        if skip not in (0, 1, 2) or load not in LOADS:
+            raise ValueError(f"unknown rule svf-{load}-no{skip}")
+        self.skip, self.load = skip, load
+        self.name = f"svf-{load}-no{'ABC'[skip]}"
+
+    def __call__(self, c: Cell) -> tuple:
+        ks = ([k for k in range(3) if c.has_work(k) and k != self.skip]
+              or [k for k in range(3) if c.has_work(k)])
+        k = min(ks, key=lambda j: (visit_time(c, j, load_choice(c, j, self.load)),
+                                   c.ready_key(j)))
+        return (k, load_choice(c, k, self.load))

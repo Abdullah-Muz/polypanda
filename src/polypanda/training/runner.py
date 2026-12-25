@@ -199,9 +199,18 @@ def _warm_start(cfg: TrainConfig, model, env: VecNormalize, env_cls: type, env_c
         model.policy.log_std.data.fill_(cfg.init_log_std)
     with open(source / f"{which}_vecnormalize.pkl", "rb") as f:
         stats = pickle.load(f)
-    if pad:
-        stats.obs_rms = pad_rms(stats.obs_rms, pad)
-    env.obs_rms, env.ret_rms = stats.obs_rms, stats.ret_rms
+    if "obs_rms" not in vars(stats):
+        # A source that normalized no observations (normalize_obs false, as the v4.3 scheduler's
+        # runs) saved no obs_rms: its weights read raw observations, so this run must not
+        # normalize them either (v4.3 round 2, 2026-12-22: reading it raised a RecursionError).
+        if pad or cfg.init_renormalize_steps or env.norm_obs:
+            raise ValueError(f"{source}: its run normalized no observations; this one would "
+                             "(normalize_obs, init_pad_obs or init_renormalize_steps)")
+        env.ret_rms = stats.ret_rms
+    else:
+        if pad:
+            stats.obs_rms = pad_rms(stats.obs_rms, pad)
+        env.obs_rms, env.ret_rms = stats.obs_rms, stats.ret_rms
     meta = yaml.safe_load((source / "metadata.yaml").read_text())
     info = {"run": str(source), "checkpoint": which, "policy_id": meta["policy_id"],
             "git": meta.get("git", {}).get("commit"), "log_std": cfg.init_log_std}
@@ -220,6 +229,11 @@ def _warm_start(cfg: TrainConfig, model, env: VecNormalize, env_cls: type, env_c
 def train(cfg: TrainConfig, env_config, run_dir: Path) -> Path:
     gamma = cfg.algo_params.gamma  # also rejects unsupported algorithms before any setup
     task = task_spec(cfg.task)
+    if cfg.eval_paired_svf:
+        from polypanda.training.scheduler_eval import TASKS
+        if cfg.task not in TASKS or cfg.eval_paired_svf < 0:
+            raise ValueError(f"eval_paired_svf {cfg.eval_paired_svf} on task {cfg.task!r}: "
+                             f"shifts per length (>= 1) for {TASKS} only")
     if not isinstance(env_config, task.config_cls):
         raise TypeError(f"task {cfg.task!r} needs {task.config_cls.__name__}, "
                         f"got {type(env_config).__name__}")
@@ -264,6 +278,11 @@ def train(cfg: TrainConfig, env_config, run_dir: Path) -> Path:
         extra.append(cb(curriculum, log_path=run_dir / "curriculum.jsonl"))
     if (ceiling := noise_ceiling(cfg)) is not None:  # (v4.2 place round 1)
         extra.append(ceiling)
+    paired = []                 # (v4.3 scheduler, Figure 6.1: logging only, after the others)
+    if cfg.eval_paired_svf:
+        from polypanda.training.scheduler_eval import PairedSvfCallback
+        paired.append(PairedSvfCallback(env_config, cfg.eval_paired_svf,
+                                        per_env(cfg.eval_freq), run_dir / "eval"))
     callbacks = CallbackList([
         *extra,
         RewardTermsCallback(),
@@ -275,6 +294,7 @@ def train(cfg: TrainConfig, env_config, run_dir: Path) -> Path:
         CheckpointCallback(save_freq=per_env(cfg.checkpoint_freq),
                            save_path=str(run_dir / "checkpoints"), name_prefix="model",
                            save_vecnormalize=True),
+        *paired,
     ])
 
     start = time.perf_counter()

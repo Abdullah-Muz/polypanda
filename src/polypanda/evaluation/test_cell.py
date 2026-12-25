@@ -391,7 +391,7 @@ def run_shift(n: int, seed: int = 0, door="feel_v2", handover: str = "door_start
               max_time: float | None = None, log=None, unload="script",
               slots: dict | None = None, speed_limit=None, check_contracts: bool = False,
               sensing: str = "truth", place=None, fast_scripts=False, scheduler: str = "lw",
-              visit_times=None, force_watch: str = "v4.1", **cell) -> dict:
+              visit_times=None, force_watch: str = "v4.1", policy=None, **cell) -> dict:
     """One shift of `n` modules (or the given `truths`), seeded by `seed`. `door` and
     `insertion` fill the controller's actor slots (a door actor's name or the actor; an
     insertion actor, default the straight-down placeholder). `unload`: the unload slot (its
@@ -406,6 +406,8 @@ def run_shift(n: int, seed: int = 0, door="feel_v2", handover: str = "door_start
     ("lw" or v4.3's "svf") and `visit_times` (svf's mean times: a Timing or its JSON path): the
     controller's too, and `force_watch` ("v4.1" or "2ms": the cell's own 2 ms watches on every
     insertion and every tray place, whatever actor; control/test_cell.FORCE_WATCHES).
+    `policy` (v4.3, with `scheduler` "policy": control/cell_scheduler.py): the scheduler; its
+    decision log is returned ("decisions"; only then).
     `cell`: further TestCellConfig fields (e.g. `testers`, `tray_walls`,
     `grasp_torquescale`)."""
     from dataclasses import asdict
@@ -420,7 +422,7 @@ def run_shift(n: int, seed: int = 0, door="feel_v2", handover: str = "door_start
                              check_contracts=check_contracts,
                              sensing=sensing, place=place, fast_scripts=fast_scripts,
                              scheduler=scheduler, visit_times=visit_times,
-                             force_watch=force_watch)
+                             force_watch=force_watch, policy=policy)
     try:
         ctl.run_shift(truths, seed=seed, max_time=max_time)
     finally:
@@ -445,6 +447,8 @@ def run_shift(n: int, seed: int = 0, door="feel_v2", handover: str = "door_start
                    **({"fast_scripts": asdict(ctl.fast)} if ctl.fast is not None else {}),
                    **({"scheduler": scheduler, "visit_times": ctl.visit_times.name}
                       if scheduler != "lw" else {}),
+                   **({"policy": getattr(ctl.policy, "name", type(ctl.policy).__name__)}
+                      if scheduler == "policy" else {}),
                    **({"force_watch": force_watch} if force_watch != "v4.1" else {}),
                    **({"grasp_torquescale": cell_cfg.grasp_torquescale}
                       if cell_cfg.grasp_torquescale != 1.0 else {}),
@@ -456,4 +460,5 @@ def run_shift(n: int, seed: int = 0, door="feel_v2", handover: str = "door_start
         "doors": ctl.door_log,
         "activities": ctl.activities,
         "timeline": ctl.timeline,
+        **({"decisions": ctl.decisions} if scheduler == "policy" else {}),
     }

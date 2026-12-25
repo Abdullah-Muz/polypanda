@@ -300,6 +300,19 @@ No learned unload was locked, so there is no card; the v4.2 cell unloads with th
 
 The learned presentation was stopped on 2026-12-09 after three one-seed pilots, none a go, all judged on training-stream episodes only (best validation 4 of 60, pilot 2; 0 of 200 on the probe for each pilot's final checkpoint). No round was spent and no set was read. The v4.2 cell presents with the speed-matched script (100 of 100 on `present_dev_v1`, 3.85 s). The pilots' runs (`cell_present_r1_pilot_seed0`, `cell_present_r1_pilot2_seed0`, `cell_present_r1_pilot3_seed0`) are not for use ([v4_2_present_r1.md](v4_2_present_r1.md)).
 
+## Choose which tester to serve next, and what to load there: v4.3 (TODO(v4.3 model): the locked runs)
+
+<!-- TODO(v4.3 prose): delete this banner at the v4.3 tag. The v4.3 write-up skeleton (branch v43-writeup-tools2): filled by scripts/fill_v43_writeup.py from the committed model report, physics report and model archive, and by hand where it is prose (docs/v4_3_release_checklist.md). -->
+
+- **What it does:** at each decision point of the test cell (the robot free, a tester's state changed), picks the tester the robot serves next and what it loads there ([v4_3_plan.md](v4_3_plan.md) section 4). One scheduler per training seed for every cell; the cell's motions are the locked skills.
+- **Observation, action:** what a real cell controller knows, with each tester's expected visit time from the cell's Timing (`scheduling/observation.py`); a discrete choice, invalid choices masked to the env's fallback (`environments/cell_scheduler.py`). Pure PPO, no demonstrations, no initialisation from a rule.
+- **Checkpoints:** the final checkpoint of each seed's last round, as `configs/scheduler_locks.yaml` locks it: TODO(v4.3 model): the sha256 prefixes per seed.
+- **Judged** in the cell model on the final set, each cell against its own bar (the best rule on the development set, fixed before training); binding: no cell worse, the win pooled ([v4_3_targets.md](v4_3_targets.md) section 5.3, decided by the user on 2026-12-19): TODO(v4.3 model): the card's verdicts.
+- **In the physics cell** (the all-RL cell): TODO(v4.3 physics): the card's C1 and C6.
+- **Scope and limitations:** TODO(v4.3 prose): the cells it was trained and judged on (the seven evaluation cells, with the leave-one-out cells for training only), the scenarios (S-45; S-v43 judged at 5 % false fails, the v4.3 tester change in the model only), the shift lengths (trained on 20-60 modules, judged at 30 and 40), and what it was never tested on.
+
+Use it with the v4.3 test cell's `scheduler="policy"` (`control/cell_scheduler.py`), on a cell whose Timing file is the cell lock's ([v4_3_targets.md](v4_3_targets.md) section 7). TODO(v4.3 release): its run directories and the raw-observation ablation's, each with its final checkpoint and normalization, in the v4.3 model archive (`scripts/package_models.py --tag v4.3`).
+
 ## v4.2 development runs, not adopted
 
 - **Place round 1** (`cell_place_r1_seed{0,1,2}`, 1M steps at `de50ac7`): 100 / 100 / 95 of 100 fresh training-stream episodes. Seed 2 stopped at about 937k steps, most likely when the WSL VM went down; its round-1 policy is its 900k checkpoint (my decision), and it lost every flipped bin hand-off. Before it, four one-seed pilots (`cell_place_r1_pilot{1,2,3,4}_seed0`), and before round 2 its pilot (`cell_place_r2_pilot_seed2`).

@@ -1,0 +1,74 @@
+{
+ "about": "v4.3 reference shifts (scripts/v43_reference_shifts.py), run before scheduler='policy' existed",
+ "commit": "3b4d2db",
+ "shifts": {
+  "v41_lw": {
+   "kwargs": {
+    "n": 3,
+    "seed": 4
+   },
+   "fingerprint": "e28a72d7902eae96",
+   "summary": {
+    "shift_s": 274.4,
+    "sorted": 3,
+    "not_tested": 0,
+    "served": [
+     "TA",
+     "TB",
+     "TC",
+     "TA",
+     "TB",
+     "TC"
+    ]
+   },
+   "wall_s": 102.4
+  },
+  "fair_svf": {
+   "kwargs": {
+    "n": 3,
+    "seed": 4,
+    "door": "feel_v2",
+    "insertion": "search",
+    "unload": "compliant",
+    "slots": {
+     "pick": "script",
+     "present": "script",
+     "place": "script"
+    },
+    "scheduler": "svf",
+    "visit_times": "results/v4/v43_headroom/timing_scripted.json",
+    "testers": "planned",
+    "cycle_s": 45.0,
+    "dressing": false,
+    "handover": "door_start",
+    "nest_belief": "camera",
+    "sensing": "realistic",
+    "speed_limit": "proposed",
+    "fast_scripts": true,
+    "grasp_torquescale": 5.0,
+    "tray_walls": true,
+    "place": {
+     "guarded": true,
+     "retries": 2,
+     "seat_check": "camera"
+    },
+    "force_watch": "2ms"
+   },
+   "fingerprint": "439b0b23930090e2",
+   "summary": {
+    "shift_s": 194.0,
+    "sorted": 3,
+    "not_tested": 0,
+    "served": [
+     "TC",
+     "TB",
+     "TC",
+     "TB",
+     "TC",
+     "TC"
+    ]
+   },
+   "wall_s": 68.2
+  }
+ }
+}

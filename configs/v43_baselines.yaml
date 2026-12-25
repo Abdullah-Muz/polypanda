@@ -1,0 +1,20 @@
+# v4.3: the costly baselines' shift subsets (docs/v4_3_plan.md section 6; docs/v4_3_tooling.md;
+# docs/v4_3_training_readiness.md section 3). Read by scheduling/v43_eval.search_subsets for the
+# baselines on the development set (scripts/v43_baselines.py; --search-subset N overrides every
+# search at once, and the output records what ran) and for the one-shot's S4 readings on the
+# final set (scripts/evaluate_scheduler_v43.py --rules).
+#
+# Per search: its shifts PER LENGTH, the first N of each length (30 and 40 modules) of the set.
+# The plan as written: the 200-shift subset (100 per length) for every search.
+#
+# The subsets of the two costly baselines, decided by the user 2026-12-11 (docs/v4_3_training_readiness.md section 3):
+# the 32-future look-ahead (look32) on 25 shifts per length (a 50-shift subset), the offline best
+# (offline) on the plan's 100; look8 stays at the plan's 100. Cost on the development set, 7 cells
+# x the 2 judged scenarios x 2 lengths, at the probe's measured CPU seconds per shift
+# (docs/v4_3_training_readiness.md section 1; PLACEHOLDER timing, the real cells' may differ):
+# look8 0.74, look32 0.85 (3.41 at 100), offline 0.65 CPU-h; the final set's S4 readings the same
+# again. The baselines run from a clean tree and record it; the one-shot reads the same values.
+search_subset:
+  look8: 100
+  look32: 25       # decided by the user 2026-12-11 (docs/v4_3_training_readiness.md section 3)
+  offline: 100     # decided by the user 2026-12-11 (docs/v4_3_training_readiness.md section 3)

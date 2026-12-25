@@ -6,6 +6,7 @@ from polypanda.environments import (
     cell_pick,
     cell_place,
     cell_present,
+    cell_scheduler,
     cell_unload,
     door,
     grasp,
@@ -54,6 +55,13 @@ TASKS = {
     # control/cell_actors.SKILL_TASKS["present"]
     "cell_present": TaskSpec(cell_present.CellPresentEnv, cell_present.CellPresentConfig,
                              cell_present.OBS_SCHEMA),
+    # v4.3: the scheduler over the cell model (docs/v4_3_plan.md), and its raw-observation
+    # ablation (decision 5: without the expected visit times)
+    "cell_scheduler": TaskSpec(cell_scheduler.CellSchedulerEnv,
+                               cell_scheduler.CellSchedulerConfig, cell_scheduler.OBS_SCHEMA),
+    "cell_scheduler_raw": TaskSpec(cell_scheduler.CellSchedulerRawEnv,
+                                   cell_scheduler.CellSchedulerConfig,
+                                   cell_scheduler.OBS_SCHEMA_RAW),
 }
 
 

@@ -80,6 +80,11 @@ class TrainConfig:
     # with the env's draw_episode; training/fixed_eval.py) and logs them per cell. Envs with
     # draw_episode only (the door).
     eval_fixed_episodes: bool = False
+    # v4.3 scheduler (the write-up's Figure 6.1): at every validation, also play the policy and
+    # svf on this many fixed validation-stream shifts per judged length, every evaluation cell,
+    # the judged scenarios, paired (training/scheduler_eval.py: eval/paired_svf.json[l]).
+    # Logging only: the training is the same bit for bit. 0: off. cell_scheduler(_raw) only.
+    eval_paired_svf: int = 0
     torch_threads: int | None = None  # trainer's PyTorch threads; None = PyTorch default
     # Warm start (v3): begin from another run's network weights and observation/return
     # normalization ("{seed}" is replaced by this run's seed), e.g. runs/grasp_cart_seed{seed}.

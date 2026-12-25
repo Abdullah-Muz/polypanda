@@ -1,0 +1,908 @@
+{
+ "training_range": {
+  "env_config": "configs/cell_scheduler_v1.yaml",
+  "env_config_sha256": "4b904d3453dc9e2a",
+  "player": "policy",
+  "run": "/home/fwdev/projects/polypanda_v43train/runs/cell_scheduler_r2b_seed1",
+  "shifts": 300,
+  "decisions": 13652,
+  "names": [
+   "TA_empty",
+   "TA_running",
+   "TA_done",
+   "TA_door_open",
+   "TA_elapsed",
+   "TA_remaining",
+   "TA_nominal",
+   "TA_retest",
+   "TA_waited",
+   "TA_has_work",
+   "TA_blocked",
+   "TB_empty",
+   "TB_running",
+   "TB_done",
+   "TB_door_open",
+   "TB_elapsed",
+   "TB_remaining",
+   "TB_nominal",
+   "TB_retest",
+   "TB_waited",
+   "TB_has_work",
+   "TB_blocked",
+   "TC_empty",
+   "TC_running",
+   "TC_done",
+   "TC_door_open",
+   "TC_elapsed",
+   "TC_remaining",
+   "TC_nominal",
+   "TC_retest",
+   "TC_waited",
+   "TC_has_work",
+   "TC_blocked",
+   "robot_at_home",
+   "robot_at_TA",
+   "robot_at_TB",
+   "robot_at_TC",
+   "robot_at_vision",
+   "robot_at_tray",
+   "robot_at_bin",
+   "robot_at_infeed",
+   "left_share",
+   "left_per_60",
+   "left_any",
+   "pick_family_0",
+   "pick_family_1",
+   "pick_family_2",
+   "pick_family_3",
+   "buffer0_full",
+   "buffer0_failed_TA",
+   "buffer0_failed_TB",
+   "buffer0_failed_TC",
+   "buffer1_full",
+   "buffer1_failed_TA",
+   "buffer1_failed_TB",
+   "buffer1_failed_TC",
+   "shift_h",
+   "family0_nominal_TA",
+   "family0_nominal_TB",
+   "family0_nominal_TC",
+   "family1_nominal_TA",
+   "family1_nominal_TB",
+   "family1_nominal_TC",
+   "family2_nominal_TA",
+   "family2_nominal_TB",
+   "family2_nominal_TC",
+   "family3_nominal_TA",
+   "family3_nominal_TB",
+   "family3_nominal_TC",
+   "p_false_fail_x10",
+   "retest_on",
+   "buffer_fill",
+   "visit_TA_parked_first",
+   "visit_TA_conveyor_first",
+   "visit_TB_parked_first",
+   "visit_TB_conveyor_first",
+   "visit_TC_parked_first",
+   "visit_TC_conveyor_first"
+  ],
+  "range": {
+   "env_config": "configs/cell_scheduler_v1.yaml",
+   "env_config_sha256": "4b904d3453dc9e2a",
+   "player": "policy",
+   "run": "/home/fwdev/projects/polypanda_v43train/runs/cell_scheduler_r2b_seed1",
+   "shifts": 300,
+   "decisions": 13652,
+   "names": [
+    "TA_empty",
+    "TA_running",
+    "TA_done",
+    "TA_door_open",
+    "TA_elapsed",
+    "TA_remaining",
+    "TA_nominal",
+    "TA_retest",
+    "TA_waited",
+    "TA_has_work",
+    "TA_blocked",
+    "TB_empty",
+    "TB_running",
+    "TB_done",
+    "TB_door_open",
+    "TB_elapsed",
+    "TB_remaining",
+    "TB_nominal",
+    "TB_retest",
+    "TB_waited",
+    "TB_has_work",
+    "TB_blocked",
+    "TC_empty",
+    "TC_running",
+    "TC_done",
+    "TC_door_open",
+    "TC_elapsed",
+    "TC_remaining",
+    "TC_nominal",
+    "TC_retest",
+    "TC_waited",
+    "TC_has_work",
+    "TC_blocked",
+    "robot_at_home",
+    "robot_at_TA",
+    "robot_at_TB",
+    "robot_at_TC",
+    "robot_at_vision",
+    "robot_at_tray",
+    "robot_at_bin",
+    "robot_at_infeed",
+    "left_share",
+    "left_per_60",
+    "left_any",
+    "pick_family_0",
+    "pick_family_1",
+    "pick_family_2",
+    "pick_family_3",
+    "buffer0_full",
+    "buffer0_failed_TA",
+    "buffer0_failed_TB",
+    "buffer0_failed_TC",
+    "buffer1_full",
+    "buffer1_failed_TA",
+    "buffer1_failed_TB",
+    "buffer1_failed_TC",
+    "shift_h",
+    "family0_nominal_TA",
+    "family0_nominal_TB",
+    "family0_nominal_TC",
+    "family1_nominal_TA",
+    "family1_nominal_TB",
+    "family1_nominal_TC",
+    "family2_nominal_TA",
+    "family2_nominal_TB",
+    "family2_nominal_TC",
+    "family3_nominal_TA",
+    "family3_nominal_TB",
+    "family3_nominal_TC",
+    "p_false_fail_x10",
+    "retest_on",
+    "buffer_fill",
+    "visit_TA_parked_first",
+    "visit_TA_conveyor_first",
+    "visit_TB_parked_first",
+    "visit_TB_conveyor_first",
+    "visit_TC_parked_first",
+    "visit_TC_conveyor_first"
+   ],
+   "min": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    -0.066537,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    -0.059357,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    -0.085669,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.000181,
+    0.15,
+    0.15,
+    0.15,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.242687,
+    0.242687,
+    0.255324,
+    0.255324,
+    0.198,
+    0.198
+   ],
+   "max": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    3.0,
+    0.868268,
+    0.878375,
+    1.0,
+    3.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    3.0,
+    0.872787,
+    0.87911,
+    1.0,
+    3.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.380798,
+    0.874262,
+    0.874625,
+    1.0,
+    0.615912,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.0,
+    1.0,
+    1.0,
+    1.854261,
+    0.219512,
+    0.219817,
+    0.219093,
+    0.439631,
+    0.439767,
+    0.439753,
+    0.658594,
+    0.659806,
+    0.659149,
+    0.878375,
+    0.87911,
+    0.874625,
+    0.981124,
+    1.0,
+    1.0,
+    6.0,
+    6.0,
+    6.0,
+    6.0,
+    6.0,
+    6.0
+   ],
+   "p01": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.000181,
+    0.15,
+    0.15,
+    0.15,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.300531,
+    0.300531,
+    0.33064,
+    0.33064,
+    0.2555,
+    0.2555
+   ],
+   "p99": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    3.0,
+    0.816489,
+    0.862008,
+    1.0,
+    3.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    3.0,
+    0.814807,
+    0.862049,
+    1.0,
+    3.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.886213,
+    0.844299,
+    0.862393,
+    1.0,
+    0.198265,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.0,
+    0.0,
+    1.0,
+    0.916667,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    1.283178,
+    0.219173,
+    0.21944,
+    0.218532,
+    0.436206,
+    0.439143,
+    0.438679,
+    0.656085,
+    0.656547,
+    0.65622,
+    0.869539,
+    0.876512,
+    0.868157,
+    0.971617,
+    1.0,
+    0.5,
+    6.0,
+    6.0,
+    6.0,
+    6.0,
+    6.0,
+    6.0
+   ]
+  }
+ },
+ "seeds": {
+  "seed1": {
+   "shifts": [
+    3001,
+    3002,
+    3003,
+    3004,
+    3005,
+    3006
+   ],
+   "decisions": 250,
+   "per_shift": 41.67,
+   "invalid": 0,
+   "waited": 55,
+   "choices": {
+    "same_as_svf": 247,
+    "decisions": 250,
+    "share": 0.988,
+    "wilson_95": [
+     0.9653,
+     0.9959
+    ],
+    "model": {
+     "cell": "v42_seed1",
+     "scenario": "s45",
+     "share": 0.9937,
+     "wilson_95": [
+      0.9933,
+      0.9941
+     ],
+     "decisions": 151862,
+     "set": "final",
+     "set_digest_ok": true
+    }
+   },
+   "scheduler": "/home/fwdev/projects/polypanda_v43train/runs/cell_scheduler_r2b_seed1",
+   "visit_times": {
+    "file": "results/v4/v42_cell/visit_times/v42_seed1.json",
+    "sha256": "40703f612fc16197"
+   },
+   "visits": {
+    "TA": {
+     "visits": 12,
+     "waited": 0,
+     "observed_mean_s": 33.78,
+     "expected_mean_s": 37.2,
+     "observed_over_expected": 0.9079,
+     "median_difference_s": -2.9
+    },
+    "TB": {
+     "visits": 143,
+     "waited": 55,
+     "observed_mean_s": 32.59,
+     "expected_mean_s": 48.53,
+     "observed_over_expected": 0.6715,
+     "median_difference_s": -0.65
+    },
+    "TC": {
+     "visits": 89,
+     "waited": 0,
+     "observed_mean_s": 42.25,
+     "expected_mean_s": 46.23,
+     "observed_over_expected": 0.914,
+     "median_difference_s": -6.89
+    }
+   },
+   "inputs": {
+    "decisions_outside": 5,
+    "decisions": 250,
+    "features_outside": {
+     "visit_TB_parked_first": {
+      "outside": 5,
+      "physics": [
+       0.2466,
+       6.0
+      ],
+      "training": [
+       0.255324,
+       6.0
+      ]
+     },
+     "visit_TB_conveyor_first": {
+      "outside": 5,
+      "physics": [
+       0.2466,
+       6.0
+      ],
+      "training": [
+       0.255324,
+       6.0
+      ]
+     }
+    },
+    "physics_range": {
+     "TA_empty": [
+      0.0,
+      1.0
+     ],
+     "TA_running": [
+      0.0,
+      1.0
+     ],
+     "TA_done": [
+      0.0,
+      1.0
+     ],
+     "TA_door_open": [
+      0.0,
+      1.0
+     ],
+     "TA_elapsed": [
+      0.0,
+      3.0
+     ],
+     "TA_remaining": [
+      0.0,
+      0.139
+     ],
+     "TA_nominal": [
+      0.0,
+      0.15
+     ],
+     "TA_retest": [
+      0.0,
+      0.0
+     ],
+     "TA_waited": [
+      0.0,
+      3.0
+     ],
+     "TA_has_work": [
+      0.0,
+      1.0
+     ],
+     "TA_blocked": [
+      0.0,
+      0.0
+     ],
+     "TB_empty": [
+      0.0,
+      1.0
+     ],
+     "TB_running": [
+      0.0,
+      1.0
+     ],
+     "TB_done": [
+      0.0,
+      1.0
+     ],
+     "TB_door_open": [
+      0.0,
+      1.0
+     ],
+     "TB_elapsed": [
+      0.0,
+      0.3267
+     ],
+     "TB_remaining": [
+      0.0,
+      0.1443
+     ],
+     "TB_nominal": [
+      0.0,
+      0.15
+     ],
+     "TB_retest": [
+      0.0,
+      0.0
+     ],
+     "TB_waited": [
+      0.0,
+      0.1833
+     ],
+     "TB_has_work": [
+      0.0,
+      1.0
+     ],
+     "TB_blocked": [
+      0.0,
+      1.0
+     ],
+     "TC_empty": [
+      0.0,
+      1.0
+     ],
+     "TC_running": [
+      0.0,
+      1.0
+     ],
+     "TC_done": [
+      0.0,
+      1.0
+     ],
+     "TC_door_open": [
+      0.0,
+      1.0
+     ],
+     "TC_elapsed": [
+      0.0,
+      0.4192
+     ],
+     "TC_remaining": [
+      0.0,
+      0.1497
+     ],
+     "TC_nominal": [
+      0.0,
+      0.15
+     ],
+     "TC_retest": [
+      0.0,
+      0.0
+     ],
+     "TC_waited": [
+      0.0,
+      0.269
+     ],
+     "TC_has_work": [
+      0.0,
+      1.0
+     ],
+     "TC_blocked": [
+      0.0,
+      0.0
+     ],
+     "robot_at_home": [
+      0.0,
+      1.0
+     ],
+     "robot_at_TA": [
+      0.0,
+      1.0
+     ],
+     "robot_at_TB": [
+      0.0,
+      1.0
+     ],
+     "robot_at_TC": [
+      0.0,
+      1.0
+     ],
+     "robot_at_vision": [
+      0.0,
+      1.0
+     ],
+     "robot_at_tray": [
+      0.0,
+      1.0
+     ],
+     "robot_at_bin": [
+      0.0,
+      0.0
+     ],
+     "robot_at_infeed": [
+      0.0,
+      0.0
+     ],
+     "left_share": [
+      0.0,
+      1.0
+     ],
+     "left_per_60": [
+      0.0,
+      0.5
+     ],
+     "left_any": [
+      0.0,
+      1.0
+     ],
+     "pick_family_0": [
+      0.0,
+      1.0
+     ],
+     "pick_family_1": [
+      0.0,
+      0.0
+     ],
+     "pick_family_2": [
+      0.0,
+      0.0
+     ],
+     "pick_family_3": [
+      0.0,
+      0.0
+     ],
+     "buffer0_full": [
+      0.0,
+      0.0
+     ],
+     "buffer0_failed_TA": [
+      0.0,
+      0.0
+     ],
+     "buffer0_failed_TB": [
+      0.0,
+      0.0
+     ],
+     "buffer0_failed_TC": [
+      0.0,
+      0.0
+     ],
+     "buffer1_full": [
+      0.0,
+      0.0
+     ],
+     "buffer1_failed_TA": [
+      0.0,
+      0.0
+     ],
+     "buffer1_failed_TB": [
+      0.0,
+      0.0
+     ],
+     "buffer1_failed_TC": [
+      0.0,
+      0.0
+     ],
+     "shift_h": [
+      0.0002,
+      0.417
+     ],
+     "family0_nominal_TA": [
+      0.15,
+      0.15
+     ],
+     "family0_nominal_TB": [
+      0.15,
+      0.15
+     ],
+     "family0_nominal_TC": [
+      0.15,
+      0.15
+     ],
+     "family1_nominal_TA": [
+      0.0,
+      0.0
+     ],
+     "family1_nominal_TB": [
+      0.0,
+      0.0
+     ],
+     "family1_nominal_TC": [
+      0.0,
+      0.0
+     ],
+     "family2_nominal_TA": [
+      0.0,
+      0.0
+     ],
+     "family2_nominal_TB": [
+      0.0,
+      0.0
+     ],
+     "family2_nominal_TC": [
+      0.0,
+      0.0
+     ],
+     "family3_nominal_TA": [
+      0.0,
+      0.0
+     ],
+     "family3_nominal_TB": [
+      0.0,
+      0.0
+     ],
+     "family3_nominal_TC": [
+      0.0,
+      0.0
+     ],
+     "p_false_fail_x10": [
+      0.0,
+      0.0
+     ],
+     "retest_on": [
+      0.0,
+      0.0
+     ],
+     "buffer_fill": [
+      0.0,
+      0.0
+     ],
+     "visit_TA_parked_first": [
+      0.2761,
+      6.0
+     ],
+     "visit_TA_conveyor_first": [
+      0.2761,
+      6.0
+     ],
+     "visit_TB_parked_first": [
+      0.2466,
+      6.0
+     ],
+     "visit_TB_conveyor_first": [
+      0.2466,
+      6.0
+     ],
+     "visit_TC_parked_first": [
+      0.198,
+      6.0
+     ],
+     "visit_TC_conveyor_first": [
+      0.198,
+      6.0
+     ]
+    }
+   }
+  }
+ }
+}
