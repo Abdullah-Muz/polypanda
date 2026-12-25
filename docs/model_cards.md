@@ -29,7 +29,7 @@ Trained policies are published as GitHub Release assets: `scripts/fetch_models.s
 | Open or close a tester's lid or drawer from any hand-over (v4.1) | `door_v3_ppo_r3_seed{0,1,2}`, **final checkpoint** | the v4.1 test cell's testers A (lid) and B (drawer) (DoorV2Env) |
 | Place a held module into a tray pocket or the FAIL bin (v4.2) | `cell_place_r2_seed{0,1,2}`, **final checkpoint**, in its own run's environment (`env_config.yaml`) | the v4.2 test cell's place slot (CellPlaceEnv); in the cell its in-hand input along the pads is clamped to its training range |
 | Pick a module from the belt for insertion (v4.2) | `cell_pick_r3_seed{0,1,2}`, **final checkpoint**; seed 0 misses K2 (see its card) | the v4.2 test cell's pick slot (CellPickEnv) |
-| Unload a module from the nest (v4.2) | none: three development rounds locked no learned unload (round 3's last pilot missed its hand-off centring bars); the speed-matched compliant pull unloads | |
+| Unload a module from the nest (v4.2) | none: three development rounds locked no learned unload (round 3's last pilot missed its hand-off centring bars); the speed-matched compliant pull unloads. v4.4's second try stopped before training one ([v4_4_summary.md](v4_4_summary.md)) | |
 | Present a module to the vision camera (v4.2) | none: the learned presentation was stopped after three pilots; the speed-matched script presents | |
 | Choose the next tester and its load (v4.3) | `cell_scheduler_r2b_seed{0,1,2}`, **averaged checkpoint**, published for comparison: it misses its target, and hand-written rules do as well or better (see its card) | the v4.2 test cell (`scheduler="policy"`) |
 

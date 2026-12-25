@@ -122,7 +122,7 @@ MUJOCO_GL=egl uv run python scripts/evaluate_pick_policy_dev.py runs/cell_pick_r
 | v4.1 | The test cell, with learned insertion and door | [Done](docs/v4_1_targets.md) |
 | v4.2 | Learned pick and place | [Done](docs/v4_2_targets.md) |
 | v4.3 | A learned scheduler, judged in a model of the cell. **It missed its target** of matching the best of seven hand-written rules: all three seeds miss with 45 s tests, and one of three with longer tests and retests. On average it is 0.1–0.5 % behind. In the simulated robot cell, two seeds were 9.4 % and 4.6 % slower than a simple rule, and two left modules untested | [Done](docs/v4_3_summary.md) |
-| v4.4 | A second try at the learned unload, with a more tolerant place | Stopped: the learned place missed its check twice. Write-up to follow |
+| v4.4 | A second try at the learned unload. **It missed its target,** a learned unload and place working as one chain: the new place failed its pilot check in both rounds tried. No model is released | [Stopped](docs/v4_4_summary.md) |
 
 ## More
 
