@@ -1,0 +1,124 @@
+{
+ "source": {
+  "rules": "results/v4/v43_final/rules_final.json",
+  "policy": {
+   "seed0": "results/v4/v43_final/seed0_final.json",
+   "seed1": "results/v4/v43_final/seed1_final.json",
+   "seed2": "results/v4/v43_final/seed2_final.json"
+  },
+  "set": "final",
+  "set_digest": "f994d06b39d1"
+ },
+ "share_as_svf": {
+  "s45": {
+   "seed0": {
+    "same_as_svf": 1027050,
+    "decisions": 1063664,
+    "share": 0.9656,
+    "wilson_95": [
+     0.9652,
+     0.9659
+    ],
+    "invalid": 0
+   },
+   "seed1": {
+    "same_as_svf": 970189,
+    "decisions": 1063578,
+    "share": 0.9122,
+    "wilson_95": [
+     0.9117,
+     0.9127
+    ],
+    "invalid": 0
+   },
+   "seed2": {
+    "same_as_svf": 981080,
+    "decisions": 1063627,
+    "share": 0.9224,
+    "wilson_95": [
+     0.9219,
+     0.9229
+    ],
+    "invalid": 0
+   }
+  },
+  "v43": {
+   "seed0": {
+    "same_as_svf": 1114026,
+    "decisions": 1188534,
+    "share": 0.9373,
+    "wilson_95": [
+     0.9369,
+     0.9377
+    ],
+    "invalid": 0
+   },
+   "seed1": {
+    "same_as_svf": 1105490,
+    "decisions": 1188574,
+    "share": 0.9301,
+    "wilson_95": [
+     0.9296,
+     0.9306
+    ],
+    "invalid": 0
+   },
+   "seed2": {
+    "same_as_svf": 1120850,
+    "decisions": 1188882,
+    "share": 0.9428,
+    "wilson_95": [
+     0.9424,
+     0.9432
+    ],
+    "invalid": 0
+   }
+  }
+ },
+ "loads_per_shift": {
+  "s45": {
+   "svf-imm": {
+    "A": 9.9297,
+    "B": 7.6797,
+    "C": 17.3906
+   },
+   "seed0": {
+    "A": 9.3316,
+    "B": 8.2081,
+    "C": 17.4603
+   },
+   "seed1": {
+    "A": 7.6657,
+    "B": 9.8354,
+    "C": 17.4989
+   },
+   "seed2": {
+    "A": 7.8805,
+    "B": 9.6535,
+    "C": 17.466
+   }
+  },
+  "v43": {
+   "svf-imm": {
+    "A": 12.5387,
+    "B": 12.3344,
+    "C": 14.3908
+   },
+   "seed0": {
+    "A": 13.0445,
+    "B": 12.0286,
+    "C": 14.1906
+   },
+   "seed1": {
+    "A": 12.3529,
+    "B": 12.7271,
+    "C": 14.1806
+   },
+   "seed2": {
+    "A": 12.4483,
+    "B": 12.7307,
+    "C": 14.0851
+   }
+  }
+ }
+}

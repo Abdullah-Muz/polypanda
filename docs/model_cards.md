@@ -31,6 +31,7 @@ Trained policies are published as GitHub Release assets: `scripts/fetch_models.s
 | Pick a module from the belt for insertion (v4.2) | `cell_pick_r3_seed{0,1,2}`, **final checkpoint**; seed 0 misses K2 (see its card) | the v4.2 test cell's pick slot (CellPickEnv) |
 | Unload a module from the nest (v4.2) | none: three development rounds locked no learned unload (round 3's last pilot missed its hand-off centring bars); the speed-matched compliant pull unloads | |
 | Present a module to the vision camera (v4.2) | none: the learned presentation was stopped after three pilots; the speed-matched script presents | |
+| Choose the next tester and its load (v4.3) | `cell_scheduler_r2b_seed{0,1,2}`, **averaged checkpoint**, published for comparison: it misses its target, and hand-written rules do as well or better (see its card) | the v4.2 test cell (`scheduler="policy"`) |
 
 ## Reach: PPO v2 (`reach_ppo_v2_seed{0,1,2}`), recommended
 
@@ -300,18 +301,18 @@ No learned unload was locked, so there is no card; the v4.2 cell unloads with th
 
 The learned presentation was stopped on 2026-12-09 after three one-seed pilots, none a go, all judged on training-stream episodes only (best validation 4 of 60, pilot 2; 0 of 200 on the probe for each pilot's final checkpoint). No round was spent and no set was read. The v4.2 cell presents with the speed-matched script (100 of 100 on `present_dev_v1`, 3.85 s). The pilots' runs (`cell_present_r1_pilot_seed0`, `cell_present_r1_pilot2_seed0`, `cell_present_r1_pilot3_seed0`) are not for use ([v4_2_present_r1.md](v4_2_present_r1.md)).
 
-## Choose which tester to serve next, and what to load there: v4.3 (TODO(v4.3 model): the locked runs)
-
-<!-- TODO(v4.3 prose): delete this banner at the v4.3 tag. The v4.3 write-up skeleton (branch v43-writeup-tools2): filled by scripts/fill_v43_writeup.py from the committed model report, physics report and model archive, and by hand where it is prose (docs/v4_3_release_checklist.md). -->
+## Choose which tester to serve next, and what to load there: v4.3 (`cell_scheduler_r2b_seed{0,1,2}`)
 
 - **What it does:** at each decision point of the test cell (the robot free, a tester's state changed), picks the tester the robot serves next and what it loads there ([v4_3_plan.md](v4_3_plan.md) section 4). One scheduler per training seed for every cell; the cell's motions are the locked skills.
 - **Observation, action:** what a real cell controller knows, with each tester's expected visit time from the cell's Timing (`scheduling/observation.py`); a discrete choice, invalid choices masked to the env's fallback (`environments/cell_scheduler.py`). Pure PPO, no demonstrations, no initialisation from a rule.
-- **Checkpoints:** the final checkpoint of each seed's last round, as `configs/scheduler_locks.yaml` locks it: TODO(v4.3 model): the sha256 prefixes per seed.
-- **Judged** in the cell model on the final set, each cell against its own bar (the best rule on the development set, fixed before training); binding: no cell worse, the win pooled ([v4_3_targets.md](v4_3_targets.md) section 5.3, decided by the user on 2026-12-19): TODO(v4.3 model): the card's verdicts.
-- **In the physics cell** (the all-RL cell): TODO(v4.3 physics): the card's C1 and C6.
-- **Scope and limitations:** TODO(v4.3 prose): the cells it was trained and judged on (the seven evaluation cells, with the leave-one-out cells for training only), the scenarios (S-45; S-v43 judged at 5 % false fails, the v4.3 tester change in the model only), the shift lengths (trained on 20-60 modules, judged at 30 and 40), and what it was never tested on.
+- **Checkpoints:** for each seed, the **average of six late checkpoints** of its last round, round 2b: the equal-weight mean of the network weights at 2.5, 3, 3.5, 4, 4.5 and 5 M steps (`averaged_model.zip`, loaded with `@averaged`). It is not the final checkpoint. As `configs/scheduler_locks.yaml` locks it: seed 0 `8460777de9f25dc0` / `d24560f4e934af71`; seed 1 `7a2b8c469f279dc4` / `9bb3c01efaa14e88`; seed 2 `a21a1acae66a652a` / `0d6d0f482e407942` (model / normalization, as the one-shot recorded them).
+- **Judged** in the cell model on the final set, each cell against its own bar (the best of seven candidate rules on the development set, fixed before training); binding: no cell worse, the win pooled ([v4_3_targets.md](v4_3_targets.md) section 5.3, decided by the user on 2026-12-19): S-45 **miss / miss / miss**, S-v43 **tie / miss / tie** (seeds 0 / 1 / 2; a miss if S1 or S3 fails in any cell, a win if S1 and S3 hold in every cell and S2 and S3 pooled over the cells, otherwise a tie).
+- **In the physics cell** (the all-RL cell): C1 (the all-RL cell against the fair scripted cell) met by every seed; C6 a gap for seeds 0 and 2 (−9.4 / +1.9 / −4.6 % against the v4.2 cell under svf; 6 shifts of 30 modules, seeds 3001–3006).
+- **Training:** 10 M decisions per seed: 5 M in round 1, then 5 M in round 2b from that policy, with a learning rate falling from 3e-4 to 1e-6. Round 2b was chosen after round 1's development readings. A 64 × 64 network. Trained on 13 cells: the seven it is judged on and six leave-one-out cells.
+- **It does not beat hand-written rules.** Averaged over the seven cells of the final set, it is behind the bars, by 0.32–0.47 % in S-45 and 0.13–0.15 % in S-v43. In S-v43 the rule `svf-bat`, which was not a candidate for the bar, is faster in every cell, by 0.67 % on average, but it skips about 0.30 retests a shift, more than the target allows.
+- **Scope and limitations:** simulation only. Judged on the seven evaluation cells, with shifts of 30 and 40 modules (trained on 20 to 60; 120 tried on the stretch set, no target). S-v43, with its longer tests, false fails and retests, exists only in the model. Not tested on visit times outside these cells, or with other than three testers.
 
-Use it with the v4.3 test cell's `scheduler="policy"` (`control/cell_scheduler.py`), on a cell whose Timing file is the cell lock's ([v4_3_targets.md](v4_3_targets.md) section 7). TODO(v4.3 release): its run directories and the raw-observation ablation's, each with its final checkpoint and normalization, in the v4.3 model archive (`scripts/package_models.py --tag v4.3`).
+Use it with the v4.3 test cell's `scheduler="policy"` (`control/cell_scheduler.py`), on a cell whose Timing file is the cell lock's ([v4_3_targets.md](v4_3_targets.md) section 7). Its run directories, `cell_scheduler_r2b_seed{0,1,2}`, and the raw-observation ablation's, `cell_scheduler_raw_r2b_seed0`, each with its averaged policy and normalization, are in the v4.3 model archive `polypanda-models-v4.3.tar.gz` (370.0 MB, sha256 `515dc8b51f2daa19923ed557f20f609c12e8f2020eb06edd001c709be29d1c70`; `scripts/package_models.py --tag v4.3`).
 
 ## v4.2 development runs, not adopted
 

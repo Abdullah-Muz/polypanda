@@ -744,19 +744,24 @@ def pooled_phrase(mean) -> str:
 
 
 def claim(jv: dict) -> str:
-    """One seed's binding reading in the README's words (decided by the user on 2026-12-19):
-    'no cell worse than its best script, and better pooled by X %', the weakest cell named
-    beside it with its change; or, for a miss, the cells that failed S1 or S3."""
+    """One seed's binding reading for the summary's table: whether every cell is within the
+    margins (S1 and S3) or which cells fail, how many cells are behind their bars on average,
+    the pooled change, and the weakest cell with its change. Reworded on 2026-12-24, after the
+    final set: the wording decided on 2026-12-19, 'no cell worse than its best script, and
+    better pooled by X %', is false for a tie whose cells are all behind, and the bar is the
+    best of the candidate rules, not the best script."""
     pc = jv["per_cell"]
     w = weakest(pc)
-    weak = f"{w}, {model_pct(pc[w]['S1']['mean_%'])} %"
+    weak = f"the weakest cell {w}, {model_pct(pc[w]['S1']['mean_%'])} %"
     pooled = pooled_phrase(jv["pooled"]["S2"]["mean_%"])
+    n, behind = len(pc), sum(c["S1"]["mean_%"] < 0 for c in pc.values())
+    where = {0: "none behind its bar", n: f"all {n} behind their bars"}.get(
+        behind, f"{behind} of {n} behind their bars")
     failed = jv["hybrid"]["cells_failing_S1_or_S3"]
     if not failed:
-        return f"no cell worse than its best script, and {pooled} (the weakest cell {weak})"
-    which = (f"a cell worse than its best script, {failed[0]}" if len(failed) == 1 else
-             f"{len(failed)} cells worse than their best scripts, {', '.join(failed)}")
-    return f"{which} (the weakest cell {weak}); {pooled}"
+        return f"every cell within the margins, {where}, and {pooled} ({weak})"
+    fails = "1 cell fails" if len(failed) == 1 else f"{len(failed)} cells fail"
+    return f"{fails}, {', '.join(failed)}; {where}, and {pooled} ({weak})"
 
 
 def _readme_model(v: str):

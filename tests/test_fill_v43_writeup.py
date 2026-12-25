@@ -358,19 +358,12 @@ def test_both_reports_and_the_archive_fill_every_structured_marker(tree, model, 
         assert not any(f"TODO({tag})" in x for x in t.values()), tag
     assert {x["tag"] for x in rep["remaining"]} == {"v4.3 prose", "v4.3 figures"}
     readme, results, cards = t[fw.PAGE], t["docs/results.md"], t["docs/model_cards.md"]
-    # the README's wording (decided by the user on 2026-12-19): no cell worse than its best
-    # script, and better pooled by X %, the weakest cell named beside it with its change
+    # the table's wording (reworded 2026-12-24, fw.claim): each seed's verdict, then its claim
     rep_m = model["report"]["seeds"]
-    s45 = {s: rep_m[s]["judgement"]["s45"] for s in SEEDS}
-    w0 = fw.weakest(s45["seed0"]["per_cell"])
-    assert (f"| seed 0 **tie**: no cell worse than its best script, and "
-            f"{fw.pooled_phrase(s45['seed0']['pooled']['S2']['mean_%'])} (the weakest cell "
-            f"{w0}, {fw.model_pct(s45['seed0']['per_cell'][w0]['S1']['mean_%'])} %); "
-            "seed 1 **win**: no cell worse than its best script, and better pooled by ") in readme
-    assert ("; seed 2 **miss**: a cell worse than its best script, v41style_seed2 (the weakest "
-            "cell v41style_seed2, −") in readme
-    v43_row = readme.split("S-v43 at 5 % false fails**")[1].split("\n")[0]
-    assert "seed 1 **win**: no cell worse than its best script, and better pooled by" in v43_row
+    for v, row in (("s45", "S-45**"), ("v43", "S-v43 at 5 % false fails**")):
+        cells = "; ".join(f"seed {s[-1]} **{rep_m[s]['verdict'][v]}**: "
+                          f"{fw.claim(rep_m[s]['judgement'][v])}" for s in SEEDS)
+        assert f"| {cells} |" in readme.split(row)[1].split("\n")[0]
     assert "S-45 **tie / win / miss**, S-v43 **tie / win / win**." in readme
     gs = [model["report"]["seeds"][s]["gate3"] for s in SEEDS]
     assert (f"| **not met**; seeds 0 / 1 / 2: {' / '.join(g['verdict'] for g in gs)}; pooled "
@@ -454,6 +447,28 @@ def test_numbers_never_round_onto_a_margin():
     assert fw.pval(0.0125) == "0.0125"
     with pytest.raises(fw.Unavailable):                    # a rate's tie without its exact
         fw.exact_rnd({"allrl": 59.85}, "allrl", 1)
+
+
+def _jv(means: dict, failed=(), pooled=0.0) -> dict:
+    ok = {"met": True}
+    return {"per_cell": {c: {"S1": {"mean_%": m, "ci95_%": [m - 0.05, m + 0.05],
+                                    "met": c not in failed}, "S3": ok,
+                             "verdict": "miss" if c in failed else "tie"}
+                         for c, m in means.items()},
+            "hybrid": {"cells_failing_S1_or_S3": list(failed)},
+            "pooled": {"S2": {"mean_%": pooled}}}
+
+
+def test_the_claim_never_calls_a_cell_behind_its_bar_no_worse():
+    behind = {"fair": -0.06, "v42_seed0": -0.12, "v41style_seed1": -0.23}
+    assert fw.claim(_jv(behind, pooled=-0.14)) == (
+        "every cell within the margins, all 3 behind their bars, and worse pooled by 0.14 % "
+        "(the weakest cell v41style_seed1, −0.23 %)")
+    assert fw.claim(_jv({**behind, "fair": 0.01}, failed=["v41style_seed1"], pooled=-0.11)) == (
+        "1 cell fails, v41style_seed1; 2 of 3 behind their bars, and worse pooled by 0.11 % "
+        "(the weakest cell v41style_seed1, −0.23 %)")
+    assert fw.claim(_jv({"fair": 0.7, "v42_seed0": 0.6}, pooled=0.65)).startswith(
+        "every cell within the margins, none behind its bar, and better pooled by 0.65 %")
 
 
 def test_the_pooled_phrase():

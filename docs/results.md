@@ -2,10 +2,13 @@
 
 This page has the full result tables for every release, oldest first, with the misses and the dated corrections. The [README](../README.md) is the short version.
 
-**The latest result, v4.2:** on six held-out shifts, the cell with the learned pick, insertion, door and place judged **63.7 / 66.2 / 66.2 modules per hour** (training seeds 0 / 1 / 2) against **54.7** for the fully scripted cell. The main misses are seed 0's pick (the insertion failed from 10 of its grasps, against 2 of the script's), seed 1's 14 untested modules against 4, the force targets (the learned pick and place press 1.7–1.9 times as hard as their scripts), and no gain shown over the cell with only v4.1's learned skills.
+**The latest result, v4.3:** the learned scheduler **missed its target**, to be as good as the best of seven hand-written rules in every cell. With 45 s tests all three seeds miss; with longer tests and retests, seeds 0 and 2 tie and seed 1 misses. Averaged over the cells, every seed is within 0.5 % of those rules, and behind them. This is judged in a model of the cell.
+
+**The whole cell, v4.2:** on six held-out shifts, the cell with the learned pick, insertion, door and place judged **63.7 / 66.2 / 66.2 modules per hour** (training seeds 0 / 1 / 2) against **54.7** for the fully scripted cell. The main misses are seed 0's pick (the insertion failed from 10 of its grasps, against 2 of the script's), seed 1's 14 untested modules against 4, the force targets (the learned pick and place press 1.7–1.9 times as hard as their scripts), and no gain shown over the cell with only v4.1's learned skills.
 
 | Release | What was tested |
 |---|---|
+| v4.3 | [A learned scheduler for the test cell](#v43-a-learned-scheduler-for-the-test-cell), in a model of the cell and in physics |
 | v4.2 | [The test cell's remaining motion jobs](#v42-the-test-cells-remaining-motion-jobs): [place](#place-into-a-tray-pocket-pure-ppo), [pick](#pick-from-the-belt-for-insertion-pure-ppo), [unload](#unload-from-the-nest-not-locked-scripted), [presentation](#presentation-to-the-vision-camera-stopped-scripted), [the whole cell](#the-cell-part-iii-1) |
 | v4.1 | [An electronics test cell](#v41-an-electronics-test-cell-a-learned-insertion-and-the-door-on-testers): [insertion](#precision-insertion-pure-ppo), [door](#the-door-on-testers), [the whole cell](#the-cell-part-iii) |
 | v4.0 | [A learned door for machines it has not seen](#v40-a-learned-door-for-machines-it-has-not-seen) |
@@ -791,17 +794,53 @@ Every fix to the cell's code, these and those of the notes above, voids the deve
 
 ## v4.3: a learned scheduler for the test cell
 
-<!-- TODO(v4.3 prose): delete this banner at the v4.3 tag. The v4.3 write-up skeleton (branch v43-writeup-tools2): the sections, tables and figures of docs/v4_3_writeup_outline.md (on v42-figures). Every model and physics table marker is filled by scripts/fill_v43_writeup.py from the committed final reports (scripts/scheduler_v43_report.py --out; scripts/v43_physics_report.py --json); every prose and figure marker is written or rendered by hand. Development readings (the development set, the physics development shifts 100-119) appear only where labelled as development readings, never in a result table. Checklist: docs/v4_3_release_checklist.md. -->
 
-TODO(v4.3 prose): the opening paragraph: what v4.3 learns (which tester the robot serves next, and what it loads there), what stays scripted (the presentation; the unload, outcome S), who carries C1 (the learned skills, mostly v4.1's door and insertion) and that C6 is the scheduler's own physics number ([v4_3_plan.md](v4_3_plan.md) section 8).
+**v4.3 missed its target.** It learns the cell's last rule: which tester the robot serves next, and what it loads there. The target was a tie with each cell's bar. On the final set, S-45 is a miss for all three seeds; S-v43 is a tie for seeds 0 and 2 and a miss for seed 1. Averaged over the seven cells, every seed is within 0.5 % of the bars, and behind them, in both scenarios. No choice was invalid.
+
+The presentation and the unload stay scripted. In physics, the learned skills carry C1 (mostly v4.1's door and insertion), and C6 is the scheduler's own number ([v4_3_plan.md](v4_3_plan.md) section 8).
 
 **How it is judged** ([v4_3_targets.md](v4_3_targets.md) section 5, committed before training; the verdict rule decided by the user on 2026-12-19, before any v4.3 data and before the targets' approval, U9). In the cell model, on the final set (2,000 shifts of 30 modules and 2,000 of 40, the same shifts for every policy), each training seed against each evaluation cell's bar: the best of svf, lw, srt, ect and svf without one tester on the development set, fixed before training (decision 4). The per-shift difference is 100 (policy / bar − 1) % in judged modules per hour. S1: the mean paired difference's 95 % t-interval's lower end above −0.5 %, and the share of the differing shifts that are worse not significantly above 55 % (one-sided exact binomial test at 2.5 % on the shifts that differ; with 4,000 differing shifts, 2,263 or more worse misses); the exact two-sided sign test is reported. S2 (the win): the mean at least +0.5 %, its 95 % interval wholly above 0. S3: skipped retests per shift no more than the bar's + 0.05. **The binding unit is no cell worse, the win pooled** (`hybrid`, decided by the user on 2026-12-19, superseding every cell of 2026-12-11). Per seed and judged scenario: **win** (S1 and S3 in every cell, and S2 and S3 pooled over the cells), **tie** (S1 and S3 in every cell, no pooled S2), **miss** (S1 or S3 fails in any cell). Each cell's own S1-S3 and verdict (Table 7.1), the every-cell verdict (a win only if every cell wins) and the pooled verdict (every cell and both lengths together; its S1 reported, not part of the verdict) are reported beside it (Table 7.2), never as the verdict.
 
 ### The bar and the training (development readings, not results)
 
-TODO(v4.3 prose): Table 5.1 and 5.2 (the baselines and the bar per cell on the development set, `results/v4/v43_baselines/dev.json`), copied as `docs/v4_3_targets.md` sections 3 and 4 commit them once approved; Table 6.1 (the development reading per round and seed, labelled as development readings that steered the rounds); the rounds used and what changed between them; the raw-observation ablation (one seed, no bar).
+**Table 5.2, the bar per cell,** the best of seven candidate rules on 1,000 development shifts per cell, in judged modules per hour. "noA" and "noB" are svf without tester A or B. Every rule's figures (Table 5.1) are in [v4_3_targets.md](v4_3_targets.md), section 3 and Appendix A.
 
-<!-- TODO(v4.3 figures): Figure 5.1 (docs/figures/v43_fig5_1.png: each rule against svf per cell on the development set, the bar marked; scripts/plot_v43_model.py --baselines results/v4/v43_baselines/dev.json) and Figure 6.1 (docs/figures/v43_fig6_1.png: the validation against svf per seed and round; scripts/plot_v43_model.py --runs runs/cell_scheduler_r<R>_seed{0,1,2}), each labelled as development readings; their links and captions. -->
+| Cell | S-45 bar | S-v43 bar (5 % false fails) |
+|---|---|---|
+| fair | svf-imm-noA, 56.477 (+2.64 % on svf-imm) | svf-imm, 38.095 |
+| v42_seed0 | svf-imm-noB, 71.895 (+0.99 %) | svf-imm, 42.097 |
+| v42_seed1 | svf-imm-noA, 67.750 (+0.36 %) | svf-imm, 40.781 |
+| v42_seed2 | svf-imm-noB, 71.499 (+0.49 %) | svf-imm, 42.024 |
+| v41style_seed0 | svf-imm-noA, 66.688 (+0.14 %) | svf-imm, 41.097 |
+| v41style_seed1 | svf-imm, 70.099 | svf-imm, 41.931 |
+| v41style_seed2 | svf-imm-noB, 67.810 (+1.38 %) | svf-imm, 40.563 |
+
+`svf-bat` was measured but was not a candidate. It holds retests back until the buffer is full or the belt is empty. In S-v43 it was 0.60–0.77 % ahead of svf-imm on these shifts, and skipped 0.29–0.35 retests per shift against svf-imm's 0.002–0.008, more than S3 allows. The candidates were fixed on 2026-12-10 ([v4_3_plan.md](v4_3_plan.md) section 12, decision 4), before these baselines ran on 2026-12-20. The [headroom check](v4_3_headroom.md) of November had already found that the `bat` rules gain by skipping retests, and left them out when naming the best rule.
+
+**Table 6.1, the development readings.** They steered the rounds and are not results. Each is the mean against the bars over the seven cells, with its 95 % interval.
+
+| Round | Seed | S-45 | S-v43 (5 %) |
+|---|---|---|---|
+| 1 | 0 | miss, −1.11 % (−1.16 to −1.05) | miss, −0.80 % (−0.84 to −0.75) |
+| 1 | 1 | miss, −0.48 % (−0.54 to −0.43) | miss, −0.74 % (−0.79 to −0.70) |
+| 1 | 2 | miss, −0.54 % (−0.59 to −0.48) | miss, −0.97 % (−1.02 to −0.92) |
+| 2b | 0 | miss, −0.47 % (−0.52 to −0.41) | tie, −0.16 % (−0.20 to −0.13) |
+| 2b | 1 | miss, −0.33 % (−0.38 to −0.28) | tie, −0.16 % (−0.20 to −0.13) |
+| 2b | 2 | miss, −0.33 % (−0.38 to −0.27) | tie, −0.12 % (−0.16 to −0.09) |
+| Raw-observation ablation of 2b | 0 | would miss, −2.67 % (−2.73 to −2.61) | would miss, −0.27 % (−0.31 to −0.23) |
+
+- **Round 2b was chosen after round 1's readings,** not registered blind. The registered round 2 was voided when the machine ran out of memory; no run finished and no reading was taken ([v4_3_plan.md](v4_3_plan.md) section 13, 2026-12-22).
+- **What round 2b changed:** each seed continued from its own round-1 policy for 5 M more steps, with a learning rate falling from 3e-4 to 1e-6. The judged policy is the equal-weight average of six checkpoints, from 2.5 to 5 M steps. Averaging was chosen because it had helped round 1's policies on validation shifts. Read for description only, round 2b's final checkpoints miss S-45 for every seed and S-v43 for seeds 0 and 1 ([v4_3_round2b_readings.md](v4_3_round2b_readings.md)).
+- **A third round was allowed and not used,** knowing these readings.
+- **The ablation** (one seed, no bar) does not see the expected visit times. It trained for 5 M steps from scratch and the locked policies for 10 M, so the difference is not the observation's alone.
+
+![Each rule against svf per cell on the development set](figures/v43_fig5_1.png)
+
+*Figure 5.1. Development readings: each rule and search against svf-imm, per cell. The star is the bar.*
+
+![Round 2b's learning curves against svf](figures/v43_fig6_1.png)
+
+*Figure 6.1. Development readings: round 2b on the validation stream, against svf-imm, not the bar.*
 
 ### The model one-shot: the result
 
@@ -809,47 +848,179 @@ TODO(v4.3 prose): Table 5.1 and 5.2 (the baselines and the bar per cell on the d
 
 | Seed | Scenario | Verdict (binding) | Cells failing S1 or S3 | Weakest cell (its bar) | Its S1: mean against the bar (95 % interval); the differing shifts worse (p against 55 %; two-sided p) | Pooled: mean against the bars (95 % interval) | Pooled skipped retests per shift, policy / bars | Pooled S2 / S3 |
 |---|---|---|---|---|---|---|---|---|
-| TODO(v4.3 model): Table 7.1, the binding unit, one row per seed and judged scenario |
+| 0 | S-45 | **miss** | fair, v42_seed2, v41style_seed0, v41style_seed2 | fair (svf-imm-noA) | −1.72 % (−1.74 to −1.70); 98.6 % worse, p < 0.001 against 55 %; two-sided p < 0.001 | −0.47 % (−0.49 to −0.44) | 0.0000 / 0.0000 | missed / met |
+| 0 | S-v43 (5 %) | **tie** | none | v41style_seed1 (svf-imm) | −0.23 % (−0.28 to −0.18); 55.9 % worse, p 0.132 against 55 %; two-sided p < 0.001 | −0.14 % (−0.16 to −0.13) | 0.0022 / 0.0020 | missed / met |
+| 1 | S-45 | **miss** | v42_seed0, fair, v42_seed2, v41style_seed0, v41style_seed2 | v41style_seed2 (svf-imm-noB) | −0.79 % (−0.82 to −0.77); 83.4 % worse, p < 0.001 against 55 %; two-sided p < 0.001 | −0.32 % (−0.34 to −0.29) | 0.0000 / 0.0000 | missed / met |
+| 1 | S-v43 (5 %) | **miss** | v42_seed1 | v42_seed1 (svf-imm) | −0.24 % (−0.30 to −0.19); 57.2 % worse, p 0.004 against 55 %; two-sided p < 0.001 | −0.15 % (−0.17 to −0.13) | 0.0053 / 0.0020 | missed / met |
+| 2 | S-45 | **miss** | fair, v42_seed1, v42_seed2, v41style_seed0, v41style_seed2 | v41style_seed2 (svf-imm-noB) | −0.78 % (−0.81 to −0.76); 83.3 % worse, p < 0.001 against 55 %; two-sided p < 0.001 | −0.335 % (−0.36 to −0.31) | 0.0000 / 0.0000 | missed / met |
+| 2 | S-v43 (5 %) | **tie** | none | v42_seed1 (svf-imm) | −0.19 % (−0.24 to −0.14); 55.6 % worse, p 0.253 against 55 %; two-sided p < 0.001 | −0.13 % (−0.15 to −0.12) | 0.0018 / 0.0020 | missed / met |
 
 **Table 7.1, each cell** (4,000 paired shifts each; skipped retests per shift, policy against the bar's). A cell's S1 and S3 decide a miss; its own verdict is reported.
 
 | Seed | Scenario | Cell | Bar | Mean against the bar (95 % interval) | Shifts better / worse (the differing shifts worse, p against 55 %; two-sided p) | Skipped retests per shift, policy / bar | S1 / S2 / S3 | Cell's verdict |
 |---|---|---|---|---|---|---|---|---|
-| TODO(v4.3 model): Table 7.1 each cell, one row per seed, judged scenario and cell |
+| 0 | S-45 | fair | svf-imm-noA | −1.72 % (−1.74 to −1.70) | 54 / 3,945 (98.6 % worse, p < 0.001 against 55 %; two-sided p < 0.001) | 0.0000 / 0.0000 | missed / missed / met | **miss** |
+| 0 | S-45 | v42_seed0 | svf-imm-noB | −0.28 % (−0.36 to −0.21) | 1,805 / 2,195 (54.9 % worse, p 0.570 against 55 %; two-sided p < 0.001) | 0.0000 / 0.0000 | met / missed / met | **tie** |
+| 0 | S-45 | v42_seed1 | svf-imm-noA | −0.10 % (−0.22 to +0.02) | 1,837 / 2,161 (54.1 % worse, p 0.889 against 55 %; two-sided p < 0.001) | 0.0000 / 0.0000 | met / missed / met | **tie** |
+| 0 | S-45 | v42_seed2 | svf-imm-noB | −0.29 % (−0.36 to −0.23) | 1,570 / 2,428 (60.7 % worse, p < 0.001 against 55 %; two-sided p < 0.001) | 0.0000 / 0.0000 | missed / missed / met | **miss** |
+| 0 | S-45 | v41style_seed0 | svf-imm-noA | −0.09 % (−0.17 to −0.01) | 1,673 / 2,326 (58.2 % worse, p < 0.001 against 55 %; two-sided p < 0.001) | 0.0000 / 0.0000 | missed / missed / met | **miss** |
+| 0 | S-45 | v41style_seed1 | svf-imm | 0.00 % (0.00 to 0.00) | 0 / 0 (no shift differs) | 0.0000 / 0.0000 | met / missed / met | **tie** |
+| 0 | S-45 | v41style_seed2 | svf-imm-noB | −0.79 % (−0.82 to −0.76) | 672 / 3,328 (83.2 % worse, p < 0.001 against 55 %; two-sided p < 0.001) | 0.0000 / 0.0000 | missed / missed / met | **miss** |
+| 0 | S-v43 (5 %) | fair | svf-imm | −0.06 % (−0.10 to −0.02) | 1,731 / 2,001 (53.6 % worse, p 0.957 against 55 %; two-sided p < 0.001) | 0.0013 / 0.0015 | met / missed / met | **tie** |
+| 0 | S-v43 (5 %) | v42_seed0 | svf-imm | −0.12 % (−0.16 to −0.07) | 1,617 / 1,899 (54.0 % worse, p 0.884 against 55 %; two-sided p < 0.001) | 0.0022 / 0.0015 | met / missed / met | **tie** |
+| 0 | S-v43 (5 %) | v42_seed1 | svf-imm | −0.21 % (−0.27 to −0.16) | 1,699 / 2,109 (55.4 % worse, p 0.323 against 55 %; two-sided p < 0.001) | 0.0022 / 0.0022 | met / missed / met | **tie** |
+| 0 | S-v43 (5 %) | v42_seed2 | svf-imm | −0.09 % (−0.14 to −0.05) | 1,704 / 1,888 (52.6 % worse, p 0.998 against 55 %; two-sided p 0.002) | 0.0015 / 0.0020 | met / missed / met | **tie** |
+| 0 | S-v43 (5 %) | v41style_seed0 | svf-imm | −0.16 % (−0.21 to −0.11) | 1,762 / 2,117 (54.6 % worse, p 0.708 against 55 %; two-sided p < 0.001) | 0.0027 / 0.0027 | met / missed / met | **tie** |
+| 0 | S-v43 (5 %) | v41style_seed1 | svf-imm | −0.23 % (−0.28 to −0.18) | 1,689 / 2,142 (55.9 % worse, p 0.132 against 55 %; two-sided p < 0.001) | 0.0025 / 0.0020 | met / missed / met | **tie** |
+| 0 | S-v43 (5 %) | v41style_seed2 | svf-imm | −0.14 % (−0.18 to −0.10) | 1,549 / 1,848 (54.4 % worse, p 0.764 against 55 %; two-sided p < 0.001) | 0.0027 / 0.0018 | met / missed / met | **tie** |
+| 1 | S-45 | fair | svf-imm-noA | −0.49 % (−0.51 to −0.47) | 458 / 3,538 (88.5 % worse, p < 0.001 against 55 %; two-sided p < 0.001) | 0.0000 / 0.0000 | missed / missed / met | **miss** |
+| 1 | S-45 | v42_seed0 | svf-imm-noB | −0.42 % (−0.48 to −0.36) | 1,261 / 2,739 (68.5 % worse, p < 0.001 against 55 %; two-sided p < 0.001) | 0.0000 / 0.0000 | missed / missed / met | **miss** |
+| 1 | S-45 | v42_seed1 | svf-imm-noA | −0.12 % (−0.24 to +0.0029) | 1,851 / 2,147 (53.7 % worse, p 0.952 against 55 %; two-sided p < 0.001) | 0.0000 / 0.0000 | met / missed / met | **tie** |
+| 1 | S-45 | v42_seed2 | svf-imm-noB | −0.32 % (−0.38 to −0.25) | 1,595 / 2,405 (60.1 % worse, p < 0.001 against 55 %; two-sided p < 0.001) | 0.0000 / 0.0000 | missed / missed / met | **miss** |
+| 1 | S-45 | v41style_seed0 | svf-imm-noA | −0.09 % (−0.17 to −0.01) | 1,673 / 2,326 (58.2 % worse, p < 0.001 against 55 %; two-sided p < 0.001) | 0.0000 / 0.0000 | missed / missed / met | **miss** |
+| 1 | S-45 | v41style_seed1 | svf-imm | 0.00 % (0.00 to 0.00) | 0 / 0 (no shift differs) | 0.0000 / 0.0000 | met / missed / met | **tie** |
+| 1 | S-45 | v41style_seed2 | svf-imm-noB | −0.79 % (−0.82 to −0.77) | 663 / 3,337 (83.4 % worse, p < 0.001 against 55 %; two-sided p < 0.001) | 0.0000 / 0.0000 | missed / missed / met | **miss** |
+| 1 | S-v43 (5 %) | fair | svf-imm | +0.01 % (−0.03 to +0.05) | 1,861 / 1,928 (50.9 % worse, p 1 against 55 %; two-sided p 0.284) | 0.0030 / 0.0015 | met / missed / met | **tie** |
+| 1 | S-v43 (5 %) | v42_seed0 | svf-imm | −0.18 % (−0.24 to −0.12) | 1,819 / 2,167 (54.4 % worse, p 0.794 against 55 %; two-sided p < 0.001) | 0.0055 / 0.0015 | met / missed / met | **tie** |
+| 1 | S-v43 (5 %) | v42_seed1 | svf-imm | −0.24 % (−0.30 to −0.19) | 1,553 / 2,078 (57.2 % worse, p 0.004 against 55 %; two-sided p < 0.001) | 0.0040 / 0.0022 | missed / missed / met | **miss** |
+| 1 | S-v43 (5 %) | v42_seed2 | svf-imm | −0.18 % (−0.24 to −0.13) | 1,842 / 2,148 (53.8 % worse, p 0.933 against 55 %; two-sided p < 0.001) | 0.0060 / 0.0020 | met / missed / met | **tie** |
+| 1 | S-v43 (5 %) | v41style_seed0 | svf-imm | −0.05 % (−0.10 to −0.01) | 1,681 / 1,807 (51.8 % worse, p 1.000 against 55 %; two-sided p 0.034) | 0.0067 / 0.0027 | met / missed / met | **tie** |
+| 1 | S-v43 (5 %) | v41style_seed1 | svf-imm | −0.09 % (−0.14 to −0.05) | 1,627 / 1,896 (53.8 % worse, p 0.923 against 55 %; two-sided p < 0.001) | 0.0065 / 0.0020 | met / missed / met | **tie** |
+| 1 | S-v43 (5 %) | v41style_seed2 | svf-imm | −0.29 % (−0.35 to −0.24) | 1,733 / 2,239 (56.4 % worse, p 0.043 against 55 %; two-sided p < 0.001) | 0.0055 / 0.0018 | met / missed / met | **tie** |
+| 2 | S-45 | fair | svf-imm-noA | −0.51 % (−0.53 to −0.49) | 531 / 3,466 (86.7 % worse, p < 0.001 against 55 %; two-sided p < 0.001) | 0.0000 / 0.0000 | missed / missed / met | **miss** |
+| 2 | S-45 | v42_seed0 | svf-imm-noB | −0.29 % (−0.36 to −0.21) | 1,795 / 2,205 (55.1 % worse, p 0.443 against 55 %; two-sided p < 0.001) | 0.0000 / 0.0000 | met / missed / met | **tie** |
+| 2 | S-45 | v42_seed1 | svf-imm-noA | −0.40 % (−0.52 to −0.27) | 1,745 / 2,255 (56.4 % worse, p 0.042 against 55 %; two-sided p < 0.001) | 0.0000 / 0.0000 | missed / missed / met | **miss** |
+| 2 | S-45 | v42_seed2 | svf-imm-noB | −0.28 % (−0.34 to −0.215) | 1,597 / 2,402 (60.1 % worse, p < 0.001 against 55 %; two-sided p < 0.001) | 0.0000 / 0.0000 | missed / missed / met | **miss** |
+| 2 | S-45 | v41style_seed0 | svf-imm-noA | −0.09 % (−0.17 to −0.01) | 1,673 / 2,326 (58.2 % worse, p < 0.001 against 55 %; two-sided p < 0.001) | 0.0000 / 0.0000 | missed / missed / met | **miss** |
+| 2 | S-45 | v41style_seed1 | svf-imm | 0.00 % (0.00 to 0.00) | 0 / 0 (no shift differs) | 0.0000 / 0.0000 | met / missed / met | **tie** |
+| 2 | S-45 | v41style_seed2 | svf-imm-noB | −0.78 % (−0.81 to −0.76) | 668 / 3,332 (83.3 % worse, p < 0.001 against 55 %; two-sided p < 0.001) | 0.0000 / 0.0000 | missed / missed / met | **miss** |
+| 2 | S-v43 (5 %) | fair | svf-imm | −0.02 % (−0.06 to +0.02) | 1,807 / 1,941 (51.8 % worse, p 1.000 against 55 %; two-sided p 0.030) | 0.0008 / 0.0015 | met / missed / met | **tie** |
+| 2 | S-v43 (5 %) | v42_seed0 | svf-imm | −0.14 % (−0.19 to −0.09) | 1,743 / 2,007 (53.5 % worse, p 0.967 against 55 %; two-sided p < 0.001) | 0.0013 / 0.0015 | met / missed / met | **tie** |
+| 2 | S-v43 (5 %) | v42_seed1 | svf-imm | −0.19 % (−0.24 to −0.14) | 1,508 / 1,887 (55.6 % worse, p 0.253 against 55 %; two-sided p < 0.001) | 0.0025 / 0.0022 | met / missed / met | **tie** |
+| 2 | S-v43 (5 %) | v42_seed2 | svf-imm | −0.15 % (−0.20 to −0.10) | 1,753 / 2,093 (54.4 % worse, p 0.770 against 55 %; two-sided p < 0.001) | 0.0018 / 0.0020 | met / missed / met | **tie** |
+| 2 | S-v43 (5 %) | v41style_seed0 | svf-imm | −0.12 % (−0.16 to −0.07) | 1,603 / 1,902 (54.3 % worse, p 0.814 against 55 %; two-sided p < 0.001) | 0.0020 / 0.0027 | met / missed / met | **tie** |
+| 2 | S-v43 (5 %) | v41style_seed1 | svf-imm | −0.12 % (−0.16 to −0.08) | 1,569 / 1,873 (54.4 % worse, p 0.760 against 55 %; two-sided p < 0.001) | 0.0015 / 0.0020 | met / missed / met | **tie** |
+| 2 | S-v43 (5 %) | v41style_seed2 | svf-imm | −0.20 % (−0.24 to −0.15) | 1,631 / 2,049 (55.7 % worse, p 0.209 against 55 %; two-sided p < 0.001) | 0.0030 / 0.0018 | met / missed / met | **tie** |
 
 **Table 7.2, the every-cell and pooled verdicts**, reported beside the binding one, **not binding**: the every-cell verdict (a win only if every cell wins; the cells' verdicts counted), and the pooled S1-S3 and verdict over the seven cells and both lengths (28,000 paired shifts per scenario, each against its own cell's bar; the pooled S1, with the 55 % margin, is not part of the binding verdict).
 
 | Seed | Scenario | Every-cell verdict | Cells win / tie / miss | Pooled: mean against the bars (95 % interval) | Shifts better / worse (the differing shifts worse, p against 55 %; two-sided p) | Skipped retests per shift, policy / bars | Pooled S1 / S2 / S3 | Pooled verdict |
 |---|---|---|---|---|---|---|---|---|
-| TODO(v4.3 model): Table 7.2, the every-cell and pooled verdicts, one row per seed and judged scenario |
+| 0 | S-45 | miss | 0 / 3 / 4 | −0.47 % (−0.49 to −0.44) | 7,611 / 16,383 (68.3 % worse, p < 0.001 against 55 %; two-sided p < 0.001) | 0.0000 / 0.0000 | missed / missed / met | miss |
+| 0 | S-v43 (5 %) | tie | 0 / 7 / 0 | −0.14 % (−0.16 to −0.13) | 11,751 / 14,004 (54.4 % worse, p 0.979 against 55 %; two-sided p < 0.001) | 0.0022 / 0.0020 | met / missed / met | tie |
+| 1 | S-45 | miss | 0 / 2 / 5 | −0.32 % (−0.34 to −0.29) | 7,501 / 16,492 (68.7 % worse, p < 0.001 against 55 %; two-sided p < 0.001) | 0.0000 / 0.0000 | missed / missed / met | miss |
+| 1 | S-v43 (5 %) | miss | 0 / 6 / 1 | −0.15 % (−0.17 to −0.13) | 12,116 / 14,263 (54.1 % worse, p 0.999 against 55 %; two-sided p < 0.001) | 0.0053 / 0.0020 | met / missed / met | tie |
+| 2 | S-45 | miss | 0 / 2 / 5 | −0.335 % (−0.36 to −0.31) | 8,009 / 15,986 (66.6 % worse, p < 0.001 against 55 %; two-sided p < 0.001) | 0.0000 / 0.0000 | missed / missed / met | miss |
+| 2 | S-v43 (5 %) | tie | 0 / 7 / 0 | −0.13 % (−0.15 to −0.12) | 11,614 / 13,752 (54.2 % worse, p 0.994 against 55 %; two-sided p < 0.001) | 0.0018 / 0.0020 | met / missed / met | tie |
 
 **Table 7.3, S4 (reported, no bar):** the policy against svf exactly as v4.2 runs it, lw, the best rule picked after the fact on the final set, the 8- and 32-future look-aheads and the offline best (the searches on their subsets: 200, 50 and 200 shifts), per cell, mean paired difference in % (95 % interval); and the share of its choices svf would make (Wilson 95 %). The offline best is an upper bound, not a baseline to beat.
 
 | Seed | Scenario | Cell | vs svf | vs lw | vs the best rule after the fact (which) | vs look-ahead 8 | vs look-ahead 32 | vs offline best | Choices svf would make |
 |---|---|---|---|---|---|---|---|---|---|
-| TODO(v4.3 model): Table 7.3 S4, one row per seed, judged scenario and cell |
+| 0 | S-45 | fair | +0.88 (+0.86 to +0.90) | +4.65 (+4.62 to +4.67) | −1.72 (−1.74 to −1.70) (svf-imm-noA) | −0.62 (−0.72 to −0.53) | −0.99 (−1.15 to −0.82) | −1.71 (−1.80 to −1.62) | 87.0 % (86.9–87.2 %; 151,897 decisions) |
+| 0 | S-45 | v42_seed0 | +0.72 (+0.71 to +0.73) | +6.95 (+6.87 to +7.03) | −0.28 (−0.36 to −0.21) (svf-imm-noB) | +1.15 (+0.82 to +1.48) | +1.24 (+0.55 to +1.93) | −1.82 (−2.03 to −1.60) | 96.5 % (96.4–96.6 %; 152,000 decisions) |
+| 0 | S-45 | v42_seed1 | +0.04 (+0.01 to +0.07) | +6.17 (+6.07 to +6.27) | −0.10 (−0.22 to +0.02) (svf-imm-noA) | +3.35 (+2.91 to +3.78) | +1.53 (+0.76 to +2.30) | −2.08 (−2.37 to −1.78) | 99.5 % (99.5 %; 151,862 decisions) |
+| 0 | S-45 | v42_seed2 | +0.10 (+0.08 to +0.13) | +6.97 (+6.91 to +7.03) | −0.29 (−0.36 to −0.23) (svf-imm-noB) | +0.76 (+0.55 to +0.96) | +0.03 (−0.28 to +0.33) | −1.39 (−1.57 to −1.20) | 97.2 % (97.1–97.3 %; 151,952 decisions) |
+| 0 | S-45 | v41style_seed0 | +0.06 (+0.02 to +0.09) | +6.01 (+5.94 to +6.09) | −0.09 (−0.17 to −0.01) (svf-imm-noA) | +1.31 (+1.05 to +1.56) | +0.21 (−0.10 to +0.52) | −1.90 (−2.13 to −1.67) | 99.0 % (98.9–99.0 %; 152,000 decisions) |
+| 0 | S-45 | v41style_seed1 | 0.00 (0.00 to 0.00) | +7.04 (+6.99 to +7.10) | 0.00 (0.00 to 0.00) (svf-imm) | +0.07 (+0.01 to +0.14) | +0.01 (−0.01 to +0.02) | −0.15 (−0.20 to −0.09) | 100 % (100 %; 152,000 decisions) |
+| 0 | S-45 | v41style_seed2 | +0.54 (+0.53 to +0.55) | +8.23 (+8.18 to +8.28) | −0.79 (−0.82 to −0.76) (svf-imm-noB) | +0.11 (+0.01 to +0.20) | +0.17 (+0.03 to +0.32) | −0.43 (−0.52 to −0.34) | 96.7 % (96.6–96.8 %; 151,953 decisions) |
+| 0 | S-v43 (5 %) | fair | −0.06 (−0.10 to −0.02) | +1.06 (+1.00 to +1.11) | −0.44 (−0.53 to −0.36) (svf-bat) | −0.11 (−0.39 to +0.17) | −0.52 (−0.94 to −0.09) | −3.83 (−4.06 to −3.59) | 94.0 % (93.9–94.1 %; 168,169 decisions) |
+| 0 | S-v43 (5 %) | v42_seed0 | −0.12 (−0.16 to −0.07) | +0.5023 (+0.44 to +0.57) | −0.71 (−0.80 to −0.61) (svf-bat) | +0.35 (−0.01 to +0.71) | +0.08 (−0.61 to +0.76) | −4.58 (−4.83 to −4.33) | 94.8 % (94.7–94.9 %; 170,342 decisions) |
+| 0 | S-v43 (5 %) | v42_seed1 | −0.21 (−0.27 to −0.16) | +0.68 (+0.61 to +0.75) | −0.76 (−0.87 to −0.66) (svf-bat) | +0.63 (+0.26 to +1.01) | −0.04 (−0.51 to +0.425) | −4.72 (−5.02 to −4.42) | 92.7 % (92.6–92.8 %; 169,705 decisions) |
+| 0 | S-v43 (5 %) | v42_seed2 | −0.09 (−0.14 to −0.05) | +0.61 (+0.55 to +0.67) | −0.54 (−0.63 to −0.44) (svf-bat) | +0.32 (−0.01 to +0.65) | −0.55 (−1.06 to −0.03) | −4.19 (−4.445 to −3.94) | 94.5 % (94.4–94.6 %; 169,131 decisions) |
+| 0 | S-v43 (5 %) | v41style_seed0 | −0.16 (−0.21 to −0.11) | +0.47 (+0.41 to +0.54) | −0.75 (−0.84 to −0.65) (svf-bat) | +0.34 (−0.03 to +0.71) | −0.37 (−0.93 to +0.19) | −4.57 (−4.84 to −4.29) | 92.3 % (92.2–92.5 %; 170,505 decisions) |
+| 0 | S-v43 (5 %) | v41style_seed1 | −0.23 (−0.28 to −0.18) | +0.36 (+0.30 to +0.42) | −0.79 (−0.89 to −0.70) (svf-bat) | +0.41 (+0.12 to +0.70) | −0.34 (−0.84 to +0.16) | −4.16 (−4.41 to −3.90) | 92.4 % (92.3–92.6 %; 170,144 decisions) |
+| 0 | S-v43 (5 %) | v41style_seed2 | −0.14 (−0.18 to −0.10) | +0.79 (+0.72 to +0.85) | −0.73 (−0.825 to −0.64) (svf-bat) | +0.47 (+0.16 to +0.77) | −0.53 (−1.07 to +0.02) | −4.09 (−4.32 to −3.86) | 95.3 % (95.2–95.4 %; 170,538 decisions) |
+| 1 | S-45 | fair | +2.14 (+2.12 to +2.16) | +5.96 (+5.93 to +5.98) | −0.49 (−0.51 to −0.47) (svf-imm-noA) | +0.59 (+0.4959 to +0.69) | +0.28 (+0.12 to +0.44) | −0.51 (−0.59 to −0.42) | 57.3 % (57.1–57.5 %; 151,905 decisions) |
+| 1 | S-45 | v42_seed0 | +0.60 (+0.55 to +0.66) | +6.81 (+6.73 to +6.88) | −0.42 (−0.48 to −0.36) (svf-imm-noB) | +1.01 (+0.69 to +1.33) | +0.79 (+0.18 to +1.40) | −1.95 (−2.16 to −1.73) | 93.5 % (93.3–93.6 %; 152,000 decisions) |
+| 1 | S-45 | v42_seed1 | +0.02 (−0.01 to +0.05) | +6.15 (+6.05 to +6.25) | −0.12 (−0.24 to +0.0029) (svf-imm-noA) | +3.31 (+2.86 to +3.75) | +1.48 (+0.72 to +2.25) | −2.12 (−2.42 to −1.81) | 99.4 % (99.3–99.4 %; 151,862 decisions) |
+| 1 | S-45 | v42_seed2 | +0.08 (+0.05 to +0.12) | +6.94 (+6.89 to +7.00) | −0.32 (−0.38 to −0.25) (svf-imm-noB) | +0.79 (+0.58 to +1.00) | +0.21 (−0.18 to +0.59) | −1.36 (−1.52 to −1.19) | 93.6 % (93.5–93.8 %; 151,905 decisions) |
+| 1 | S-45 | v41style_seed0 | +0.06 (+0.02 to +0.09) | +6.01 (+5.94 to +6.09) | −0.09 (−0.17 to −0.01) (svf-imm-noA) | +1.31 (+1.05 to +1.56) | +0.21 (−0.10 to +0.52) | −1.90 (−2.13 to −1.67) | 98.8 % (98.7–98.9 %; 152,000 decisions) |
+| 1 | S-45 | v41style_seed1 | 0.00 (0.00 to 0.00) | +7.04 (+6.99 to +7.10) | 0.00 (0.00 to 0.00) (svf-imm) | +0.07 (+0.01 to +0.14) | +0.01 (−0.01 to +0.02) | −0.15 (−0.20 to −0.09) | 100 % (100 %; 152,000 decisions) |
+| 1 | S-45 | v41style_seed2 | +0.54 (+0.53 to +0.55) | +8.23 (+8.18 to +8.28) | −0.79 (−0.82 to −0.77) (svf-imm-noB) | +0.10 (+0.0039 to +0.20) | +0.16 (+0.01 to +0.31) | −0.44 (−0.53 to −0.35) | 95.9 % (95.8–96.0 %; 151,906 decisions) |
+| 1 | S-v43 (5 %) | fair | +0.01 (−0.03 to +0.05) | +1.13 (+1.07 to +1.18) | −0.38 (−0.47 to −0.29) (svf-bat) | −0.19 (−0.48 to +0.10) | −0.64 (−1.16 to −0.12) | −3.90 (−4.15 to −3.66) | 92.9 % (92.7–93.0 %; 168,192 decisions) |
+| 1 | S-v43 (5 %) | v42_seed0 | −0.18 (−0.24 to −0.12) | +0.43 (+0.37 to +0.49) | −0.77 (−0.87 to −0.68) (svf-bat) | +0.40 (+0.03 to +0.77) | +0.11 (−0.55 to +0.76) | −4.54 (−4.79 to −4.28) | 91.6 % (91.5–91.7 %; 170,389 decisions) |
+| 1 | S-v43 (5 %) | v42_seed1 | −0.24 (−0.30 to −0.19) | +0.65 (+0.58 to +0.72) | −0.80 (−0.90 to −0.70) (svf-bat) | +0.53 (+0.17 to +0.89) | −0.14 (−0.74 to +0.46) | −4.82 (−5.115 to −4.52) | 94.1 % (94.0–94.2 %; 169,694 decisions) |
+| 1 | S-v43 (5 %) | v42_seed2 | −0.18 (−0.24 to −0.13) | +0.52 (+0.46 to +0.57) | −0.63 (−0.73 to −0.54) (svf-bat) | +0.35 (+0.03 to +0.68) | −0.36 (−0.86 to +0.14) | −4.16 (−4.42 to −3.89) | 91.3 % (91.1–91.4 %; 169,123 decisions) |
+| 1 | S-v43 (5 %) | v41style_seed0 | −0.05 (−0.10 to −0.01) | +0.58 (+0.52 to +0.645) | −0.65 (−0.74 to −0.55) (svf-bat) | +0.60 (+0.25 to +0.96) | −0.55 (−0.96 to −0.13) | −4.32 (−4.56 to −4.08) | 94.9 % (94.8–95.0 %; 170,486 decisions) |
+| 1 | S-v43 (5 %) | v41style_seed1 | −0.09 (−0.14 to −0.05) | +0.4955 (+0.44 to +0.55) | −0.66 (−0.75 to −0.57) (svf-bat) | +0.64 (+0.35 to +0.94) | −0.10 (−0.64 to +0.43) | −3.94 (−4.18 to −3.69) | 94.7 % (94.6–94.8 %; 170,133 decisions) |
+| 1 | S-v43 (5 %) | v41style_seed2 | −0.29 (−0.35 to −0.24) | +0.62 (+0.56 to +0.68) | −0.89 (−0.98 to −0.80) (svf-bat) | +0.35 (+0.03 to +0.66) | −0.07 (−0.60 to +0.45) | −4.20 (−4.46 to −3.95) | 91.7 % (91.6–91.8 %; 170,557 decisions) |
+| 2 | S-45 | fair | +2.12 (+2.10 to +2.14) | +5.94 (+5.91 to +5.96) | −0.51 (−0.53 to −0.49) (svf-imm-noA) | +0.56 (+0.47 to +0.65) | +0.23 (+0.09 to +0.37) | −0.54 (−0.62 to −0.45) | 58.5 % (58.2–58.7 %; 151,860 decisions) |
+| 2 | S-45 | v42_seed0 | +0.72 (+0.71 to +0.73) | +6.94 (+6.865 to +7.02) | −0.29 (−0.36 to −0.21) (svf-imm-noB) | +1.15 (+0.82 to +1.48) | +1.24 (+0.55 to +1.93) | −1.82 (−2.03 to −1.60) | 96.5 % (96.5–96.6 %; 152,000 decisions) |
+| 2 | S-45 | v42_seed1 | −0.26 (−0.29 to −0.23) | +5.85 (+5.75 to +5.95) | −0.40 (−0.52 to −0.27) (svf-imm-noA) | +3.04 (+2.59 to +3.48) | +1.35 (+0.55 to +2.16) | −2.37 (−2.67 to −2.07) | 97.4 % (97.3–97.5 %; 151,862 decisions) |
+| 2 | S-45 | v42_seed2 | +0.12 (+0.10 to +0.14) | +6.98 (+6.92 to +7.04) | −0.28 (−0.34 to −0.215) (svf-imm-noB) | +0.82 (+0.62 to +1.01) | +0.14 (−0.13 to +0.41) | −1.33 (−1.51 to −1.15) | 97.5 % (97.4–97.6 %; 151,952 decisions) |
+| 2 | S-45 | v41style_seed0 | +0.06 (+0.02 to +0.09) | +6.01 (+5.94 to +6.09) | −0.09 (−0.17 to −0.01) (svf-imm-noA) | +1.31 (+1.05 to +1.56) | +0.21 (−0.10 to +0.52) | −1.90 (−2.13 to −1.67) | 99.0 % (98.9–99.0 %; 152,000 decisions) |
+| 2 | S-45 | v41style_seed1 | 0.00 (0.00 to 0.00) | +7.04 (+6.99 to +7.10) | 0.00 (0.00 to 0.00) (svf-imm) | +0.07 (+0.01 to +0.14) | +0.01 (−0.01 to +0.02) | −0.15 (−0.20 to −0.09) | 100 % (100 %; 152,000 decisions) |
+| 2 | S-45 | v41style_seed2 | +0.55 (+0.54 to +0.56) | +8.24 (+8.19 to +8.29) | −0.78 (−0.81 to −0.76) (svf-imm-noB) | +0.12 (+0.02 to +0.21) | +0.19 (+0.05 to +0.34) | −0.42 (−0.51 to −0.33) | 96.8 % (96.7–96.9 %; 151,953 decisions) |
+| 2 | S-v43 (5 %) | fair | −0.02 (−0.06 to +0.02) | +1.10 (+1.04 to +1.15) | −0.40 (−0.49 to −0.31) (svf-bat) | −0.06 (−0.35 to +0.23) | −0.34 (−0.80 to +0.12) | −3.78 (−4.01 to −3.54) | 93.4 % (93.2–93.5 %; 168,220 decisions) |
+| 2 | S-v43 (5 %) | v42_seed0 | −0.14 (−0.19 to −0.09) | +0.48 (+0.41 to +0.54) | −0.73 (−0.83 to −0.64) (svf-bat) | +0.37 (−0.02 to +0.75) | +0.38 (−0.25 to +1.00) | −4.57 (−4.82 to −4.32) | 93.7 % (93.6–93.8 %; 170,436 decisions) |
+| 2 | S-v43 (5 %) | v42_seed1 | −0.19 (−0.24 to −0.14) | +0.70 (+0.63 to +0.77) | −0.74 (−0.85 to −0.64) (svf-bat) | +0.60 (+0.22 to +0.99) | +0.07 (−0.44 to +0.58) | −4.75 (−5.05 to −4.45) | 95.3 % (95.2–95.4 %; 169,751 decisions) |
+| 2 | S-v43 (5 %) | v42_seed2 | −0.15 (−0.20 to −0.10) | +0.55 (+0.4957 to +0.61) | −0.60 (−0.69 to −0.5041) (svf-bat) | +0.415 (+0.10 to +0.73) | −0.15 (−0.62 to +0.31) | −4.10 (−4.36 to −3.84) | 93.2 % (93.0–93.3 %; 169,178 decisions) |
+| 2 | S-v43 (5 %) | v41style_seed0 | −0.12 (−0.16 to −0.07) | +0.52 (+0.46 to +0.58) | −0.71 (−0.80 to −0.61) (svf-bat) | +0.46 (+0.11 to +0.80) | −0.39 (−0.93 to +0.16) | −4.46 (−4.71 to −4.20) | 95.0 % (94.9–95.1 %; 170,535 decisions) |
+| 2 | S-v43 (5 %) | v41style_seed1 | −0.12 (−0.16 to −0.08) | +0.47 (+0.41 to +0.53) | −0.69 (−0.78 to −0.60) (svf-bat) | +0.34 (+0.04 to +0.63) | −0.13 (−0.64 to +0.39) | −4.23 (−4.48 to −3.97) | 95.3 % (95.2–95.4 %; 170,190 decisions) |
+| 2 | S-v43 (5 %) | v41style_seed2 | −0.20 (−0.24 to −0.15) | +0.72 (+0.66 to +0.78) | −0.79 (−0.88 to −0.70) (svf-bat) | +0.35 (+0.04 to +0.66) | −0.05 (−0.63 to +0.52) | −4.20 (−4.44 to −3.97) | 94.2 % (94.0–94.3 %; 170,572 decisions) |
 
 **Table 7.4, S-v43 at 2 % and 10 % false fails** (reported, no bar), pooled over the cells.
 
 | Seed | Scenario | Mean against the bars (95 % interval) | Shifts better / worse (the differing shifts worse, p against 55 %; two-sided p) | Skipped retests per shift, policy / bars |
 |---|---|---|---|---|
-| TODO(v4.3 model): Table 7.4, one row per seed and reported scenario |
+| 0 | S-v43 at 2 % | −0.13 % (−0.15 to −0.12) | 11,633 / 13,842 (54.3 % worse, p 0.984 against 55 %; two-sided p < 0.001) | 0.0014 / 0.0010 |
+| 0 | S-v43 at 10 % | −0.15 % (−0.17 to −0.13) | 12,057 / 14,207 (54.1 % worse, p 0.998 against 55 %; two-sided p < 0.001) | 0.0060 / 0.0066 |
+| 1 | S-v43 at 2 % | −0.15 % (−0.17 to −0.13) | 12,023 / 14,084 (53.9 % worse, p 1.000 against 55 %; two-sided p < 0.001) | 0.0029 / 0.0010 |
+| 1 | S-v43 at 10 % | −0.11 % (−0.13 to −0.09) | 12,552 / 14,268 (53.2 % worse, p 1 against 55 %; two-sided p < 0.001) | 0.0154 / 0.0066 |
+| 2 | S-v43 at 2 % | −0.14 % (−0.16 to −0.12) | 11,540 / 13,924 (54.7 % worse, p 0.848 against 55 %; two-sided p < 0.001) | 0.0009 / 0.0010 |
+| 2 | S-v43 at 10 % | −0.12 % (−0.14 to −0.11) | 11,847 / 13,835 (53.9 % worse, p 1.000 against 55 %; two-sided p < 0.001) | 0.0058 / 0.0066 |
 
 **Table 7.5, decision 3's gate** ([v4_3_targets.md](v4_3_targets.md) U11, decided by the user on 2026-12-19, before any v4.3 data): whether the v4.3 tester change is built into physics. The same hybrid rule, **against svf-imm** in every cell (not the bar), in S-v43 at 5 %, on the final set, with decision 3's **+1 %** as S2's margin: a miss if any cell fails S1 or S3 against svf; met if none does and the pooled mean against svf is at least +1 % with its interval above 0 (and the pooled S3 holds); the gate met only if every training seed meets it.
 
 | Seed | Gate verdict | Cells failing S1 or S3 against svf | Weakest cell | Its S1: mean against svf (95 % interval); the differing shifts worse (p against 55 %; two-sided p) | Pooled: mean against svf (95 % interval) | Pooled skipped retests per shift, policy / svf | Pooled S2 (+1 %) / S3 |
 |---|---|---|---|---|---|---|---|
-| TODO(v4.3 model): Table 7.5, decision 3's gate, one row per seed and the gate |
+| 0 | **tie** | none | v41style_seed1 | −0.23 % (−0.28 to −0.18); 55.9 % worse, p 0.132 against 55 %; two-sided p < 0.001 | −0.14 % (−0.16 to −0.13) | 0.0022 / 0.0020 | missed / met |
+| 1 | **miss** | v42_seed1 | v42_seed1 | −0.24 % (−0.30 to −0.19); 57.2 % worse, p 0.004 against 55 %; two-sided p < 0.001 | −0.15 % (−0.17 to −0.13) | 0.0053 / 0.0020 | missed / met |
+| 2 | **tie** | none | v42_seed1 | −0.19 % (−0.24 to −0.14); 55.6 % worse, p 0.253 against 55 %; two-sided p < 0.001 | −0.13 % (−0.15 to −0.12) | 0.0018 / 0.0020 | missed / met |
+| all | **not met** (met only if every seed meets it) | | | | | | |
 
-<!-- TODO(v4.3 model): the source of Tables 7.1-7.5 (the committed report's path) -->
+<!-- Source of Tables 7.1-7.5: results/v4/v43_final/report.json (scripts/scheduler_v43_report.py over the one-shot runs at 35dd224). -->
 
-TODO(v4.3 prose): what Tables 7.1-7.5 say: each verdict as it came (a tie is reported as a tie), the weakest cell's S1 and the pooled S2 behind each, the every-cell breakdown, and where the every-cell and pooled verdicts (Table 7.2) differ from the binding one.
+**What the tables say:**
 
-<!-- TODO(v4.3 figures): Figures 7.1 (the binding unit, no cell worse and the win pooled: each cell against its own bar, each seed's weakest cell boxed and its pooled mean), 7.2 (the share of choices svf would make; modules loaded per tester per shift) and 7.3 (the pooled reading's per-shift distribution, Table 7.2's unit, not binding): docs/figures/v43_fig7_{1,2,3}.png from scripts/plot_v43_model.py --rules <the one-shot's rules JSON> --policy seed0=<json> seed1=<json> seed2=<json> --out-dir docs/figures; their links and captions. -->
+- **S-45 misses for every seed.** `fair`, `v42_seed2`, `v41style_seed0` and `v41style_seed2` fail each time, `v42_seed0` also fails for seed 1 and `v42_seed1` for seed 2. These are the cells that failed on the development set.
+- **S-v43 ties for seeds 0 and 2 and misses for seed 1,** in one cell. In `v42_seed1`, 2,078 of the 3,631 shifts that differ are worse (57.2 %, p = 0.004 against 55 %). The mean, −0.24 % (−0.30 to −0.19), is inside the margin. All three seeds had tied on the development set.
+- **No seed wins.** All six pooled means are below zero. Skipped retests stay within the allowance in every cell.
+- **The S-v43 ties are narrow losses, not equality.** In 20 of the 21 cell-and-seed pairs the scheduler loses significantly more shifts than it wins (two-sided p < 0.05). Under the verdict rule as first written, before the 55 % margin of 2026-12-19, every seed would miss.
+- **At 2 % false fails (no bar),** the same checks would miss for seed 1 (`v41style_seed2`) and seed 2 (`v42_seed1`). At 10 % all three would tie.
+- **The reported verdicts** (Table 7.2) differ from the binding one once: pooled over the cells, seed 1's S-v43 would be a tie.
+- **One habit behind S-45.** In six of the seven cells the bar never uses one of the three testers. The scheduler loads that tester about once a shift (1.0 to 1.9 times on average), and 12.6 times in `fair` for seed 0. What this costs was not measured on the final set.
+- **Against svf-imm, the v4.2 cell's rule** (no target): about +0.3 / +0.5 / +0.5 % on average in S-45, and −0.14 / −0.15 / −0.13 % in S-v43, where svf-imm is the bar.
+- **Against the fastest rule after the fact** ("the best rule" in Table 7.3, picked on throughput alone): in S-v43 that is `svf-bat` in every cell. The scheduler is 0.38 to 0.89 % behind it per cell, 0.67 % on average. `svf-bat` skips 0.25 to 0.33 retests per shift, against 0.002 to 0.005 for the scheduler and the bar, and would fail S3 in every cell. Among the 18 rules, none that meets S3 beats the bar in any cell, in either scenario (checked after the results).
+- **Decision 3's gate is not met,** so the v4.3 tester change stays in the model.
+
+![The learned scheduler against each cell's bar on the final set](figures/v43_fig7_1.png)
+
+*Figure 7.1. The binding judgement: each cell against its own bar, per seed. Each seed's weakest cell is boxed.*
+
+![How often the scheduler chooses as svf would, and how it spreads modules over the testers](figures/v43_fig7_2.png)
+
+*Figure 7.2. The share of choices svf would also make, and modules loaded per tester per shift.*
+
+![The distribution of the per-shift difference against the bars](figures/v43_fig7_3.png)
+
+*Figure 7.3. The per-shift difference against the bars, pooled over the cells (Table 7.2, not binding).*
 
 ### The stretch set (reported, no bar)
 
-TODO(v4.3 prose): Table 8.1, the stretch set (200 shifts of 120 modules, 39 with a blocked tester; S-45, S-v43, tests with CV 15 % and testers ±25 %), each read against its base scenario's development bar and labelled as a reading, from scripts/evaluate_scheduler_v43.py --set stretch and scripts/scheduler_v43_report.py (its bars_apply is false, so the filler never takes it).
+**Table 8.1, the stretch set:** 200 shifts of 120 modules in each of the seven cells, 39 of them with a tester blocked part way. Run once, no target. Mean against the bars of the matching development scenario, pooled over the cells (95 % interval).
+
+| Scenario | Seed 0 | Seed 1 | Seed 2 |
+|---|---|---|---|
+| S-45 | +3.54 % (+2.95 to +4.14) | +3.44 % (+2.85 to +4.04) | +3.57 % (+2.98 to +4.16) |
+| S-v43 (5 %) | −0.18 % (−0.23 to −0.13) | −0.18 % (−0.23 to −0.13) | −0.095 % (−0.14 to −0.05) |
+| Test times varying by 15 % | −0.03 % (−0.09 to +0.03) | −0.03 % (−0.09 to +0.04) | 0.00 % (−0.05 to +0.06) |
+| Testers differing by ±25 % | −0.09 % (−0.16 to −0.03) | −0.26 % (−0.32 to −0.20) | −0.10 % (−0.16 to −0.04) |
+
+**S-45's gain is not a win over scheduling rules in general.** It comes from the shifts with a blocked tester: about +19 % there, and −0.22 / −0.34 / −0.18 % in the others. In six cells the bar never uses one tester, so it is left short when another is blocked. Every seed loses more S-45 shifts than it wins. The plain rule svf-imm gains as much against the same bars, +3.4 %. Against svf-imm, which uses every tester, S-45 is within ±0.24 % per cell, except `fair` for seeds 0 and 2 (+0.94 % and +1.71 %). The split by blocked tester was made after seeing the pooled result. No choice was invalid.
+
+<!-- Source of Table 8.1: results/v4/v43_stretch/report.json; the blocked split: docs/v4_3_plan.md section 13, 2026-12-24, the stretch set. -->
 
 ### Physics: the all-RL cell and the gap check
 
@@ -859,32 +1030,81 @@ The seven physics cells (the fair scripted cell, the v4.2 cell of each training 
 
 | Seed | All-RL, judged modules per hour | Fair cell (svf) | Change | Shifts above the fair cell (descriptive) | C1 higher | Modules not tested, all-RL / fair | C2 no more |
 |---|---|---|---|---|---|---|---|
-| TODO(v4.3 physics): Table 9.1, one row per seed |
+| 0 | **59.9** | 57.8 | +3.5 % | 5 of 6 | **met** | 0 / 0 | **met** |
+| 1 | **68.9** | 57.8 | +19.2 % | 6 of 6 | **met** | 4 / 0 | **missed** |
+| 2 | **60.5** | 57.8 | +4.7 % | 4 of 6 | **met** | 2 / 0 | **missed** |
 
 **Table 9.2, C6, the gap check:** the all-RL cell against the v4.2 cell under svf on the same shifts, beside the model's prediction for the same cell (the one-shot's S-45 paired difference against svf on that seed's v4.2 cell, 30-module shifts). A gap is found if a seed's pooled throughput is more than the targets' margin below svf's (decision 10), compared on the unrounded change. Its false-flag rate (the targets' U10, noted 2026-12-19): with 6 shifts per arm, a seed exactly level with svf shows a gap about 4-19 % of the time (12-47 % for any of the 3 seeds), and a true gap of 3 % is found half the time, so C6 is a flag, reported and diagnosed; the precise comparison is the model's.
 
 | Seed | All-RL, judged modules per hour | v4.2 cell (svf) | Change | Shifts above (descriptive) | Not tested, all-RL / v4.2 | Gap | The model's prediction (95 % interval) |
 |---|---|---|---|---|---|---|---|
-| TODO(v4.3 physics): Table 9.2, one row per seed |
+| 0 | 59.9 | 66.1 | −9.4 % | 2 of 6 | 0 / 0 | **GAP** (margin 3 %) | +0.81 % (+0.79 to +0.83) (2,000 shifts) |
+| 1 | 68.9 | 67.6 | +1.9 % | 3 of 6 | 4 / 7 | **no gap** (margin 3 %) | +0.05 % (−0.0012 to +0.10) (2,000 shifts) |
+| 2 | 60.5 | 63.4 | −4.6 % | 2 of 6 | 2 / 1 | **GAP** (margin 3 %) | +0.15 % (+0.12 to +0.18) (2,000 shifts) |
 
 **Table 9.3, C3 (reported, no bar):** per cell, pooled over the six shifts; the all-RL cells' decisions (per shift; invalid; the choices svf would make).
 
 | Cell | Judged / modules | Escapes | False rejects | Sorted correctly | Not tested | Operator interventions | Tester utilisation | Decisions (per shift; invalid; as svf) |
 |---|---|---|---|---|---|---|---|---|
-| TODO(v4.3 physics): Table 9.3, one row per cell |
+| fair | 180 / 180 | 0 | 3 | 98.3 % | 0 | 0 | 23.7 % | svf (a rule) |
+| v42_seed0 | 170 / 180 | 0 | 3 | 98.2 % | 0 | 10 | 28.2 % | svf (a rule) |
+| v42_seed1 | 169 / 180 | 0 | 3 | 98.2 % | 7 | 4 | 28.5 % | svf (a rule) |
+| v42_seed2 | 165 / 180 | 0 | 3 | 98.2 % | 1 | 14 | 26.0 % | svf (a rule) |
+| allrl_seed0 | 165 / 180 | 0 | 3 | 98.2 % | 0 | 15 | 26.5 % | 248 (41.33; 0; 233 of 248) |
+| allrl_seed1 | 172 / 180 | 0 | 3 | 98.3 % | 4 | 4 | 29.1 % | 250 (41.67; 0; 247 of 250) |
+| allrl_seed2 | 163 / 180 | 0 | 3 | 98.2 % | 2 | 15 | 24.8 % | 225 (37.5; 0; 189 of 225) |
 
-<!-- TODO(v4.3 physics): the source of Tables 9.1-9.3 (the committed report's path) -->
+<!-- Source of Tables 9.1-9.3: results/v4/v43_cell/final/report.json (scripts/v43_physics_report.py --json, the final shifts 3001-3006). -->
 
-TODO(v4.3 prose): what Tables 9.1-9.3 say: C1 and C2 per seed, who carries C1, C6 beside the model's prediction, and C3's failures by stage, robot time per job and lead time from the report's C3 block where they matter.
+**C2 is missed for seeds 1 and 2, and C6 finds a gap for seeds 0 and 2.** C1 is met by every seed.
 
-TODO(v4.3 prose): Table 9.4, the gap check's inputs and choices, from scripts/v43_decision_log.py (one invocation per seed, the defaults decided 2026-12-11): each observation feature against the model's training range, the observed visit durations against the Timing's means, the share of choices svf would make in physics against the model's.
+- **C1 comes from the learned skills.** Under svf the same skills are 14.3, 16.9 and 9.7 % faster than the scripted cell, more than the all-RL cell for seeds 0 and 2. The door and the insertion save the most robot time per judged module: 6.2–7.7 s and 8.2–11.8 s in the all-RL cells, against 10.6 s and 12.5 s in the scripted one.
+- **The learned cells lose modules.** The all-RL cells never judged 15, 8 and 17 of 180 (seeds 0 / 1 / 2), and the scripted cell none. Insertion is the most common failure (9, 17 and 26 against 3), then sorting to the pass tray for seed 0 (8).
+- **C2's misses are not new with the scheduler.** Under svf the same skills left 0, 7 and 1 modules untested.
+- **C6, seed 0:** in shift 3002 the door skill failed at tester A and then at tester B, and the shift ran at 45.8 modules per hour against 73.1 under svf. Without that shift on both sides the change is −1.6 %. This was worked out after seeing the gap; the gap stands.
+- **C6, seed 2:** no single cause was found. It follows svf less often than the model predicted (Table 9.4) and gives tester B more modules. Its modules also spend longer in the cell: the median lead time per shift is 99–126 s, against 89–97 s under svf.
+- **C6, seed 1:** three of its six shifts are identical to svf's.
+
+**Table 9.4, the gap check's inputs and choices** (`results/v4/v43_cell/final/decision_log_seed{0,1,2}.md`). The training range is taken from 300 training shifts per seed.
+
+| Seed | Decisions | Invalid | As svf, physics (95 % interval) | As svf, model | Outside the training range | Observed / expected mean visit, testers A / B / C |
+|---|---|---|---|---|---|---|
+| 0 | 248 | 0 | 94.0 % (90.3–96.3) | 96.5 % | 1 | 0.75 / 0.79 / 0.89 |
+| 1 | 250 | 0 | 98.8 % (96.5–99.6) | 99.4 % | 5 | 0.91 / 0.67 / 0.91 |
+| 2 | 225 | 0 | 84.0 % (78.7–88.2) | 97.5 % | 0 | 0.77 / 1.14 / 1.07 |
+
+Seed 2 departs from svf far more often in physics than in the model. The six decisions outside the range are all in the expected visit times (tester C for seed 0, tester B for seed 1). Mean visits are mostly shorter than the scheduler expects, while the median differences are between −7.7 and +0.9 s. What causes the short means was not examined.
 
 **The tilt readings (descriptive, no target).** Reported here only, not in the README (decided by the user on 2026-12-19): beside C3, no bar and no verdict, never a result and never in C1-C6 ([v4_3_plan.md](v4_3_plan.md) section 13, the tilt note of 2026-12-19).
 
-TODO(v4.3 prose): the tilt readings of the final shifts (the physics report's tilt_descriptive block), labelled "descriptive, no target": (i) the insertion after an unjam by its held tilt, (ii) the extra unloads by the tilt in the nest, per cell and pooled, in the plan's fixed bins.
+Descriptive, no target. "Pooled" counts an event that recurs in two cells once.
 
-TODO(v4.3 prose): the physics development shifts (seeds 100-101 per seed): the wiring and gap check only, labelled as development readings.
+(i) The insertion after an unjam that held, seated of tried, by the module's held tilt:
+
+| Cell | Under 5° | 5–45° | 45° or more | Unjams not held |
+|---|---|---|---|---|
+| fair | 1 of 1 | 2 of 2 | none | 0 |
+| v42_seed0 / 1 / 2 | 3 of 3 / 11 of 14 / 4 of 7 | 0 of 1 / 0 of 1 / none | none / none / 0 of 1 | 2 / 0 / 11 |
+| allrl_seed0 / 1 / 2 | 4 of 5 / 15 of 16 / 3 of 8 | none / none / 0 of 1 | none | 2 / 0 / 11 |
+| **pooled** | **31 of 43** | **2 of 5** | **0 of 1** | **24** |
+
+(ii) The extra unloads, held of tried, by the module's tilt in the nest. Cells not listed had none.
+
+| Cell | After an unjam that did not hold, under 45° | The same, 45° or more | After an unjam that held and a failed insertion, under 45° | The same, 45° or more |
+|---|---|---|---|---|
+| v42_seed0 / 2 | 0 of 1 / 1 of 6 | 0 of 1 / 0 of 5 | 0 of 1 / none | none / 0 of 3 |
+| allrl_seed0 / 2 | none / 2 of 7 | 0 of 2 / 0 of 4 | none | 0 of 1 / 0 of 3 |
+| **pooled** | **3 of 13** | **0 of 11** | **0 of 1** | **0 of 7** |
+
+**The physics development shifts** (seeds 100-101, two per training seed; readings that checked the wiring, never a verdict). 240 decisions, none invalid, one outside the training range. Seeds 0 / 1 / 2 judged 56 / 59 / 52 of 60 modules. Seed 2 lost 7 modules in one shift, all to the v4.2 insertion skill jamming in the nest; nothing was changed for it. The gap check has no development reading, because the svf cells were not run on these seeds.
 
 ### Limitations (v4.3)
 
-TODO(v4.3 prose): the limitations, completed after the results: the model and the physics cell differ (plan section 10.4: the v4.3 tester change exists only in the model; insertion failures in physics depend on the tester; the model's visit times are fitted means); the judged comparison is in the model, and physics finds a gap of a few percent, not 0.5 %; not all-RL (the presentation and the unload are scripted, and so are the place's input clamp and the slot's set-down); out-of-pose picking is future work.
+- **Judged mainly in a model of the cell.** The physics check is six shifts per cell. It can find a gap of a few percent, not 0.5 %.
+- **S-v43 exists only in the model.** The physics testers have fixed test times, no false fails and no retest buffer.
+- **The model simplifies.** Its visit times are averages fitted from development shifts, and a module that will not seat fails at any tester. In physics that depends on the tester.
+- **The bar is the best of seven simple rules, not the best schedule.** `svf-bat` is faster in S-v43, by 0.61 % on average, but skips too many retests to meet S3. A search with the scheduler's own information (32 imagined futures, 50 shifts per cell) is ahead of the scheduler in S-v43 by 0.09 to 0.32 % on average (seed 2's interval includes zero), and behind it in S-45. A search that knows each shift in advance beats the scheduler by 3.8 to 4.8 % per cell in S-v43 and 0.1 to 2.4 % in S-45 (200 shifts per cell).
+- **A gain over the scripted cell in physics does not show that the scheduler helps.** The learned skills carry it.
+- **Not every step is learned.** The presentation, the unload, the clamp on the place's input and the slot's set-down are scripted.
+
+- **The scheduler's gaps in physics are not fully explained.** The model predicted level or slightly better than svf on these cells; physics gave −9.4 % and −4.6 % for two seeds. Six shifts cannot separate a real loss from chance there.

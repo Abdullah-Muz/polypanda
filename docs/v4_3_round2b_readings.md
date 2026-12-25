@@ -1,5 +1,7 @@
 # v4.3 round 2b: the development readings and the gate (a reading, not a result)
 
+*Noted 2026-12-24: these are development readings. On the final set, S-45 missed again for all three seeds, and S-v43 tied only for seeds 0 and 2: seed 1 missed ([results.md](results.md#v43-a-learned-scheduler-for-the-test-cell)). Nothing below is changed.*
+
 *Read on 2026-12-23, after all three seeds finished. Round 2b was chosen after round 1's readings ([v4_3_plan.md](v4_3_plan.md) section 13, "round 2 replaced"). No seed was restarted. The final and stretch sets have not been opened.*
 
 Readings: `dev_cell_scheduler_r2b_seed<S>.json` (the training logs), judged on the averaged policy

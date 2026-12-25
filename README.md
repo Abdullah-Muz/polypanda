@@ -27,7 +27,7 @@ Each row is one run on held-out tests, after the policies were locked. Values ar
 - **The learned pick and place press 1.7–1.9× harder than their scripts.** Both missed their force targets.
 - **I can't show that the two newest skills help the whole cell.** With only the learned insertion and door, it already reaches 56.4 / 67.7 / 62.9 modules per hour. Adding the learned pick and place changes that by +7.3 / −1.5 / +3.3, which is within the noise. Seed 1's pick costs the cell 4.9 modules per hour. A [planning flaw I found later](docs/readme_v4_2_full.md#limitations) makes these comparisons less certain for seeds 0 and 1.
 - **Seed 1 left 14 modules untested,** against 4 for the scripted cell.
-- **Two skills failed to learn:** unloading a tester and showing a module to the camera. They stay scripted, and so does the scheduling.
+- **Two skills failed to learn:** unloading a tester and showing a module to the camera. They stay scripted, and the results above use a scripted scheduler.
 
 **How I keep it honest:** I commit every target before the training it judges. Final tests run once, after the policies are locked, and misses are reported next to wins. [All results](docs/results.md) · [Targets and rules](docs/v4_2_targets.md)
 
@@ -89,7 +89,7 @@ git clone https://github.com/Abdullah-Muz/polypanda.git && cd polypanda
 scripts/fetch_assets.sh                  # the Panda model
 uv sync                                  # Python and packages
 uv run python scripts/verify_install.py  # quick check
-scripts/fetch_models.sh                  # trained policies (366 MB)
+scripts/fetch_models.sh                  # trained policies (370 MB)
 ```
 
 Watch the scripted cell with the learned door (needs a display):
@@ -121,7 +121,7 @@ MUJOCO_GL=egl uv run python scripts/evaluate_pick_policy_dev.py runs/cell_pick_r
 | v4.0 | A door policy for machines it has never seen: 99.6 % success, 3.6× faster than the script | [Done](docs/results.md#v40-a-learned-door-for-machines-it-has-not-seen) |
 | v4.1 | The test cell, with learned insertion and door | [Done](docs/v4_1_targets.md) |
 | v4.2 | Learned pick and place | [Done](docs/v4_2_targets.md) |
-| v4.3 | A learned scheduler | In development |
+| v4.3 | A learned scheduler, judged in a model of the cell. **It missed its target** of matching the best of seven hand-written rules: all three seeds miss with 45 s tests, and one of three with longer tests and retests. On average it is 0.1–0.5 % behind. In the simulated robot cell, two seeds were over 3 % slower than a simple rule | [Done](docs/v4_3_summary.md) |
 | v4.4 | A second try at the learned unload, with a more tolerant place | In development |
 
 ## More
