@@ -583,3 +583,35 @@ Pooled over the seven cells, against each cell's bar:
 - Against plain svf-imm, which uses every tester, S-45 per cell is between -0.24 % and +0.24 %, except `fair` for seeds 0 and 2 (+0.94 % and +1.71 %).
 - No invalid choice in 2,249,165 decisions.
 - The split by blocked tester was made after seeing the pooled result. It is descriptive.
+
+### 2026-12-25: the physics final shifts, as they came
+
+*Run once at `c4bd329` (`results/v4/v43_cell/final/`: seven cells, seeds 3001-3006, 30 modules a shift). Every cell ended with rc 0, and the report found no integrity problem. Scored by `scripts/v43_physics_report.py`. Nothing is retrained or rerun.*
+
+**C1 and C2, the all-RL cell against the fair scripted cell (57.82 judged modules an hour, 180 of 180 judged, none untested):**
+
+| Seed | Judged an hour | Change | Shifts above | C1 | Judged | Not tested | C2 |
+|---|---|---|---|---|---|---|---|
+| 0 | 59.86 | +3.5 % | 5 of 6 | **met** | 165 of 180 | 0 | **met** |
+| 1 | 68.90 | +19.2 % | 6 of 6 | **met** | 172 of 180 | 4 | **missed** |
+| 2 | 60.51 | +4.7 % | 4 of 6 | **met** | 163 of 180 | 2 | **missed** |
+
+**C6, the same learned skills under the learned scheduler and under svf:**
+
+| Seed | Learned scheduler | svf | Change | Shifts above | Gap (more than 3 % below) | The model's prediction |
+|---|---|---|---|---|---|---|
+| 0 | 59.86 | 66.07 | -9.4 % | 2 of 6 | **found** | +0.81 % |
+| 1 | 68.90 | 67.61 | +1.9 % | 3 of 6 | none | +0.05 % |
+| 2 | 60.51 | 63.40 | -4.6 % | 2 of 6 | **found** | +0.15 % |
+
+- **The learned cell is faster than the scripted one for every seed, and loses more modules:** 8 to 17 of 180 are never judged, against none. In every all-RL cell the scheduler made no invalid choice (723 decisions), and no bad module passed as good.
+- **C1's gain comes from the learned skills, not from the scheduler.** The v4.2 cell under svf is also faster than the scripted cell for every seed.
+- **C2's misses are not new either:** under svf the same skills left 0, 7 and 1 modules untested. The scripted cell left none, so the bar was none.
+
+**Diagnosing the two gaps** (descriptive, made after seeing them; with six shifts a level seed shows a gap 4-19 % of the time):
+
+- **Seed 0** is mostly one shift. In 3002 the v4.2 door skill failed at tester A and then at tester B, and the shift ran at 45.8 modules an hour against 73.1 under svf. Without that shift on both sides the change is -1.6 %. The scheduler differed from svf in 15 of 248 decisions, first at decision 7 of each shift, so the two cells do not meet the same door moves. The shift counts, and the gap stands.
+- **Seed 2** has no single cause. It chose as svf in 84 % of its physics decisions against 97.5 % in the model, sending more modules to tester B. No decision was outside its training range. Insertion failures were 26 against 23. Whether the choices or chance made it slower is not shown.
+- **Seed 1** differed from svf in 3 of 250 decisions, and three of its six shifts are identical to svf's.
+
+**v4.3's result is a miss:** the scheduler misses the final set's verdict in S-45 for every seed and in S-v43 for seed 1, C2 is missed for two seeds, and the gap check flags two.
