@@ -363,6 +363,28 @@ def test_a_rerun_names_one_of_the_rounds_runs(tmp_path):
     assert rc == 2 and "--run is rerun's" in out
 
 
+@pytest.mark.parametrize("skill", ["place", "unload"])
+def test_a_rerun_never_takes_itself_for_another_launch(skill):
+    """The check for another launch, on listings: this launch's own family is not one (seen on
+    2026-12-22: a pipeline's subshell listed before its exec, a grandchild with the launcher's
+    command line, refused a rerun); a launch outside it is."""
+    sh = (ROOT / "scripts" / f"launch_{skill}_v2.sh").read_text()
+    fn = sh[sh.index("other_launches() {"):]
+    fn = fn[:fn.index("\n}\n") + 3]
+    me = f"bash /r/scripts/launch_{skill}_v2.sh rerun --run x"
+    family = ["1 0 /sbin/init", f"40 1 bash -lc cd /r && {me[5:]}; echo done", f"100 40 {me}",
+              f"101 100 {me}", f"102 101 {me}", "103 101 ps -eo pid=,ppid=,args="]
+
+    def others(lines):
+        out = subprocess.run(["bash", "-c", fn + "other_launches 100"], input="\n".join(lines),
+                             capture_output=True, text=True, check=True)
+        return out.stdout.splitlines()
+
+    assert others(family) == []
+    seen = [f"200 1 bash scripts/launch_{skill}_v2.sh seeds", f"201 200 {me}"]
+    assert others(family + seen) == seen
+
+
 def test_the_unload_launchers_rerun(rig):  # noqa: F811
     name = "cell_unload_v2_r1_pilot_seed0"
     h = rig["head"]
