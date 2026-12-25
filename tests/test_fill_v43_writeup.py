@@ -27,11 +27,6 @@ from polypanda.scheduling import v43_eval as ev
 ROOT = Path(__file__).resolve().parents[1]
 FIX = ROOT / "tests" / "data" / "v43_physics"
 SEEDS = ("seed0", "seed1", "seed2")
-# the write-up's three files with every v4.3 placeholder (c6f36bc's), as tests/data/fill_v42 is
-# v4.2's: the filler's tests run on these, so filling the live docs changes nothing in them
-PINNED = {"README.md": ROOT / "tests/data/fill_v43/README.md.unfilled",
-          "docs/results.md": ROOT / "tests/data/fill_v43/results.md.unfilled",
-          "docs/model_cards.md": ROOT / "tests/data/fill_v43/model_cards.md.unfilled"}
 
 
 def script(name: str):
@@ -46,6 +41,12 @@ def script(name: str):
 fw = script("fill_v43_writeup")
 phys = script("v43_physics_report")
 svr = script("scheduler_v43_report")
+
+# the write-up's three files with every v4.3 placeholder (c6f36bc's), as tests/data/fill_v42 is
+# v4.2's: the filler's tests run on these, so filling the live docs changes nothing in them
+PINNED = {fw.PAGE: ROOT / "tests/data/fill_v43/v4_3_summary.md.unfilled",
+          "docs/results.md": ROOT / "tests/data/fill_v43/results.md.unfilled",
+          "docs/model_cards.md": ROOT / "tests/data/fill_v43/model_cards.md.unfilled"}
 
 # the archive (decided by the user on 2026-12-19): the locked runs and the raw ablation, each
 # with its final checkpoint and normalization, no intermediate checkpoint
@@ -356,7 +357,7 @@ def test_both_reports_and_the_archive_fill_every_structured_marker(tree, model, 
     for tag in ("v4.3 model", "v4.3 physics", "v4.3 release"):
         assert not any(f"TODO({tag})" in x for x in t.values()), tag
     assert {x["tag"] for x in rep["remaining"]} == {"v4.3 prose", "v4.3 figures"}
-    readme, results, cards = t["README.md"], t["docs/results.md"], t["docs/model_cards.md"]
+    readme, results, cards = t[fw.PAGE], t["docs/results.md"], t["docs/model_cards.md"]
     # the README's wording (decided by the user on 2026-12-19): no cell worse than its best
     # script, and better pooled by X %, the weakest cell named beside it with its change
     rep_m = model["report"]["seeds"]
@@ -430,7 +431,7 @@ def test_a_tie_is_written_from_the_unrounded_rate(tree, model, physics):
     p["C1"]["seed0"].update(allrl=59.85, allrl_exact=59.8497)
     code, rep = run(tree, model["report"], p, apply=True)
     assert status(rep)["readme: C1 and C2 row"] == "filled"
-    assert "| **59.8 / " in texts(tree)["README.md"]
+    assert "| **59.8 / " in texts(tree)[fw.PAGE]
 
 
 def test_a_tie_without_its_unrounded_rate_stays(tree, model, physics):
@@ -441,7 +442,7 @@ def test_a_tie_without_its_unrounded_rate_stays(tree, model, physics):
     st = status(rep)
     assert st["readme: C1 and C2 row"] == "manual" and st["results: Table 9.1"] == "manual"
     assert st["results: physics source"] == "manual"          # (its tables are not all filled)
-    assert "| TODO(v4.3 physics): C1 and C2 |" in texts(tree)["README.md"]
+    assert "| TODO(v4.3 physics): C1 and C2 |" in texts(tree)[fw.PAGE]
 
 
 def test_numbers_never_round_onto_a_margin():

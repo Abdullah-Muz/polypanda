@@ -1,5 +1,6 @@
-"""v4.3 release day: list every v4.3 placeholder left in the write-up (README.md, docs/results.md,
-docs/model_cards.md) and fill the ones whose values are in the committed final reports given.
+"""v4.3 release day: list every v4.3 placeholder left in the write-up (docs/v4_3_summary.md,
+docs/results.md, docs/model_cards.md) and fill the ones whose values are in the committed final
+reports given.
 
 Placeholders are `TODO(v4.3 model)` (the model one-shot: the binding judgement, `hybrid`: no
 cell worse, the win pooled; decided by the user on 2026-12-19, docs/v4_3_targets.md section 5.3),
@@ -67,7 +68,9 @@ from decimal import ROUND_HALF_UP, Decimal
 from math import sqrt
 from pathlib import Path
 
-FILES = ("README.md", "docs/results.md", "docs/model_cards.md")
+# v4.3's summary: README.md's v4.3 block until 2026-12-22, when the README became a short page
+PAGE = "docs/v4_3_summary.md"
+FILES = (PAGE, "docs/results.md", "docs/model_cards.md")
 TODO_RE = re.compile(r"TODO\((v4\.3[^)]*)\)")
 SEEDS = ("seed0", "seed1", "seed2")
 # scheduling/v43_eval.py (tests/test_fill_v43_writeup.py checks each against the code)
@@ -996,25 +999,25 @@ class Fill:
 
 M, P = "model report", "physics report"
 FILLS = [
-    # README.md: the v4.3 table and the roadmap row
-    Fill("readme: S-45 row", "README.md",
+    # the summary page: the v4.3 table and the roadmap row
+    Fill("readme: S-45 row", PAGE,
          "| TODO(v4.3 model): S-45, per seed: the verdict; no cell worse than its best script, "
          "and better pooled by X %; the weakest cell's name and its change |",
          _readme_model("s45"), f"{M} verdicts, the pooled mean, the weakest cells"),
-    Fill("readme: S-v43 row", "README.md",
+    Fill("readme: S-v43 row", PAGE,
          "| TODO(v4.3 model): S-v43, per seed: the verdict; no cell worse than its best script, "
          "and better pooled by X %; the weakest cell's name and its change |",
          _readme_model("v43"), f"{M} verdicts, the pooled mean, the weakest cells"),
-    Fill("readme: gate row", "README.md",
+    Fill("readme: gate row", PAGE,
          "| TODO(v4.3 model): decision 3's gate: met or not; each seed's gate verdict and its "
          "pooled mean against svf |", _readme_gate3, f"{M} gate3"),
-    Fill("readme: C1 and C2 row", "README.md", "| TODO(v4.3 physics): C1 and C2 |", _readme_c1c2,
+    Fill("readme: C1 and C2 row", PAGE, "| TODO(v4.3 physics): C1 and C2 |", _readme_c1c2,
          f"{P} C1, C2"),
-    Fill("readme: C6 row", "README.md", "| TODO(v4.3 physics): C6 |", _readme_c6,
+    Fill("readme: C6 row", PAGE, "| TODO(v4.3 physics): C6 |", _readme_c6,
          f"{P} C6 and the model's prediction"),
-    Fill("roadmap: scheduler", "README.md", "Scheduler: TODO(v4.3 model): the verdicts.",
+    Fill("roadmap: scheduler", PAGE, "Scheduler: TODO(v4.3 model): the verdicts.",
          _roadmap_model, f"{M} verdicts"),
-    Fill("roadmap: cell", "README.md", "Cell: TODO(v4.3 physics): C1, C2 and C6.",
+    Fill("roadmap: cell", PAGE, "Cell: TODO(v4.3 physics): C1, C2 and C6.",
          _roadmap_physics, f"{P} C1, C2, C6"),
     # docs/results.md: the tables
     Fill(MODEL_TABLES[0], "docs/results.md",
@@ -1067,7 +1070,7 @@ FILLS = [
          "archive sha256, size and members (the locked runs and the raw ablation)"),
 ]
 
-MANUAL = {"v4.3 prose": "prose, for a person (first person in the README)",
+MANUAL = {"v4.3 prose": "prose, for a person (first person in the summary)",
           "v4.3 figures": "a figure to render with scripts/plot_v43_model.py, then its link and "
                           "caption",
           "v4.3 model": "not in the model report's structured fields",

@@ -172,7 +172,8 @@ def test_a_start_releases_the_lock_once_the_job_is_listed(rig):
     p = J.take(job(rig, "a"), **kw(rig, settle=20.0))
     rig.procs.append(p)
     assert time.monotonic() - t0 < 10 and p.poll() is None
-    assert started(rig, "a") == ["a"] and lock_free(rig.lock)
+    assert lock_free(rig.lock)
+    assert until(lambda: started(rig, "a") == ["a"])   # (listed first, then marked started)
     assert J.count_now(listing(rig)) == 2
     assert rig.said == ["a job slot: 1 jobs on the machine before it, at most 2 at once; "
                         "starting"]
@@ -259,7 +260,7 @@ def test_a_crash_while_holding_the_lock_does_not_wedge_the_next_start(rig):
     assert out == [] and started(rig, "a") == []             # it waits on the holder
     holder.kill()
     t.join(timeout=10)
-    assert out and started(rig, "a") == ["a"]
+    assert out and until(lambda: started(rig, "a") == ["a"])
     ends(rig, "a")
     # a `slot` killed (SIGKILL: no clean-up) while it holds the lock for a job never listed
     p = cli(rig, "k", "--settle", "60", cmd=["sleep", "300"])
@@ -309,7 +310,7 @@ def test_waiting_counts_again_until_a_slot_frees(rig):
     assert out == [] and until(lambda: lock_free(rig.lock), 5.0)   # not held while waiting
     rig.ps.write_text(ONE)
     t.join(timeout=30)
-    assert out and started(rig, "a") == ["a"]
+    assert out and until(lambda: started(rig, "a") == ["a"])
     ends(rig, "a")
 
 

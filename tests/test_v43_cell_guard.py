@@ -186,22 +186,18 @@ def test_the_scheduler_check(run, tmp_path):
 
 
 # --- the runner's dry runs (no shift runs) -------------------------------------------------------
-def test_the_final_shifts_are_refused_before_the_locks(tmp_path):
-    """No v4.2 cell lock (and, under outcome A, the unload not locked), no scheduler lock:
-    every cell refused. From the cell lock commit on, an svf cell's guard passes on the cell
-    lock's visit times and the all-RL cell is refused for its scheduler lock, not its visit
-    times; the state before it is checked with the cell lock emptied. The scheduler lock is
-    taken out and the output is the test's own, so the scheduler lock's commit and the final
-    shifts' results change nothing here."""
+def _final(cell: str, tmp_path, *more, **kw) -> subprocess.CompletedProcess:
+    return runner("--cell", cell, "--seeds", *FINAL, "--final-shift", "--dry-run", "--out",
+                  str(tmp_path / "x.json"), *more, **kw)
+
+
+def test_the_final_shifts_are_refused_before_the_cell_lock(tmp_path):
+    """The svf cell, which learns nothing (so no checkpoint is read): refused with the v4.2 cell
+    lock emptied; from the cell lock commit on, its guard passes on the cell lock's visit times.
+    The output is the test's own, so the final shifts' results change nothing here."""
     lock = vc.visit_times_lock("fair")
-    o = ("--out", str(tmp_path / "x.json"))
     if lock is not None:                                   # (the cell lock commit and after)
-        out = runner("--cell", "allrl_seed0", "--seeds", *FINAL, "--final-shift", "--dry-run", *o,
-                     sched_lock=False)
-        assert out.returncode == 2 and "REFUSED, the final shifts" in out.stderr, out.stderr
-        assert any(p.startswith("no scheduler lock") for p in refusals(out.stderr)), out.stderr
-        assert not any("visit times" in p for p in refusals(out.stderr)), out.stderr
-        out = runner("--cell", "fair", "--seeds", *FINAL, "--final-shift", "--dry-run", *o)
+        out = _final("fair", tmp_path)
         if out.returncode == 0:
             assert "(the v4.2 cell fair, BINDING)" in out.stdout
             assert f"svf with {lock['file']} ->" in out.stdout
@@ -209,14 +205,26 @@ def test_the_final_shifts_are_refused_before_the_locks(tmp_path):
         else:                                              # (only a working tree with changes)
             assert refusals(out.stderr) == ["a final shift runs from a clean, committed tree"], \
                 out.stderr
-    for cell in ("allrl_seed0", "fair"):
-        out = runner("--cell", cell, "--seeds", *FINAL, "--final-shift", "--dry-run", *o,
-                     cell_lock=False, sched_lock=False)
-        assert out.returncode == 2 and "REFUSED, the final shifts" in out.stderr, out.stderr
-        assert f"{v43.parse(cell)[1]}: no visit times in the cell lock" in out.stderr
-    out = runner("--cell", "v42_seed1", "--seeds", *FINAL, "--final-shift", "--candidates",
-                 "--dry-run")
+    out = _final("fair", tmp_path, cell_lock=False, sched_lock=False)
+    assert out.returncode == 2 and "REFUSED, the final shifts" in out.stderr, out.stderr
+    assert "fair: no visit times in the cell lock" in out.stderr
+    out = _final("v42_seed1", tmp_path, "--candidates")
     assert "--candidates is never used on a final shift" in out.stderr
+
+
+@pytest.mark.skipif(not _lock_checkpoints_here(), reason="the locked runs are not here")
+def test_the_all_rl_final_shifts_are_refused_before_the_scheduler_lock(tmp_path):
+    """The all-RL cell (its learned slots' checkpoints are hashed): refused for its scheduler
+    lock, not its visit times; and for both with the v4.2 cell lock emptied. The scheduler lock
+    is taken out by the test, so that lock's commit changes nothing here."""
+    if vc.visit_times_lock("fair") is not None:            # (the cell lock commit and after)
+        out = _final("allrl_seed0", tmp_path, sched_lock=False)
+        assert out.returncode == 2 and "REFUSED, the final shifts" in out.stderr, out.stderr
+        assert any(p.startswith("no scheduler lock") for p in refusals(out.stderr)), out.stderr
+        assert not any("visit times" in p for p in refusals(out.stderr)), out.stderr
+    out = _final("allrl_seed0", tmp_path, cell_lock=False, sched_lock=False)
+    assert out.returncode == 2 and "REFUSED, the final shifts" in out.stderr, out.stderr
+    assert "v42_seed0: no visit times in the cell lock" in out.stderr
 
 
 @pytest.mark.skipif(not _lock_checkpoints_here(), reason="the locked runs are not here")

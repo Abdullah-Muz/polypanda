@@ -2,6 +2,8 @@
 
 *Branch `v43-writeup-tools2`, from `v43-train-ready` `219d32b` (the verdict rule of `3000a35`, decision 3's gate and the rounds of `219d32b`), 2026-12-19; first built on `v43-writeup-tools` from `d6e91a5`. Preparation only: nothing was trained, evaluated, merged, pushed, tagged or released, and no v4.3 number exists. The write-up's sections, tables and figures follow `docs/v4_3_writeup_outline.md` (on `v42-figures`, `d6fd848`; not in this tree). Its decisions are the user's of 2026-12-10, 2026-12-11 and 2026-12-19 (`docs/v4_3_plan.md` section 13, `docs/v4_3_targets.md` section 1). The binding judged unit is **no cell worse, the win pooled** (`hybrid`, U9, decided by the user on 2026-12-19, superseding every cell, U4): a miss if any cell fails S1 or S3, a win if none does and the pooled S2 and S3 hold, otherwise a tie. The every-cell and pooled verdicts are reported in `docs/results.md` (Table 7.2) and are never the verdict.*
 
+*Noted 2026-12-22: the README is a short page now (main `b8f000b`) and stays short. v4.3's README block moved whole to [v4_3_summary.md](v4_3_summary.md), and the filler writes there. Below, "README" for v4.3's block, rows, prose, figure and roadmap row means that page; the `grep` for open markers takes `docs/v4_3_summary.md` in place of `README.md`. The short README gets its v4.3 status, one row and a link, by hand. In section 4, the README step falls away.*
+
 The release is ready when every box in sections 1 and 2 is ticked and `grep -n "TODO(v4.3" README.md docs/results.md docs/model_cards.md` prints nothing.
 
 ## 0. Order
