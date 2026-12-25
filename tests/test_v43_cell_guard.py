@@ -5,6 +5,7 @@ physics shift runs here. The scheduler is a 2,048-step smoke run on the PLACEHOL
 that let a guard pass are a test's own, in temporary directories."""
 
 import copy
+import ctypes.util
 import json
 import os
 import shutil
@@ -43,6 +44,9 @@ NO_CELL_LOCK = ("from polypanda.evaluation import v42_cell as vc; "
                 "vc.DEFINITIONS = vc.DEFINITIONS | {'cell_lock': {'visit_times': {}}}; ")
 NO_SCHED_LOCK = ("from polypanda.scheduling import v43_lock as lk; "
                  "lk.load_entry = lambda *a, **k: None; ")
+# the cells run with EGL; a machine without it (GitHub's runner) cannot import MuJoCo so, and a dry
+# run renders nothing, so it uses the default there
+GL = {"MUJOCO_GL": "egl"} if ctypes.util.find_library("EGL") else {}
 RUN_IT = ("import runpy, sys; sys.argv = sys.argv[1:]; "
           "runpy.run_path(sys.argv[0], run_name='__main__')")
 
@@ -53,7 +57,7 @@ def runner(*args, env=None, timeout=600, cell_lock=True,
         "-c", ("" if cell_lock else NO_CELL_LOCK) + ("" if sched_lock else NO_SCHED_LOCK) + RUN_IT]
     return subprocess.run([sys.executable, *pre, "scripts/run_v43_cell.py", *args], cwd=ROOT,
                           capture_output=True, text=True, timeout=timeout,
-                          env={**os.environ, "MUJOCO_GL": "egl", **(env or {})})
+                          env={**os.environ, **GL, **(env or {})})
 
 
 def refusals(stderr: str) -> list[str]:
