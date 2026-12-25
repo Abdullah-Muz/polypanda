@@ -565,3 +565,21 @@ Until this entry, round 2's change was pre-registered nowhere: section 4.5, the 
 - **S-45** fails in `fair`, `v42_seed2`, `v41style_seed0` and `v41style_seed2` for every seed, and also in `v42_seed0` (seed 1) and `v42_seed1` (seed 2), as on the development set.
 - **S3** (skipped retests) holds in every cell. No seed meets S2 in either scenario, so there is no win.
 - **Decision 3's gate is not met** (tie, miss, tie; +1 % needed for every seed): the v4.3 tester change stays in the model only.
+
+### 2026-12-24: the stretch set's reading, as it came
+
+*Run once at `ab425e0` (`results/v4/v43_stretch/`, `scheduler_stretch_v1`: 200 shifts of 120 modules a cell, a tester blocked part way in 39). Reported, no bar. Written before the physics final shifts.*
+
+Pooled over the seven cells, against each cell's bar:
+
+| Scenario | Seed 0 | Seed 1 | Seed 2 |
+|---|---|---|---|
+| S-45 | +3.54 % [2.95, 4.14] | +3.44 % [2.85, 4.04] | +3.57 % [2.98, 4.16] |
+| S-v43 at 5 % | -0.18 % [-0.23, -0.13] | -0.18 % [-0.23, -0.13] | -0.10 % [-0.14, -0.05] |
+| Tests with CV 15 % | -0.03 % [-0.09, 0.03] | -0.03 % [-0.09, 0.04] | +0.00 % [-0.05, 0.06] |
+| Testers ±25 % | -0.09 % [-0.16, -0.03] | -0.26 % [-0.32, -0.20] | -0.10 % [-0.16, -0.04] |
+
+- **S-45's gain is not a win over scheduling rules in general.** It comes from the shifts with a blocked tester: +19.1, +19.1 and +19.0 % there, and -0.22, -0.34 and -0.18 % in the others. In six of the seven cells the S-45 bar is a rule that never uses one tester, so it is left short when another is blocked. Each seed is worse than the bar in more shifts than it is better.
+- Against plain svf-imm, which uses every tester, S-45 per cell is between -0.24 % and +0.24 %, except `fair` for seeds 0 and 2 (+0.94 % and +1.71 %).
+- No invalid choice in 2,249,165 decisions.
+- The split by blocked tester was made after seeing the pooled result. It is descriptive.
