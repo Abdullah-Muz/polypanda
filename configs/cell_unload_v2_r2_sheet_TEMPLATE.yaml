@@ -1,0 +1,48 @@
+# v4.4 UNLOAD V2, ROUND 2's SHEET: a TEMPLATE (NOT a config; refused while a marker is left).
+# docs/v4_4_preregistration.md section 4, "Round 2": the rest of the narrower grip window (its
+# lower edge along the fingers, today -5 mm, and aimed along the pads at the camera estimate; the
+# upper edge is round 1's G), its values set only if round 1 fails, from round 1's dev rows, or, if
+# round 1 ended at its pilot, from the pilot's probe rows; its pilot gate written before it runs;
+# probes on 783000-789999. Read by polypanda.training.unload_v2_later and
+# scripts/launch_unload_v2.sh --round 2. When round 1 has failed (the ledger): copy to
+# configs/cell_unload_v2_r2_sheet.yaml, fill every marker, write configs/cell_unload_v2_r2.yaml
+# (`python -m polypanda.training.unload_v2_later env --round 2` prints it) and
+# configs/cell_unload_v2_r2_ppo.yaml (round 1's PPO config with env_config changed), the pilot gate
+# configs/cell_unload_v2_r2_pilot_gate.yaml, and commit them with the source rows before the pilot.
+skill: cell_unload_v2
+round: 2
+preregistration: docs/v4_4_preregistration.md
+base:                               # round 1's committed configs (one change per round)
+  round: 1                          # round 2 always builds on round 1 (section 0, §17 B7)
+  env: configs/cell_unload_v2.yaml
+  ppo: configs/cell_unload_v2_ppo.yaml
+  env_sha256: "[[AFTER ROUND 1: sha256 of configs/cell_unload_v2.yaml as committed]]"
+  ppo_sha256: "[[AFTER ROUND 1: sha256 of configs/cell_unload_v2_ppo.yaml as committed]]"
+configs:
+  env: configs/cell_unload_v2_r2.yaml
+  ppo: configs/cell_unload_v2_r2_ppo.yaml
+change:                             # section 4, round 2's one change
+  grip_low_mm: "[[AFTER ROUND 1: the window's lower edge along the fingers, mm over the believed
+    centre (action.grip_low = this / 1000; at or above -5 mm, below round 1's G)]]"
+  grip_pad_mm: "[[AFTER ROUND 1: the window's half-width along the pads around the camera's
+    estimate, mm (action.grip_pad = this / 1000; over 0)]]"
+  source:
+    kind: "[[AFTER ROUND 1: pilot_probes if round 1 ended at its pilot (NO-GO), dev if at its
+      lock reading (NO_LOCK); the ledger decides]]"
+    files: "[[AFTER ROUND 1: the committed rows the values were read from, a list of {path,
+      sha256} (unload_v2_later rows prints both)]]"
+    rule: "[[FOR THE USER: how the two values are set from those rows (section 4 gives no
+      formula)]]"
+pilot_gate: configs/cell_unload_v2_r2_pilot_gate.yaml
+pilot:                              # seed 0 of round 2's configs, the same 4M steps
+  run: cell_unload_v2_r2_pilot_seed0
+  seed: 0
+  steps: 4000000
+seeds:
+  seeds: [0, 1, 2]
+  runs: [cell_unload_v2_r2_seed0, cell_unload_v2_r2_seed1, cell_unload_v2_r2_seed2]
+  steps: 4000000
+resources:                          # section 9: at most two processes, 3.5 GB each + 3 GB free
+  per_process_gb: 3.5
+  reserve_gb: 3.0
+  max_processes: 2

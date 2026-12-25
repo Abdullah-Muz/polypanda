@@ -1,0 +1,34 @@
+# v4.4 UNLOAD V2, ROUND 1's PPO CONFIG (docs/v4_4_preregistration.md section 4): cell_unload_ppo_r3b2.yaml
+# but the env path: 4M steps, the rate 1e-4 decayed to 0, 4 envs, from scratch. The pilot is seed 0
+# (cell_unload_v2_r1_pilot_seed0); the seeds are cell_unload_v2_r1_seed{0,1,2}.
+algorithm: ppo
+task: cell_unload
+env_config: configs/cell_unload_v2.yaml
+seed: 0
+n_envs: 4
+vec_env: subproc
+total_timesteps: 4000000
+normalize_obs: true
+normalize_reward: true
+eval_freq: 100000
+eval_episodes: 60
+eval_seed: 100000
+eval_fixed_episodes: true
+checkpoint_freq: 100000
+torch_threads: 1
+
+ppo:
+  learning_rate: 0.0001
+  learning_rate_final: 0.0        # linear decay to 0 over the run (round 3)
+  n_steps: 1024
+  batch_size: 256
+  n_epochs: 5
+  gamma: 0.995
+  gae_lambda: 0.95
+  clip_range: 0.2
+  ent_coef: 0.001
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  target_kl: 0.02
+  net_arch: [256, 256]
+  log_std_init: [-1.6, -1.6, -1.6, -1.6, -1.0]

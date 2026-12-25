@@ -1,0 +1,216 @@
+{
+ "gate": "pilot",
+ "prereg": "docs/v4_4_preregistration.md at 1106ef6",
+ "prereg_commit": "1106ef67378264239d3dae73a491282dcefd68f5",
+ "prereg_sha256": "6b0c6d6f24b4e831",
+ "inputs_sha256": {
+  "/home/fwdev/projects/polypanda/runs/cell_place_v2_r1_pilot_seed0/eval/cells.jsonl": "08ea1fd79e3366c1",
+  "/home/fwdev/scratch/logs/v44_place_v2_r1/pilot_probes/flipped.json": "dacc6166567f379f",
+  "/home/fwdev/scratch/logs/v44_place_v2_r1/pilot_probes/low_z.json": "cf1757664e7e50f9"
+ },
+ "rule": "docs/v4_4_preregistration.md section 3 (the pilot's gate)",
+ "verdict": "NO-GO",
+ "round": 1,
+ "run": "cell_place_v2_r1_pilot_seed0",
+ "problems": [],
+ "split_first_validation": {
+  "fail_bin": 19,
+  "pass_tray": 30,
+  "rework_tray": 11
+ },
+ "round2_split": {
+  "fail_bin": 19,
+  "pass_tray": 30,
+  "rework_tray": 11
+ },
+ "item1": {
+  "trays_reached_at_or_before_500k": [],
+  "trays_kept_from_600k": false,
+  "bin_at_most_5_failures_from_600k": false,
+  "flipped_bin": {
+   "success": "0/24",
+   "min_success": 23,
+   "reset_seeds": [
+    782150,
+    782173
+   ],
+   "holds": false,
+   "realized_by_sign": null,
+   "rows_where": [
+    "fail_bin"
+   ]
+  },
+  "holds": false
+ },
+ "item2_low_z": {
+  "success": "91/100",
+  "min_success": 95,
+  "reset_seeds": [
+   782000,
+   782099
+  ],
+  "holds": false,
+  "realized_by_sign": {
+   "x": {
+    "median_mm": -0.04,
+    "negative": 78,
+    "zero": 1,
+    "positive": 21
+   },
+   "z": {
+    "median_mm": -3.937,
+    "negative": 100,
+    "zero": 0,
+    "positive": 0
+   }
+  },
+  "rows_where": [
+   "fail_bin",
+   "pass_tray",
+   "rework_tray"
+  ]
+ },
+ "validations": [
+  {
+   "timesteps": 50000,
+   "tray_failures": 41,
+   "tray_episodes": 41,
+   "bin_failures": 7,
+   "bin_episodes": 19
+  },
+  {
+   "timesteps": 100000,
+   "tray_failures": 41,
+   "tray_episodes": 41,
+   "bin_failures": 7,
+   "bin_episodes": 19
+  },
+  {
+   "timesteps": 150000,
+   "tray_failures": 41,
+   "tray_episodes": 41,
+   "bin_failures": 7,
+   "bin_episodes": 19
+  },
+  {
+   "timesteps": 200000,
+   "tray_failures": 36,
+   "tray_episodes": 41,
+   "bin_failures": 7,
+   "bin_episodes": 19
+  },
+  {
+   "timesteps": 250000,
+   "tray_failures": 34,
+   "tray_episodes": 41,
+   "bin_failures": 7,
+   "bin_episodes": 19
+  },
+  {
+   "timesteps": 300000,
+   "tray_failures": 31,
+   "tray_episodes": 41,
+   "bin_failures": 7,
+   "bin_episodes": 19
+  },
+  {
+   "timesteps": 350000,
+   "tray_failures": 19,
+   "tray_episodes": 41,
+   "bin_failures": 11,
+   "bin_episodes": 19
+  },
+  {
+   "timesteps": 400000,
+   "tray_failures": 12,
+   "tray_episodes": 41,
+   "bin_failures": 9,
+   "bin_episodes": 19
+  },
+  {
+   "timesteps": 450000,
+   "tray_failures": 7,
+   "tray_episodes": 41,
+   "bin_failures": 9,
+   "bin_episodes": 19
+  },
+  {
+   "timesteps": 500000,
+   "tray_failures": 8,
+   "tray_episodes": 41,
+   "bin_failures": 9,
+   "bin_episodes": 19
+  },
+  {
+   "timesteps": 550000,
+   "tray_failures": 1,
+   "tray_episodes": 41,
+   "bin_failures": 7,
+   "bin_episodes": 19
+  },
+  {
+   "timesteps": 600000,
+   "tray_failures": 6,
+   "tray_episodes": 41,
+   "bin_failures": 7,
+   "bin_episodes": 19
+  },
+  {
+   "timesteps": 650000,
+   "tray_failures": 3,
+   "tray_episodes": 41,
+   "bin_failures": 7,
+   "bin_episodes": 19
+  },
+  {
+   "timesteps": 700000,
+   "tray_failures": 3,
+   "tray_episodes": 41,
+   "bin_failures": 7,
+   "bin_episodes": 19
+  },
+  {
+   "timesteps": 750000,
+   "tray_failures": 5,
+   "tray_episodes": 41,
+   "bin_failures": 7,
+   "bin_episodes": 19
+  },
+  {
+   "timesteps": 800000,
+   "tray_failures": 1,
+   "tray_episodes": 41,
+   "bin_failures": 7,
+   "bin_episodes": 19
+  },
+  {
+   "timesteps": 850000,
+   "tray_failures": 1,
+   "tray_episodes": 41,
+   "bin_failures": 7,
+   "bin_episodes": 19
+  },
+  {
+   "timesteps": 900000,
+   "tray_failures": 1,
+   "tray_episodes": 41,
+   "bin_failures": 7,
+   "bin_episodes": 19
+  },
+  {
+   "timesteps": 950000,
+   "tray_failures": 1,
+   "tray_episodes": 41,
+   "bin_failures": 7,
+   "bin_episodes": 19
+  },
+  {
+   "timesteps": 1000000,
+   "tray_failures": 2,
+   "tray_episodes": 41,
+   "bin_failures": 7,
+   "bin_episodes": 19
+  }
+ ],
+ "on_no_go": "section 0: a NO-GO pilot ends its round (no seed of the round trains; the round counts as one of the three); the next round's one change gets its own single pilot (round 2's: the interlock (e2))"
+}

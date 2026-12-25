@@ -1,0 +1,55 @@
+# v4.4 PLACE V2, ROUND 2's SHEET: a TEMPLATE (NOT a config; refused while a marker is left).
+# docs/v4_4_preregistration.md section 3, "Later rounds: round 2's candidate change is the release
+# interlock (e2) (decided by the user 2026-12-12) ... A later round's pilot takes fresh reset seeds
+# from 782400-782999, committed with its configs"; section 0: "place v2's round 2 change stays the
+# pre-named interlock (e2)". e2 (docs/v4_2_place_r2.md section 9 item 1): "the tray's interlock
+# could also require the module believed within a few mm of the believed pocket's centre in x and
+# y, as the bin's already requires the module over its mouth" (CellPlaceConfig.release_over_pocket,
+# off before). Read by polypanda.training.place_v2_later and scripts/launch_place_v2.sh --round 2.
+# When round 1 has ended without a lock (the ledger: a NO-GO pilot or a NO_LOCK): copy to
+# configs/cell_place_v2_r2_sheet.yaml, fill every marker, write configs/cell_place_v2_r2.yaml,
+# configs/cell_place_v2_r2_ppo.yaml and configs/cell_place_v2_r2_ppo_pilot.yaml
+# (`python -m polypanda.training.place_v2_later print --round 2 --what env|ppo|pilot` prints each;
+# copy round 1's notes above them by hand), and commit them before the pilot.
+skill: cell_place_v2
+round: 2
+preregistration: docs/v4_4_preregistration.md
+base:                               # round 1's committed configs (one change per round)
+  round: 1                          # round 2 always builds on round 1 (section 0, §17 B7)
+  env: configs/cell_place_v2.yaml
+  ppo: configs/cell_place_v2_ppo.yaml
+  pilot: configs/cell_place_v2_ppo_pilot.yaml
+  env_sha256: "[[AFTER ROUND 1: sha256 of configs/cell_place_v2.yaml as committed]]"
+  ppo_sha256: "[[AFTER ROUND 1: sha256 of configs/cell_place_v2_ppo.yaml as committed]]"
+  pilot_sha256: "[[AFTER ROUND 1: sha256 of configs/cell_place_v2_ppo_pilot.yaml as committed]]"
+configs:
+  env: configs/cell_place_v2_r2.yaml
+  ppo: configs/cell_place_v2_r2_ppo.yaml
+  pilot: configs/cell_place_v2_r2_ppo_pilot.yaml
+change:                             # section 3, round 2's one change: e2
+  what: the release interlock over the pocket (e2) - over a tray, a release also needs the module
+    believed within release_over_pocket_mm of the believed pocket's centre along each of the
+    believed tray's axes; the bin's rule unchanged
+  release_over_pocket_mm: 3.0         # e2's half-width, mm, pinned (section 3; §17 B9, decided by
+  #                                     the user on 2026-12-19); env.release_over_pocket = 0.003
+  why: "[[AFTER ROUND 1: the failure kinds in round 1's pilot or dev reads that the change answers
+    (docs/future_place_tolerance.md (e2): a candidate 'only if (a)'s first round shows wall-top
+    releases'; the pre-registration names it without that condition)]]"
+pilot:                              # seed 0 of round 2's configs, round 1's length
+  run: cell_place_v2_r2_pilot_seed0
+  seed: 0
+  steps: 1000000                    # section 3: 1M (a longer run is a later round's one change)
+  gate: section 3                   # items 1 and 2 as round 1's, on round 2's seeds
+  seeds:                            # v44_seeds.place_pilot_seeds(2): 782400-782699, fresh
+    low_z: [782400, 782499]         # item 2 (100)
+    corner: [782500, 782549]        # reported (50)
+    flipped: [782550, 782573]       # item 1's flipped bin (24); the other bin, reported
+    fresh: [782600, 782699]         # the 100 fresh, reported
+seeds:
+  seeds: [0, 1, 2]
+  runs: [cell_place_v2_r2_seed0, cell_place_v2_r2_seed1, cell_place_v2_r2_seed2]
+  steps: 1000000                    # the pilot's length
+resources:                          # section 9: at most two processes, 3.5 GB each + 3 GB free
+  per_run_gb: 3.5
+  reserve_gb: 3
+  max_trainings: 2

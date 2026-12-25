@@ -1,0 +1,36 @@
+# v4.4 PLACE V2, ROUND 1's PILOT (docs/v4_4_preregistration.md section 3): cell_place_ppo_r2_pilot.yaml but the env
+# path and its length, 1M steps (section 3); seed 0, run cell_place_v2_r1_pilot_seed0.
+algorithm: ppo
+task: cell_place
+env_config: configs/cell_place_v2.yaml
+seed: 0
+n_envs: 4
+vec_env: subproc
+total_timesteps: 1000000
+normalize_obs: true
+normalize_reward: true
+eval_freq: 50000
+eval_episodes: 60
+eval_seed: 100000
+eval_fixed_episodes: true
+checkpoint_freq: 50000
+torch_threads: 1
+
+ppo:
+  learning_rate: 0.0001
+  learning_rate_final: null
+  n_steps: 1024
+  batch_size: 256
+  n_epochs: 5
+  gamma: 0.995
+  gae_lambda: 0.95
+  clip_range: 0.2
+  ent_coef: 0.001
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  target_kl: 0.02
+  net_arch: [256, 256]
+  log_std_init: [-1.6, -1.6, -1.6, -1.6, -1.0]
+  log_std_final: [null, null, null, null, -3.0]   # the release only: std 0.37 -> 0.05
+  log_std_anneal_start: 300000                    # no ceiling before (pilot 2's noise)
+  log_std_anneal_steps: 300000                    # falling 300k -> 600k, then held

@@ -46,6 +46,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from contextlib import nullcontext
+from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
@@ -439,9 +440,13 @@ class LiveActor:
     `run`: "run:<path>[@final|@best]" (without "@": the final checkpoint, as the locks name it).
     `act`, `config`: the policy (obs -> action) and env config to use instead of the run's
     (tests). `env_factory(config, ctl)`: builds the live env instead of the skill's env class
-    (tests, stand-ins). `trace`: set to a list to record every step's (observation, action)."""
+    (tests, stand-ins). `trace`: set to a list to record every step's (observation, action).
+
+    `learned` (v4.4): True, the slot's learned skill; False for a baseline arm that runs a
+    trained policy but is no learned skill of the release (ZoBaselinePlace; `is_learned`)."""
     skill = ""
     task: str | None = None
+    learned = True
 
     def __init__(self, run: str, act: Callable | None = None, config=None,
                  env_factory: Callable | None = None) -> None:
@@ -676,14 +681,71 @@ class PolicyPresent(LiveActor):
                 **rec}
 
 
+@dataclass(frozen=True)
+class PlaceClamp:
+    """Which axes of the in-hand belief the learned place's hand-over clips to its pool's range
+    (v4.4 plumbing, docs/v4_4_code_notes.md; NOT pre-registered). `x` (along the pads) and `z`
+    (along the fingers): clipped to the min/max of that axis over `pool` (None: the place's own
+    training pool, `PolicyPlace.training_pool`), or off (passed unclamped). The default is
+    v4.2's clamp exactly (docs/v4_2_cell.md section 14): x clipped, z off, the training pool.
+
+    `zo` ("Zo", the user's design (ii) for v4.4, 2026-12-12): z clipped to its min/max over the
+    pool in the place POLICY'S INPUT only (the live env's observation, CellPlaceEnv
+    .observed_belief); the belief handed over, which the env's release interlock reads, keeps its
+    z. `z` instead clips the handed belief, so the interlock too (the probe's Zc, which cost seed
+    2 its seating: docs/future_place_tolerance.md 5.2); the two are exclusive. Off by default."""
+    x: bool = True
+    z: bool = False
+    pool: str | None = None
+    zo: bool = False
+
+    def __post_init__(self) -> None:
+        if self.z and self.zo:
+            raise ValueError("place clamp: z (the handed belief, so the release interlock too) "
+                             "and zo (the policy's input only) are exclusive")
+
+    @classmethod
+    def parse(cls, axes: str, pool: str | None = None) -> PlaceClamp:
+        """From a config or CLI value: "x" (v4.2's), "z", "xz" or "none" (unclamped); v4.4:
+        "x+zo" (x as v4.2's, z in the policy's input only) or "zo" (z in the input alone)."""
+        if axes == "none":
+            return cls(x=False, z=False, pool=pool)
+        base, plus, extra = axes.partition("+")
+        if axes == "zo":
+            base, extra = "", "zo"
+        elif plus and (extra != "zo" or not base):
+            base = "?"
+        zo = extra == "zo"
+        if ((not base and not zo) or set(base) - {"x", "z"} or len(set(base)) != len(base)
+                or (zo and "z" in base)):
+            raise ValueError(f"place clamp axes {axes!r}: x, z, xz, none, x+zo or zo")
+        return cls(x="x" in base, z="z" in base, pool=pool, zo=zo)
+
+    @property
+    def axes(self) -> str:
+        """The clamp as `parse` takes it."""
+        s = ("x" if self.x else "") + ("z" if self.z else "")
+        if self.zo:
+            return f"{s}+zo" if s else "zo"
+        return s or "none"
+
+
 class PolicyPlace(LiveActor):
     """**A learned place** in the place slot, its env live on the cell (the insertion's env
     pointed at a pocket: docs/v4_2_plan.md 4.1). Hand-over: begin_live(part, target, q_cmd,
     grip, seed): the target (PlaceActor's: where, the pocket, its centre and floor; the
     pocket's estimate is the env's sensing). v4.2 (environments/cell_place.py) also hands over
     `belief`: the cell's belief of the module's place in the hand (its grasp's, with realistic
-    sensing; None: the env takes the truth, as the cell's own place then does)."""
+    sensing; None: the env takes the truth, as the cell's own place then does).
+
+    `clamp` (v4.4 plumbing): the belief's clamp per axis (`PlaceClamp`; default v4.2's), and
+    the Zo input clamp (`PlaceClamp.zo`, `input_clamp`; default off)."""
     skill, task = "place", SKILL_TASKS["place"]
+
+    def __init__(self, run: str, act: Callable | None = None, config=None,
+                 env_factory: Callable | None = None, clamp: PlaceClamp | None = None) -> None:
+        super().__init__(run, act=act, config=config, env_factory=env_factory)
+        self.clamp = PlaceClamp() if clamp is None else clamp
 
     def begin(self, env, ctl, seed: int, **job) -> np.ndarray:
         """The hand-over (hook: `PolicyPlace.begin`): LiveActor's, plus the cell's in-hand
@@ -692,7 +754,27 @@ class PolicyPlace(LiveActor):
         f = getattr(ctl, "belief_in_hand", None)
         belief = None if f is None else f(job["part"])
         belief = self.clamp_belief(belief)
+        self.input_clamp(env)
         return env.begin_live(**job, belief=belief, q_cmd=ctl.q_cmd, grip=ctl.grip, seed=seed)
+
+    def input_clamp(self, env) -> None:
+        """The Zo input clamp (`self.clamp.zo`; v4.4, the user's design (ii)): the live env's
+        observation clips z to the min/max of z over the clamp's pool (by default the place's
+        training pool), `CellPlaceEnv.obs_z_range`; the belief handed over (`begin`), which the
+        env's release interlock reads, keeps its z. Off (the default): the env is not touched.
+        Refused: an env without the input clamp, or one already clipping to another range (a
+        run trained with `obs_z_clamp_pool` on another pool)."""
+        if not self.clamp.zo:
+            return
+        if not hasattr(env, "obs_z_range"):
+            raise ValueError("the Zo input clamp needs a place env with an observation clamp "
+                             f"(obs_z_range), not {type(env).__name__}")
+        pool = self.clamp.pool or self.training_pool()
+        zr = place_clamp_range(pool, 2)
+        if env.obs_z_range is not None and tuple(env.obs_z_range) != zr:
+            raise ValueError(f"the place env already clips z to {env.obs_z_range}; the clamp's "
+                             f"pool {pool} gives {zr}")
+        env.obs_z_range = zr
 
     def clamp_belief(self, belief):
         """The cell's in-hand belief as the learned place is handed it (the input clamp, model C
@@ -701,16 +783,28 @@ class PolicyPlace(LiveActor):
         min and max over its training pool, `place_clamp_range`); its y, z and rib as they are.
         Inside the range it is the belief itself, unchanged; None (no belief: sensing "truth")
         stays None. Only the learned place's hand-over: the cell's belief, the scripted place,
-        the slot's set-down and the hand-off error reading are not touched."""
+        the slot's set-down and the hand-off error reading are not touched.
+
+        v4.4 plumbing: `self.clamp` names the axes (x and/or z, each to its own min/max over the
+        pool, or neither: the belief unclamped) and the pool; the default is the above."""
         if belief is None:
             return None
-        lo, hi = place_clamp_range(self.training_pool())
-        x = float(belief.offset[0])
-        if lo <= x <= hi:
+        axes = [k for k, on in ((0, self.clamp.x), (2, self.clamp.z)) if on]
+        if not axes:
+            return belief
+        pool = self.clamp.pool or self.training_pool()
+        offset = None
+        for k in axes:
+            lo, hi = place_clamp_range(pool) if k == 0 else place_clamp_range(pool, k)
+            v = float(belief.offset[k])
+            if lo <= v <= hi:
+                continue
+            if offset is None:
+                offset = np.array(belief.offset, dtype=float)
+            offset[k] = lo if v < lo else hi
+        if offset is None:
             return belief
         from polypanda.control.sensing import InHand
-        offset = np.array(belief.offset, dtype=float)
-        offset[0] = lo if x < lo else hi
         return InHand(offset, belief.rib)
 
     def training_pool(self) -> str:
@@ -735,17 +829,86 @@ class PolicyPlace(LiveActor):
         return rec
 
 
+BASELINE_ZO = "baseline-zo:"      # the (iii) arm's spec prefix: "baseline-zo:run:<path>[@final]"
+
+
+class ZoBaselinePlace(PolicyPlace):
+    """**v4.4's (iii) baseline arm** (the user, 2026-12-12): the LOCKED v4.2 place, unchanged
+    and never retrained, run with the Zo input clamp: z in its observation clipped to its own
+    training pool's z range (probes/place_zclamp_reading.py's Zo, 9f79be6), x clipped as v4.2's,
+    the release interlock reading the unclipped belief. A no-training baseline, never a learned
+    skill: `learned` is False, its name is "baseline-zo:run:<path>@final", its `label` says
+    baseline, and evaluation/test_cell.skill_record records it without a "run" (so no lock check,
+    leave-one-out rule or report counts it as learned). `make_slot("place",
+    "baseline-zo:run:<path>[@final]")` builds it. Its run must be a locked v4.2 place
+    (configs/cell_locks.yaml) whose env was trained without an input clamp."""
+    learned = False
+    label = "baseline (no training): the locked v4.2 place with the Zo input clamp"
+
+    def __init__(self, run: str, act: Callable | None = None, config=None,
+                 env_factory: Callable | None = None, pool: str | None = None) -> None:
+        super().__init__(run.removeprefix(BASELINE_ZO), act=act, config=config,
+                         env_factory=env_factory,
+                         clamp=PlaceClamp(x=True, z=False, pool=pool, zo=True))
+        self.name = BASELINE_ZO + self.name
+
+    def env_config(self):
+        """The run's env config (LiveActor's), refused unless the run is a locked v4.2 place
+        (`locked_place_seed`) trained without an input clamp."""
+        locked_place_seed(self.spec)
+        cfg = super().env_config()
+        if getattr(cfg, "obs_z_clamp_pool", None) is not None:
+            raise ValueError(f"{self.run_dir}: trained with an input clamp (obs_z_clamp_pool): "
+                             "not the locked v4.2 place the (iii) arm runs")
+        return cfg
+
+
+def locked_place_seed(spec: str) -> int:
+    """The training seed whose locked v4.2 place `spec` ("[run:]<path>[@final]") is
+    (configs/cell_locks.yaml's place), or ValueError."""
+    from polypanda.evaluation.test_cell import LOCK_TABLE
+    lock = LOCK_TABLE["place"]
+    path, _, which = spec.removeprefix("run:").partition("@")
+    for seed in lock["seeds"]:
+        lpath, _, lwhich = lock["run"].format(seed=seed).partition("@")
+        if Path(path) == Path(lpath) and (which or "final") == (lwhich or "final"):
+            return int(seed)
+    raise ValueError(f"{spec}: not a locked v4.2 place ({lock['run']}, seeds "
+                     f"{sorted(lock['seeds'])}); the (iii) arm runs only those")
+
+
+def is_learned(actor) -> bool:
+    """Whether a slot's actor (the actor, or its spec as `make_slot` takes it) is a learned
+    skill, which a report may call learned: "run:<path>..." or an actor whose `learned` is True.
+    A script and a baseline arm ("baseline-zo:...", ZoBaselinePlace) are not."""
+    if isinstance(actor, str):
+        return actor.startswith("run:")
+    return bool(getattr(actor, "learned", False))
+
+
+def actor_label(actor) -> str:
+    """A slot's actor as a report labels it: "learned: <name>", "<baseline label>: <name>" or
+    "script: <name>" (never "learned" for a baseline arm)."""
+    name = actor if isinstance(actor, str) else getattr(actor, "name", type(actor).__name__)
+    if str(name).startswith(BASELINE_ZO):
+        return f"{ZoBaselinePlace.label}: {name}"
+    return f"{'learned' if is_learned(actor) else 'script'}: {name}"
+
+
 # (2026-12-10) the locked place's training pool, the source of its input clamp's range (section 13
 # of docs/v4_2_cell.md pre-registered it: every locked seed's env_config names it)
 PLACE_CLAMP_POOL = "data/handoff/cell_place_handoffs_train_v2.json"
 
 
 @cache
-def place_clamp_range(pool: str = PLACE_CLAMP_POOL) -> tuple[float, float]:
+def place_clamp_range(pool: str = PLACE_CLAMP_POOL, axis: int = 0) -> tuple[float, float]:
     """The min and max (m) of the in-hand belief's x (along the pads) over a place training pool
-    (environments/cell_place.load_handoffs: `belief_offset`), read from the file itself."""
+    (environments/cell_place.load_handoffs: `belief_offset`), read from the file itself.
+    `axis` (v4.4 plumbing): 2 for z (along the fingers); the default 0 is x, as v4.2's."""
     from polypanda.environments.cell_place import load_handoffs
-    x = [float(h["belief_offset"][0]) for h in load_handoffs(pool)]
+    if axis not in (0, 2):
+        raise ValueError(f"axis {axis}: 0 (x, along the pads) or 2 (z, along the fingers)")
+    x = [float(h["belief_offset"][axis]) for h in load_handoffs(pool)]
     return min(x), max(x)
 
 
@@ -878,13 +1041,19 @@ def standin(slot: str, wait: int = 0) -> LiveActor:
 # --- by name -------------------------------------------------------------------------------------
 def make_slot(slot: str, spec=None):
     """A new slot's actor from its name: None or "script" (today's script; for the unload also
-    "compliant", the compliant pull), "run:<path>[@final]" (the learned skill), or the actor."""
+    "compliant", the compliant pull), "run:<path>[@final]" (the learned skill), or the actor.
+    v4.4: the place slot's "baseline-zo:run:<path>[@final]", the (iii) baseline arm (the locked
+    v4.2 place with the Zo input clamp, not learned: ZoBaselinePlace)."""
     if slot not in NEW_SLOTS:
         raise ValueError(f"slot must be one of {NEW_SLOTS}, not {slot!r}")
     if spec is None:
         spec = SCRIPT
     if not isinstance(spec, str):
         return spec
+    if spec.startswith(BASELINE_ZO):
+        if slot != "place":
+            raise ValueError(f"{spec!r}: the Zo baseline is the place slot's, not the {slot}'s")
+        return ZoBaselinePlace(spec)
     if spec.startswith("run:"):
         return POLICIES[slot](spec)
     if slot == "unload":

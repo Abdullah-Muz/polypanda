@@ -1,0 +1,66 @@
+# v4.4 PLACE V2, ROUND 1's SHEET (docs/v4_4_preregistration.md section 3), read by polypanda.training.place_v2_round
+# and scripts/launch_place_v2.sh. The pool's digest and belief-z range are the built pool's.
+skill: cell_place_v2
+round: 1
+preregistration: docs/v4_4_preregistration.md
+
+configs:                                    # section 3's names
+  env: configs/cell_place_v2.yaml           # = cell_place_r2.yaml but the pool and the Zo clamp
+  ppo: configs/cell_place_v2_ppo.yaml       # = cell_place_ppo_r2.yaml but the env path
+  pilot: configs/cell_place_v2_ppo_pilot.yaml   # = cell_place_ppo_r2_pilot.yaml but the env path
+  #                                           and its length (section 3: "the pilot at 1M steps")
+
+pilot:                                      # one pilot per round; training stream only (section 0)
+  run: cell_place_v2_r1_pilot_seed0
+  seed: 0
+  steps: 1000000                            # section 3: "1M steps"
+  round2_gate: docs/v4_2_place_r2.md section 3   # item 1 as section 3 reads it (2026-12-18): the
+  #                                           trays <= 1 failure at some validation at or before
+  #                                           500k and at every one from 600k; the bin >= 14 of 19
+  #                                           at every validation from 600k; flipped bin >= 23/24
+  #                                           on 782150-782173 (v44_gates' constants)
+  low_z:                                    # item 2: >= 95/100 placed at z -4 mm, x 0, corrected
+    z_mm: -4.0                              # moved_handoff, model I's belief under C2
+    x_mm: 0.0
+    min_placed: 95
+    episodes: 100
+    reset_seeds: [782000, 782099]
+    deterministic: true
+  corner:                                   # reported, NOT gating (the user, 2026-12-12)
+    x_mm: -4.0
+    z_mm: -3.0
+    episodes: 50
+    reset_seeds: [782100, 782149]
+    gates: false
+
+seeds:                                      # each judged on its own
+  seeds: [0, 1, 2]
+  runs: [cell_place_v2_r1_seed0, cell_place_v2_r1_seed1, cell_place_v2_r1_seed2]
+  steps: 1000000                            # the pilot's length; longer is a later round's change
+
+pool:                                       # section 3; built (scripts/make_place_v2_pool.py) and
+  #                                           its digest committed before the pilot
+  path: data/handoff/cell_place_v2_handoffs_train_v1.json
+  digest: "1267992cf438"
+  n: 1200                                   # 600 scripted (v4.2's train_v2) + 600 off-centre
+  seed: 790000                              # the builder's seed (section 3)
+  offcentre_share: 0.5                      # 600 of 1,200 (450 rolled out + 150 top-ups)
+  z_range_mm: [-7.0, 22.0]                  # realized bounds along the fingers, a filter
+  x_range_mm: [-5.0, 5.0]                   # realized, along the pads
+  topup_below_z_mm: -2.0                    # top-ups: z uniform -7 to -2, x uniform -5 to +5
+  topups: 150
+  pad_correction_mm: weld                   # section 2's correction as fixed after bias check 0:
+  #                                           each hand-off's own (74f4a81; run notes section 10)
+  offcentre_streams_from: 790000            # the builder's streams, within 790000-799999
+
+c2:                                         # section 2: x as v4.2's (clipped to the pool's range),
+  #                                           z clipped in the policy's input only (Zo), the
+  #                                           release interlock reading the unclipped z
+  clamp_axes: x+zo
+  range_from: pool
+  zo_z_range_mm: [-6.972, 16.933]
+
+resources:                                  # section 9: 3.5 GB a job plus 3 GB free, at most two
+  per_run_gb: 3.5                           # jobs on the machine (shared with v4.3)
+  reserve_gb: 3
+  max_trainings: 2

@@ -128,7 +128,18 @@ def _sha(path: Path) -> str:
 def skill_record(actor: str, skill: str) -> dict:
     """What a slot ran: a script's name, or a trained run's checkpoint with the sha256 prefixes
     of its model and normalization, and whether they are a lock's (`locked_seed`, else None:
-    checked against the lock table's entry for `skill`)."""
+    checked against the lock table's entry for `skill`).
+
+    v4.4: the (iii) baseline arm ("baseline-zo:run:...", control/cell_actors.ZoBaselinePlace)
+    runs a trained policy but is not learned: recorded with `learned` False, its label, and the
+    policy's checkpoint under "policy_run" and "policy_locked_seed", never "run"."""
+    from polypanda.control.cell_actors import BASELINE_ZO, ZoBaselinePlace
+    if actor.startswith(BASELINE_ZO):
+        inner = skill_record(actor.removeprefix(BASELINE_ZO), skill)
+        return {"actor": actor, "baseline": "zo", "learned": False,
+                "label": ZoBaselinePlace.label, "policy_run": inner["run"],
+                **{k: inner[k] for k in ("checkpoint", "model_sha256", "vecnormalize_sha256")},
+                "policy_locked_seed": inner["locked_seed"]}
     if not actor.startswith("run:"):
         return {"actor": actor}
     path, _, which = actor[4:].partition("@")
@@ -146,6 +157,8 @@ def lock_problems(skills: dict[str, dict]) -> list[str]:
     checkpoint that is not its lock's). Empty: every learned slot runs its lock."""
     out = []
     for slot, rec in skills.items():
+        if rec.get("baseline") and rec.get("policy_locked_seed") is None:
+            out.append(f"the {slot} baseline {rec['actor']} does not run a locked checkpoint")
         if "run" not in rec:
             continue
         if slot not in LOCK_TABLE:

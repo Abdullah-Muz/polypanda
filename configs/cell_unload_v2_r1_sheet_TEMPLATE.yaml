@@ -1,0 +1,35 @@
+# v4.4 UNLOAD V2, ROUND 1's SHEET: a TEMPLATE (NOT a config; it refuses to load while a marker is
+# left). docs/v4_4_preregistration.md section 4 (with section 15: G by the measured close height).
+# Read by polypanda.training.unload_v2_round (load_round, repo_problems) and
+# scripts/launch_unload_v2.sh. When G is measured (scripts/measure_unload_g.py, after the user's
+# approval of the text): copy to configs/cell_unload_v2_r1_sheet.yaml, put G (mm) and the path of
+# the committed sweep reading in `g`, and commit it with configs/cell_unload_v2.yaml and
+# configs/cell_unload_v2_ppo.yaml before the pilot.
+skill: cell_unload_v2
+round: 1
+preregistration: docs/v4_4_preregistration.md
+b2:                                 # section 4: from v42-unload-r2, sha256 recorded
+  branch: v42-unload-r2
+  env: configs/cell_unload_r3b2.yaml
+  env_sha256: 9c5794f5898a282d222ec475f1addcd7da9314c5897becb49d21dc0f12232473
+  ppo: configs/cell_unload_ppo_r3b2.yaml
+  ppo_sha256: 3907bf2da791575656b0d1e51c5a6a6a4e2a5293b0801194290f122c22b5740d
+configs:
+  env: configs/cell_unload_v2.yaml
+  ppo: configs/cell_unload_v2_ppo.yaml
+g:                                  # section 4 item 1 and section 15
+  mm: "[[AFTER G: G in mm, scripts/measure_unload_g.py's reading (verdict G), on the 0.5 mm
+    grid, -5 to +20 mm; configs/cell_unload_v2.yaml's action.grip_high is G / 1000]]"
+  reading: "[[AFTER G: the committed path of the sweep's output JSON, relative to the repo]]"
+pilot:                              # section 4: seed 0 of round 1's configs, 4M steps
+  run: cell_unload_v2_r1_pilot_seed0
+  seed: 0
+  steps: 4000000
+seeds:                              # section 4: after a GO pilot
+  seeds: [0, 1, 2]
+  runs: [cell_unload_v2_r1_seed0, cell_unload_v2_r1_seed1, cell_unload_v2_r1_seed2]
+  steps: 4000000
+resources:                          # section 9: at most two processes, 3.5 GB each + 3 GB free
+  per_process_gb: 3.5
+  reserve_gb: 3.0
+  max_processes: 2

@@ -1,0 +1,28 @@
+# v4.4 UNLOAD V2, ROUND 3's PILOT GATE: a TEMPLATE, a PROPOSAL for the user (section 4: a later
+# round's "pilot gate written before it runs"; its seeds 780730-780999, §17 B8, decided by the
+# user on 2026-12-19: v44_seeds.UNLOAD_ROUND3, v44_gates.LATER_PILOT_SEEDS[3]). Refused while a
+# marker is left. Proposed: round 1's five items and bars, as round 2's template, on round 3's
+# fresh seeds laid out as round 1's (resets A then B, then presentations A then B; 780990-780999
+# spare). The user may change any value before approving; the reader takes them from this file
+# once committed. Copy to configs/cell_unload_v2_r3_pilot_gate.yaml and commit it before round 3's
+# pilot.
+skill: cell_unload_v2
+round: 3
+run: cell_unload_v2_r3_pilot_seed0
+approved: "[[FOR THE USER: round 3's pilot gate, written and approved before it runs]]"
+items: "round 1's items 1-5 (docs/v4_4_preregistration.md section 4), with the probes below"
+probes:
+  A:                     # all testers (the env's own draw)
+    n: 100
+    seed0: 780730        # reset seeds 780730-780829
+    tester: null
+    min_success: 99
+    present0: 780860     # presentation noise seeds 780860-780959
+    max_present_failed: 1
+  B:                     # the drawer TB
+    n: 30
+    seed0: 780830        # reset seeds 780830-780859
+    tester: TB
+    min_success: 29
+    present0: 780960     # presentation noise seeds 780960-780989
+    max_present_failed: 0

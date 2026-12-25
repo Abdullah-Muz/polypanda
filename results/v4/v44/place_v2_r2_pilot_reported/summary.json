@@ -1,0 +1,304 @@
+{
+ "what": "v4.4 place v2 pilot: the reported probes (section 3: reported, not gating; section 8). No verdict: nothing here gates or is recorded.",
+ "round": 2,
+ "run": "runs/cell_place_v2_r2_pilot_seed0@final",
+ "consistency": {
+  "checkpoint_before": {
+   "final_model.zip": "541499362316415d",
+   "final_vecnormalize.pkl": "bd891e3746eb9fa6",
+   "env_config.yaml": "64f8a59aba26e4a4"
+  },
+  "checkpoint_after": {
+   "final_model.zip": "541499362316415d",
+   "final_vecnormalize.pkl": "bd891e3746eb9fa6",
+   "env_config.yaml": "64f8a59aba26e4a4"
+  },
+  "checkpoint_unchanged": true
+ },
+ "locked_zo": {
+  "locked_seeds": [
+   0,
+   1,
+   2
+  ],
+  "deterministic": true,
+  "reported": "reported, not gating",
+  "rule": "\u00a717 A9 (draft, pending approval): all three locked v4.2 place seeds",
+  "as_defined": true
+ },
+ "probes": {
+  "corner": {
+   "success": "44/50",
+   "failures": {
+    "damage": 3,
+    "not_released": 3
+   },
+   "by_where": {
+    "fail_bin": "11/11",
+    "pass_tray": "20/20",
+    "rework_tray": "13/19"
+   },
+   "meta": {
+    "seed0": 782500,
+    "n": 50,
+    "which": "final",
+    "deterministic": true,
+    "z_mm": -3.0,
+    "x_mm": -4.0,
+    "pad_correction_mm": "weld",
+    "belief_model": "I",
+    "clamp": "x+zo",
+    "run": "runs/cell_place_v2_r2_pilot_seed0@final",
+    "probe": "corner",
+    "reported_not_gating": true,
+    "model_sha256": "541499362316415d",
+    "vecnormalize_sha256": "bd891e3746eb9fa6",
+    "env_config_sha256": "64f8a59aba26e4a4",
+    "obs_z_clamp_pool": "data/handoff/cell_place_v2_handoffs_train_v1.json",
+    "obs_z_range_m": [
+     -0.006971936731917557,
+     0.01693296135879105
+    ],
+    "clamp_pool": "data/handoff/cell_place_v2_handoffs_train_v1.json"
+   },
+   "realized_by_sign": {
+    "x": {
+     "median_mm": -4.027,
+     "negative": 50,
+     "zero": 0,
+     "positive": 0
+    },
+    "z": {
+     "median_mm": -2.933,
+     "negative": 50,
+     "zero": 0,
+     "positive": 0
+    }
+   }
+  },
+  "locked_zo_seed0": {
+   "success": "67/100",
+   "failures": {
+    "damage": 1,
+    "not_released": 32
+   },
+   "by_where": {
+    "fail_bin": "4/25",
+    "pass_tray": "39/48",
+    "rework_tray": "24/27"
+   },
+   "meta": {
+    "seed0": 782400,
+    "n": 100,
+    "which": "final",
+    "deterministic": true,
+    "z_mm": -4.0,
+    "x_mm": 0.0,
+    "pad_correction_mm": "weld",
+    "belief_model": "I",
+    "clamp": "x+zo",
+    "run": "runs/cell_place_v2_r2_pilot_seed0@final",
+    "probe": "locked_zo",
+    "reported_not_gating": true,
+    "model_sha256": "541499362316415d",
+    "vecnormalize_sha256": "bd891e3746eb9fa6",
+    "env_config_sha256": "64f8a59aba26e4a4",
+    "obs_z_clamp_pool": "data/handoff/cell_place_v2_handoffs_train_v1.json",
+    "obs_z_range_m": [
+     -0.002198596647839487,
+     -0.0002826626081632705
+    ],
+    "clamp_pool": "data/handoff/cell_place_handoffs_train_v2.json",
+    "place": "baseline-zo:run:runs/cell_place_r2_seed0@final",
+    "place_label": "baseline (no training): the locked v4.2 place with the Zo input clamp",
+    "place_model_sha256": "354ef438210851d2",
+    "place_vecnormalize_sha256": "d4e02a7b0a2c29dd",
+    "place_env_config_sha256": "3cd34fcb369098ad",
+    "clamp_x_pool_and_zo_pool": "the locked place's own training pool (v4.2's)"
+   },
+   "realized_by_sign": {
+    "x": {
+     "median_mm": -0.047,
+     "negative": 69,
+     "zero": 1,
+     "positive": 30
+    },
+    "z": {
+     "median_mm": -3.934,
+     "negative": 100,
+     "zero": 0,
+     "positive": 0
+    }
+   }
+  },
+  "locked_zo_seed1": {
+   "success": "85/100",
+   "failures": {
+    "damage": 4,
+    "not_released": 11
+   },
+   "by_where": {
+    "fail_bin": "24/25",
+    "pass_tray": "39/48",
+    "rework_tray": "22/27"
+   },
+   "meta": {
+    "seed0": 782400,
+    "n": 100,
+    "which": "final",
+    "deterministic": true,
+    "z_mm": -4.0,
+    "x_mm": 0.0,
+    "pad_correction_mm": "weld",
+    "belief_model": "I",
+    "clamp": "x+zo",
+    "run": "runs/cell_place_v2_r2_pilot_seed0@final",
+    "probe": "locked_zo",
+    "reported_not_gating": true,
+    "model_sha256": "541499362316415d",
+    "vecnormalize_sha256": "bd891e3746eb9fa6",
+    "env_config_sha256": "64f8a59aba26e4a4",
+    "obs_z_clamp_pool": "data/handoff/cell_place_v2_handoffs_train_v1.json",
+    "obs_z_range_m": [
+     -0.002198596647839487,
+     -0.0002826626081632705
+    ],
+    "clamp_pool": "data/handoff/cell_place_handoffs_train_v2.json",
+    "place": "baseline-zo:run:runs/cell_place_r2_seed1@final",
+    "place_label": "baseline (no training): the locked v4.2 place with the Zo input clamp",
+    "place_model_sha256": "25e17f30cf2a7748",
+    "place_vecnormalize_sha256": "8c35d139c3018c58",
+    "place_env_config_sha256": "3cd34fcb369098ad",
+    "clamp_x_pool_and_zo_pool": "the locked place's own training pool (v4.2's)"
+   },
+   "realized_by_sign": {
+    "x": {
+     "median_mm": -0.047,
+     "negative": 69,
+     "zero": 1,
+     "positive": 30
+    },
+    "z": {
+     "median_mm": -3.934,
+     "negative": 100,
+     "zero": 0,
+     "positive": 0
+    }
+   }
+  },
+  "locked_zo_seed2": {
+   "success": "96/100",
+   "failures": {
+    "damage": 4
+   },
+   "by_where": {
+    "fail_bin": "25/25",
+    "pass_tray": "47/48",
+    "rework_tray": "24/27"
+   },
+   "meta": {
+    "seed0": 782400,
+    "n": 100,
+    "which": "final",
+    "deterministic": true,
+    "z_mm": -4.0,
+    "x_mm": 0.0,
+    "pad_correction_mm": "weld",
+    "belief_model": "I",
+    "clamp": "x+zo",
+    "run": "runs/cell_place_v2_r2_pilot_seed0@final",
+    "probe": "locked_zo",
+    "reported_not_gating": true,
+    "model_sha256": "541499362316415d",
+    "vecnormalize_sha256": "bd891e3746eb9fa6",
+    "env_config_sha256": "64f8a59aba26e4a4",
+    "obs_z_clamp_pool": "data/handoff/cell_place_v2_handoffs_train_v1.json",
+    "obs_z_range_m": [
+     -0.002198596647839487,
+     -0.0002826626081632705
+    ],
+    "clamp_pool": "data/handoff/cell_place_handoffs_train_v2.json",
+    "place": "baseline-zo:run:runs/cell_place_r2_seed2@final",
+    "place_label": "baseline (no training): the locked v4.2 place with the Zo input clamp",
+    "place_model_sha256": "f5b68d7087eb927d",
+    "place_vecnormalize_sha256": "ed618138e9cc8c6b",
+    "place_env_config_sha256": "3cd34fcb369098ad",
+    "clamp_x_pool_and_zo_pool": "the locked place's own training pool (v4.2's)"
+   },
+   "realized_by_sign": {
+    "x": {
+     "median_mm": -0.047,
+     "negative": 69,
+     "zero": 1,
+     "positive": 30
+    },
+    "z": {
+     "median_mm": -3.934,
+     "negative": 100,
+     "zero": 0,
+     "positive": 0
+    }
+   }
+  },
+  "flipped_stochastic": {
+   "success": "24/24",
+   "failures": {},
+   "by_where": {
+    "fail_bin": "24/24"
+   },
+   "meta": {
+    "seed0": 782550,
+    "n": 24,
+    "which": "final",
+    "deterministic": false,
+    "where": "fail_bin",
+    "flipped": true,
+    "run": "runs/cell_place_v2_r2_pilot_seed0@final",
+    "probe": "flipped_stochastic",
+    "reported_not_gating": true
+   }
+  },
+  "other_bin": {
+   "success": "23/24",
+   "failures": {
+    "not_released": 1
+   },
+   "by_where": {
+    "fail_bin": "23/24"
+   },
+   "meta": {
+    "seed0": 782550,
+    "n": 24,
+    "which": "final",
+    "deterministic": true,
+    "where": "fail_bin",
+    "flipped": false,
+    "run": "runs/cell_place_v2_r2_pilot_seed0@final",
+    "probe": "other_bin",
+    "reported_not_gating": true
+   }
+  },
+  "fresh": {
+   "success": "90/100",
+   "failures": {
+    "damage": 4,
+    "not_released": 5,
+    "not_seated": 1
+   },
+   "by_where": {
+    "fail_bin": "27/29",
+    "pass_tray": "47/48",
+    "rework_tray": "16/23"
+   },
+   "meta": {
+    "seed0": 782600,
+    "n": 100,
+    "which": "final",
+    "deterministic": true,
+    "run": "runs/cell_place_v2_r2_pilot_seed0@final",
+    "probe": "fresh",
+    "reported_not_gating": true
+   }
+  }
+ }
+}
