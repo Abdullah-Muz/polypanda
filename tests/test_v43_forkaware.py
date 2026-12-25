@@ -457,6 +457,7 @@ def test_the_runners_results_do_not_depend_on_jobs(tmp_path, monkeypatch):
     """scripts/run_v43_cell.py's pooling at --jobs 1, 2 and 3: the same shifts, in the seeds'
     order, each in a fresh process of its own whatever --jobs (maxtasksperchild=1, even at 1);
     only args.jobs and the wall times differ."""
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
     import run_v43_cell as rc
 
     from polypanda.scheduling import v43_lock as lk

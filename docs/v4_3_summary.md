@@ -24,9 +24,9 @@ The presentation and the unload are still scripted. In the physics cell, the lea
 
 A tie means no cell was worse than its bar by more than the margin, lost clearly more shifts than it won, or skipped more retests than allowed. It does not mean the two are equal: in S-v43 the scheduler loses significantly more shifts than it wins in 20 of the 21 cell-and-seed pairs. Every cell is in [results.md](results.md#v43-a-learned-scheduler-for-the-test-cell), Tables 7.1 and 7.2.
 
-**In the physics cell, two seeds miss C2 and two show a gap.** Seeds 1 and 2 left 4 and 2 modules untested, against none in the scripted cell. With the same learned skills, my scheduler ran 9.4 % (seed 0) and 4.6 % (seed 2) slower than svf. Most of seed 0's gap is one shift in which two tester doors did not open; I found no single cause for seed 2's.
+**In the physics cell, two seeds miss C2 and two show a gap.** Seeds 1 and 2 left 4 and 2 modules untested, against none in the scripted cell. With the same learned skills, my scheduler ran 9.4 % (seed 0) and 4.6 % (seed 2) slower than svf. Most of seed 0's gap is one shift in which two tester doors did not open; more than half of seed 2's is also one shift, with two jammed modules.
 
-C1 is met by every seed, but the learned skills earn it: under svf the same skills beat the scripted cell by 14.3, 16.9 and 9.7 %. The learned cell is also less reliable. It never judged 8 to 17 of its 180 modules; the scripted cell judged all of them.
+C1 is met by every seed, but the learned skills earn it: under svf the same skills beat the scripted cell by 14.3, 16.9 and 9.7 %. The learned cell is also less reliable. It never judged 8 to 17 of its 180 modules, and 7, 8 and 17 of them never got a test result (C2 counts only those sorted to REWORK). The scripted cell judged all of them.
 
 ### What to know about how this was reached
 

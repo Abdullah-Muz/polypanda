@@ -615,3 +615,5 @@ Pooled over the seven cells, against each cell's bar:
 - **Seed 1** differed from svf in 3 of 250 decisions, and three of its six shifts are identical to svf's.
 
 **v4.3's result is a miss:** the scheduler misses the final set's verdict in S-45 for every seed and in S-v43 for seed 1, C2 is missed for two seeds, and the gap check flags two.
+
+*Added later on 2026-12-25, after an independent check of the numbers above:* leaving out one shift moves seed 2's gap too (shift 3005, with two jams: -1.8 % without it), so more than half of it is one shift. And C2 counts only modules sorted to REWORK: 7, 8 and 17 modules (seeds 0 / 1 / 2) never got a test result in the all-RL cells, and none in the scripted cell. No verdict changes.

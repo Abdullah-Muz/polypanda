@@ -36,6 +36,9 @@ UNFILLED = {"README.md": DATA / "README.md.unfilled",
             "docs/results.md": DATA / "results.md.unfilled",
             "docs/model_cards.md": DATA / "model_cards.md.unfilled"}
 FINAL_REPORT = ROOT / "results/v4/v42_cell/final/report.json"
+# v4.2's released model archive, as scripts/fetch_models.sh named it at tag v4.2. Later releases
+# point that script at their own archive, so it is kept here.
+V42_ARCHIVE_SHA256 = "9bee94a92aa53618efa866ba3cc2423c1ba43e0dc10e5e659e94075fd33c2c21"
 _spec = importlib.util.spec_from_file_location("fill_v42_writeup",
                                                ROOT / "scripts/fill_v42_writeup.py")
 fw = importlib.util.module_from_spec(_spec)
@@ -192,7 +195,7 @@ def test_the_live_docs_are_unfilled_or_filled_from_the_committed_results(tmp_pat
     pinned copy (24 TODO(v4.2 cell)), so the tests on the pinned copy describe the live docs.
     Filled (from the release-day docs commit on): no placeholder the filler fills is left; what
     each fill wrote is in the live docs, as the filler writes it from the committed final cell
-    report and scripts/fetch_models.sh's archive sha256; and no file holds a placeholder the
+    report and v4.2's archive sha256; and no file holds a placeholder the
     filler would not leave in the pinned copy (at most 18 TODO(v4.2 cell), fewer once the prose
     is written)."""
     live, pinned = live_texts(), pinned_texts()
@@ -209,9 +212,7 @@ def test_the_live_docs_are_unfilled_or_filled_from_the_committed_results(tmp_pat
         assert sum(x.count("TODO(v4.2 cell)") for x in live.values()) == 24
         return
     assert FINAL_REPORT.exists(), f"the docs are filled, but there is no {FINAL_REPORT}"
-    fetch = (ROOT / "scripts/fetch_models.sh").read_text()
-    assert re.search(r'^TAG="v4\.2"$', fetch, re.M), "fetch_models.sh is not v4.2's"
-    sha = re.search(r'^SHA256="([0-9a-f]{64})"$', fetch, re.M)[1]
+    sha = V42_ARCHIVE_SHA256
     size = re.search(r"`polypanda-models-v4\.2\.tar\.gz` \((\d+\.\d) MB\)", live["README.md"])
     assert size, "no archive size in README.md"
     root = tmp_path / "pinned"

@@ -797,7 +797,7 @@ Every fix to the cell's code, these and those of the notes above, voids the deve
 
 **v4.3 missed its target.** It learns the cell's last rule: which tester the robot serves next, and what it loads there. The target was a tie with each cell's bar. On the final set, S-45 is a miss for all three seeds; S-v43 is a tie for seeds 0 and 2 and a miss for seed 1. Averaged over the seven cells, every seed is within 0.5 % of the bars, and behind them, in both scenarios. No choice was invalid.
 
-The presentation and the unload stay scripted. In physics, the learned skills carry C1 (mostly v4.1's door and insertion), and C6 is the scheduler's own number ([v4_3_plan.md](v4_3_plan.md) section 8).
+The presentation and the unload stay scripted. In physics, the learned skills carry C1, and C6 is the scheduler's own number ([v4_3_plan.md](v4_3_plan.md) section 8).
 
 **How it is judged** ([v4_3_targets.md](v4_3_targets.md) section 5, committed before training; the verdict rule decided by the user on 2026-12-19, before any v4.3 data and before the targets' approval, U9). In the cell model, on the final set (2,000 shifts of 30 modules and 2,000 of 40, the same shifts for every policy), each training seed against each evaluation cell's bar: the best of svf, lw, srt, ect and svf without one tester on the development set, fixed before training (decision 4). The per-shift difference is 100 (policy / bar − 1) % in judged modules per hour. S1: the mean paired difference's 95 % t-interval's lower end above −0.5 %, and the share of the differing shifts that are worse not significantly above 55 % (one-sided exact binomial test at 2.5 % on the shifts that differ; with 4,000 differing shifts, 2,263 or more worse misses); the exact two-sided sign test is reported. S2 (the win): the mean at least +0.5 %, its 95 % interval wholly above 0. S3: skipped retests per shift no more than the bar's + 0.05. **The binding unit is no cell worse, the win pooled** (`hybrid`, decided by the user on 2026-12-19, superseding every cell of 2026-12-11). Per seed and judged scenario: **win** (S1 and S3 in every cell, and S2 and S3 pooled over the cells), **tie** (S1 and S3 in every cell, no pooled S2), **miss** (S1 or S3 fails in any cell). Each cell's own S1-S3 and verdict (Table 7.1), the every-cell verdict (a win only if every cell wins) and the pooled verdict (every cell and both lengths together; its S1 reported, not part of the verdict) are reported beside it (Table 7.2), never as the verdict.
 
@@ -1058,11 +1058,12 @@ The seven physics cells (the fair scripted cell, the v4.2 cell of each training 
 
 **C2 is missed for seeds 1 and 2, and C6 finds a gap for seeds 0 and 2.** C1 is met by every seed.
 
-- **C1 comes from the learned skills.** Under svf the same skills are 14.3, 16.9 and 9.7 % faster than the scripted cell, more than the all-RL cell for seeds 0 and 2. The door and the insertion save the most robot time per judged module: 6.2–7.7 s and 8.2–11.8 s in the all-RL cells, against 10.6 s and 12.5 s in the scripted one.
+- **C1 comes from the learned skills.** Under svf the same skills are 14.3, 16.9 and 9.7 % faster than the scripted cell, more than the all-RL cell for seeds 0 and 2. The door saves 2.9–4.4 s of robot time per judged module. The insertion saves 3.4 and 4.3 s for seeds 0 and 1, but only 0.7 s for seed 2.
 - **The learned cells lose modules.** The all-RL cells never judged 15, 8 and 17 of 180 (seeds 0 / 1 / 2), and the scripted cell none. Insertion is the most common failure (9, 17 and 26 against 3), then sorting to the pass tray for seed 0 (8).
 - **C2's misses are not new with the scheduler.** Under svf the same skills left 0, 7 and 1 modules untested.
+- **C2 undercounts.** It counts modules sorted to REWORK, not those an operator clears. In all, 7, 8 and 17 modules never got a test result in the all-RL cells, and none in the scripted cell. Seed 0 meets C2 only by C2's definition.
 - **C6, seed 0:** in shift 3002 the door skill failed at tester A and then at tester B, and the shift ran at 45.8 modules per hour against 73.1 under svf. Without that shift on both sides the change is −1.6 %. This was worked out after seeing the gap; the gap stands.
-- **C6, seed 2:** no single cause was found. It follows svf less often than the model predicted (Table 9.4) and gives tester B more modules. Its modules also spend longer in the cell: the median lead time per shift is 99–126 s, against 89–97 s under svf.
+- **C6, seed 2:** more than half of it is shift 3005, where two modules jammed in the nest (59.5 modules per hour against 71.5). Without that shift the change is −1.8 %; the gap stands. No single cause was found. The scheduler follows svf less often than the model predicted (Table 9.4) and gives tester B more modules. Its modules also spend longer in the cell: the median lead time per shift is 99–126 s, against 89–97 s under svf.
 - **C6, seed 1:** three of its six shifts are identical to svf's.
 
 **Table 9.4, the gap check's inputs and choices** (`results/v4/v43_cell/final/decision_log_seed{0,1,2}.md`). The training range is taken from 300 training shifts per seed.
@@ -1100,11 +1101,10 @@ Descriptive, no target. "Pooled" counts an event that recurs in two cells once.
 
 ### Limitations (v4.3)
 
-- **Judged mainly in a model of the cell.** The physics check is six shifts per cell. It can find a gap of a few percent, not 0.5 %.
+- **Judged mainly in a model of the cell.** The physics check is six shifts per cell and finds a true 3 % gap only half the time, so the two gaps (−9.4 % and −4.6 %) may be partly chance. The model had predicted level or slightly better.
 - **S-v43 exists only in the model.** The physics testers have fixed test times, no false fails and no retest buffer.
 - **The model simplifies.** Its visit times are averages fitted from development shifts, and a module that will not seat fails at any tester. In physics that depends on the tester.
 - **The bar is the best of seven simple rules, not the best schedule.** `svf-bat` is faster in S-v43, by 0.61 % on average, but skips too many retests to meet S3. A search with the scheduler's own information (32 imagined futures, 50 shifts per cell) is ahead of the scheduler in S-v43 by 0.09 to 0.32 % on average (seed 2's interval includes zero), and behind it in S-45. A search that knows each shift in advance beats the scheduler by 3.8 to 4.8 % per cell in S-v43 and 0.1 to 2.4 % in S-45 (200 shifts per cell).
 - **A gain over the scripted cell in physics does not show that the scheduler helps.** The learned skills carry it.
 - **Not every step is learned.** The presentation, the unload, the clamp on the place's input and the slot's set-down are scripted.
 
-- **The scheduler's gaps in physics are not fully explained.** The model predicted level or slightly better than svf on these cells; physics gave −9.4 % and −4.6 % for two seeds. Six shifts cannot separate a real loss from chance there.
