@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))      # (its tests import the scripts by name)
 PP = "/home/u/projects/polypanda_integ"            # a PolyPanda checkout
 VENV = f"{PP}/.venv/bin/python"
-OTHER = "/home/u/.venvs/rubiknetic/bin/python"     # another project's interpreter
+OTHER = "/home/u/.venvs/otherproj/bin/python"     # another project's interpreter
 
 
 def P(pid, ppid, args, cwd=None):
@@ -128,11 +128,11 @@ def test_two_releases_side_by_side():
 
 # --- other projects -----------------------------------------------------------------------------
 def test_another_projects_python_never_counts():
-    procs = [P(400, 1, f"{OTHER} -m pytest tests -x", "/home/u/projects/rubiknetic"),
+    procs = [P(400, 1, f"{OTHER} -m pytest tests -x", "/home/u/projects/otherproj"),
              P(401, 1, f"{OTHER} -m pytest tests/test_train.py scripts/train.py"),
              P(402, 1, f"{OTHER} scripts/train.py --cfg big.yaml"),                 # a job's name
              P(403, 1, f"{OTHER} -B experiments/D47/evaluate_noise.py A"),
-             P(404, 1, "python scripts/evaluate_model.py", "/home/u/projects/AstraMesh"),
+             P(404, 1, "python scripts/evaluate_model.py", "/home/u/projects/thirdproj"),
              P(405, 1, "/usr/bin/python3 probes/x.py"),
              P(406, 1, "/usr/bin/python3 /usr/share/unattended-upgrades/unattended-upgrade")]
     assert pids(procs) == []
@@ -145,7 +145,7 @@ def test_another_projects_python_never_counts():
     (P(1, 0, "python scripts/train.py", "/home/u/projects/polypanda_v44code"), "polypanda"),
     (P(1, 0, "python scripts/train.py", "/home/u/projects/polypanda"), "polypanda"),
     (P(1, 0, "python scripts/train.py", "/home/u/projects/polypanda/sub"), "polypanda"),
-    (P(1, 0, "python scripts/train.py", "/home/u/projects/rubiknetic"), "other"),
+    (P(1, 0, "python scripts/train.py", "/home/u/projects/otherproj"), "other"),
     (P(1, 0, "python scripts/train.py", "/home/u/projects/notpolypanda"), "other"),
     (P(1, 0, f"{OTHER} scripts/train.py"), "other"),
     (P(1, 0, "python scripts/train.py"), "unknown"),          # a rehearsal listing: counted

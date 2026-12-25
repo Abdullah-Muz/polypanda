@@ -204,6 +204,8 @@ It rests on these sentences of §0: "a crashed training run is rerun from scratc
 - **The same commit.** §0 asks for "the same seed and config" for trainings and says nothing about evaluations.
 - **Finishing the final set first.** §5 gives the order, "`unload_final_v2` (then `unload_stretch_v2`)", but does not mention crashes.
 
+**Check 1 passed** (780020-780039, recorded PASS in the ledger). Nothing was drawn before it. *(Added 2026-12-25.)*
+
 **Open, for the user if it happens:**
 
 - **A rerun after a code fix.** §0 says nothing about it.
