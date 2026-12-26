@@ -604,6 +604,20 @@ def test_a_finished_rule_off_reading_is_present_in_it(real, capsys):
     assert not any(ok for x, ok in items(out).items() if x.startswith("half-turned"))
 
 
+def test_a_reported_item_that_is_not_there_is_marked_missing(real, capsys):
+    w = world(real, "nv_unload_r1", "continue_unload_r1", GATE)
+    what = "true against believed offsets"
+
+    def there() -> bool:
+        return next(ok for ok, x in ng.always_reported(w.facts, w.runs) if x.startswith(what))
+    assert there()
+    arm = w.events[-1]["reported"]["seed1"]
+    del arm["true_minus_believed_mm"]
+    assert not there()
+    arm["failures"] = arm["n"]                             # (no module was ever held)
+    assert there()
+
+
 def test_a_failed_row_keeps_its_time_and_the_reader_takes_it():
     rd = ng.reading("chain_u1_p1")
     from _nv_world import good_row

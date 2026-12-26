@@ -1234,9 +1234,10 @@ def always_reported(facts: Facts, runs: Path) -> list[tuple[bool, str]]:
     judged = {k: v for k, v in read.items() if v["verdict"] != READ}
     kinds = {k: reading(k) for k in judged}
 
-    def has(key: str, of: dict, arms=None) -> bool:
-        return bool(of) and all(key in v.get("reported", {}).get(a, {})
-                                for k, v in of.items() for a in arms or reading(k).arms)
+    def has(key: str, of: dict) -> bool:
+        """Every arm reports it; one whose every episode failed may have nothing to report."""
+        arms = [v.get("reported", {}).get(a, {}) for k, v in of.items() for a in reading(k).arms]
+        return bool(arms) and all(key in x or x.get("failures", 0) == x.get("n") for x in arms)
     ends = [a["end"] for x in facts.jobs.values() for a in x if a["end"] is not None]
     crashes = [e["job"] for e in ends if e["outcome"] in ("crashed", "invalid")]
     incomplete = sum(e["verdict"] == INCOMPLETE for v in facts.verdicts.values() for e in v)
