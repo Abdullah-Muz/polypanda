@@ -6,6 +6,8 @@ Run directory layout:
   best_model.zip, best_vecnormalize.pkl    best on the validation stream (not the test set)
   final_model.zip, final_vecnormalize.pkl
   checkpoints/, eval/evaluations.npz, tb/  (TensorBoard)
+  stall_stop.json                     the early stop's decision (TrainConfig.stall_stop_at only);
+                                      a run it stopped has stopped_* in place of final_* files
 """
 
 import dataclasses
@@ -31,10 +33,12 @@ from polypanda.environments.tasks import task_spec
 from polypanda.simulation.assets import MENAGERIE_COMMIT
 from polypanda.training import fixed_scale
 from polypanda.training.callbacks import (
+    GripWindowCallback,
     LogStdCeilingCallback,
     ReverseCurriculumCallback,
     RewardTermsCallback,
     SaveVecNormalizeCallback,
+    StallStopCallback,
     StartCurriculumCallback,
 )
 from polypanda.training.config import TrainConfig
@@ -283,31 +287,40 @@ def train(cfg: TrainConfig, env_config, run_dir: Path) -> Path:
         extra.append(cb(curriculum, log_path=run_dir / "curriculum.jsonl"))
     if (ceiling := noise_ceiling(cfg)) is not None:  # (v4.2 place round 1)
         extra.append(ceiling)
+    if (window := getattr(env_config, "train_window", None)) is not None:
+        extra.append(GripWindowCallback(window.steps))      # (the next version's unload round 2)
     paired = []                 # (v4.3 scheduler, Figure 6.1: logging only, after the others)
     if cfg.eval_paired_svf:
         from polypanda.training.scheduler_eval import PairedSvfCallback
         paired.append(PairedSvfCallback(env_config, cfg.eval_paired_svf,
                                         per_env(cfg.eval_freq), run_dir / "eval"))
+    evaluation = eval_cls(eval_env, n_eval_episodes=cfg.eval_episodes,
+                          eval_freq=per_env(cfg.eval_freq), deterministic=True,
+                          best_model_save_path=str(run_dir), log_path=str(run_dir / "eval"),
+                          callback_on_new_best=SaveVecNormalizeCallback(
+                              run_dir / "best_vecnormalize.pkl"))
+    stall = None if cfg.stall_stop_at is None else StallStopCallback(
+        evaluation, cfg.stall_stop_at, cfg.stall_stop_below, cfg.eval_episodes,
+        run_dir / "stall_stop.json")
     callbacks = CallbackList([
         *extra,
         RewardTermsCallback(),
-        eval_cls(eval_env, n_eval_episodes=cfg.eval_episodes,
-                     eval_freq=per_env(cfg.eval_freq), deterministic=True,
-                     best_model_save_path=str(run_dir), log_path=str(run_dir / "eval"),
-                     callback_on_new_best=SaveVecNormalizeCallback(
-                         run_dir / "best_vecnormalize.pkl")),
+        evaluation,
         CheckpointCallback(save_freq=per_env(cfg.checkpoint_freq),
                            save_path=str(run_dir / "checkpoints"), name_prefix="model",
                            save_vecnormalize=True),
         *paired,
+        *([] if stall is None else [stall]),
     ])
 
     start = time.perf_counter()
     model.learn(total_timesteps=cfg.total_timesteps, callback=callbacks,
                 tb_log_name=cfg.algorithm)
     wall = time.perf_counter() - start
-    model.save(run_dir / "final_model.zip")
-    env.save(str(run_dir / "final_vecnormalize.pkl"))
+    # a run the early stop ended has no final checkpoint, so nothing can evaluate one by mistake
+    last = "stopped" if stall is not None and stall.reason is not None else "final"
+    model.save(run_dir / f"{last}_model.zip")
+    env.save(str(run_dir / f"{last}_vecnormalize.pkl"))
     env.close()
     eval_env.close()
 
@@ -323,8 +336,8 @@ def train(cfg: TrainConfig, env_config, run_dir: Path) -> Path:
         "robot_model_revision": MENAGERIE_COMMIT,
         "training_config": "config.yaml",
         "env_config": "env_config.yaml",
-        "checkpoints": {"best": "best_model.zip", "final": "final_model.zip"},
-        "normalization": {"best": "best_vecnormalize.pkl", "final": "final_vecnormalize.pkl"},
+        "checkpoints": {"best": "best_model.zip", last: f"{last}_model.zip"},
+        "normalization": {"best": "best_vecnormalize.pkl", last: f"{last}_vecnormalize.pkl"},
         "validation_metrics": "eval/evaluations.npz",
         "total_timesteps": int(model.num_timesteps),
         "wall_clock_s": round(wall, 1),
@@ -334,6 +347,7 @@ def train(cfg: TrainConfig, env_config, run_dir: Path) -> Path:
         "git": git,
         "created_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         **({"init_from": init} if init else {}),
+        **({"stopped": stall.reason} if last == "stopped" else {}),
     }
     (run_dir / "metadata.yaml").write_text(yaml.safe_dump(metadata, sort_keys=False))
     return run_dir
