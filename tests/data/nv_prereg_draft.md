@@ -148,7 +148,7 @@ After a skill's last round, work stops. The fallback is the scripted centring ne
 
 - **Training crash** (a WSL restart included): rerun from scratch with the same seed and config. Never resumed. A second crash of the same run goes to you.
 - **Test crash:** rerun the same command at the same commit. Recorded episodes stand and only the missing ones run. An episode whose own code raises twice counts as a failure.
-- **A test needs a code fix:** you decide. This is only for a test that could not finish because it crashed, never for one whose arms all finished. A test you stop by hand is not a crash. If you approve it, every arm of that test reruns from the start on the same set. The earlier attempt's counts go into the ledger with your decision and are reported.
+- **A test needs a code fix:** you decide. This is only for a test that could not finish because it crashed, or whose finished files read INCOMPLETE twice. It is never for one that read PASS or FAIL. The tools log a job stopped by hand as a crash; your decision then says that it was stopped. If you approve it, every arm of that test reruns from the start on the same set. The earlier attempt's counts go into the ledger with your decision and are reported.
 - **A test that has crashed twice** goes to you before it is started again.
 - **INCOMPLETE** (missing or wrong inputs): no verdict, no round used. Fix the inputs and read again. A second INCOMPLETE goes to you.
 - **Nothing is rerun because of its result,** and every crash is logged.
@@ -169,7 +169,7 @@ After a skill's last round, work stops. The fallback is the scripted centring ne
 | 813000-813899 | Step 5, up to 300 a seed. Fewer than 200 presented is INCOMPLETE |
 | 820000-829999 | The new place's training hand-offs |
 
-On 2026-12-26 the code, config, doc and test text (not JSON) of all local branches was searched. Outside these tools, the seeds above appear only as sample numbers in tests. **Search again just before the draw.** v4.4's unopened final sets stay closed.
+On 2026-12-26 the code, config, doc and test text (not JSON) of all local branches was searched. Outside these tools and week 1's two probes, the seeds above appear only as sample numbers in tests. **Search again just before the draw.** v4.4's unopened final sets stay closed.
 
 ## 9. Compute (process-hours)
 
