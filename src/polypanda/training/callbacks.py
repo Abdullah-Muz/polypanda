@@ -250,6 +250,77 @@ class LogStdCeilingCallback(BaseCallback):
         return True
 
 
+class StallStopCallback(BaseCallback):
+    """The next version's early stop (TrainConfig.stall_stop_at, stall_stop_below): once the
+    steps in `at` have all passed, the run stops if the validation at each of them passed fewer
+    than `below` of its `episodes` episodes. Placed after `evaluation`, the run's EvalCallback,
+    whose own record it reads. A validation that is missing or of another size never stops the
+    run. The decision is written to `path` once, whichever way it goes; `reason` is why the run
+    was stopped, None if it was not."""
+
+    def __init__(self, evaluation, at, below: int, episodes: int, path: Path) -> None:
+        super().__init__()
+        self.at = tuple(sorted(int(a) for a in at))
+        if not self.at or len(set(self.at)) != len(self.at) or self.at[0] <= 0:
+            raise ValueError(f"stall_stop_at {list(at)}: one or more different steps")
+        if not 0 < below <= episodes:
+            raise ValueError(f"stall_stop_below {below}: 1 to the {episodes} episodes")
+        self.evaluation, self.below, self.episodes = evaluation, int(below), int(episodes)
+        self.path, self.reason, self.decided = Path(path), None, False
+
+    def passes(self) -> dict[int, int | None]:
+        """How many episodes the validation at each step passed; None: none, or not whole."""
+        steps, successes = (self.evaluation.evaluations_timesteps,
+                            self.evaluation.evaluations_successes)
+        # (a validation that recorded no successes at all leaves the two lists out of step)
+        found = dict(zip(steps, successes, strict=True)) if len(steps) == len(successes) else {}
+        return {a: int(sum(map(bool, found[a]))) if len(found.get(a, ())) == self.episodes
+                else None for a in self.at}
+
+    def _on_step(self) -> bool:
+        if self.decided or self.num_timesteps < self.at[-1]:
+            return self.reason is None
+        self.decided = True
+        n = self.passes()
+        if all(v is not None and v < self.below for v in n.values()):
+            self.reason = ("stalled: " + ", ".join(f"{v} of {self.episodes} at {a:,} steps"
+                                                   for a, v in n.items())
+                           + f"; it stops if each is under {self.below}")
+        self.path.write_text(json.dumps(
+            {"stopped": self.reason is not None, "reason": self.reason,
+             "timesteps": int(self.num_timesteps), "passed": {str(a): v for a, v in n.items()},
+             "episodes": self.episodes, "below": self.below}, indent=1) + "\n")
+        return self.reason is None
+
+
+class GripWindowCallback(BaseCallback):
+    """The next version's unload round 2: the training envs' grip window narrows from its wide
+    start to the final rule (cell_unload.TrainWindowConfig). Every `every` steps, and exactly at
+    the schedule's end, it sets how far the narrowing is (0 to 1) in every training env."""
+
+    def __init__(self, steps: int, every: int = 10_000) -> None:
+        super().__init__()
+        self.steps, self.every, self.next = int(steps), int(every), 0
+
+    def share(self, timesteps: int) -> float:
+        return min(1.0, timesteps / self.steps)
+
+    def set(self) -> None:
+        share = self.share(self.num_timesteps)
+        self.training_env.env_method("set_window_share", share)
+        self.logger.record("curriculum/window_share", share)
+        self.next = min((self.num_timesteps // self.every + 1) * self.every,
+                        self.steps if self.num_timesteps < self.steps else np.inf)
+
+    def _on_training_start(self) -> None:
+        self.set()
+
+    def _on_step(self) -> bool:
+        if self.num_timesteps >= self.next:
+            self.set()
+        return True
+
+
 class SaveVecNormalizeCallback(BaseCallback):
     """Used as EvalCallback's callback_on_new_best: store normalization stats with the best model.
 

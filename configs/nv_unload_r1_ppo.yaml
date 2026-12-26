@@ -1,0 +1,35 @@
+# The next version's unload, ROUND 1's training: configs/cell_unload_v2_ppo.yaml (v4.4's) but the
+# task, the env and the 2M stop. The seeds are nv_unload_r1_seed{0,1,2}.
+algorithm: ppo
+task: cell_unload_window         # three more inputs: the errors from the start window
+env_config: configs/nv_unload_r1.yaml
+seed: 0
+n_envs: 4
+vec_env: subproc
+total_timesteps: 4000000
+normalize_obs: true
+normalize_reward: true
+eval_freq: 100000
+eval_episodes: 60
+eval_seed: 100000
+eval_fixed_episodes: true
+checkpoint_freq: 100000
+torch_threads: 1
+stall_stop_at: [1900000, 2000000]   # the 2M stop: both validations under 45 of 60
+stall_stop_below: 45
+
+ppo:
+  learning_rate: 0.0001
+  learning_rate_final: 0.0        # linear decay to 0 over the run (round 3)
+  n_steps: 1024
+  batch_size: 256
+  n_epochs: 5
+  gamma: 0.995
+  gae_lambda: 0.95
+  clip_range: 0.2
+  ent_coef: 0.001
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  target_kl: 0.02
+  net_arch: [256, 256]
+  log_std_init: [-1.6, -1.6, -1.6, -1.6, -1.0]

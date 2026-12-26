@@ -77,6 +77,11 @@ class TrainConfig:
     eval_episodes: int = 50
     eval_seed: int = 100_000         # validation target stream; never the held-out test set
     checkpoint_freq: int = 100_000   # env transitions between checkpoints
+    # The next version's early stop (training/callbacks.StallStopCallback): the run stops if its
+    # validations at ALL of these steps pass fewer than `stall_stop_below` episodes. A validation
+    # that is missing, or not of eval_episodes episodes, never stops it. None: off.
+    stall_stop_at: tuple[int, ...] | None = None
+    stall_stop_below: int = 0
     # v3.2 round 3: validation keeps the training's cell-like starts (grasp: near-base upright
     # and belt cubes), so the best checkpoint is chosen on whole-table and cell-like cases.
     eval_cell_like: bool = False

@@ -296,6 +296,38 @@ class UnloadActionConfig:
 
 
 @dataclass(frozen=True)
+class TrainWindowConfig:
+    """The next version's unload round 2 (its pre-registration, section 6), TRAINING ONLY: the
+    grip's height limits start at these and move in a straight line to the action's own
+    (UnloadActionConfig.grip_low, grip_high, hold_low, hold_high), reached at `steps` training
+    steps (training/callbacks.GripWindowCallback). for_evaluation drops it, so validation,
+    evaluation and the cell always use the action's own."""
+    grip_low: float                 # m, as the action's fields
+    grip_high: float
+    hold_low: float
+    hold_high: float
+    steps: int                      # training steps, over all envs, to the action's own limits
+
+    def __post_init__(self) -> None:
+        if self.steps <= 0 or not self.grip_low < self.grip_high \
+                or not self.hold_low < self.hold_high:
+            raise ValueError(f"train_window {self}: steps over 0, and each low limit below its "
+                             "high one")
+
+    def action_at(self, final: UnloadActionConfig, share: float) -> UnloadActionConfig:
+        """`final` with the height limits `share` (0 to 1) of the way from the wide ones. The
+        window inputs count from `final`'s middle throughout, so an input means the same height
+        for the whole run."""
+        if not 0.0 <= share <= 1.0:
+            raise ValueError(f"window share {share}: 0 to 1")
+        if share == 1.0:
+            return final
+        limits = {k: getattr(self, k) + share * (getattr(final, k) - getattr(self, k))
+                  for k in ("grip_low", "grip_high", "hold_low", "hold_high")}
+        return replace(final, window_centre=final.window_middle, **limits)
+
+
+@dataclass(frozen=True)
 class UnloadComplianceConfig:
     """The compliant action layer. Before the grasp holds: the target may not lead the rest target
     into a contact (the external force above `contact_force`) by more than `lead` (the pick's).
@@ -486,6 +518,14 @@ class CellUnloadConfig:
     # short of the turn (13-15 of 60 over 50 N at 10 and 25 mm, against 1-5 unturned) and its
     # curriculum stalled at 25-38 mm. (The draw is unchanged: the share is drawn, then dropped.)
     train_hover_turn_min: float = 0.0
+    # The next version's unload round 2, training only: the grip window narrows during the run.
+    # None: the action's own limits throughout.
+    train_window: TrainWindowConfig | None = None
+
+    def __post_init__(self) -> None:
+        a = self.action
+        if self.train_window is not None and None in (a.hold_low, a.hold_high):
+            raise ValueError("train_window narrows to action.hold_low and hold_high: set both")
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> CellUnloadConfig:
@@ -495,9 +535,10 @@ class CellUnloadConfig:
         """The task as evaluated: no training curriculum (every episode starts at the carry
         posture, the hand open), the camera as written (no training-only stretch), no
         training-only turned hover starts, no training-only centring cost (round 3's variant B),
-        no training-only hand-off z or twist term (v4.4's plumbing: every field at its default);
-        everything else kept."""
+        no training-only hand-off z or twist term (v4.4's plumbing: every field at its default),
+        no training-only wide grip window (train_window); everything else kept."""
         return replace(self, curriculum=replace(self.curriculum, enabled=False),
+                       train_window=None,
                        train_stretch_camera=False, train_hover_turn=False,
                        reward=replace(self.reward, centre=0.0, centre_x=None,
                                       centre_free_x_mm=None, centre_x_belief=False,
@@ -548,6 +589,17 @@ class CellUnloadEnv(InsertionEnv):
         self.start_low = cfg.curriculum.low
         self.start_high = cfg.curriculum.high
         self.standin_policy = ScriptedUnloadPolicy(cfg)
+        self._final_action = cfg.action
+        if cfg.train_window is not None:
+            self.set_window_share(0.0)
+
+    def set_window_share(self, share: float) -> None:
+        """How far the training window has narrowed (config.train_window): 0 its wide start, 1
+        the action's own limits."""
+        w = self.config.train_window
+        if w is None:
+            raise ValueError("this env has no train_window")
+        self.config = replace(self.config, action=w.action_at(self._final_action, float(share)))
 
     # --- the module ---------------------------------------------------------------------------
     def use_part(self, part: CubeIndices) -> None:
