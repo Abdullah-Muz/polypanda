@@ -4,8 +4,8 @@ they are drawn, and `load_set`, the one way a tool reads one. scripts/draw_nv_se
 | Kind | Episodes | Copies | An episode, beside `i` |
 |---|---|---|---|
 | unload | 565 | r1, r2 | `unload` (the env's episode with its noise seed), `present_seed` |
-| place_normal | 565 | v42, r1, r2 | `group`, `place` (the env's episode: hand-off, noise seed) |
-| place_corners | 435 | v42, r1, r2 | the same, `told_mm` and `error_mm` ([pads, height]) |
+| place_normal | 565 | r1, r2 | `group`, `place` (the env's episode: hand-off, noise seed) |
+| place_corners | 435 | r1, r2 | the same, `told_mm` and `error_mm` ([pads, height]) |
 | chain | 600 | r1 | `unload`, `present_seed`, `place` (without a hand-off), as v4.4's |
 
 - **Streams** are v4.4's (v44_sets.episode_rng, noise_seeds, derived_seed): named
@@ -35,8 +35,9 @@ PREREG = "docs/nv_preregistration.md"          # the approved text, read at HEAD
 LOCK = "configs/nv_sets_lock.yaml"             # {name: sha256}, made at the draw
 SIZES = {"unload": 565, "place_normal": 565, "place_corners": 435, "chain": 600}
 N_FLIPPED = 24                                 # of place_corners: the half-turned bin, last
-COPIES = {"unload": ("r1", "r2"), "place_normal": ("v42", "r1", "r2"),
-          "place_corners": ("v42", "r1", "r2"), "chain": ("r1",)}
+# (none for v4.2's place, which did not stand: its two seeds in nv_seeds stay unused)
+COPIES = {"unload": ("r1", "r2"), "place_normal": ("r1", "r2"), "place_corners": ("r1", "r2"),
+          "chain": ("r1",)}
 CORNERS_MM = ((-1.0, -2.2), (-1.0, 0.0), (1.0, -2.2), (1.0, 0.0))      # told: pads, height
 ERRORS_POOL = "data/handoff/cell_place_handoffs_train_v2.json"         # v4.2's 600
 KEYS = ("name", "kind", "copy", "set_seed", "n", "rehearsal", "git", "script_sha256", "episodes")
@@ -55,7 +56,7 @@ def set_name(kind: str, copy: str) -> str:
 
 def set_seed(kind: str, copy: str) -> int:
     set_name(kind, copy)
-    return nv_seeds.SET_SEEDS[kind, copy if copy == "v42" else int(copy[1:])]
+    return nv_seeds.SET_SEEDS[kind, int(copy[1:])]
 
 
 def set_path(kind: str, copy: str, root: Path = ROOT) -> Path:

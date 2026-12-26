@@ -27,8 +27,8 @@ TEXT = """Approved by the user on 2027-01-02
 | Set | Episodes | Copies | Set seeds |
 |---|---|---|---|
 | Unload gate | 565 | 2, one per round | 20261300-301 |
-| Place, normal | 565 | 3: v4.2's place and two rounds | 20261302-304 |
-| Place, corners and bin | 435 | 3 | 20261305-307 |
+| Place, normal | 565 | 2, one per round | 20261303-304 |
+| Place, corners and bin | 435 | 2, one per round | 20261306-307 |
 | Chain | 600 | 1 | 20261308 |
 """
 
@@ -68,7 +68,11 @@ def test_check_refuses_seeds_outside_its_own_and_v44s():
 def test_no_two_sets_share_a_seed_nor_do_they_with_v44s(monkeypatch):
     seeds = list(nv_seeds.SET_SEEDS.values())
     assert sorted(seeds) == list(range(20261300, 20261309))
-    assert {nv_sets.set_seed(*a) for a in nv_sets.all_sets()} == set(seeds)
+    # (v4.2's place did not stand: its two seeds stay reserved, and no set is drawn with them)
+    assert {nv_sets.set_seed(*a) for a in nv_sets.all_sets()} == set(seeds) - {20261302, 20261305}
+    for kind in ("place_normal", "place_corners"):
+        with pytest.raises(ValueError, match="no set"):
+            nv_sets.set_seed(kind, "v42")
     assert not set(seeds) & {s.seed for s in v44_sets.SETS.values()}
     assert nv_sets.collisions() == []
     monkeypatch.setitem(nv_seeds.SET_SEEDS, ("unload", 2), 20261300)   # (one seed twice: the
@@ -89,7 +93,7 @@ def small(kind, copy, handoffs, seed=990001, n=16):
     return nv_sets.make_set(kind, copy, eps, seed, True, "0" * 40, "0" * 64)
 
 
-@pytest.mark.parametrize("kind,copy", [("unload", "r1"), ("place_normal", "v42"),
+@pytest.mark.parametrize("kind,copy", [("unload", "r1"), ("place_normal", "r1"),
                                        ("place_corners", "r2"), ("chain", "r1")])
 def test_a_draw_repeats_exactly_and_loads_only_as_what_it_is(kind, copy, handoffs, tmp_path):
     a, b = small(kind, copy, handoffs), small(kind, copy, handoffs)
@@ -188,7 +192,7 @@ def test_only_the_approved_text_with_the_same_table_passes():
                 TEXT.replace("# Pre-reg", "# DRAFT v2 pre-reg"),
                 TEXT + "\nThis is a draft, not a rule set.\n", draft + TEXT,
                 TEXT.replace("| Chain | 600", "| Chain | 1,200"),
-                TEXT.replace("20261302-304", "20261302-303"),
+                TEXT.replace("20261303-304", "20261302-304"),
                 "\n".join(x for x in TEXT.splitlines() if "Unload gate" not in x), ""):
         assert nv_sets.text_problems(bad), bad
 
@@ -251,6 +255,8 @@ def test_the_command_refuses_a_real_draw_and_a_rehearsal_with_real_seeds(tmp_pat
     assert dn.main(["draw", "unload", "r1", "--n", "4"]) == 2
     with pytest.raises(SystemExit):
         dn.main(["draw", "chain", "r2"])
+    with pytest.raises(SystemExit):
+        dn.main(["draw", "place_normal", "v42"])
 
 
 def test_a_rehearsal_draw_writes_a_set_that_loads_once(tmp_path, capsys):

@@ -195,7 +195,9 @@ def run_problems(spec: str, rnd: int, s: int) -> list[str]:
         return [f"{run}: not a finished run ({e})"]
     bad = []
     want = f"configs/nv_unload_r{rnd}.yaml"
-    if (cfg["env_config"], cfg["seed"], cfg["total_timesteps"]) != (want, s, 4_000_000):
+    named = ("configs/nv_unload_r2_named.yaml",) if rnd == 2 else ()       # (section 6 [D3])
+    if (cfg["seed"], cfg["total_timesteps"]) != (s, 4_000_000) \
+            or cfg["env_config"] not in (want, *named):
         bad.append(f"{run}: not {want}, seed {s}, 4M steps")
     if "stopped" in meta or not (run / "final_model.zip").exists():
         bad.append(f"{run}: no final checkpoint")
@@ -215,6 +217,8 @@ def problems(a, specs: list[str], out: Path, state: dict) -> list[str]:
         bad = [] if a.n is not None and 1 <= a.n <= N_ROLLOUTS else ["--n: 1 to 100, a rehearsal's"]
         if a.unload is None or a.round is not None or a.out_dir is None:
             bad.append("a rehearsal names --unload (three) and --out-dir, and no --round")
+        from polypanda.evaluation.nv_gates import rehearsal_run_problem
+        bad += [w for u in a.unload or () if (w := rehearsal_run_problem(u))]
         if out == ROOT or ROOT in out.parents:
             bad.append("--out-dir lies inside the repository")
     else:

@@ -149,6 +149,13 @@ def test_the_real_pool_is_refused_without_the_approved_text_or_finished_runs(tmp
     (run / "metadata.yaml").write_text("git: {}\n")
     assert mp.run_problems(f"run:{run}", 1, 0) == []
     assert mp.run_problems(f"run:{run}", 1, 1) and mp.run_problems(f"run:{run}", 2, 0)
+    named = {**cfg, "env_config": "configs/nv_unload_r2_named.yaml"}       # (section 6 [D3])
+    (run / "config.yaml").write_text(yaml.safe_dump(named))
+    assert mp.run_problems(f"run:{run}", 2, 0) == [] and mp.run_problems(f"run:{run}", 1, 0)
+    assert mp.main(["--rehearsal", "--n", "2", "--out-dir", str(tmp_path / "o"), "--unload",
+                    "script", "script", f"run:{run}"]) == 2
+    assert "never runs a new skill" in capsys.readouterr().out
+    (run / "config.yaml").write_text(yaml.safe_dump(cfg))
     (run / "metadata.yaml").write_text("stopped: stalled\n")
     assert mp.run_problems(f"run:{run}", 1, 0)
 

@@ -3,7 +3,7 @@ of their seeds.
 
   python scripts/draw_nv_sets.py search                       # just before the draw
   python scripts/draw_nv_sets.py draw unload r1               # the real set, once
-  python scripts/draw_nv_sets.py draw place_corners v42 --rehearsal --seed 990100 --n 8 \\
+  python scripts/draw_nv_sets.py draw place_corners r1 --rehearsal --seed 990100 --n 8 \\
       --out-dir ~/scratch/rehearsal
 
 **A real draw** writes eval_sets/nv_<kind>_<copy>.json and adds its sha256 to
@@ -177,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("search", help="uses of section 8's seeds on any branch")
     d = sub.add_parser("draw", help="draw one set")
     d.add_argument("kind", choices=list(nv_sets.COPIES))
-    d.add_argument("copy", choices=("v42", "r1", "r2"))
+    d.add_argument("copy", choices=("r1", "r2"))
     d.add_argument("--rehearsal", action="store_true")
     d.add_argument("--seed", type=int)
     d.add_argument("--n", type=int)
