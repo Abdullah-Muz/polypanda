@@ -1,6 +1,6 @@
-# DRAFT v2 pre-registration: a learned unload and a learned place
+# DRAFT v3 pre-registration: a learned unload and a learned place
 
-**This is a draft, not a rule set. Nothing may train on it.** It replaces `next_version_prereg_DRAFT.md`; `next_version_prereg_REVIEW.md` says what changed and why. The final approval goes on line 1 with its date, committed before any training. Written 2026-12-25.
+**This is a draft, not a rule set. Nothing may train on it.** It replaces `next_version_prereg_v2.md`: week 1's results are in, and section 12 settles points that building the tools showed to be unclear. The final approval goes on line 1 with its date, committed as `docs/nv_preregistration.md` before any training. Written 2026-12-26.
 
 **Marks:** **[A]** you approved it on 2026-12-24. **[M]** measured. **[J]** judgement. **[W1]** set in week 1. **[Dn]** you decided it on 2026-12-25 (decision *n* in `next_version_decisions.md`). Anything unmarked is arithmetic or this draft's proposal.
 
@@ -66,7 +66,7 @@ All limits use what the cell believes.
 
 | Step | Result | Next |
 |---|---|---|
-| 1. Unload seed 0: 4M steps from scratch, v4.4's unload setup plus section 2 | 2M stop (section 7) | The round fails: section 6 |
+| 1. Unload seed 0: 4M steps from scratch, v4.4's unload setup plus section 2, without v4.4's height cost (section 12) | 2M stop (section 7) | The round fails: section 6 |
 | | finishes | 2 |
 | 2. Continue check: 200 fresh training-stream episodes **[A]** | at most 5 failures | 3 |
 | | more | The round fails; seeds 1 and 2 do not train |
@@ -86,6 +86,7 @@ All limits use what the cell believes.
 - **Step 5's hand-offs:** unload seed *s* on training-stream episodes, in order, until 200 are presented. Only the place's failures count.
 - **The new place:** 1M steps from scratch on v4.2's recipe, with v4.4's bin fix and new hand-offs **[A]**. The 600 hand-offs **[J]**: 300 scripted ones, moved to told heights of −2.7 to +0.5 mm and pads of ±1.5 mm with W3's errors, and 300 rolled out from the locked unload (100 a seed), which bring in twist.
 - **The continue check only saves compute.** It judges one seed, not the recipe.
+- **W3 did not stand, so step 5 always goes to step 6.** v4.2's place is not tried again, and its copies of the sets (section 8) are not drawn.
 
 ## 5. Gates and final tests [A]
 
@@ -212,10 +213,27 @@ If the place is v4.2's, the headline says "v4.2's learned place, unchanged".
 
 - [x] Your decisions of 2026-12-25 written in
 - [x] Week 1 done (section 3)
-- [ ] Configs, the reader and its tests committed. The reader is run on made-up files for every row of section 4's table
-- [ ] The launcher refuses a text marked DRAFT
-- [ ] One independent review of the final text
+- [x] Configs, the reader and its tests committed (locally). The reader is run on made-up files for every row of section 4's table
+- [x] The launcher refuses a text marked DRAFT
+- [ ] One independent review of this text and of the tools that decide it
 
 **After approval, before training:** search the seeds again, draw the sets, commit their digests.
 
 **Not verified:** that a policy can learn a start window 0.7 mm high, or that v4.2's recipe works with the bin fix.
+
+## 12. Points settled while building the tools
+
+**[P]** marks a proposal: it becomes a rule when you approve this text.
+
+- **Height cost in training [P]:** v4.4's reward charges 1.5 per mm when the module sits over 1 mm off along the fingers. The new window aims at -1.15 mm, so that cost would pull against it. It is switched off. The cost along the pads and the twist cost stay.
+- **Half-turned bin modules (24) [P]:** told at the four corners, 6 each. W3 spread them over the window, so this is harder.
+- **"Normal" place hand-offs [P]:** v4.2's plain script, without the grip rule.
+- **The place's 300 moved hand-offs [P]:** heights and pads spread evenly over their ranges.
+- **The place's inputs [P]:** v4.2's recipe, so without v4.4's extra limit on the height input. Training covers more than the window.
+- **The scripted chain [P]:** runs under the same grip rule, aimed as in W2, on the same episodes as the learned chain.
+- **The time win [P]:** each of the three seeds must show it.
+- **Time and force limits [P]:** more than 15.0 s is a failure even if the module ends in place. Contact means the forces the task measures at the nest or tray; the arm touching a tester is reported.
+- **"At least half are `not_held`" [P]:** counted over all three gate seeds together.
+- **Step 7 [P]:** both place gates are read before the step is decided.
+- **Hours [P]:** the hand-off builder and the rule-off reading have no charge, but their real hours count. A crashed training's rerun must fit the 85 hours like any other step. A half-finished test may finish.
+- **A training that ends without matching this text [P]** (wrong steps, seed, commit or config, or missing validations) goes to you.

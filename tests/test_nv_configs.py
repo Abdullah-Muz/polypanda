@@ -31,8 +31,9 @@ def diff(cls, new: str, old: str) -> dict:
     return {k: a.get(k) for k in a.keys() | b.keys() if a.get(k, "absent") != b.get(k, "absent")}
 
 
-def test_the_unload_is_v44s_with_the_final_grip_rule_and_nothing_else():
+def test_the_unload_is_v44s_with_the_final_grip_rule_and_without_the_height_cost():
     d = diff(CellUnloadConfig, "nv_unload_r1", OLD_UNLOAD)
+    assert d.pop("reward.centre") == 0.0             # (the pads' and the twist's costs stay)
     rad = np.radians
     assert d == {"action." + k: v for k, v in dict(
         grip_low=-0.0015, grip_high=-0.0008, grip_pad=0.001, grip_yaw=float(rad(1.5)),
