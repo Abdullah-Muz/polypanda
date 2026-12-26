@@ -3,11 +3,11 @@ nv_gates what a reading is). Real readings are started by scripts/nv_launch.py, 
 approval, the commit, the order and the hours, and writes the ledger; this script refuses a real
 reading the ledger does not know. The same command continues an interrupted one.
 
-  python scripts/nv_evaluate.py gate_unload_r1 --arm seed0 --commit <full hash> \\
+  python scripts/evaluate_nv.py gate_unload_r1 --arm seed0 --commit <full hash> \\
       --runs ~/projects/polypanda/runs
-  python scripts/nv_evaluate.py chain_u1_p1 --arm seed0 --rehearsal --set <file> --n 3 \\
+  python scripts/evaluate_nv.py chain_u1_p1 --arm seed0 --rehearsal --set <file> --n 3 \\
       --unload script --place run:<path>@final --out-dir <outside the repository>
-  python scripts/nv_evaluate.py step5_r1 --arm seed0 --rehearsal --seed0 990000 --n 4 --count 3 \\
+  python scripts/evaluate_nv.py step5_r1 --arm seed0 --rehearsal --seed0 990000 --n 4 --count 3 \\
       --unload script --place script --out-dir <...>
 
 A rehearsal reads only a rehearsal set, or seeds in 990000-999999; an older run or the script stands

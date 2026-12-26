@@ -106,7 +106,6 @@ DEFAULT_PATTERNS: tuple[str, ...] = (
     r"scripts/evaluate(?:_\w+)?\.py\b",                  # every evaluator (unload, place, chain,
     #                                                      cell, pick, scheduler, the one-shots)
     r"scripts/v43_baselines\.py\b",                      # v4.3's baselines on the model's dev set
-    r"scripts/nv_evaluate\.py\b",                        # the next version's readings
     # cell shifts (v4.1-v4.4), filmed ones included
     r"scripts/run_\w*cell\w*\.py\b",                     # run_v42_cell.py, run_v43_cell.py,
     #                                                      run_test_cell.py

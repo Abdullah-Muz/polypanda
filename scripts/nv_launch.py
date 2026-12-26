@@ -164,7 +164,7 @@ def make_jobs(st: ng.Step, p: Place, facts: ng.Facts, commit: str) -> list[dict]
                                   and (p.results / f"{job}.json").exists()):
                 continue
             out.append({"job": job, "kind": "test", "reading": name, "cmd": [
-                "scripts/nv_evaluate.py", name, "--arm", arm, "--commit", commit, "--runs", runs]})
+                "scripts/evaluate_nv.py", name, "--arm", arm, "--commit", commit, "--runs", runs]})
     for j in out:
         j["cmd"] = ["nice", "-n", "10", p.python, "-u", *j["cmd"]]
     return out

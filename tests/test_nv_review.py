@@ -17,7 +17,7 @@ from test_nv_launch import git, regit, tree  # noqa: F401  (a fixture)
 
 from polypanda.evaluation import nv_run, nv_sets
 
-L, CLI, EV = tl.L, script("nv_gates"), script("nv_evaluate")
+L, CLI, EV = tl.L, script("nv_gates"), script("evaluate_nv")
 PASS, FAIL, INCOMPLETE = "PASS", "FAIL", "INCOMPLETE"
 REAL_STATE = L.Place.state
 GATE = "gate_unload_r1"
@@ -191,7 +191,7 @@ def test_3_a_real_run_shows_its_progress_and_nothing_else(tmp_path, monkeypatch)
                        outcomes)
         assert len(said) == 4 and said[-1].startswith("seed0: 4 episodes")
         assert any("not_held" in x for x in said) is outcomes
-    src = (ng.ROOT / "scripts" / "nv_evaluate.py").read_text()
+    src = (ng.ROOT / "scripts" / "evaluate_nv.py").read_text()
     assert "outcomes=a.rehearsal" in src and src.count("failures of") == 1
     assert src.index("if a.rehearsal:\n        k = ") < src.index("failures of")
 
@@ -211,7 +211,7 @@ def test_4_only_the_gate_still_to_run_is_held_to_its_commit(real, capsys, fixed)
     out = capsys.readouterr().out
     if fixed:                                              # the normal gate stands, at the old one
         assert rc == 0, out
-        assert "nv_evaluate.py gate_place_corners_r1" in out and "gate_place_normal" not in out
+        assert "evaluate_nv.py gate_place_corners_r1" in out and "gate_place_normal" not in out
     else:                                                  # the same attempt never changes commit
         assert rc == 2 and "gate_place_corners_r1 was started at" in out
         assert "gate_place_normal_r1 was started at" not in out

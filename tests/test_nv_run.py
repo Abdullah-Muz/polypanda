@@ -11,7 +11,7 @@ from _nv_world import COMMIT, SEEDS_MOD, approved, make_set, ng, script
 
 from polypanda.evaluation import nv_run
 
-E = script("nv_evaluate")
+E = script("evaluate_nv")
 
 
 # --- what runs -----------------------------------------------------------------------------------

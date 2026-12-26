@@ -1,6 +1,6 @@
 """The next version's test runner (its pre-registration, `nv_sets.PREREG`: "the text"): one arm of
 one reading, written for the reader (polypanda.evaluation.nv_gates, which also says what a reading
-is). scripts/nv_evaluate.py is its command line.
+is). scripts/evaluate_nv.py is its command line.
 
 **An episode** is v4.4's chain, or its first or last part (v44_chain.ChainRunner's own steps): the
 unload under section 2's grip rule, the cell's scripted presentation, the place. It fails at the
