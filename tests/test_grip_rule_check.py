@@ -18,7 +18,7 @@ import window_place_check as wp  # noqa: E402
 def good(d: dict) -> dict:
     if d["group"] == "held_start":
         return {**d, "tester": "TA", "missed": 0, "held": True}
-    grip = {"start": {"height_mm": -1.6}, "hold": {"height_mm": -1.3}, "result": "held"}
+    grip = {"start": {"height_mm": -1.2}, "hold": {"height_mm": -0.9}, "result": "held"}
     return {**d, "tester": "TA", "success": True, "failure": None, "grips": [grip], "stats": {},
             "present": {"success": True, "failure": None}}
 
@@ -47,22 +47,23 @@ def test_the_design_is_the_texts_and_its_seeds_are_free():
     for k in (1, 2, 3):
         e = gc.design(k)
         assert len(e) == 100 and {r["group"] for r in e} == {"high_edge"}
-        assert e[0]["aim_mm"] == pytest.approx(0.45 - 0.1 * k)
+        assert e[0]["aim_mm"] == pytest.approx(0.65 - 0.1 * k)
         assert min(r["reset_seed"] for r in e) >= 815000
-        assert max(r["present_seed"] for r in e) <= 816999
+        assert max(r["present_seed"] for r in e) <= 815999
         seeds += [r["reset_seed"] for r in e] + [r["present_seed"] for r in e]
     assert len(set(seeds)) == len(seeds) == 900 + 600
-    assert not set(seeds) & set(range(811000, 811324))              # W3's
+    assert not set(seeds) & set(range(810000, 811324))              # the first version's and W3's
     for s in seeds:
         assert wp.seed_problems(s, 1) == []
 
 
-def test_the_rule_is_the_tested_one_and_only_the_top_start_limit_moves():
-    from test_unload_grip_rule import RULE
+def test_the_rule_is_the_tested_one_with_the_new_window_and_only_the_top_start_limit_moves():
+    from test_unload_grip_rule import RULE as FIRST
+    RULE = {**FIRST, "grip_low": -0.0015, "grip_high": -0.0008, "held_start_height": -0.00115}
     assert gc.rule() == RULE
     for k in (1, 2, 3):
         r = gc.rule(k)
-        assert r.pop("grip_high") == pytest.approx(-0.001 - 0.0001 * k)
+        assert r.pop("grip_high") == pytest.approx(-0.0008 - 0.0001 * k)
         assert r == {x: v for x, v in RULE.items() if x != "grip_high"}
     with pytest.raises(ValueError):
         gc.rule(4)

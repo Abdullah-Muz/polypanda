@@ -7,8 +7,14 @@ cell's script (v44_chain.ChainRunner's presentation). Training-stream episodes, 
   python probes/grip_rule_check.py --lower 1 --commit <full hash> --out-dir <new dir>
   python probes/grip_rule_check.py --rehearsal --n 3 --seed0 990000 --out-dir <dir>
 
-The groups: normal 200 (aim 0), low edge 100 (aim -0.35 mm), high edge 100 (aim +0.45 mm). The aims
-are the script's (unload_g.GripAt); it closes about 1.5 to 1.8 mm under them. **Refused**: an episode
+**Second version.** The first (commit b498e8b, 2026-12-25; start window -2.2 to -1.0 mm) missed: 9
+of 200 normal and 5 of 100 low-edge grips were let go. The camera's error across the fingers makes
+one finger touch first, and the hand then moves by up to 0.75 mm in height, either way, while they
+close. The user chose the start window -1.5 to -0.8 mm after seeing that, the hold limits as they
+were; this version runs it on fresh seeds, with the aims moved to match.
+
+The groups: normal 200 (aim +0.5), low edge 100 (aim +0.35 mm), high edge 100 (aim +0.65 mm). The
+aims are the script's (unload_g.GripAt); it closes 1.5 to 1.8 mm under them. **Refused**: an episode
 in which any grip request was refused (height, pads, turn, speed) or any closed grip was let go by
 the hold check. **Failed**: any other episode whose unload or presentation failed. Pass: normal at
 most 3 refused and 3 failed; each edge at most 3 refused and 2 failed.
@@ -41,9 +47,9 @@ ENV = "configs/cell_unload_v2.yaml"        # v4.4's unload env; the rule is put 
 STEP_DOWN_MM, MAX_LOWER = 0.1, 3
 HELD_START_M = -0.005                      # the held training starts: pulled 5 mm out of the seat
 # name: (episodes, the script's aim mm, at most refused, at most failed)
-GROUPS = {"normal": (200, 0.0, 3, 3), "low_edge": (100, -0.35, 3, 2), "high_edge": (100, 0.45, 3, 2)}
+GROUPS = {"normal": (200, 0.5, 3, 3), "low_edge": (100, 0.35, 3, 2), "high_edge": (100, 0.65, 3, 2)}
 N_HELD = 100
-SEED0, PRESENT0, HELD0 = 810000, 810400, 810800
+SEED0, PRESENT0, HELD0 = 816000, 816400, 816800      # (the first version's: 810000-810899)
 RERUN0 = 815000                            # --lower k: 200 seeds from RERUN0 + 200 (k - 1)
 REFUSALS = ("refused_height", "refused_pad", "refused_yaw", "refused_reopening", "grip_moving",
             "hold_rejected_height", "hold_rejected_pad", "hold_rejected_yaw")
@@ -56,10 +62,10 @@ def rule(lower: int = 0) -> dict:
     lowered `lower` times."""
     if not 0 <= lower <= MAX_LOWER:
         raise ValueError(f"--lower {lower}: 0 to {MAX_LOWER}, then the user decides")
-    return dict(grip_low=-0.0022, grip_high=round(-0.0010 - lower * STEP_DOWN_MM / 1000.0, 6),
+    return dict(grip_low=-0.0015, grip_high=round(-0.0008 - lower * STEP_DOWN_MM / 1000.0, 6),
                 grip_pad=0.001, grip_speed=0.015, grip_yaw=float(np.radians(1.5)), grip_still=True,
                 hold_low=-0.0022, hold_high=0.0, hold_pad=0.001, hold_yaw=float(np.radians(2.0)),
-                reopen_steps=12, held_start_height=-0.0016)
+                reopen_steps=12, held_start_height=-0.00115)
 
 
 def design(lower: int = 0, seed0: int | None = None, n: int | None = None) -> list[dict]:
