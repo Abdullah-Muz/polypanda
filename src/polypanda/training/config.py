@@ -69,6 +69,10 @@ class TrainConfig:
     total_timesteps: int = 1_000_000
     normalize_obs: bool = True
     normalize_reward: bool = True
+    # A DRAFT for the next version (training/fixed_scale.py): the x and y of these inputs (names in
+    # the env's OBS_SLICES) divided by this fixed scale (m), not their running spread. None: off.
+    fixed_obs_scale_m: float | None = None
+    fixed_obs_scale_inputs: tuple[str, ...] = ("tcp", "target", "module")
     eval_freq: int = 20_000          # env transitions between validation evaluations
     eval_episodes: int = 50
     eval_seed: int = 100_000         # validation target stream; never the held-out test set

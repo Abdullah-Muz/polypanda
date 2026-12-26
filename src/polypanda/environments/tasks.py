@@ -51,6 +51,9 @@ TASKS = {
     # v4.2: the unload skill (docs/v4_2_unload_env.md), control/cell_actors.SKILL_TASKS["unload"]
     "cell_unload": TaskSpec(cell_unload.CellUnloadEnv, cell_unload.CellUnloadConfig,
                             cell_unload.OBS_SCHEMA),
+    # a DRAFT for the next version: the unload with the grip window's errors as inputs
+    "cell_unload_window": TaskSpec(cell_unload.CellUnloadWindowEnv, cell_unload.CellUnloadConfig,
+                                   cell_unload.OBS_SCHEMA_WINDOW),
     # v4.2: the presentation to the vision camera (docs/v4_2_present_env.md),
     # control/cell_actors.SKILL_TASKS["present"]
     "cell_present": TaskSpec(cell_present.CellPresentEnv, cell_present.CellPresentConfig,

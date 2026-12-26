@@ -446,6 +446,8 @@ class LiveActor:
     trained policy but is no learned skill of the release (ZoBaselinePlace; `is_learned`)."""
     skill = ""
     task: str | None = None
+    also: tuple[str, ...] = ()             # other env tasks whose runs the slot takes
+    _run_task: str | None = None           # the run's own task, once its config is read
     learned = True
 
     def __init__(self, run: str, act: Callable | None = None, config=None,
@@ -472,8 +474,9 @@ class LiveActor:
         from polypanda.environments.tasks import task_spec
         run = Path(self.run_dir)
         task = yaml.safe_load((run / "config.yaml").read_text())["task"]
-        if self.task is not None and task != self.task:
+        if self.task is not None and task != self.task and task not in self.also:
             raise ValueError(f"{run}: a {task!r} run, not the {self.skill} skill's {self.task!r}")
+        self._run_task = task
         cfg = from_dict(task_spec(task).config_cls,
                         yaml.safe_load((run / "env_config.yaml").read_text()))
         return cfg.for_evaluation() if hasattr(cfg, "for_evaluation") else cfg
@@ -484,7 +487,7 @@ class LiveActor:
             raise NotImplementedError(
                 f"the {self.skill} skill's environment ({self.task!r}) is not built yet "
                 "(docs/v4_2_actors.md says what it must provide)")
-        return TASKS[self.task].env_cls
+        return TASKS[self._run_task or self.task].env_cls
 
     def make_env(self, config, ctl):
         if self._env_factory is not None:
@@ -639,6 +642,7 @@ class PolicyUnload(LiveActor):
     grip, seed): the module in tester `tester`'s nest, the cell's camera belief of the tester,
     its estimate of the module (`seen`, the scripts' option; None: the env's own sensing)."""
     skill, task = "unload", SKILL_TASKS["unload"]
+    also = ("cell_unload_window",)         # (the next version's draft: three more inputs)
 
     def unload(self, ctl, part, tester, pull=None, seen=None) -> dict:
         with self.gripping(ctl, part, seen):

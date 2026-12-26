@@ -29,6 +29,7 @@ from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv, VecNorm
 from polypanda.control.action_adapter import action_schema
 from polypanda.environments.tasks import task_spec
 from polypanda.simulation.assets import MENAGERIE_COMMIT
+from polypanda.training import fixed_scale
 from polypanda.training.callbacks import (
     LogStdCeilingCallback,
     ReverseCurriculumCallback,
@@ -247,6 +248,10 @@ def train(cfg: TrainConfig, env_config, run_dir: Path) -> Path:
     env = VecNormalize(_vec_env(task.env_cls, env_config, cfg.n_envs, cfg.seed, cfg.vec_env),
                        norm_obs=cfg.normalize_obs, norm_reward=cfg.normalize_reward,
                        gamma=gamma)
+    if cfg.fixed_obs_scale_m is not None:
+        if cfg.init_from:
+            raise ValueError("fixed_obs_scale_m with init_from: a warm start brings its own scale")
+        fixed_scale.apply(env, task.env_cls, cfg.fixed_obs_scale_m, cfg.fixed_obs_scale_inputs)
     # Validation always measures the task as evaluated (e.g. no training curriculum starts).
     if cfg.eval_cell_like:
         eval_config = env_config.for_evaluation(keep_cell_like=True)

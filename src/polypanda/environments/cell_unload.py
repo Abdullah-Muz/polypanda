@@ -99,6 +99,15 @@ drawn between `low` and `high`, `high` growing with success (training/callbacks
 module with the commanded yaw; h < 0: the module already gripped (the grip cycle run) and pulled
 -h out of its seat by the compliant layer; `carry_share` of the episodes from the carry start.
 
+**The grip rule** (a DRAFT for the next version, not approved; every field of it off by default,
+and then the env is exactly as before): `UnloadActionConfig.grip_yaw`, `grip_still`, `hold_*`,
+`reopen_steps` and `held_start_height`. The grasp cycle's start also checks the hand's turn against
+the commanded one; the hand is held where it is while the fingers close; and before the grasp
+assist engages the cell's own belief of the grip is checked again, the fingers reopening if it is
+outside the limits. All of it reads only what the cell believes. `CellUnloadWindowEnv` (task
+`cell_unload_window`) is the same env with the hand's errors from the start window as three more
+inputs.
+
 `ScriptedUnloadPolicy` is the cell's speed-matched compliant unload (ScriptedTending.unload with
 pull "compliant" and control/fast_scripts.FastScripts) as a policy of this env, through its own
 action layer (the paired fair baseline in the env, and the equivalence test's actor).
@@ -153,6 +162,12 @@ OBS_SLICES = {
     for (name, n), start in zip(
         OBS_LAYOUT, np.cumsum([0] + [n for _, n in OBS_LAYOUT[:-1]]), strict=True)
 }
+# CellUnloadWindowEnv's: the same inputs, then the hand's errors from the start window (height from
+# the window's middle, along the pads, turn), in units of WINDOW_UNITS, clipped at WINDOW_CLIP
+OBS_DIM_WINDOW = OBS_DIM + 3
+OBS_SCHEMA_WINDOW = f"cell-unload-window-v1-{OBS_DIM_WINDOW}d"
+WINDOW_UNITS = (0.001, 0.001, float(np.radians(1.0)))    # 1 mm, 1 mm, 1 deg
+WINDOW_CLIP = 5.0
 ACTION_SCHEMA = "cell-unload-v1-5d"   # dx, dy, dz, dyaw in the commanded grasp frame; grip
 KINDS = ("lid", "drawer", "pneumatic")
 FAILURES = ("damage", "jammed", "knocked", "dropped", "not_held", "not_out", "not_lifted",
@@ -217,6 +232,67 @@ class UnloadActionConfig:
     # along the pads (the TCP frame's x, `pad_offset`), else "grip_blocked" as the window along
     # the fingers. None: no rule (B2, round 1, every earlier env).
     grip_pad: float | None = None
+    # The next version's grip rule (a DRAFT, not approved). Part of the task: for_evaluation keeps
+    # it. Every default is off: the env, its stats and its outcome exactly as before.
+    # At the start of a grasp cycle, beside the limits above: the hand's turn within this of the
+    # commanded one (rad), else refused.
+    grip_yaw: float | None = None
+    # While the fingers close, the hand is held: the start puts the hand target where the hand
+    # rests (rest_target; the target may have led it by up to max_lead), and the action's motion
+    # and turn are ignored until the grasp holds or fails. The compliant layer stays on.
+    grip_still: bool = False
+    # Before the grasp assist engages: the cell's belief of the grip (sensing.in_hand_from_grasp,
+    # what _note_grip records) along the fingers within (hold_low, hold_high) m and along the pads
+    # within hold_pad m, and the hand's turn within hold_yaw rad of the commanded one; else no
+    # grasp, and the fingers reopen. None: that limit is off.
+    hold_low: float | None = None
+    hold_high: float | None = None
+    hold_pad: float | None = None
+    hold_yaw: float | None = None
+    # after such a rejection, no grasp cycle starts for this many steps (the fingers reopen)
+    reopen_steps: int = 0
+    # m: the curriculum's held starts grip with the TCP this far over the believed module's centre
+    held_start_height: float = 0.0
+    # m: the height CellUnloadWindowEnv's height input is counted from; None: the middle of
+    # (grip_low, grip_high). Set by without_grip_rule, so a policy's inputs stay as it learned them
+    window_centre: float | None = None
+
+    def __post_init__(self) -> None:
+        for k in ("grip_yaw", "hold_pad", "hold_yaw"):
+            v = getattr(self, k)
+            if v is not None and not v > 0:
+                raise ValueError(f"action.{k} {v}: over 0, or null for no limit")
+        lo, hi = self.hold_low, self.hold_high
+        if lo is not None and hi is not None and not lo < hi:
+            raise ValueError(f"action.hold_low {lo} is not below action.hold_high {hi}")
+        if self.reopen_steps < 0:
+            raise ValueError(f"action.reopen_steps {self.reopen_steps}: 0 or more")
+
+    @property
+    def holds_checked(self) -> bool:
+        """A limit is checked before the grasp assist engages."""
+        return any(v is not None
+                   for v in (self.hold_low, self.hold_high, self.hold_pad, self.hold_yaw))
+
+    @property
+    def grip_rule(self) -> bool:
+        """Any part of the next version's grip rule is on (its counters are then kept)."""
+        return bool(self.grip_yaw is not None or self.grip_still or self.holds_checked
+                    or self.reopen_steps)
+
+    @property
+    def window_middle(self) -> float:
+        return (0.5 * (self.grip_low + self.grip_high) if self.window_centre is None
+                else self.window_centre)
+
+    def without_grip_rule(self) -> UnloadActionConfig:
+        """The same action layer with the grip rule off and v4.2's window (the defaults' grip_low,
+        grip_high and grip_pad); the stillness rule and the window inputs' centre are kept."""
+        d = UnloadActionConfig()
+        off = {k: getattr(d, k) for k in (
+            "grip_low", "grip_high", "grip_pad", "grip_yaw", "grip_still", "hold_low",
+            "hold_high", "hold_pad", "hold_yaw", "reopen_steps", "held_start_height")}
+        return replace(self, window_centre=self.window_middle, **off)
 
 
 @dataclass(frozen=True)
@@ -349,6 +425,10 @@ HANDOFF_Z_MODES = ("off", "terminate", "step", "linear")
 # the v4.4 plumbing's training-only failure (reward.handoff_z_mode "terminate"); never an
 # evaluated env's (for_evaluation turns the term off), so not in FAILURES
 TRAINING_FAILURES = ("z_high",)
+# the grip rule's counters, in `stats` (and so in the outcome) only while the rule is on
+GRIP_RULE_STATS = ("grip_requests", "first_request_accepted", "refused_height", "refused_pad",
+                   "refused_yaw", "refused_reopening", "hold_rejected_height",
+                   "hold_rejected_pad", "hold_rejected_yaw", "held_start_missed")
 # UnloadRewardConfig's v4.4 unload v2 fields at their defaults (off): what for_evaluation sets
 V2_TERMS_OFF = dict(handoff_z_mode="off", handoff_z_max_mm=0.0, handoff_z_penalty=0.0,
                     handoff_z=0.0, handoff_z_cap=None, twist=0.0, twist_free_deg=0.0,
@@ -712,6 +792,10 @@ class CellUnloadEnv(InsertionEnv):
                       "tilt_in_nest": 0.0, "grip_closes": 0, "grasps": 0, "missed": 0,
                       "grip_blocked": 0, "open_blocked": 0, "comply_steps": 0, "held_steps": 0,
                       "lead_clips": 0, "box_clips": 0, "yaw_clips": 0, "grip_moving": 0}
+        self._reopening = 0                   # (the grip rule: steps left before a new start)
+        self.grips: list[dict] = []           # (the grip rule: every grasp cycle's readings)
+        if self.config.action.grip_rule:
+            self.stats.update(dict.fromkeys(GRIP_RULE_STATS, 0))
         self._weld_rel = (np.asarray(self.model.eq_data[self._weld][3:6]).copy()
                           if self.held else None)
         self._ext = None
@@ -739,7 +823,8 @@ class CellUnloadEnv(InsertionEnv):
         where the servos' give keeps it there, as InsertionEnv._lower puts it)."""
         m, d, ctl = self.model, self.data, self.ctl
         self._detach_hooks()
-        goal = self.origin + [0.0, 0.0, max(height, 0.0)]
+        a = self.config.action
+        goal = self.origin + [0.0, 0.0, height if height >= 0.0 else a.held_start_height]
         yaw = float(self.yaw_cmd)
         if turn is not None and height >= 0.0:
             yaw = float(self.target_yaw + turn * (self.yaw_cmd - self.target_yaw))
@@ -754,10 +839,11 @@ class CellUnloadEnv(InsertionEnv):
         if ctl.governor is not None:
             ctl.governor.reset(ctl.q_cmd)
         ctl.step(self.config.settle_steps)
+        missed = False
         if height < 0.0:
             ctl.grip = GRIPPER_CLOSED
             ctl.step(ctl.config.grip_steps)
-            if self.line.attach(self.part):
+            if self.hold_refusal() is None and self.line.attach(self.part):
                 self._note_grip()
                 self._set_held(True)
                 bottom0 = self.part_bottom()
@@ -773,9 +859,12 @@ class CellUnloadEnv(InsertionEnv):
                     ctl.step()
                 self._ext = None
             else:
+                missed = True
                 ctl.grip = GRIPPER_OPEN
                 ctl.step(ctl.config.grip_steps)
         self._begin()
+        if a.grip_rule:
+            self.stats["held_start_missed"] = int(missed)
 
     # --- measurements -------------------------------------------------------------------------
     def part_bottom(self) -> float:
@@ -910,6 +999,41 @@ class CellUnloadEnv(InsertionEnv):
         R = d.site_xmat[self.arm.tcp_site].reshape(3, 3)
         return float(R[:, 0] @ (d.site_xpos[self.arm.tcp_site] - self.origin))
 
+    def yaw_error(self) -> float:
+        """The hand's turn from the commanded grasp's (rad, wrapped to +-pi; a read only)."""
+        return float(_wrap(self.hand_yaw() - self.yaw_cmd))
+
+    def grip_errors(self) -> dict:
+        """What the grip rule reads at a grasp cycle's start: the TCP's height over the believed
+        module's centre and its offset along the pads (m), the hand's turn from the commanded one
+        (rad). Reads only."""
+        return {"height": float(self.data.site_xpos[self.arm.tcp_site][2] - self.origin[2]),
+                "pad": self.pad_offset(), "yaw": self.yaw_error()}
+
+    def hold_errors(self) -> dict:
+        """What the rule reads before the grasp assist engages: the cell's belief of the grip
+        (sensing.in_hand_from_grasp, as _note_grip records it: the believed centre from the TCP,
+        so along the pads its sign is the opposite of pad_offset's) and the hand's turn from the
+        commanded one. Reads only."""
+        b = in_hand_from_grasp(self.ctl, self.seen[0], self.seen[1]).offset
+        return {"height": float(b[2]), "pad": float(b[0]), "yaw": self.yaw_error()}
+
+    def hold_refusal(self, e: dict | None = None) -> str | None:
+        """The first of the hold's limits (`hold_*`) that the grip is outside ("height", "pad" or
+        "yaw"), or None: inside them all, or none set."""
+        c = self.config.action
+        if not c.holds_checked:
+            return None
+        e = self.hold_errors() if e is None else e
+        if ((c.hold_low is not None and e["height"] < c.hold_low)
+                or (c.hold_high is not None and e["height"] > c.hold_high)):
+            return "height"
+        if c.hold_pad is not None and abs(e["pad"]) > c.hold_pad:
+            return "pad"
+        if c.hold_yaw is not None and abs(e["yaw"]) > c.hold_yaw:
+            return "yaw"
+        return None
+
     def hand_yaw(self) -> float:
         meas = closing_yaw(self.data.site_xmat[self.arm.tcp_site].reshape(3, 3))
         return self.target_yaw + _wrap(meas - self.target_yaw)
@@ -1022,17 +1146,28 @@ class CellUnloadEnv(InsertionEnv):
         c, ctl = self.config.action, self.ctl
         a = np.clip(np.asarray(action, dtype=np.float64), -1.0, 1.0)
         if not self.grip_closed:
+            reopening = self._reopening > 0          # (the grip rule: after a rejected hold)
+            self._reopening -= reopening
             if a[4] > c.grip_above:
                 dz = float(self.data.site_xpos[self.arm.tcp_site][2] - self.origin[2])
-                if not c.grip_low <= dz <= c.grip_high:
+                why = None                           # (the grip rule's name for the refusal)
+                if reopening:
+                    why = "reopening"
+                elif not c.grip_low <= dz <= c.grip_high:
                     self.stats["grip_blocked"] += 1
+                    why = "height"
                 elif c.grip_pad is not None and abs(self.pad_offset()) > c.grip_pad:
                     self.stats["grip_blocked"] += 1          # (v4.4 round 2's pad window)
+                    why = "pad"
+                elif c.grip_yaw is not None and abs(self.yaw_error()) > c.grip_yaw:
+                    why = "yaw"
                 elif c.grip_speed is not None and self.tcp_speed() > c.grip_speed:
                     self.stats["grip_moving"] += 1          # (round 2's stillness rule)
                 else:
                     self.grip_closed, self.closed_steps = True, 0
                     self.stats["grip_closes"] += 1
+                if c.grip_rule:
+                    self._note_request(why)
         elif self.closed_steps >= ctl.config.grip_steps and a[4] < c.open_below:
             if self.rise() < c.regrip_rise:
                 if self.held:
@@ -1043,8 +1178,14 @@ class CellUnloadEnv(InsertionEnv):
             else:
                 self.stats["open_blocked"] += 1
         ctl.grip = GRIPPER_CLOSED if self.grip_closed else GRIPPER_OPEN
-        target = self.target + self.G @ (c.max_step * a[:3])
-        yaw = self.target_yaw + c.max_rot * a[3]
+        if c.grip_still and self.grip_closed and not self.held:
+            if self.closed_steps == 0:               # (the cycle's start: rest where the hand is)
+                self.target = self.rest_target()
+                self.target_yaw = float(self._rest_yaw)
+            target, yaw = self.target.copy(), self.target_yaw
+        else:
+            target = self.target + self.G @ (c.max_step * a[:3])
+            yaw = self.target_yaw + c.max_rot * a[3]
         if self.config.compliance.enabled:
             target, yaw = self.comply(target, yaw)
         tcp = self.data.site_xpos[self.arm.tcp_site]
@@ -1060,15 +1201,47 @@ class CellUnloadEnv(InsertionEnv):
         self.target, self.target_yaw = self.origin + self.G @ boxed, turned
         ctl.q_cmd = ctl._solve(self.target, top_down_quat(self.target_yaw), ctl.q_cmd)
 
+    def _note_request(self, why: str | None) -> None:
+        """The grip rule's record of a request to start a grasp cycle: refused for `why`, by the
+        stillness rule (counted in grip_moving), or taken (its readings kept in `grips`)."""
+        st = self.stats
+        st["grip_requests"] += 1
+        if why is not None:
+            st[f"refused_{why}"] += 1
+        if self.grip_closed:
+            st["first_request_accepted"] += st["grip_requests"] == 1
+            self.grips.append({"start": self._reading(self.grip_errors()), "hold": None,
+                               "result": None})
+
+    @staticmethod
+    def _reading(e: dict) -> dict:
+        return {"height_mm": round(e["height"] * 1000.0, 4), "pad_mm": round(e["pad"] * 1000.0, 4),
+                "yaw_deg": round(float(np.degrees(e["yaw"])), 4)}
+
     def _grip(self) -> None:
         """After a control step: at the end of a grasp cycle (the fingers closed for the cell's
         grip_steps) the grasp assist engages, as the cell's, if both fingers press on the module
-        (a verified grip); a miss reopens the fingers."""
+        (a verified grip); a miss reopens the fingers. With the grip rule's hold limits, a grip
+        outside them is let go before the assist engages, and the fingers reopen."""
         if not self.grip_closed:
             return
         self.closed_steps += 1
         if self.closed_steps == self.ctl.config.grip_steps and not self.held:
-            if self.line.attach(self.part):
+            c = self.config.action
+            if c.grip_rule:
+                e = self.hold_errors()
+                why = self.hold_refusal(e)
+                self.grips[-1].update(hold=self._reading(e),
+                                      result=None if why is None else f"rejected_{why}")
+                if why is not None:
+                    self.grip_closed = False
+                    self.stats[f"hold_rejected_{why}"] += 1
+                    self._reopening = c.reopen_steps
+                    return
+            held = self.line.attach(self.part)
+            if c.grip_rule:
+                self.grips[-1]["result"] = "held" if held else "missed"
+            if held:
                 self._note_grip()
                 self._set_held(True)
                 self.ever_held = True
@@ -1246,7 +1419,31 @@ class CellUnloadEnv(InsertionEnv):
         # then; None if none held): round 3's amendment, read by the probes
         gb = getattr(self, "grip_belief", None)
         res["grip_belief_mm"] = None if gb is None else [round(float(v) * 1000, 4) for v in gb]
+        if self.config.action.grip_rule:        # (every grasp cycle's readings, JSON-able)
+            res["grips"] = [dict(g) for g in self.grips]
         return res
+
+
+class CellUnloadWindowEnv(CellUnloadEnv):
+    """The unload with the grip rule's errors as inputs (a DRAFT for the next version; schema
+    cell-unload-window-v1-63d, task cell_unload_window): CellUnloadEnv's observation, unchanged,
+    then the hand's height from the middle of the start window (grip_low, grip_high), its offset
+    along the pads and its turn from the commanded grasp's, in mm, mm and degrees, each clipped
+    at +-5. All three are already in the first 60 inputs, but there 1 mm of height is about 0.01 of
+    the running input scale (v4.2's unloads: 90-100 mm), and the window is 1.2 mm high."""
+
+    def __init__(self, config: CellUnloadConfig | None = None, scene: Line | None = None) -> None:
+        super().__init__(config, scene)
+        self.observation_space = spaces.Box(-np.inf, np.inf, shape=(OBS_DIM_WINDOW,),
+                                            dtype=np.float32)
+
+    def window_errors(self) -> np.ndarray:
+        c, e = self.config.action, self.grip_errors()
+        v = np.array([e["height"] - c.window_middle, e["pad"], e["yaw"]])
+        return np.clip(v / WINDOW_UNITS, -WINDOW_CLIP, WINDOW_CLIP)
+
+    def observation(self) -> np.ndarray:
+        return np.append(super().observation(), self.window_errors()).astype(np.float32)
 
 
 # --- the cell's unload as a policy of the env ------------------------------------------------
