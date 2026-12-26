@@ -258,6 +258,10 @@ def step_problems(st: ng.Step, p: Place, facts: ng.Facts, jobs: list[dict]) -> l
     if any("place" in j["job"] for j in jobs if j["kind"] != "test"):
         bad += place_problems(st, p, facts)
     for name in [r for r in st.readings if r in todo]:     # (one already read may be older)
+        k = facts.attempt(name)
+        for arm in ng.reading(name).arms:
+            a = facts.last(facts.job(name, arm))
+            bad += ng.kept_problems(name, arm, a and a["end"], k, p.results)
         if facts.crashed_twice(name) is not None:
             bad.append(f"{name} crashed twice: you decide (decide \"crash {name}\")")
         was, head = facts.commits(name), _git(p.root, "rev-parse", "HEAD")
@@ -275,8 +279,12 @@ def place_problems(st: ng.Step, p: Place, facts: ng.Facts) -> list[str]:
         return ["no unload gate has PASSED for all three seeds: the unload is not locked"]
     if ng.POOL in st.runs:
         return []
+    f = p.root / POOL_FILE
+    made = ((facts.last(ng.POOL) or {}).get("end") or {}).get("files")
+    if not f.is_file() or made != {f.name: ng.sha256(f)}:
+        return [f"{POOL_FILE}: not the file its builder left (the ledger)"]
     try:
-        d = json.loads((p.root / POOL_FILE).read_text(encoding="utf-8"))
+        d = json.loads(f.read_text(encoding="utf-8"))
         made = (d["rehearsal"], d["round"], [d["rollouts"][f"seed{s}"]["final_model.zip"]
                                              for s in ng.SEEDS])
     except (OSError, ValueError, KeyError, TypeError) as e:
@@ -357,7 +365,8 @@ def countable(p: Place, jobs: list[dict]) -> list[str]:
 # --- ends nobody noted ---------------------------------------------------------------------------
 def outcome_of(j: dict, p: Place, commit: str, code: int | None) -> dict:
     """How a job (a plan's, or its `start` line) that is no longer running ended. `code`: its exit
-    status, None if unknown. A finished test's files go into the ledger by their hashes."""
+    status, None if unknown. A test's files go into the ledger by their hashes, finished or not,
+    and so do the place's training hand-offs."""
     job = j["job"]
     if j["kind"] == "train":
         skill = "unload" if "unload" in job else "place"
@@ -365,7 +374,8 @@ def outcome_of(j: dict, p: Place, commit: str, code: int | None) -> dict:
                                   config=p.root / j["config"])
     f = p.root / POOL_FILE if j["kind"] == "pool" else p.results / f"{job}.json"
     if not f.exists() or code not in (0, None):
-        return {"outcome": "crashed"}
+        return {"outcome": "crashed", **({"files": ng.arm_files(f.parent, f.stem)}
+                                         if j["kind"] == "test" else {})}
     return {"outcome": "done", "files": {f.name: ng.sha256(f)} if j["kind"] == "pool" else
             ng.arm_files(f.parent, f.stem)}
 
@@ -687,7 +697,11 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "start":
         return start(a.step, p, a.dry_run, a.one)
     if a.cmd == "stop":
-        return stop(a.words, p)
+        try:
+            return stop(a.words, p)
+        except ng.LedgerError as e:
+            print(f"REFUSE: {e}")
+            return 2
     try:
         facts = current_facts(p, write=False)
         n = p.state(facts)

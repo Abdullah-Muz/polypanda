@@ -35,7 +35,7 @@ WAIT_S = 90.0
 
 
 def real_problems(rd: ng.Reading, arm: str, commit: str | None, state: dict, facts: ng.Facts,
-                  text: str) -> list[str]:
+                  text: str, results: Path) -> list[str]:
     """Why this real arm may not run now (empty: it may)."""
     bad = nv_sets.text_problems(text) + ng.text_problems(text) if text else [
         f"no {nv_sets.PREREG} at HEAD"]
@@ -46,6 +46,10 @@ def real_problems(rd: ng.Reading, arm: str, commit: str | None, state: dict, fac
     a = facts.last(facts.job(rd.name, arm))
     if a is None or a["end"] is not None:
         bad.append("the ledger has no running start of it: scripts/nv_launch.py starts it")
+    elif len(facts.jobs[facts.job(rd.name, arm)]) > 1 and (why := ng.kept_problems(
+            rd.name, arm, facts.jobs[facts.job(rd.name, arm)][-2]["end"], facts.attempt(rd.name),
+            results)):
+        bad += why                                         # (never built on a changed part file)
     elif facts.commits(rd.name) != {commit}:
         bad.append(f"the ledger has {rd.name} at {sorted(map(str, facts.commits(rd.name)))}: a "
                    "test stays at one commit")
@@ -123,7 +127,8 @@ def main(argv: list[str] | None = None) -> int:
         try:
             facts = known(ng.Ledger(results / "ledger.jsonl", ng.tip_path()), rd.name, a.arm)
             attempt = facts.attempt(rd.name)
-            bad += real_problems(rd, a.arm, a.commit, state, facts, nv_sets.text_at_head(ROOT))
+            bad += real_problems(rd, a.arm, a.commit, state, facts, nv_sets.text_at_head(ROOT),
+                                 results)
         except ng.LedgerError as e:
             bad.append(str(e))
     if not bad and "present" in rd.stages and a.judge == "render":

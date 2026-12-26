@@ -336,7 +336,11 @@ class Ledger:
 
     def _parse(self, text: str) -> list[dict]:
         if text and not text.endswith("\n"):
-            raise LedgerError(f"{self.path}: its last line is cut off")
+            k = text.count("\n") + 1
+            raise LedgerError(f"{self.path}: its last line, line {k}, is cut off (the machine went "
+                              "down while writing it). Remove that one partial line by hand, "
+                              "everything after the last line break, and nothing else; then run "
+                              "the command again")
         out, prev, lines = [], "", text.splitlines()
         for k, raw in enumerate(lines):
             try:
@@ -379,22 +383,19 @@ class Ledger:
         if not self.path.exists():
             self._not_lost()
             self.path.parent.mkdir(parents=True, exist_ok=True)
+        if event != "opened" and not self.events():
+            self.append("opened", rehearsal=self.rehearsal)
         with open(self.path, "a+", encoding="utf-8") as f:
             fcntl.flock(f, fcntl.LOCK_EX)
             f.seek(0)
             lines = f.read()
             n, prev = len(self._parse(lines)), _line_sha(lines.splitlines()[-1]) if lines else ""
-            last, text = [n - 1, prev], ""
-            new = [] if n else [("opened", {"rehearsal": self.rehearsal})]
-            for name, more in [*new, (event, fields)]:
-                raw = json.dumps({"n": n, "prev": prev, "at": now_iso(), "event": name, **more})
-                text += raw + "\n"
-                n, prev = n + 1, _line_sha(raw)
-            self._remember(last, [n - 1, prev])
-            f.write(text)
+            raw = json.dumps({"n": n, "prev": prev, "at": now_iso(), "event": event, **fields})
+            self._remember([n - 1, prev], [n, _line_sha(raw)])
+            f.write(raw + "\n")
             f.flush()
             os.fsync(f.fileno())
-            self._remember([n - 1, prev], None)
+            self._remember([n, _line_sha(raw)], None)
         return json.loads(raw)
 
 
@@ -466,6 +467,12 @@ class Facts:
     def commits(self, name: str) -> set:
         """The commits the arms of the reading's current attempt were started at."""
         return {a["start"].get("commit") for arm in reading(name).arms
+                for a in self.jobs.get(self.job(name, arm), [])}
+
+    def preregs(self, name: str) -> set:
+        """The approved text's commits that the reading's current attempt was launched under."""
+        sent = {e["n"]: e.get("prereg") for e in self.events if e["event"] == "launch"}
+        return {sent.get(a["start"].get("launch")) for arm in reading(name).arms
                 for a in self.jobs.get(self.job(name, arm), [])}
 
     def crashed_twice(self, name: str) -> int | None:
@@ -799,6 +806,18 @@ def arm_files(d: Path, arm: str) -> dict[str, str]:
     return {n: sha256(d / n) for n in names if (d / n).is_file()}
 
 
+def kept_problems(name: str, arm: str, end: dict | None, attempt: int, results: Path) -> list[str]:
+    """Why an arm's files are not the ones its last job left, by its `end` line (empty: they are, or
+    it never ran). Only a finished `<arm>.json` may be gone: its part file makes the same again."""
+    if end is None:
+        return []
+    now, was = arm_files(folder(name, attempt, results), arm), end.get("files") or {}
+    off = sorted(k for k in now.keys() | was.keys() if now.get(k) != was.get(k)
+                 and not (k == f"{arm}.json" and k in was and k not in now))
+    return [f"{name}, {arm}: {', '.join(off)} changed since its job ended (the ledger): put back "
+            "what it left"] if off else []
+
+
 def all_done(rd: Reading, rows: list[dict]) -> bool:
     """Every episode of the arm is on disk, whether or not its file was finished."""
     if rd.kind != "step5":
@@ -1110,10 +1129,11 @@ class State:
         live = [a for a, x in arms.items() if x is not None and x["end"] is None]
         if live:
             self._halt("wait", f"{name}: {', '.join(live)} still running")
-        missed = [e for e in self.f.verdicts.get(name, []) if e["verdict"] == INCOMPLETE]
+        missed = [e for e in got if e["verdict"] == INCOMPLETE]
         if len(missed) >= 2:
-            self._user(f"incomplete {name}", f"{name}: INCOMPLETE {len(missed)} times",
-                       missed[-1]["n"])
+            self._user(f"incomplete {name}", f"{name}: INCOMPLETE {len(missed)} times. Yes reads "
+                       "it again once its inputs are put right; if the tools are at fault, a code "
+                       f"fix (code_fix {name}) reruns it", missed[-1]["n"])
         todo = [a for a, x in arms.items() if x is None or x["end"]["outcome"] != "done"]
         for n in step(st).readings if todo else ():        # (the step would start these too)
             if not self.f.read_out(n) and (last := self.f.crashed_twice(n)) is not None:

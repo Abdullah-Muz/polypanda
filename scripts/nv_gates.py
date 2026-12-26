@@ -12,8 +12,9 @@
 **read** takes a reading only when section 4 has come to it, its jobs have ended and it has no
 PASS or FAIL yet, with this reader's own code committed and the approved text at HEAD saying the
 same numbers. **decide** records the user's decision where the text says "you decide" (`status`
-names it) or `stop`. `code_fix <reading>` is for a test that crashed and could not finish: what it
-left goes into the ledger, and every arm of it runs again in a new folder. `unload_round2 yes`
+names it) or `stop`. `code_fix <reading>` is for a test that crashed and could not finish, or
+that finished and read INCOMPLETE twice: what it left goes into the ledger, and every arm of it runs
+again in a new folder. `unload_round2 yes`
 takes the named change's two configs, committed, with their hashes. Only the user decides; to stop
 running jobs as well, use scripts/nv_launch.py stop."""
 
@@ -21,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -89,10 +91,22 @@ def decidable(about: str, answer: str, facts: ng.Facts, n: ng.Next, results: Pat
         jobs = {arm: facts.last(facts.job(name, arm)) for arm in ng.reading(name).arms}
         if any(j is not None and j["end"] is None for j in jobs.values()):
             return [f"{name} is still running"]
+        k = facts.attempt(name)
+        bad = [x for arm, j in jobs.items()
+               for x in ng.kept_problems(name, arm, j and j["end"], k, results)]
+        if bad:
+            return bad
         left = ng.attempt_record(name, facts, results)
-        if not any(j is not None and j["end"]["outcome"] == "crashed" and not left[arm]["all"]
-                   for arm, j in jobs.items()):
-            return [f"{name}: a fix is only for a test that crashed and could not finish"]
+        if any(j is not None and j["end"]["outcome"] == "crashed" and not left[arm]["all"]
+               for arm, j in jobs.items()):
+            return []
+        # (section 8's other way: all finished, INCOMPLETE twice in this attempt, and still so)
+        if not all(j is not None and j["end"]["outcome"] == "done" for j in jobs.values()) \
+                or len(a) < 2:
+            return [f"{name}: a fix is only for a test that crashed and could not finish, or that "
+                    "finished and read INCOMPLETE twice"]
+        if ng.read(name, facts, results.parents[1])["verdict"] != ng.INCOMPLETE:
+            return [f"{name} can be read now: read it"]
     elif about in {f"crash {k}" for k in facts_readings(facts) if facts.crashed_twice(k)}:
         pass
     elif about == "unload_round2" and facts.named_round2() is not None \
@@ -127,11 +141,19 @@ def named_configs(root: Path) -> tuple[list[str], dict[str, str]]:
     return bad, out
 
 
-def text_problems(root: Path) -> list[str]:
-    """Why the text at HEAD is not the approved one with this reader's numbers."""
+def text_problems(root: Path, facts: ng.Facts, name: str) -> list[str]:
+    """Why the text at HEAD is not the approved one with this reader's numbers, or not the one the
+    reading was launched under."""
     text = nv_sets.text_at_head(root)
-    return [*nv_sets.text_problems(text), *ng.text_problems(text)] if text else [
-        f"no {nv_sets.PREREG} at HEAD: nothing is approved"]
+    if not text:
+        return [f"no {nv_sets.PREREG} at HEAD: nothing is approved"]
+    bad = [*nv_sets.text_problems(text), *ng.text_problems(text)]
+    for c in facts.preregs(name):
+        r = subprocess.run(["git", "-C", str(root), "show", f"{c}:{nv_sets.PREREG}"],
+                           capture_output=True, text=True, encoding="utf-8")
+        if not c or r.returncode or r.stdout != text:
+            bad.append(f"{nv_sets.PREREG} at HEAD is not the text {name} was launched under ({c})")
+    return bad
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -196,7 +218,7 @@ def main(argv: list[str] | None = None) -> int:
             if code["changed_code"] != []:
                 bad.append(f"the reader's code is not committed: {code['changed_code']}")
             if a.cmd == "read":
-                bad += text_problems(ROOT)
+                bad += text_problems(ROOT, facts, a.reading)
             if not bad:
                 r = ng.read(a.reading, facts, ROOT)
                 if a.cmd == "check":
