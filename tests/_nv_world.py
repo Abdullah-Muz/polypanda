@@ -1,101 +1,22 @@
-"""What the next version's judging tests share: stand-ins for nv_seeds and nv_sets where the
-checkout does not have them yet, the draft text, and a made-up tree (sets, runs, result files, a
-ledger) that a correct set of readings could have left behind. No physics."""
+"""What the next version's judging tests share: the draft text, and a made-up tree (sets, runs,
+result files, a ledger) that a correct set of readings could have left behind. No physics."""
 
 from __future__ import annotations
 
 import copy
 import hashlib
-import importlib
 import importlib.util
 import json
 import sys
-import types
 from pathlib import Path
+
+from polypanda.evaluation import nv_gates as ng
+from polypanda.evaluation import nv_seeds as SEEDS_MOD
+from polypanda.evaluation import nv_sets as SETS_MOD
 
 ROOT = Path(__file__).resolve().parents[1]
 DRAFT = (ROOT / "tests" / "data" / "nv_prereg_draft.md").read_text(encoding="utf-8")
 COMMIT = "a" * 40
-
-
-def _seeds_standin() -> types.ModuleType:
-    m = types.ModuleType("polypanda.evaluation.nv_seeds")
-    m.SET_SEEDS = {("unload", 1): 20261300, ("unload", 2): 20261301,
-                   ("place_normal", "v42"): 20261302, ("place_normal", 1): 20261303,
-                   ("place_normal", 2): 20261304, ("place_corners", "v42"): 20261305,
-                   ("place_corners", 1): 20261306, ("place_corners", 2): 20261307,
-                   ("chain", 1): 20261308}
-    m.CONTINUE = {("unload", 1): (812000, 812199), ("unload", 2): (812200, 812399),
-                  ("place", 1): (812400, 812599), ("place", 2): (812600, 812799)}
-    m.STEP5 = {s: (813000 + 300 * s, 813299 + 300 * s) for s in (0, 1, 2)}
-    m.REHEARSAL = (990000, 999999)
-    m.present_seed = lambda s: int(s) + 500000
-
-    def check(seeds, own):
-        if any(not own[0] <= s <= own[1] for s in seeds):
-            raise ValueError("outside")
-    m.check = check
-    return m
-
-
-def _sets_standin(seeds) -> types.ModuleType:
-    m = types.ModuleType("polypanda.evaluation.nv_sets")
-    m.PREREG, m.LOCK = "docs/nv_preregistration.md", "configs/nv_sets_lock.yaml"
-    m.SIZES = {"unload": 565, "place_normal": 565, "place_corners": 435, "chain": 600}
-    m.COPIES = {"unload": ("r1", "r2"), "place_normal": ("v42", "r1", "r2"),
-                "place_corners": ("v42", "r1", "r2"), "chain": ("r1",)}
-    m.all_sets = lambda: [(k, c) for k, cs in m.COPIES.items() for c in cs]
-    m.set_name = lambda kind, c: f"nv_{kind}_{c}"
-    m.set_path = lambda kind, c, root=ROOT: Path(root) / "eval_sets" / f"nv_{kind}_{c}.json"
-    m.set_seed = lambda kind, c: seeds.SET_SEEDS[kind, c if c == "v42" else int(c[1:])]
-
-    def load_set(path, kind, c, rehearsal=False):
-        d = json.loads(Path(path).read_text(encoding="utf-8"))
-        if (d["kind"], d["copy"], d["rehearsal"]) != (kind, c, rehearsal) or not rehearsal and (
-                d["set_seed"], d["n"]) != (m.set_seed(kind, c), m.SIZES[kind]) \
-                or [e["i"] for e in d["episodes"]] != list(range(d["n"])):
-            raise ValueError(f"{path}: not that set")
-        return d
-
-    def lock_problems(path, name, lock):
-        import yaml
-        if not Path(lock).exists():
-            return [f"{lock}: no lock"]
-        want = (yaml.safe_load(Path(lock).read_text()) or {}).get(name)
-        got = hashlib.sha256(Path(path).read_bytes()).hexdigest()
-        return [] if got == want else [f"{path}: not {name}'s sha256"]
-
-    def text_problems(text):
-        from polypanda.evaluation.v44_sets import prereg_problems
-        return prereg_problems(text)
-
-    def text_at_head(root=ROOT):
-        import subprocess
-        r = subprocess.run(["git", "-C", str(root), "show", f"HEAD:{m.PREREG}"],
-                           capture_output=True, text=True, encoding="utf-8")
-        return r.stdout if r.returncode == 0 else ""
-    m.load_set, m.lock_problems = load_set, lock_problems
-    m.text_problems, m.text_at_head = text_problems, text_at_head
-    return m
-
-
-def modules():
-    """(nv_seeds, nv_sets, nv_gates): the checkout's own, or stand-ins for the first two."""
-    sys.path[:0] = [p for p in (str(ROOT / "src"),) if p not in sys.path]
-    import polypanda.evaluation as pkg
-    for name in ("nv_seeds", "nv_sets"):
-        full = f"polypanda.evaluation.{name}"
-        try:
-            importlib.import_module(full)
-        except ModuleNotFoundError:
-            mod = _seeds_standin() if name == "nv_seeds" else _sets_standin(pkg.nv_seeds)
-            sys.modules[full] = mod
-            setattr(pkg, name, mod)
-    from polypanda.evaluation import nv_gates
-    return pkg.nv_seeds, pkg.nv_sets, nv_gates
-
-
-SEEDS_MOD, SETS_MOD, ng = modules()
 
 
 def script(name: str):

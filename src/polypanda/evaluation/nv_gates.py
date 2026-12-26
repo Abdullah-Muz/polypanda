@@ -510,7 +510,8 @@ def training_result(run_dir: Path, skill: str, seed: int, commit: str,
         return {"outcome": "stopped_2M", **out}
     if not all((d / f).is_file() for f in ("final_model.zip", "final_vecnormalize.pkl",
                                            "env_config.yaml", "metadata.yaml")):
-        ended = (d / "metadata.yaml").is_file()            # (written last: it ended by itself)
+        # (metadata is written last: it ended by itself, e.g. its own 2M stop where ours says no)
+        ended = (d / "metadata.yaml").is_file()
         return {"outcome": "invalid" if ended else "crashed", "why": "no final checkpoint", **out}
     meta, bad = yaml.safe_load((d / "metadata.yaml").read_text(encoding="utf-8")) or {}, []
     g = meta.get("git") or {}

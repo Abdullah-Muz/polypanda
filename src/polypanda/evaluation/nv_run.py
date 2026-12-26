@@ -39,7 +39,7 @@ from polypanda.evaluation import nv_seeds
 from polypanda.evaluation import v44_chain as vc
 
 CRASHES = 2                                # an episode that raises this often is a failure
-SCRIPT_ENV = "configs/cell_unload_v2.yaml"  # the scripted unload's env; the rule is put on it
+SCRIPT_ENV = "configs/nv_unload_r1.yaml"    # the scripted unload's env, the rule in it
 SCRIPT_AIM_MM = 0.5                        # week 1's normal group: it closes near -1.15 mm
 UNLOAD_KEYS = (*vc.UNLOAD_KEYS, "tilt_in_nest_deg", "peak_arm_force", "peak_ext_force")
 PLACE_KEYS = (*vc.PLACE_KEYS, "peak_arm_force")
@@ -102,8 +102,7 @@ class Rig(vc.ChainRunner):
             ScriptedUnloadPolicy,
         )
         if spec == vc.SCRIPT:
-            cfg = CellUnloadConfig.from_yaml(ng.ROOT / SCRIPT_ENV)
-            cfg = replace(cfg, action=replace(cfg.action, **ng.GRIP_RULE)).for_evaluation()
+            cfg = CellUnloadConfig.from_yaml(ng.ROOT / SCRIPT_ENV).for_evaluation()
             cls = CellUnloadEnv
         else:
             from polypanda.control.cell_actors import PolicyUnload

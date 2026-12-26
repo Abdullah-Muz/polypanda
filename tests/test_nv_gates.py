@@ -439,6 +439,16 @@ def test_a_run_that_is_not_the_texts_is_invalid(tmp_path, kw):
                               COMMIT)["outcome"] == "invalid"
 
 
+@pytest.mark.parametrize("passed, outcome", [((30, 44), "stopped_2M"), ((30, 45), "invalid")])
+def test_a_run_the_training_stopped_itself(tmp_path, passed, outcome):
+    """What training/runner.py leaves then: stopped_* files, no final ones. Where the reader's own
+    count disagrees, it is neither a stop nor a crash: the user decides."""
+    d = made_run(tmp_path / "r", passed, steps=2_000_000, final=False, stopped="stalled: ...")
+    (d / "stopped_model.zip").write_text("x")
+    (d / "stall_stop.json").write_text('{"stopped": true}')
+    assert ng.training_result(d, "unload", 1, COMMIT)["outcome"] == outcome
+
+
 def test_a_run_without_an_end_crashed(tmp_path):
     d = made_run(tmp_path / "r", final=False)
     (d / "metadata.yaml").unlink()
@@ -455,7 +465,7 @@ def test_a_run_must_have_trained_on_the_committed_config(tmp_path):
     from polypanda.environments.cell_unload import CellUnloadConfig
     from polypanda.training.config import TrainConfig
     from polypanda.training.runner import plain
-    config = ROOT / "configs/cell_unload_v2_ppo.yaml"      # (v4.4's, to stand for the new one)
+    config = ROOT / "configs/nv_unload_r1_ppo.yaml"
     d = made_run(tmp_path / "r")
     cfg = replace(TrainConfig.from_yaml(config), seed=1)
     env = CellUnloadConfig.from_yaml(ROOT / cfg.env_config)

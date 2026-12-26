@@ -185,10 +185,7 @@ def test_it_refuses(p, capsys, what):
 @pytest.mark.parametrize("step", ["unload_r1_check", "unload_r1_seeds12", "unload_r1_gate",
                                   "unload_r2_seed0", "step5_r1", "place_pool", "place_r1_seed0",
                                   "place_v42_gates", "chain_u1_p1", "unload_r1_ruleoff"])
-def test_no_step_out_of_order(p, capsys, step, monkeypatch):
-    monkeypatch.setattr(L, "make_jobs", lambda st, p, f, c: [
-        {"job": r, "kind": "test", "cmd": ["nice", "-n", "10", "python", "scripts/nv_evaluate.py"]}
-        for r in (*st.runs, *st.readings)])
+def test_no_step_out_of_order(p, capsys, step):
     assert "out of order: start, start unload_r1_seed0" in refusals(p, capsys, step)
 
 
@@ -252,6 +249,55 @@ def test_a_round_trains_on_one_config_and_a_test_stays_at_its_commit(p, capsys):
     assert "not as at" in L.config_problems("nv_unload_r1_seed1", p, facts)[0]
 
 
+def pool(p, w: World, u: int = 1, **over) -> None:
+    """The hand-off builder's file for the unload of round `u`, committed and approved."""
+    f = p.root / L.POOL_FILE
+    f.parent.mkdir(parents=True, exist_ok=True)
+    sha = [w.facts.trained(f"nv_unload_r{u}_seed{s}")["models"]["model_sha256"] for s in ng.SEEDS]
+    f.write_text(json.dumps({"rehearsal": False, "round": u, "handoffs": [], "rollouts": {
+        f"seed{s}": {"final_model.zip": x} for s, x in enumerate(sha)}, **over}))
+    regit(p)
+
+
+@pytest.mark.parametrize("gate", [None, "INCOMPLETE", "FAIL", "PASS"])
+def test_nothing_of_a_new_place_starts_before_the_unload_gate_passed(p, capsys, gate):
+    """Three finished unload runs are not enough."""
+    w = World(p.root)
+    for s in ng.SEEDS:
+        w.train(f"nv_unload_r1_seed{s}")
+    w.verdict("continue_unload_r1", PASS)
+    if gate:
+        w.verdict("gate_unload_r1", gate)
+    _known(p, w)
+    for step in ("place_pool", "place_r1_seed0"):
+        ok = step == "place_pool" and gate == "PASS"
+        assert L.start(step, p, True) == (0 if ok else 2)
+        out = capsys.readouterr().out
+        assert ("--round 1" in out) if ok else ("out of order" in out)
+        assert ("is not locked" in out) == (gate != "PASS")
+
+
+def test_a_new_place_trains_only_on_the_locked_unloads_hand_offs(p, capsys):
+    w = World(p.root)
+    w.train("nv_unload_r1_seed0", "stopped_2M")
+    for s in ng.SEEDS:
+        w.train(f"nv_unload_r2_seed{s}")
+    for name in ("continue_unload_r2", "gate_unload_r2"):
+        w.verdict(name, PASS)
+    w.job("place_pool", "done")
+    _known(p, w)
+    assert L.start("place_r1_seed0", p, True) == 2         # no file
+    assert "not the hand-off builder's" in capsys.readouterr().out
+    pool(p, w, 2)
+    assert L.start("place_r1_seed0", p, True) == 0
+    for wrong in ({"round": 1}, {"rehearsal": True},
+                  {"rollouts": {f"seed{s}": {"final_model.zip": "0"} for s in ng.SEEDS}}):
+        pool(p, w, 2, **wrong)
+        capsys.readouterr()
+        assert L.start("place_r1_seed0", p, True) == 2
+        assert "not rolled out from the locked unload" in capsys.readouterr().out
+
+
 def test_every_job_is_one_the_machine_counts(p):
     from polypanda.training import v44_jobs
     w = World(p.root)
@@ -282,13 +328,17 @@ def test_the_imported_package_must_be_the_checkouts(tmp_path):
 
 # --- the supervisor ------------------------------------------------------------------------------
 FAKE_RUN = textwrap.dedent("""
-    import sys, time, numpy as np, pathlib
+    import json, sys, time, numpy as np, pathlib
     d, passed, then = pathlib.Path(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
     (d / "eval").mkdir(parents=True)
     ok = np.zeros((2, 60), dtype=bool); ok[:, :passed] = True
     np.savez(d / "eval" / "evaluations.npz", timesteps=[1900000, 2000000], successes=ok)
     if then == "hang":
         time.sleep(600)
+    if passed < 45:                                        # (what training/runner.py leaves then)
+        (d / "stall_stop.json").write_text(json.dumps({"stopped": True}))
+        for f in ("stopped_model.zip", "metadata.yaml"):
+            (d / f).write_text("stopped: stalled")
 """)
 
 
@@ -424,7 +474,7 @@ def test_a_living_job_is_left_alone(p):
 # --- the whole way -------------------------------------------------------------------------------
 WRAP = textwrap.dedent("""
     import subprocess, sys
-    sys.path.insert(0, {tests!r})
+    sys.path[:0] = [{tests!r}, {src!r}]
     from _nv_world import script
     L = script("nv_launch")
     L.v44_jobs.take = lambda cmd, *, wait, min_avail_mb, label, say, **popen: \\
@@ -437,7 +487,7 @@ WRAP = textwrap.dedent("""
 def test_a_launch_outlives_its_terminal_and_runs_once(p, tmp_path, monkeypatch):
     """`start` in a session that is then killed whole: the job goes on, ends, and is noted."""
     wrap = tmp_path / "wrap.py"
-    wrap.write_text(WRAP.format(tests=str(TESTS)))
+    wrap.write_text(WRAP.format(tests=str(TESTS), src=str(TESTS.parent / "src")))
     monkeypatch.setattr(L, "SUPERVISE", (sys.executable, str(wrap), "supervise"))
     out = p.results / "continue_unload_r1"
     code = f"import time, pathlib; time.sleep(3); d = pathlib.Path({str(out)!r}); " \

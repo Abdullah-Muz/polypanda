@@ -245,20 +245,18 @@ def test_a_run_evaluated_under_another_rule_is_refused(monkeypatch):
     from dataclasses import replace
 
     from polypanda.control import cell_actors
-    from polypanda.environments.cell_unload import CellUnloadConfig, CellUnloadWindowEnv
-    base = CellUnloadConfig.from_yaml(ng.ROOT / nv_run.SCRIPT_ENV).for_evaluation()
+    from polypanda.environments.cell_unload import CellUnloadConfig
+    base = CellUnloadConfig.from_yaml(ng.ROOT / "configs/nv_unload_r2.yaml").for_evaluation()
 
-    class Fake:
+    class Fake(cell_actors.PolicyUnload):
         rule: dict = {}
+        _run_task = "cell_unload_window"
 
         def __init__(self, spec):
             pass
 
         def env_config(self):
-            return replace(base, action=replace(base.action, **{**ng.GRIP_RULE, **self.rule}))
-
-        def env_cls(self):
-            return CellUnloadWindowEnv
+            return replace(base, action=replace(base.action, **self.rule))
 
         def load_policy(self):
             raise RuntimeError("the rule was accepted")
@@ -270,3 +268,32 @@ def test_a_run_evaluated_under_another_rule_is_refused(monkeypatch):
         Fake.rule = other
         with pytest.raises(ValueError, match="not section 2's grip rule"):
             nv_run.Rig("run:x@final", None)
+
+
+@pytest.mark.parametrize("rule", [True, False])
+@pytest.mark.parametrize("rnd", [1, 2])
+def test_a_new_unload_keeps_its_63_inputs_with_the_rule_on_and_off(rnd, rule, monkeypatch):
+    from polypanda.control import cell_actors
+    from polypanda.environments.cell_unload import CellUnloadConfig
+    cfg = CellUnloadConfig.from_yaml(ng.ROOT / f"configs/nv_unload_r{rnd}.yaml").for_evaluation()
+
+    class Fake(cell_actors.PolicyUnload):
+        _run_task = "cell_unload_window"                   # (what its config.yaml says)
+
+        def env_config(self):
+            return cfg
+
+        def load_policy(self):
+            return lambda obs: seen.append(obs) or [0.0] * 5
+    seen: list = []
+    monkeypatch.setattr(cell_actors, "PolicyUnload", Fake)
+    rig = nv_run.Rig("run:x@final", None, rule=rule, judge="proxy")
+    try:
+        a = rig.uenv.config.action
+        assert a.grip_rule is rule and a.window_middle == pytest.approx(-0.00115)
+        assert (a.grip_low, a.grip_high) == ((-0.0015, -0.0008) if rule else (-0.005, 0.02))
+        rig.uenv.reset(seed=990000)
+        rig.uact(rig.uenv.observation())
+        assert seen[0].shape == rig.uenv.observation_space.shape == (63,)
+    finally:
+        rig.close()

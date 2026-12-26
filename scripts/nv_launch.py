@@ -127,6 +127,12 @@ def run_seed(run: str) -> int:
     return int(run[-1])
 
 
+def locked_round(facts: ng.Facts) -> int | None:
+    """The round whose unload gate PASSED (all three seeds), None if none did."""
+    return next((r for r in (1, 2) if (v := facts.readings(f"gate_unload_r{r}"))
+                 and v[-1]["verdict"] == ng.PASS), None)
+
+
 def make_jobs(st: ng.Step, p: Place, facts: ng.Facts, commit: str) -> list[dict]:
     """The step's jobs that are still to run: {"job", "kind", "cmd"}."""
     runs, out = str(p.runs.resolve()), []
@@ -135,10 +141,8 @@ def make_jobs(st: ng.Step, p: Place, facts: ng.Facts, commit: str) -> list[dict]
         if a is not None and (a["end"] is None or a["end"]["outcome"] in ("finished", "done")):
             continue
         if run == ng.POOL:
-            u = next(r for r in (1, 2) if (v := facts.readings(f"gate_unload_r{r}"))
-                     and v[-1]["verdict"] == ng.PASS)
-            cmd = ["scripts/make_nv_place_pool.py", "--round", str(u), "--runs", runs, "--work",
-                   str(p.logs / "place_pool_work")]
+            cmd = ["scripts/make_nv_place_pool.py", "--round", str(locked_round(facts)),
+                   "--runs", runs, "--work", str(p.logs / "place_pool_work")]
         else:
             cmd = ["scripts/train.py", "--config", train_config(run), "--seed", str(run_seed(run)),
                    "--name", run, "--runs-dir", runs]
@@ -230,12 +234,34 @@ def step_problems(st: ng.Step, p: Place, facts: ng.Facts, jobs: list[dict]) -> l
         if (p.runs / run).exists() and run not in facts.jobs:
             bad.append(f"{p.runs / run} exists, but the ledger never started it")
         bad += config_problems(run, p, facts)
+    if any("place" in j["job"] for j in jobs if j["kind"] != "test"):
+        bad += place_problems(st, p, facts)
     for name in st.readings:
         was, head = facts.commits(name), _git(p.root, "rev-parse", "HEAD")
         if was and was != {head}:
             bad.append(f"{name} was started at {sorted(map(str, was))}: a test goes on at the same "
                        "commit; for a code fix, you decide (decide \"code_fix " + name + "\")")
     return bad
+
+
+def place_problems(st: ng.Step, p: Place, facts: ng.Facts) -> list[str]:
+    """Section 4: nothing of a new place starts before the unload is locked, and its training
+    hand-offs come from that unload's own three seeds."""
+    u = locked_round(facts)
+    if u is None:
+        return ["no unload gate has PASSED for all three seeds: the unload is not locked"]
+    if ng.POOL in st.runs:
+        return []
+    try:
+        d = json.loads((p.root / POOL_FILE).read_text(encoding="utf-8"))
+        made = (d["rehearsal"], d["round"], [d["rollouts"][f"seed{s}"]["final_model.zip"]
+                                             for s in ng.SEEDS])
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        return [f"{POOL_FILE}: not the hand-off builder's ({type(e).__name__})"]
+    want = [(facts.trained(ng.run_name("unload", u, s)) or {}).get("models", {}).get("model_sha256")
+            for s in ng.SEEDS]
+    return [] if made == (False, u, want) else [
+        f"{POOL_FILE}: not rolled out from the locked unload of round {u}"]
 
 
 def config_problems(run: str, p: Place, facts: ng.Facts) -> list[str]:
