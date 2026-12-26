@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 import pytest
-from _nv_world import DRAFT, World, approved, ng, script, write_sets
+from _nv_world import DRAFT, ROOT, World, approved, ng, script, write_sets
 
 TESTS = Path(__file__).resolve().parent
 L = script("nv_launch")
@@ -39,10 +39,8 @@ def tree(tmp_path_factory):
     root = tmp_path_factory.mktemp("tree") / "polypanda_x"
     (root / "docs").mkdir(parents=True)
     write_sets(root)
-    for sk, r in (("unload", 1), ("unload", 2), ("place", 1), ("place", 2)):
-        (root / f"configs/nv_{sk}_r{r}_ppo.yaml").write_text(
-            f"env_config: configs/nv_{sk}_r{r}.yaml\n")
-        (root / f"configs/nv_{sk}_r{r}.yaml").write_text("variation: {}\n")
+    for f in (ROOT / "configs").glob("nv_*_r?*.yaml"):
+        shutil.copy(f, root / "configs")
     (root / "docs/nv_preregistration.md").write_text(approved(), encoding="utf-8")
     (root / ".gitignore").write_text("results/\nruns/\n")
     git(root.parent, "init", "-q", str(root))
@@ -56,6 +54,8 @@ def p(tmp_path, monkeypatch, tree):
     shutil.copytree(tree[0], root)
     (root / "runs").mkdir()
     monkeypatch.setattr(L, "import_problems", lambda p: [])
+    # (made-up verdicts, without files; tests/test_nv_review.py keeps the real check)
+    monkeypatch.setattr(L.Place, "state", lambda self, f: ng.State(f, None).next())
     x = L.Place(root=root, runs=root / "runs", logs=tmp_path / "logs", go=tmp_path / "logs/GO_NV",
                 python=sys.executable, jobs=lambda: 0, free_mb=lambda: 12000,
                 windows_mb=lambda: None)
@@ -209,7 +209,7 @@ def test_too_few_hours(p, capsys):
     _known(p, w)
     assert L.start("unload_r1_seed0", p, True) == 2        # 79.6 + 5.5 = 85.1
     assert "out of time" not in capsys.readouterr().out.split("REFUSE")[0]
-    n = ng.State(ng.Facts(p.ledger.events())).next()
+    n = ng.State(ng.Facts(p.ledger.events()), None).next()
     assert n.result["headline"] == "Missed, out of time"
 
 
@@ -235,6 +235,7 @@ def test_a_round_trains_on_one_config_and_a_test_stays_at_its_commit(p, capsys):
     w = World(p.root)
     w.train("nv_unload_r1_seed0")
     w.job("continue_unload_r1/seed0", "crashed", 0.1)
+    w.events[0]["sets_lock"] = ng.sha256(p.root / L.nv_sets.LOCK)
     for e in w.events:
         if "commit" in e:
             e["commit"] = old
@@ -246,7 +247,7 @@ def test_a_round_trains_on_one_config_and_a_test_stays_at_its_commit(p, capsys):
     assert L.start("unload_r1_check", p, True) == 2
     assert "a test goes on at the same commit" in capsys.readouterr().out
     facts = ng.Facts(p.ledger.events())
-    assert "not as at" in L.config_problems("nv_unload_r1_seed1", p, facts)[0]
+    assert any("not as at" in x for x in L.config_problems("nv_unload_r1_seed1", p, facts))
 
 
 def pool(p, w: World, u: int = 1, **over) -> None:
@@ -359,7 +360,7 @@ def supervise(p, jobs: list[dict], at_once=2, step="unload_r1_seeds12") -> list[
         L.fcntl.flock(f, L.fcntl.LOCK_EX)
         locks[j["job"]] = f
         j["log"] = str(p.file(j["job"], ".1.log"))
-    L.Supervisor({"step": step, "commit": "c" * 40, "at_once": at_once, "jobs": jobs,
+    L.Supervisor({"step": step, "launch": 1, "commit": "c" * 40, "at_once": at_once, "jobs": jobs,
                   "locks": locks}, p).run()
     assert not any(L.held(p.file(j["job"], ".lock")) for j in jobs)
     return p.ledger.events()
@@ -371,7 +372,8 @@ def ends(events) -> dict:
 
 def run_job(p, s: int, passed: int, then: str) -> dict:
     run = f"nv_unload_r1_seed{s}"
-    return {"job": run, "kind": "train", "cmd": [sys.executable, "-c", FAKE_RUN,
+    return {"job": run, "kind": "train", "config": "configs/nv_unload_r1_ppo.yaml",
+            "cmd": [sys.executable, "-c", FAKE_RUN,
                                                  str(p.runs / run), str(passed), then]}
 
 
@@ -435,7 +437,7 @@ def test_the_users_stop_ends_running_and_waiting_jobs(p, monkeypatch):
     assert ends(ev)["nv_unload_r1_seed1"]["outcome"] == "stopped_by_user" and len(ends(ev)) == 1
     d = next(e for e in ev if e["event"] == "decision")
     assert (d["about"], d["words"]) == ("stop", "enough for today")
-    n = ng.State(ng.Facts(ev)).next()
+    n = ng.State(ng.Facts(ev), None).next()
     assert n.do == "done" and "stopped early" in n.result["headline"]
 
 
@@ -445,7 +447,8 @@ def test_an_end_nobody_saw_is_noted_from_the_last_sign_of_life(p, capsys):
     dead = subprocess.Popen(["true"])
     dead.wait()
     p.ledger.append("start", job=run, step="unload_r1_seed0", kind="train",
-                    commit=git(p.root, "rev-parse", "HEAD"), pid=dead.pid, born="1",
+                    config="configs/nv_unload_r1_ppo.yaml", pid=dead.pid, born="1",
+                    commit=git(p.root, "rev-parse", "HEAD"),
                     boot=L.boot_id(), t=t, log="")
     (p.runs / run).mkdir()
     beat = p.file(run, ".beat")
@@ -493,7 +496,8 @@ def test_a_launch_outlives_its_terminal_and_runs_once(p, tmp_path, monkeypatch):
     code = f"import time, pathlib; time.sleep(3); d = pathlib.Path({str(out)!r}); " \
            "d.mkdir(parents=True, exist_ok=True); (d / 'seed0.json').write_text('x')"
     monkeypatch.setattr(L, "make_jobs", lambda *a: [{
-        "job": "nv_unload_r1_seed0", "kind": "test", "cmd": [sys.executable, "-c", code]}])
+        "job": "nv_unload_r1_seed0", "kind": "train", "config": "configs/nv_unload_r1_ppo.yaml",
+        "cmd": [sys.executable, "-c", code]}])
     monkeypatch.setattr(L, "countable", lambda *a: [])
     pid = os.fork()                                        # the "terminal"
     if pid == 0:
@@ -512,6 +516,7 @@ def test_a_launch_outlives_its_terminal_and_runs_once(p, tmp_path, monkeypatch):
     ev = p.ledger.events()
     assert [e["event"] for e in ev] == ["opened", "launch", "start", "end"], \
         next(p.logs.glob("*.1.log")).read_text()
+    assert ev[1]["sets_lock"] == ng.sha256(p.root / L.nv_sets.LOCK) and ev[2]["launch"] == 1
     assert ev[1]["charge"] == 5.5 and ev[1]["used"] == 2.0
     assert (out / "seed0.json").exists() and ev[3]["hours"] * 3600 >= 3
     plan = json.loads(next(p.logs.glob("*.plan.json")).read_text())

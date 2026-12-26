@@ -107,6 +107,10 @@ class Place:
     def ledger(self) -> ng.Ledger:
         return ng.Ledger(self.results / "ledger.jsonl", self.logs / "ledger_tip.json")
 
+    def state(self, facts: ng.Facts) -> ng.Next:
+        """What section 4 has come to, every verdict checked against its files."""
+        return ng.State(facts, ng.backed(facts, self.root, self.results, self.runs)).next()
+
     def file(self, job: str, suffix: str) -> Path:
         return self.logs / (job.replace("/", ".") + suffix)
 
@@ -118,8 +122,12 @@ def _git(root: Path, *c: str) -> str | None:
 
 
 # --- a step's jobs -------------------------------------------------------------------------------
-def train_config(run: str) -> str:
+def train_config(run: str, facts: ng.Facts) -> str:
+    """The run's training config. An unload's round 2 has the text's own change after a stall, and
+    the one the user named otherwise."""
     skill, rnd = re.fullmatch(r"nv_(unload|place)_(r[12])_seed[012]", run).groups()
+    if (skill, rnd) == ("unload", "r2") and facts.named_round2() is not None:
+        return ng.NAMED_R2[0]
     return f"configs/nv_{skill}_{rnd}_ppo.yaml"
 
 
@@ -144,9 +152,10 @@ def make_jobs(st: ng.Step, p: Place, facts: ng.Facts, commit: str) -> list[dict]
             cmd = ["scripts/make_nv_place_pool.py", "--round", str(locked_round(facts)),
                    "--runs", runs, "--work", str(p.logs / "place_pool_work")]
         else:
-            cmd = ["scripts/train.py", "--config", train_config(run), "--seed", str(run_seed(run)),
-                   "--name", run, "--runs-dir", runs]
-        out.append({"job": run, "kind": "pool" if run == ng.POOL else "train", "cmd": cmd})
+            cmd = ["scripts/train.py", "--config", train_config(run, facts), "--seed",
+                   str(run_seed(run)), "--name", run, "--runs-dir", runs]
+        out.append({"job": run, "kind": "pool", "cmd": cmd} if run == ng.POOL else
+                   {"job": run, "kind": "train", "cmd": cmd, "config": train_config(run, facts)})
     for name in st.readings:
         for arm in ng.reading(name).arms:
             job = facts.job(name, arm)
@@ -154,7 +163,7 @@ def make_jobs(st: ng.Step, p: Place, facts: ng.Facts, commit: str) -> list[dict]
             if a is not None and (a["end"] is None or a["end"]["outcome"] == "done"
                                   and (p.results / f"{job}.json").exists()):
                 continue
-            out.append({"job": job, "kind": "test", "cmd": [
+            out.append({"job": job, "kind": "test", "reading": name, "cmd": [
                 "scripts/nv_evaluate.py", name, "--arm", arm, "--commit", commit, "--runs", runs]})
     for j in out:
         j["cmd"] = ["nice", "-n", "10", p.python, "-u", *j["cmd"]]
@@ -171,6 +180,16 @@ def go_lines(path: Path) -> dict[str, str]:
             if len(w) == 2 and w[0] in ("prereg", "code"):
                 out[w[0]] = w[1]
     return out
+
+
+def config_drift(p: Place, prereg: str | None) -> list[str]:
+    """Section 12: every configs/nv_*.yaml is the one committed with the approved text. Not meant:
+    the sets' lock (made after it) and the change the user names (the ledger has its hashes)."""
+    out = _git(p.root, "diff", "--name-only", prereg or "", "HEAD", "--", "configs/nv_*.yaml")
+    if not prereg or out is None:
+        return ["git cannot compare the configs with the approved commit's"]
+    changed = sorted(set(out.splitlines()) - {nv_sets.LOCK, *ng.NAMED_R2})
+    return [f"not as committed with the approved text: {', '.join(changed)}"] if changed else []
 
 
 def code_problems(p: Place) -> list[str]:
@@ -191,6 +210,7 @@ def code_problems(p: Place) -> list[str]:
         if last != go.get("prereg"):
             bad.append(f"{nv_sets.PREREG} last changed at {last}, not at the GO file's "
                        f"{go.get('prereg')}")
+        bad += config_drift(p, go.get("prereg"))
     state = ng.code_state(p.root)
     if state["commit"] != go.get("code"):
         bad.append(f"HEAD is {state['commit']}, not the GO file's {go.get('code')}")
@@ -216,27 +236,30 @@ def import_problems(p: Place) -> list[str]:
 
 def step_problems(st: ng.Step, p: Place, facts: ng.Facts, jobs: list[dict]) -> list[str]:
     """Order, hours, sets and folders."""
-    n, bad = ng.State(facts).next(), []
+    n, bad = p.state(facts), []
     if st.name not in n.steps and st.name not in n.owed:
         what = [f"start {s}" for s in n.steps] + [f"read {r}" for r in n.readings]
         bad.append(f"{st.name} is out of order: {n.do}, {' or '.join(what) or n.why}")
     elif not jobs:
         bad.append(f"{st.name}: nothing is left to run; read it")
-    if st.name in n.owed and n.hours + st.charge > ng.RULES["max_h"]:
-        bad.append(f"{n.hours:.1f} h used: over {ng.RULES['max_h']:g} h nothing starts")
     trains = [j["job"] for j in jobs if j["kind"] == "train"]
     if trains:
         for kind, copy in nv_sets.all_sets():              # section 5: drawn before any training
-            f = nv_sets.set_path(kind, copy, p.root)
+            f = nv_sets.set_path(kind, copy, p.root)      # (none is drawn for v4.2's place)
             bad += nv_sets.lock_problems(f, f.stem, p.root / nv_sets.LOCK) if f.exists() else [
                 f"{f.name} is not drawn: every set is drawn before any training"]
+    if facts.sets_lock is not None or not trains:          # (the first training notes the lock)
+        bad += ng.sets_lock_problems(facts, p.root)
     for run in trains:
         if (p.runs / run).exists() and run not in facts.jobs:
             bad.append(f"{p.runs / run} exists, but the ledger never started it")
         bad += config_problems(run, p, facts)
+    todo = {j["reading"] for j in jobs if "reading" in j}
     if any("place" in j["job"] for j in jobs if j["kind"] != "test"):
         bad += place_problems(st, p, facts)
-    for name in st.readings:
+    for name in [r for r in st.readings if r in todo]:     # (one already read may be older)
+        if facts.crashed_twice(name) is not None:
+            bad.append(f"{name} crashed twice: you decide (decide \"crash {name}\")")
         was, head = facts.commits(name), _git(p.root, "rev-parse", "HEAD")
         if was and was != {head}:
             bad.append(f"{name} was started at {sorted(map(str, was))}: a test goes on at the same "
@@ -265,18 +288,29 @@ def place_problems(st: ng.Step, p: Place, facts: ng.Facts) -> list[str]:
 
 
 def config_problems(run: str, p: Place, facts: ng.Facts) -> list[str]:
-    """A round's seeds, and a rerun, train on one config (section 8), whose files are committed."""
+    """A round's seeds, and a rerun, train on one config (section 8), whose files are committed, for
+    the text's steps, and an unload's is evaluated under section 2's rule."""
     import yaml
-    c = train_config(run)
+    c, skill = train_config(run, facts), "unload" if "unload" in run else "place"
     if not (p.root / c).is_file():
         return [f"no {c}"]
-    env = yaml.safe_load((p.root / c).read_text(encoding="utf-8")).get("env_config")
+    cfg = yaml.safe_load((p.root / c).read_text(encoding="utf-8"))
+    env, steps = cfg.get("env_config"), ng.RULES["steps"][skill]
     if not env or not (p.root / env).is_file():
         return [f"{c}: no {env}"]
+    named = []
+    if c == ng.NAMED_R2[0]:
+        got = {f: ng.sha256(p.root / f) for f in ng.NAMED_R2 if (p.root / f).is_file()}
+        if env != ng.NAMED_R2[1] or got != facts.named_round2().get("configs"):
+            named = [f"{' and '.join(ng.NAMED_R2)}: not the files the user's decision names"]
+    if cfg.get("total_timesteps") != steps:
+        named.append(f"{c}: {cfg.get('total_timesteps')} steps, not the text's {steps}")
+    if skill == "unload" and not evaluated_under_the_rule(p.root / env):
+        named.append(f"{env}: its evaluation is not under section 2's grip rule")
     var = (yaml.safe_load((p.root / env).read_text(encoding="utf-8")) or {}).get("variation") or {}
     files = [c, env, *([var["handoff_pool"]] if var.get("handoff_pool") else [])]
-    bad = [f"not committed: {f}" for f in files
-           if _git(p.root, "ls-files", "--error-unmatch", f) is None]
+    bad = named + [f"not committed: {f}" for f in files
+                   if _git(p.root, "ls-files", "--error-unmatch", f) is None]
     first = {a["start"].get("commit") for s in ng.SEEDS
              for a in facts.jobs.get(f"{run[:-1]}{s}", [])}
     for old in sorted(first - {None}):
@@ -284,6 +318,15 @@ def config_problems(run: str, p: Place, facts: ng.Facts) -> list[str]:
             bad.append(f"{', '.join(files)}: not as at {old[:12]}, where this round's training "
                        "started")
     return bad
+
+
+def evaluated_under_the_rule(env: Path) -> bool:
+    from polypanda.environments.cell_unload import CellUnloadConfig
+    try:
+        a = CellUnloadConfig.from_yaml(env).for_evaluation().action
+    except (TypeError, ValueError, KeyError):
+        return False
+    return ng.same_rule({k: getattr(a, k) for k in ng.GRIP_RULE})
 
 
 def machine_problems(p: Place, k: int) -> list[str]:
@@ -312,14 +355,19 @@ def countable(p: Place, jobs: list[dict]) -> list[str]:
 
 
 # --- ends nobody noted ---------------------------------------------------------------------------
-def outcome_of(job: str, kind: str, p: Place, commit: str, code: int | None) -> dict:
-    """How a job that is no longer running ended. `code`: its exit status, None if unknown."""
-    if kind == "train":
+def outcome_of(j: dict, p: Place, commit: str, code: int | None) -> dict:
+    """How a job (a plan's, or its `start` line) that is no longer running ended. `code`: its exit
+    status, None if unknown. A finished test's files go into the ledger by their hashes."""
+    job = j["job"]
+    if j["kind"] == "train":
         skill = "unload" if "unload" in job else "place"
         return ng.training_result(p.runs / job, skill, run_seed(job), commit,
-                                  config=p.root / train_config(job))
-    f = p.root / POOL_FILE if kind == "pool" else p.results / f"{job}.json"
-    return {"outcome": "done" if f.exists() and code in (0, None) else "crashed"}
+                                  config=p.root / j["config"])
+    f = p.root / POOL_FILE if j["kind"] == "pool" else p.results / f"{job}.json"
+    if not f.exists() or code not in (0, None):
+        return {"outcome": "crashed"}
+    return {"outcome": "done", "files": {f.name: ng.sha256(f)} if j["kind"] == "pool" else
+            ng.arm_files(f.parent, f.stem)}
 
 
 def last_sign(job: str, kind: str, start: dict, p: Place) -> float:
@@ -342,7 +390,7 @@ def unnoted(facts: ng.Facts, p: Place) -> list[dict]:
         s = facts.last(job)["start"]
         if alive(s) or held(p.file(job, ".lock")):
             continue
-        res = outcome_of(job, s["kind"], p, s["commit"], None)
+        res = outcome_of(s, p, s["commit"], None)
         hours = (last_sign(job, s["kind"], s, p) - float(s["t"])) / 3600.0
         out.append({"job": job, "step": s["step"], "hours": round(hours, 6), "exit": None,
                     "unseen": True, **res})
@@ -433,11 +481,14 @@ def _start(st: ng.Step, p: Place, dry: bool, one: bool) -> int:
     fds = [open(f, "w") for f in locks]                    # (the supervisor inherits the locks)
     for f in fds:
         fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    e = p.ledger.append("launch", step=st.name, commit=commit, charge=st.charge,
-                        used=round(used, 4), jobs=[j["job"] for j in jobs])
+    lock = {"sets_lock": ng.sha256(p.root / nv_sets.LOCK)} \
+        if facts.sets_lock is None and any(j["kind"] == "train" for j in jobs) else {}
+    e = p.ledger.append("launch", step=st.name, commit=commit, prereg=go_lines(p.go).get("prereg"),
+                        charge=st.charge,
+                        used=round(used, 4), jobs=[j["job"] for j in jobs], **lock)
     plan = p.logs / f"{st.name}.{e['n']}.plan.json"
     plan.write_text(json.dumps({
-        "step": st.name, "commit": commit, "at_once": at_once, "jobs": jobs,
+        "step": st.name, "launch": e["n"], "commit": commit, "at_once": at_once, "jobs": jobs,
         "locks": {j["job"]: f.fileno() for j, f in zip(jobs, fds, strict=True)},
         "place": {"root": str(p.root), "runs": str(p.runs), "logs": str(p.logs),
                   "go": str(p.go), "python": p.python}}, indent=1), encoding="utf-8")
@@ -507,6 +558,7 @@ class Supervisor:
         self.queue.remove(j)
         now = time.time()
         self.p.ledger.append("start", job=j["job"], step=self.plan["step"], kind=j["kind"],
+                             launch=self.plan["launch"], config=j.get("config"),
                              commit=self.plan["commit"], pid=proc.pid, born=born(proc.pid),
                              boot=boot_id(), t=now, log=j["log"])
         self.running[j["job"]] = {**j, "proc": proc, "t": now, "beat": 0.0, "stop": None,
@@ -559,7 +611,7 @@ class Supervisor:
     def end(self, job: str, code: int) -> None:
         r = self.running.pop(job)
         hours = (time.time() - r["t"]) / 3600.0
-        res = outcome_of(job, r["kind"], self.p, self.plan["commit"], code)
+        res = outcome_of(r, self.p, self.plan["commit"], code)
         if r["stop"] is not None and res["outcome"] in ("crashed", "invalid"):
             res = {**res, "outcome": r["stop"]} if r["stop"] != "stopped_2M" else res
         self.p.ledger.append("end", job=job, step=self.plan["step"], hours=round(hours, 6),
@@ -638,7 +690,7 @@ def main(argv: list[str] | None = None) -> int:
         return stop(a.words, p)
     try:
         facts = current_facts(p, write=False)
-        n = ng.State(facts).next()
+        n = p.state(facts)
     except ng.LedgerError as e:
         print(f"REFUSE: {e}")
         return 2
