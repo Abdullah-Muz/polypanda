@@ -7,7 +7,18 @@ from __future__ import annotations
 import json
 
 import pytest
-from _nv_world import COMMIT, DRAFT, SEEDS_MOD, World, approved, edit, fail, ng, script, write_sets
+from _nv_world import (
+    COMMIT,
+    DRAFT,
+    ROOT,
+    SEEDS_MOD,
+    World,
+    approved,
+    fail,
+    ng,
+    script,
+    write_sets,
+)
 
 PASS, FAIL, INCOMPLETE = "PASS", "FAIL", "INCOMPLETE"
 
@@ -38,10 +49,12 @@ def test_the_reader_has_the_texts_numbers():
     ("| Week 1 | 2 ", "| Week 1 | 3 "), ("three seeds at 5.5", "three seeds at 6"),
     ("gate 1 | 17.5", "gate 2 | 17.5"), ("chain 4 **[J]** | 7", "chain 5 **[J]** | 7"),
     ("three seeds at 5.7", "three seeds at 6.7"), ("check 0.5 |", "check 1.5 |"),
-    ("−1.5 to −0.8 mm **[W1, measured]**", "−2.2 to −1.0 mm **[W1, measured]**"),
+    ("−1.5 to −0.8 mm **[W1]**", "−2.2 to −1.0 mm **[W1]**"),
     ("−2.2 to 0 mm |", "−2.2 to 1 mm |"), ("| ±1 mm | ±1 mm |", "| ±1 mm | ±2 mm |"),
     ("±1.5° | ±2°", "±1.5° | ±3°"), ("at most 15 mm/s", "at most 25 mm/s"),
     ("for 12 steps", "for 10 steps"), ("**Result, 2026-12-25: it does not stand.**", "It stands."),
+    ("under the same grip rule\" |", "\" |"), ("more than 15.0 s is", "more than 16.0 s is"),
+    ("A test that has crashed twice", "A test that has crashed ten times"),
     ("are off centre. The camera", "are bad. The camera")])
 def test_a_text_with_another_number_is_seen(old, new):
     assert DRAFT.count(old) >= 1
@@ -89,7 +102,7 @@ def lock_ok(monkeypatch):
 
 NAMES = {"continue_unload_r1": [], "continue_place_r2": [], "step5_r1": [],
          "gate_unload_r1": [("unload", "r1")], "gate_place_normal_r2": [("place_normal", "r2")],
-         "gate_place_corners_v42": [("place_corners", "v42")], "chain_u1_p1": [("chain", "r1")],
+         "gate_place_corners_r1": [("place_corners", "r1")], "chain_u1_p1": [("chain", "r1")],
          "ruleoff_unload_r1": [("unload", "r1")]}
 
 
@@ -123,10 +136,11 @@ def test_the_bar_is_where_the_text_puts_it(name, tmp_path, lock_ok):
 
 @pytest.mark.parametrize("k, verdict", [(2, PASS), (3, FAIL)])
 def test_half_turned_modules_have_their_own_limit(k, verdict, tmp_path, lock_ok):
-    name = "gate_place_corners_v42"
+    name = "gate_place_corners_r1"
     w = world(tmp_path, name)
     w.write(name, "seed1", [fail(r) if r["i"] >= 435 - k else r for r in w.rows(name, "seed1")])
-    assert w.read(name)["verdict"] == verdict
+    r = w.read(name)
+    assert r["verdict"] == verdict and r["half_turned_failed"]["seed1"] == f"{k} of 24"
 
 
 def test_a_script_that_fails_more_has_no_bar(tmp_path):
@@ -219,7 +233,9 @@ TAMPER = {
     "a success without its stage": lambda d: d["rows"][5].pop("unload"),
     "a stage that contradicts its row": lambda d: d["rows"][5]["unload"].update(success=False),
     "a success over 50 N": lambda d: d["rows"][5]["unload"].update(peak_force=50.1),
-    "a success over 15 s": lambda d: d["rows"][5]["unload"].update(time_s=15.05),
+    "a success over 15 s": lambda d: (d["rows"][5]["unload"].update(time_s=15.05), d["rows"][
+        5].update(time_s=15.05 + d["rows"][5]["present"]["time_s"])),
+    "a total time that is not its stages'": _row(5, time_s=9.0),
     "a success with no force": lambda d: d["rows"][5]["unload"].update(peak_force=None),
     "no time": _row(5, time_s=None),
     "no grip counts": _row(5, stats=None),
@@ -248,7 +264,7 @@ def test_a_wrong_file_is_incomplete(what, tmp_path):
     name = "gate_unload_r1"
     w = world(tmp_path, name)
     assert w.read(name)["verdict"] == PASS
-    edit(w.folder(name) / "seed1.json", TAMPER[what])
+    w.edit(name, "seed1", TAMPER[what])
     r = w.read(name)
     assert r["verdict"] == INCOMPLETE and all(x.startswith("seed1: ") for x in r["why"])
 
@@ -262,12 +278,12 @@ def test_a_wrong_file_is_incomplete(what, tmp_path):
     ("continue_place_r2", _head(seeds=[812400, 812599])),
     ("step5_r1", _row(5, counted=False)), ("step5_r1", lambda d: d["rows"].pop()),
     ("step5_r1", _row(5, reset_seed=813300)),
-    ("gate_place_corners_v42", _row(434, group="corner")),
-    ("gate_place_corners_v42", _head(round=1)),
+    ("gate_place_corners_r1", _row(434, group="corner")),
+    ("gate_place_corners_r1", _head(round=2)),
     ("ruleoff_unload_r1", _head(grip_rule=dict(ng.GRIP_RULE)))])
 def test_a_wrong_seed_or_group_is_incomplete(name, what, tmp_path, lock_ok):
     w = world(tmp_path, name)
-    edit(w.folder(name) / f"{ng.reading(name).arms[0]}.json", what)
+    w.edit(name, ng.reading(name).arms[0], what)
     assert w.read(name)["verdict"] == INCOMPLETE
 
 
@@ -279,6 +295,7 @@ def test_files_that_are_not_there_or_not_whole(tmp_path):
 
     def passes(text) -> bool:
         f.write_text(text)
+        w.note(name, "seed2")
         return w.read(name)["verdict"] == PASS
     assert passes(good)
     assert not passes(good[:-20])
@@ -287,12 +304,14 @@ def test_files_that_are_not_there_or_not_whole(tmp_path):
     assert not passes(good.replace('"peak_force": 9.0', '"peak_force": NaN', 1))
     f.unlink()
     assert w.read(name)["why"] == ["seed2: not finished, or unreadable (FileNotFoundError)"]
-    f.write_text(good)
+    assert passes(good)
     part = d / "seed2.part.jsonl"
     whole = part.read_text()
     part.write_text(whole.replace('"success": true', '"success": false', 1))   # (they differ)
-    assert w.read(name)["verdict"] == INCOMPLETE
+    w.note(name, "seed2")
+    assert w.read(name)["why"] == ["seed2: it is not what its part file holds"]
     part.write_text(whole)
+    w.note(name, "seed2")
     (d / "seed3.json").write_text(good)
     assert "not a file of this reading" in w.read(name)["why"][0]
 
@@ -301,6 +320,7 @@ def test_seeds_run_at_two_commits_are_incomplete(tmp_path):
     name = "gate_unload_r1"
     w = world(tmp_path, name)
     w.job(f"{name}/seed2", "done", commit="b" * 40)
+    w.note(name, "seed2")
     assert "2 commits" in w.read(name)["why"][0]
 
 
@@ -327,7 +347,7 @@ def test_the_model_must_be_the_one_trained_and_tested(tmp_path):
     good = f.read_text()
     f.write_text("another")                                # changed after the test
     assert w.read(name)["verdict"] == INCOMPLETE
-    edit(w.folder(name) / "seed1.json", lambda d: d["header"]["models"].update(
+    w.edit(name, "seed1", lambda d: d["header"]["models"].update(
         unload=ng.model_record(f.parent)))                 # tested, but not what was trained
     r = w.read(name)
     assert r["verdict"] == INCOMPLETE and "its training left" in r["why"][0]
@@ -337,9 +357,18 @@ def test_the_model_must_be_the_one_trained_and_tested(tmp_path):
 
 
 def test_v42s_place_must_be_the_locked_one(tmp_path):
-    name = "gate_place_corners_v42"                        # (no lock_ok: the files are made up)
+    name = "step5_r1"                                      # (no lock_ok: the files are made up)
     r = world(tmp_path, name).read(name)
     assert r["verdict"] == INCOMPLETE and "v4.2 lock's" in r["why"][0]
+
+
+def test_a_reading_on_v42s_sets_is_never_a_pass(tmp_path, lock_ok):
+    """They are not drawn: section 4."""
+    w = World(tmp_path, [("place_normal", "r1")])
+    w.train("nv_unload_r1_seed0")
+    w.verdict("gate_place_normal_v42", PASS)
+    r = w.read("gate_place_normal_v42")
+    assert r["verdict"] == INCOMPLETE and "nv_place_normal_v42.json" in r["why"][0]
 
 
 def test_a_crashed_episode_counts_when_it_raised_twice(tmp_path):
@@ -373,7 +402,9 @@ def test_the_ledger_only_grows(tmp_path):
 @pytest.mark.parametrize("change", [
     lambda x: x[:2] + x[3:], lambda x: x[1:], lambda x: x[:-1], lambda x: [*x, x[-1]],
     lambda x: [x[0], x[2], x[1], *x[3:]], lambda x: [*x[:3], x[3].replace("w3", "wx"), *x[4:]],
-    lambda x: [*x, '{"event": "note"}'], lambda x: [*x[:-1], x[-1][:-4]], lambda x: []])
+    lambda x: [*x, '{"event": "note"}'], lambda x: [*x, json.dumps(
+        {"n": len(x), "prev": ng._line_sha(x[-1]), "event": "note", "words": "by hand"})],
+    lambda x: [*x[:-1], x[-1][:-4]], lambda x: []])
 def test_a_changed_ledger_is_refused(change, tmp_path):
     led = ng.Ledger(tmp_path / "l.jsonl", tmp_path / "tip.json")
     for k in range(1, 5):
@@ -400,7 +431,7 @@ def test_a_lost_cut_or_second_ledger_is_refused(tmp_path):
 
 
 # --- training ------------------------------------------------------------------------------------
-def made_run(d, passed=(50, 50), n=60, steps=4_000_000, final=True, **meta):
+def made_run(d, passed=(50, 50), n=60, steps=4_000_000, final=True, asked=None, **meta):
     import numpy as np
     import yaml
     (d / "eval").mkdir(parents=True)
@@ -412,6 +443,8 @@ def made_run(d, passed=(50, 50), n=60, steps=4_000_000, final=True, **meta):
     for f in ("final_model.zip", "final_vecnormalize.pkl") if final else ():
         (d / f).write_text("x")
     (d / "env_config.yaml").write_text("{}")
+    (d / "config.yaml").write_text(yaml.safe_dump({
+        "total_timesteps": asked or steps, "n_envs": 4, "ppo": {"n_steps": 1024}}))
     m = {"seed": 1, "total_timesteps": steps, "git": {"commit": COMMIT, "dirty": False}, **meta}
     (d / "metadata.yaml").write_text(yaml.safe_dump(m))
     return d
@@ -431,7 +464,9 @@ def test_the_2m_stop_is_the_unloads_only(tmp_path):
 
 
 @pytest.mark.parametrize("kw", [
-    {"steps": 3_999_999}, {"seed": 0}, {"git": {"commit": "b" * 40, "dirty": False}},
+    {"steps": 3_999_999}, {"steps": 9_000_000}, {"steps": 4_000_000, "asked": 9_000_000},
+    {"steps": 4_004_096, "asked": 4_000_000}, {"seed": 0},
+    {"git": {"commit": "b" * 40, "dirty": False}},
     {"git": {"commit": COMMIT, "dirty": True}}, {"init_from": {"run": "x"}}, {"n": 50},
     {"final": False}])
 def test_a_run_that_is_not_the_texts_is_invalid(tmp_path, kw):
@@ -449,6 +484,11 @@ def test_a_run_the_training_stopped_itself(tmp_path, passed, outcome):
     assert ng.training_result(d, "unload", 1, COMMIT)["outcome"] == outcome
 
 
+def test_ppo_may_finish_its_last_rollout(tmp_path):
+    d = made_run(tmp_path / "r", steps=4_001_792, asked=4_000_000)
+    assert ng.training_result(d, "unload", 1, COMMIT)["outcome"] == "finished"
+
+
 def test_a_run_without_an_end_crashed(tmp_path):
     d = made_run(tmp_path / "r", final=False)
     (d / "metadata.yaml").unlink()
@@ -460,7 +500,6 @@ def test_a_run_must_have_trained_on_the_committed_config(tmp_path):
     from dataclasses import replace
 
     import yaml
-    from _nv_world import ROOT
 
     from polypanda.environments.cell_unload import CellUnloadConfig
     from polypanda.training.config import TrainConfig
@@ -488,8 +527,7 @@ def cli(tmp_path, monkeypatch):
     monkeypatch.setattr(mod, "ROOT", tmp_path)
     monkeypatch.setattr(mod.ng, "tip_path", lambda: tmp_path / "tip.json")
     monkeypatch.setattr(mod.ng, "code_state", lambda r: {"commit": COMMIT, "changed_code": []})
-    real = mod.ng.read
-    monkeypatch.setattr(mod.ng, "read", lambda name, facts: real(name, facts, root=tmp_path))
+    monkeypatch.setattr(mod, "text_problems", lambda root: [])     # (tests/test_nv_review.py's)
     return mod
 
 

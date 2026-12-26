@@ -11,7 +11,7 @@ ledger. scripts/nv_gates.py is its command line.
 - **`Ledger`** is results/nv/ledger.jsonl: one line per event, appended only. Each line carries the
   hash of the line before it, so a changed or removed line is seen.
 - **`State`** replays the ledger through section 4's table: what may run next, or the result with
-  section 10's headline.
+  section 10's headline. It does not take a verdict's word for it: `backed` reads the files again.
 
 Readings (a folder each under results/nv/): `continue_unload_r1`, `gate_unload_r1`,
 `ruleoff_unload_r1`, `step5_r1` (the unload's round), `continue_place_r1`,
@@ -28,6 +28,7 @@ import os
 import re
 import subprocess
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -38,6 +39,8 @@ ROOT = Path(__file__).resolve().parents[3]
 RESULTS = Path("results/nv")
 SEEDS = (0, 1, 2)
 PASS, FAIL, INCOMPLETE = "PASS", "FAIL", "INCOMPLETE"
+FASTER, NOT_FASTER = ("faster than the scripted chain under the same grip rule",
+                      "not shown to be faster")
 READ = "READ"                              # a reading with no bar (the rule switched off)
 SCRIPT = "script"
 FLIPPED = "flipped_bin"
@@ -68,6 +71,8 @@ GRIP_RULE = {"grip_low": -0.0015, "grip_high": -0.0008, "grip_pad": 0.001,
              "hold_low": -0.0022, "hold_high": 0.0, "hold_pad": 0.001,
              "hold_yaw": math.radians(2.0), "reopen_steps": 12}
 W3_STANDS = False                          # section 3's result: v4.2's place does not stand
+# section 6 [D3]: the one change the user names for a second unload round without a stall
+NAMED_R2 = ("configs/nv_unload_r2_named_ppo.yaml", "configs/nv_unload_r2_named.yaml")
 CLAIM = ("In simulation, a learned unload hands modules to a learned place. The unload works "
          "inside a grip rule that refuses grips the cell believes are off centre. The camera "
          "presentation between them is scripted.")
@@ -157,6 +162,11 @@ def text_problems(text: str) -> list[str]:
     says("the hand's speed", rf"\| Hand speed \| at most {n} mm/s \| not checked \|",
          mm * g["grip_speed"])
     says("the reopening", rf"no new grip starts for {n} steps", g["reopen_steps"])
+    says("the time limit", rf"more than {n} s is a failure even if", RULES["limit_s"])
+    says("a test's crashes", r"A test that has crashed twice goes to you before it is started")
+    for x in (FASTER, NOT_FASTER):
+        if f'"{x}"' not in flat:
+            bad.append(f"the headline: the text does not have {x!r}")
     if CLAIM not in flat:
         bad.append("the claim: not section 1's words")
     if ("it does not stand" not in flat) != W3_STANDS:
@@ -347,10 +357,22 @@ class Ledger:
             t = json.loads(self.tip.read_text(encoding="utf-8"))
             if t["path"] != str(self.path.resolve()):
                 raise LedgerError(f"{self.tip} remembers another ledger, {t['path']}")
-            if len(lines) <= t["n"] or _line_sha(lines[t["n"]]) != t["sha"]:
-                raise LedgerError(f"{self.path}: put back to an earlier state (line {t['n'] + 1} "
-                                  f"is not the one {self.tip} remembers)")
+            # (`next`: the line being written when the machine went down, there or not)
+            if [len(lines) - 1, prev] not in (t["last"], t["next"]):
+                raise LedgerError(f"{self.path}: its last line is not the one {self.tip} remembers "
+                                  "(put back to an earlier state, or a line added by hand)")
         return out
+
+    def _remember(self, last: list, then: list | None) -> None:
+        if self.tip is None:
+            return
+        self.tip.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.tip.with_name(self.tip.name + ".tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(json.dumps({"path": str(self.path.resolve()), "last": last, "next": then}))
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, self.tip)
 
     def append(self, event: str, **fields) -> dict:
         """One more line, on disk before this returns."""
@@ -362,19 +384,17 @@ class Ledger:
             f.seek(0)
             lines = f.read()
             n, prev = len(self._parse(lines)), _line_sha(lines.splitlines()[-1]) if lines else ""
+            last, text = [n - 1, prev], ""
             new = [] if n else [("opened", {"rehearsal": self.rehearsal})]
             for name, more in [*new, (event, fields)]:
                 raw = json.dumps({"n": n, "prev": prev, "at": now_iso(), "event": name, **more})
-                f.write(raw + "\n")
+                text += raw + "\n"
                 n, prev = n + 1, _line_sha(raw)
+            self._remember(last, [n - 1, prev])
+            f.write(text)
             f.flush()
             os.fsync(f.fileno())
-            if self.tip is not None:
-                self.tip.parent.mkdir(parents=True, exist_ok=True)
-                tmp = self.tip.with_name(self.tip.name + ".tmp")
-                tmp.write_text(json.dumps({"path": str(self.path.resolve()), "n": n - 1,
-                                           "sha": prev}), encoding="utf-8")
-                os.replace(tmp, self.tip)
+            self._remember([n - 1, prev], None)
         return json.loads(raw)
 
 
@@ -399,6 +419,8 @@ class Facts:
         self.jobs: dict[str, list[dict]] = {}          # job: its attempts, {"start", "end"|None}
         self.verdicts: dict[str, list[dict]] = {}      # reading: its "reading" events
         self.decisions = [e for e in events if e["event"] == "decision"]
+        # section 5: the drawn sets, as the first training found them
+        self.sets_lock = next((e["sets_lock"] for e in events if e.get("sets_lock")), None)
         for e in events:
             if e["event"] == "start":
                 a = self.jobs.setdefault(e["job"], [])
@@ -427,6 +449,11 @@ class Facts:
         a = self.attempt(name)
         return [e for e in self.verdicts.get(name, []) if e["attempt"] == a]
 
+    def read_out(self, name: str) -> bool:
+        """The current attempt has its PASS or FAIL (or READ)."""
+        v = self.readings(name)
+        return bool(v) and v[-1]["verdict"] != INCOMPLETE
+
     def job(self, name: str, arm: str) -> str:
         return f"{folder(name, self.attempt(name), Path())}/{arm}"
 
@@ -441,19 +468,41 @@ class Facts:
         return {a["start"].get("commit") for arm in reading(name).arms
                 for a in self.jobs.get(self.job(name, arm), [])}
 
+    def crashed_twice(self, name: str) -> int | None:
+        """Section 8: the ledger line of the crash that sends the reading to the user, None if none
+        does. Arms that crash in one launch (a WSL restart) are one crash of the test."""
+        bad = [a for arm in reading(name).arms for a in self.jobs.get(self.job(name, arm), [])
+               if a["end"] is not None and a["end"]["outcome"] == "crashed"]
+        if len({a["start"].get("launch", a["start"]["n"]) for a in bad}) < 2:
+            return None
+        last = max(a["end"]["n"] for a in bad)
+        return None if self.decided(f"crash {name}", last) else last
+
+    def named_round2(self) -> dict | None:
+        """The user's decision that names round 2's change of the unload, with its configs."""
+        d = self.decided("unload_round2")
+        return d if d is not None and d["answer"] == "yes" else None
+
     def trained(self, run: str) -> dict | None:
         """The end event of `run`'s finished training."""
         a = self.last(run)
         return a["end"] if a and a["end"] and a["end"]["outcome"] == "finished" else None
 
     def hours(self, now: float | None = None) -> float:
-        """The process-hours used: week 1's charge, every ended job, every running one so far."""
+        """The process-hours used: week 1's charge, every ended job, every running one so far. The
+        rule-off reading decides nothing and is left out (section 12)."""
+        return RULES["charge"]["week1"] + self._hours(now, apart=False)
+
+    def hours_apart(self, now: float | None = None) -> float:
+        """The rule-off reading's own hours: reported, not counted."""
+        return self._hours(now, apart=True)
+
+    def _hours(self, now: float | None, apart: bool) -> float:
         now = time.time() if now is None else now
-        used = RULES["charge"]["week1"]
-        for a in (x for attempts in self.jobs.values() for x in attempts):
-            used += (float(a["end"]["hours"]) if a["end"] is not None
-                     else max(0.0, now - float(a["start"]["t"])) / 3600.0)
-        return used
+        return sum(float(a["end"]["hours"]) if a["end"] is not None
+                   else max(0.0, now - float(a["start"]["t"])) / 3600.0
+                   for job, attempts in self.jobs.items() for a in attempts
+                   if job.startswith("ruleoff_") is apart)
 
 
 # --- training ------------------------------------------------------------------------------------
@@ -519,8 +568,8 @@ def training_result(run_dir: Path, skill: str, seed: int, commit: str,
         bad.append(f"trained at {g.get('commit')}, dirty {g.get('dirty')}, not clean at {commit}")
     if meta.get("seed") != seed:
         bad.append(f"training seed {meta.get('seed')}, not {seed}")
-    if int(meta.get("total_timesteps") or 0) < RULES["steps"][skill]:
-        bad.append(f"{meta.get('total_timesteps')} steps, not {RULES['steps'][skill]}")
+    if (why := steps_problem(d, RULES["steps"][skill], int(meta.get("total_timesteps") or 0))):
+        bad.append(why)
     if meta.get("init_from"):
         bad.append("not from scratch")
     if stop is None:
@@ -530,6 +579,20 @@ def training_result(run_dir: Path, skill: str, seed: int, commit: str,
     if bad:
         return {"outcome": "invalid", "why": "; ".join(bad), **out}
     return {"outcome": "finished", "models": model_record(d), **out}
+
+
+def steps_problem(run_dir: Path, want: int, ran: int) -> str | None:
+    """Why a run is not the text's `want` steps: neither fewer nor more were asked for, and it ran
+    them (PPO always finishes its last rollout)."""
+    import yaml
+    try:
+        c = yaml.safe_load((run_dir / "config.yaml").read_text(encoding="utf-8"))
+        asked, rollout = c["total_timesteps"], c["n_envs"] * c["ppo"]["n_steps"]
+    except (OSError, KeyError, TypeError, yaml.YAMLError):
+        return "no config.yaml to say how long it was to train"
+    if asked != want or not want <= ran < want + rollout:
+        return f"asked for {asked} steps and ran {ran}, not {want}"
+    return None
 
 
 def model_record(run_dir: Path) -> dict:
@@ -576,8 +639,11 @@ def row_problem(rd: Reading, r: dict) -> str | None:
                                     and 0 < out["time_s"] <= RULES["limit_s"]
                                     and out["peak_force"] <= RULES["limit_n"]):
             return f"a successful {st} not within {RULES['limit_s']:g} s and {RULES['limit_n']:g} N"
-    if ok and not (_is_num(r.get("time_s")) and r["time_s"] > 0):
+    ran = [r[st] for st in rd.stages if isinstance(r.get(st), dict)]
+    if not _is_num(r.get("time_s")) or not all(_is_num(o.get("time_s")) for o in ran):
         return "no time"
+    if abs(r["time_s"] - sum(o["time_s"] + float(o.get("drive_s") or 0.0) for o in ran)) > 0.002:
+        return f"its time, {r['time_s']} s, is not its stages'"
     if "unload" in rd.stages and not isinstance(r.get("stats"), dict):
         return "no grip counts"
     return None
@@ -593,12 +659,24 @@ def set_file(rd: Reading, root: Path) -> Path:
     return Path(root) / "eval_sets" / "nv_{}_{}.json".format(*rd.set)
 
 
-def _set_episodes(rd: Reading, root: Path) -> tuple[list[str], str | None, list[dict]]:
+def sets_lock_problems(facts: Facts, root: Path) -> list[str]:
+    """Why the lock of the sets is not the one the first training found (section 5)."""
+    f = Path(root) / nv_sets.LOCK
+    if facts.sets_lock is None:
+        return ["the ledger does not say which sets were drawn when training started"]
+    if not f.is_file() or sha256(f) != facts.sets_lock:
+        return [f"{nv_sets.LOCK} is not the one the first training found: a set was replaced"]
+    return []
+
+
+def _set_episodes(rd: Reading, root: Path, facts: Facts
+                  ) -> tuple[list[str], str | None, list[dict]]:
     """(problems, the set file's sha256, its episodes' identities) for a reading on a set."""
     p = set_file(rd, root)
     if not p.is_file():
         return [f"no {p}"], None, []
-    bad = nv_sets.lock_problems(p, p.stem, Path(root) / nv_sets.LOCK)
+    bad = sets_lock_problems(facts, root) + nv_sets.lock_problems(p, p.stem,
+                                                                  Path(root) / nv_sets.LOCK)
     try:
         eps = nv_sets.load_set(p, *rd.set)["episodes"]
     except (ValueError, KeyError) as e:
@@ -714,6 +792,39 @@ def crash_notes(p: Path) -> list[dict]:
     return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines()] if p.exists() else []
 
 
+def arm_files(d: Path, arm: str) -> dict[str, str]:
+    """{name: sha256} of an arm's files: what the launcher writes into the ledger at the job's end,
+    and what must still be there when it is read."""
+    names = [f"{arm}{x}" for x in (".json", ".part.jsonl", ".crashes.jsonl")]
+    return {n: sha256(d / n) for n in names if (d / n).is_file()}
+
+
+def all_done(rd: Reading, rows: list[dict]) -> bool:
+    """Every episode of the arm is on disk, whether or not its file was finished."""
+    if rd.kind != "step5":
+        return len(rows) >= rd.n
+    return len(rows) >= RULES["bars"]["step5"]["tried"] or sum(
+        r.get("counted") is True for r in rows) >= rd.n
+
+
+def attempt_record(name: str, facts: Facts, results: Path) -> dict:
+    """What a test's current attempt left, for the ledger when a code fix replaces it (section 8):
+    {arm: the episodes on disk, how many failed, crash notes, the files' hashes}."""
+    d, out = folder(name, facts.attempt(name), results), {}
+    for arm in reading(name).arms:
+        part, rows = d / f"{arm}.part.jsonl", []
+        for x in part.read_text(encoding="utf-8").splitlines()[1:] if part.is_file() else ():
+            try:
+                rows.append(json.loads(x))
+            except ValueError:
+                break                                      # (a last line cut off)
+        out[arm] = {"episodes": len(rows), "all": all_done(reading(name), rows),
+                    "failures": sum(r.get("success") is not True for r in rows),
+                    "crash_notes": len(crash_notes(d / f"{arm}.crashes.jsonl")),
+                    "files": arm_files(d, arm)}
+    return out
+
+
 def part_problems(d: Path, arm: str, data: dict) -> list[str]:
     """The finished file must be what its part file holds, and a crashed episode raised twice."""
     try:
@@ -725,7 +836,7 @@ def part_problems(d: Path, arm: str, data: dict) -> list[str]:
     if lines != [data["header"], *data["rows"]]:
         return ["it is not what its part file holds"]
     return [f"episode {r.get('i')}: crashed, but not twice" for r in data["rows"]
-            if r.get("failure") == "crashed" and notes.count(r.get("i")) != 2]
+            if r.get("failure") == "crashed" and notes.count(r.get("i")) < 2]
 
 
 # --- a reading -----------------------------------------------------------------------------------
@@ -737,11 +848,12 @@ def read(name: str, facts: Facts, root: Path = ROOT, results: Path | None = None
     runs = root / "runs" if runs is None else Path(runs)
     attempt, commits = facts.attempt(name), facts.commits(name)
     d, bad, set_sha, episodes, rows, files = folder(name, attempt, results), [], None, [], {}, {}
+    used: list[dict] = []                                  # (each arm's models)
     commit = next(iter(commits)) if len(commits) == 1 else None
     if commit is None:
         bad.append(f"its arms were started at {len(commits)} commits, not one")
     if rd.set is not None:
-        more, set_sha, episodes = _set_episodes(rd, root)
+        more, set_sha, episodes = _set_episodes(rd, root, facts)
         bad += more
     known = {a + x for a in rd.arms for x in (".json", ".part.jsonl", ".crashes.jsonl", ".lock")}
     if d.is_dir():
@@ -760,10 +872,19 @@ def read(name: str, facts: Facts, root: Path = ROOT, results: Path | None = None
         why += shape
         if shape != ["not a header and rows"]:
             why += part_problems(d, arm, data)
+        end = (facts.last(facts.job(name, arm)) or {}).get("end") or {}
+        if end.get("outcome") != "done" or end.get("files") != arm_files(d, arm):
+            why.append("its files are not the ones its job left (the ledger)")
         bad += [f"{arm}: {w}" for w in why]
+        used.append(models)
         files[p.name] = sha256(p)
         if not why:
             rows[arm] = data["rows"]
+    for part in ("unload", "place"):                       # three seeds are three trainings
+        for k in ("model_sha256", "vecnormalize_sha256"):
+            got = [m[part][k] for m in used if part in m]
+            if len(set(got)) != len(got):
+                bad.append(f"two seeds have one {part} file ({k})")
     out = {"reading": name, "attempt": attempt, "commit": commit, "files": files}
     if bad:
         return {**out, "verdict": INCOMPLETE, "why": bad}
@@ -776,17 +897,19 @@ def judge(rd: Reading, rows: dict[str, list[dict]]) -> dict:
     fails = {a: sum(not r["success"] for r in counted(rd, rs)) for a, rs in rows.items()}
     if rd.kind == "rule_off":
         return {"verdict": READ, "why": [], "failures": fails}
-    b, why = RULES["bars"][rd.kind], []
+    b, why, turned = RULES["bars"][rd.kind], [], {}
     learned = [a for a in rd.arms if a != SCRIPT]
     for a in learned:
         if fails[a] > b["max"]:
             why.append(f"{a}: {fails[a]} failures of {b['n']}, at most {b['max']}")
         if "max_flipped" in b:
             k = sum(not r["success"] for r in rows[a] if r["group"] == FLIPPED)
+            turned[a] = f"{k} of {b['n_flipped']}"
             if k > b["max_flipped"]:
                 why.append(f"{a}: {k} failures of {b['n_flipped']} half-turned, at most "
                            f"{b['max_flipped']}")
-    out = {"verdict": FAIL if why else PASS, "why": why, "failures": fails}
+    out = {"verdict": FAIL if why else PASS, "why": why, "failures": fails,
+           **({"half_turned_failed": turned} if turned else {})}
     if rd.skill == "unload" and rd.kind != "step5":        # section 6: did it stall?
         lost = [r for a in learned for r in rows[a] if not r["success"]]
         held = sum(r["failure"] == "not_held" for r in lost)
@@ -863,6 +986,7 @@ class Next:
     result: dict | None = None
     owed: list[str] = field(default_factory=list)
     hours: float = 0.0
+    hours_apart: float = 0.0               # the rule-off reading's, not counted
 
 
 class _Halt(Exception):
@@ -871,11 +995,34 @@ class _Halt(Exception):
         self.next = nxt
 
 
-class State:
-    """Section 4's table, walked from its start over the ledger's facts."""
+def backed(facts: Facts, root: Path = ROOT, results: Path | None = None,
+           runs: Path | None = None) -> Callable[[dict], None]:
+    """What `State` asks about every verdict it builds on: LedgerError unless the files are still
+    there and give the same again."""
+    seen: dict[str, dict] = {}
 
-    def __init__(self, facts: Facts, now: float | None = None, w3_stands: bool = W3_STANDS) -> None:
+    def check(e: dict) -> None:
+        name = e["reading"]
+        if name not in seen:
+            seen[name] = json.loads(json.dumps(read(name, facts, root, results, runs)))
+        r = seen[name]
+        off = [k for k in ("verdict", "attempt", "failures", "files", "stalled", "win")
+               if r.get(k) != e.get(k)]
+        if off:
+            raise LedgerError(f"{name}: the ledger says {e['verdict']}, but its files read again "
+                              f"differ in {', '.join(off)} ({r['verdict']}: "
+                              f"{'; '.join(r['why'][:2]) or 'no reason'})")
+    return check
+
+
+class State:
+    """Section 4's table, walked from its start over the ledger's facts. `check` sees every verdict
+    before it counts (`backed`; None trusts the ledger, for made-up ones)."""
+
+    def __init__(self, facts: Facts, check: Callable[[dict], None] | None,
+                 now: float | None = None, w3_stands: bool = W3_STANDS) -> None:
         self.f, self.w3, self.used = facts, w3_stands, facts.hours(now)
+        self.check, self.apart = check, facts.hours_apart(now)
         self.passed: list[str] = []
         self.rounds = {sk: sum(run_name(sk, r, 0) in facts.jobs for r in (1, 2))
                        for sk in ("unload", "place")}
@@ -893,7 +1040,7 @@ class State:
             else:
                 k = _rounds(sum(self.rounds.values()))
                 n = self._missed(f"Missed, stopped early after {k}", stop.get("words", ""))
-        n.owed, n.hours = self._owed(), round(self.used, 3)
+        n.owed, n.hours, n.hours_apart = self._owed(), round(self.used, 3), round(self.apart, 3)
         return n
 
     # --- the pieces ------------------------------------------------------------------------------
@@ -939,7 +1086,8 @@ class State:
                    if a["end"]["outcome"] in ("crashed", "invalid")]
             if len(bad) >= 2 or bad and bad[-1]["outcome"] == "invalid":
                 self._user(f"crash {run}", f"{run}: ended {len(bad)} times without a run the text "
-                           f"can use ({bad[-1].get('why', 'a crash')})", bad[-1]["n"])
+                           f"can use ({bad[-1].get('why', 'a crash')}). It is never kept: yes "
+                           "reruns it from scratch, else stop", bad[-1]["n"])
         charge = len(todo) * st.charge / len(st.runs)
         if live and (not todo or self.used + charge > RULES["max_h"]):
             self._halt("wait", f"{', '.join(live)} still running")
@@ -953,6 +1101,8 @@ class State:
         """The reading's PASS or FAIL, or what is still to do for it."""
         got = self.f.readings(name)
         if got and got[-1]["verdict"] != INCOMPLETE:
+            if self.check is not None:
+                self.check(got[-1])
             if got[-1]["verdict"] == PASS:
                 self.passed.append(name)
             return got[-1]
@@ -964,10 +1114,14 @@ class State:
         if len(missed) >= 2:
             self._user(f"incomplete {name}", f"{name}: INCOMPLETE {len(missed)} times",
                        missed[-1]["n"])
+        todo = [a for a, x in arms.items() if x is None or x["end"]["outcome"] != "done"]
+        for n in step(st).readings if todo else ():        # (the step would start these too)
+            if not self.f.read_out(n) and (last := self.f.crashed_twice(n)) is not None:
+                self._user(f"crash {n}", f"{n}: crashed twice. Yes starts it again where it "
+                           "stopped; a code fix or stop are the other ways", last)
         if got:
             self._halt("start", f"{name} was INCOMPLETE, no round used: fix the inputs, finish it "
                        "if arms are missing, and read it again", steps=[st], readings=[name])
-        todo = [a for a, x in arms.items() if x is None or x["end"]["outcome"] != "done"]
         if todo:
             begun = any(self.f.last(self.f.job(n, a)) is not None
                         for n in step(st).readings for a in reading(n).arms)
@@ -1012,7 +1166,8 @@ class State:
                 break
             if r == 1 and not stalled and self._user(      # section 6 [D3]
                     "unload_round2", "the unload failed, but did not stall: a second round only "
-                    "with one change that you name")["answer"] != "yes":
+                    f"with one change that you name, committed as {' and '.join(NAMED_R2)}"
+                    )["answer"] != "yes":
                 break
         if u is None:
             raise _Halt(self._missed(f"Missed ({_rounds(self.rounds['unload'])} used)",
@@ -1030,7 +1185,7 @@ class State:
         if v["verdict"] != PASS:
             raise _Halt(self._missed("Missed: each skill passed alone, the chain did not",
                                      also=also, failures=v["failures"]))
-        said = "faster than the script" if v["win"] else "not shown to be faster"
+        said = FASTER if v["win"] else NOT_FASTER
         self._halt("done", said, result={
             "headline": CLAIM, "speed": said, "missed": False, "also": also,
             "rounds": dict(self.rounds), "passed": list(self.passed), "failures": v["failures"],
@@ -1045,6 +1200,99 @@ class State:
                     and not (off and off[-1]["verdict"] == READ):
                 out.append(f"unload_r{r}_ruleoff")
         return out
+
+
+def spreads(run_dir: Path) -> list[tuple[str, dict[str, float]]]:
+    """Section 10: [(checkpoint, {input: its running spread, mm})] for the x and y of the position
+    inputs, from the normalization saved beside each checkpoint."""
+    import pickle
+    import sys
+
+    import numpy as np
+    import yaml
+
+    from polypanda.environments.tasks import task_spec
+    d = Path(run_dir)
+    cls = task_spec(yaml.safe_load((d / "config.yaml").read_text())["task"]).env_cls
+    slices = sys.modules[cls.__module__].OBS_SLICES
+    names = [k for k in ("tcp", "target", "module") if k in slices]
+    files = sorted((d / "checkpoints").glob("model_vecnormalize_*_steps.pkl"),
+                   key=lambda p: int(p.name.split("_")[2]))
+    out = []
+    for p in [*files, d / "final_vecnormalize.pkl"]:
+        if p.exists():
+            with open(p, "rb") as f:
+                sd = 1000.0 * np.sqrt(pickle.load(f).obs_rms.var)
+            out.append((p.stem, {f"{k}_{ax}": round(float(sd[slices[k].start + j]), 1)
+                                 for k in names for j, ax in enumerate("xy")}))
+    return out
+
+
+def always_reported(facts: Facts, runs: Path) -> list[tuple[bool, str]]:
+    """Section 10's "always reported" items: (it is there, what it is and where)."""
+    read = {k: v[-1] for k, v in facts.verdicts.items() if v[-1]["verdict"] != INCOMPLETE}
+    judged = {k: v for k, v in read.items() if v["verdict"] != READ}
+    kinds = {k: reading(k) for k in judged}
+
+    def has(key: str, of: dict, arms=None) -> bool:
+        return bool(of) and all(key in v.get("reported", {}).get(a, {})
+                                for k, v in of.items() for a in arms or reading(k).arms)
+    ends = [a["end"] for x in facts.jobs.values() for a in x if a["end"] is not None]
+    crashes = [e["job"] for e in ends if e["outcome"] in ("crashed", "invalid")]
+    incomplete = sum(e["verdict"] == INCOMPLETE for v in facts.verdicts.values() for e in v)
+    fixes = [d for d in facts.decisions if d["about"].startswith("code_fix ")]
+    out = [(has("rate_95", judged), "every gate and check per seed, with exact intervals: "
+            + (", ".join(f"{k} {v['verdict']}" for k, v in judged.items()) or "none was read")),
+           (True, f"every change, crash and INCOMPLETE: {len(facts.decisions)} decisions "
+            f"({', '.join(d['about'] for d in facts.decisions) or 'none'}), {len(crashes)} crashes "
+            f"({', '.join(crashes) or 'none'}), {incomplete} INCOMPLETE")]
+    for d in fixes:
+        n = {a: f"{x['failures']} of {x['episodes']}" for a, x in d.get("earlier", {}).items()}
+        out.append((bool(n), f"the attempt a fix replaced, {d['about'].split()[1]}: failures {n}"))
+    grips = {k: v for k, v in judged.items() if "unload" in kinds[k].stages}
+    out.append((has("grips", grips), "grip requests, refusals, rejections, and first requests "
+                f"accepted: {', '.join(grips) or 'no reading with an unload'}"))
+    for r in (1, 2):
+        if f"gate_unload_r{r}" in judged:
+            k = f"ruleoff_unload_r{r}"
+            out.append((k in read, f"the unload with the rule switched off: {k}, failures "
+                        f"{read[k]['failures']}" if k in read else f"the unload with the rule "
+                        f"switched off: {k}, not run"))
+    out.append((True, f"the rule-off reading's hours, not counted: {facts.hours_apart():.2f}"))
+    chain = {k: v for k, v in judged.items() if kinds[k].kind == "chain"}
+    out.append((has("failure_kinds", chain), "failures by stage beside the script's: "
+                f"{', '.join(chain) or 'no chain was read'}"))
+    out.append((has("true_minus_believed_mm", grips), "true against believed offsets: "
+                f"{', '.join(grips) or 'no reading with an unload'}"))
+    forced = all(any(f"{st}_peak_force_n" in v["reported"][a] for st in ("unload", "place"))
+                 for v in judged.values() for a in v.get("reported", {}))
+    out.append((bool(judged) and forced, "force p90 and maximum: every reading above"))
+    turned = {k: v.get("half_turned_failed") for k, v in judged.items()
+              if kinds[k].kind == "place_corners"}
+    out.append((bool(turned) and all(turned.values()), "half-turned modules that failed: "
+                f"{turned or 'no corner gate was read'}"))
+    for run in sorted(j for j in facts.jobs if re.fullmatch(r"nv_\w+_seed\d", j)):
+        try:
+            s = spreads(Path(runs) / run)
+        except Exception as e:                             # (reported as missing, never fatal)
+            s, why = [], type(e).__name__
+        else:
+            why = "no checkpoint"
+        out.append((bool(s), f"the x/y inputs' spread at every checkpoint, {run}: " + (
+            f"{len(s)} checkpoints, last {s[-1][1]}" if s else why)))
+    return out
+
+
+def rehearsal_run_problem(spec: str | None) -> str | None:
+    """Why a rehearsal may not run `spec`: a new skill is tried on the text's episodes only."""
+    if not spec or spec == SCRIPT:
+        return None
+    d = Path(spec.removeprefix("run:").partition("@")[0]).expanduser()
+    c = d / "config.yaml"
+    text = c.read_text(encoding="utf-8") if c.is_file() else ""
+    if d.name.startswith("nv_") or d.resolve().name.startswith("nv_") or "configs/nv_" in text:
+        return f"{spec}: a rehearsal never runs a new skill's own training"
+    return None
 
 
 def _rounds(k: int) -> str:

@@ -329,7 +329,7 @@ def test_a_second_incomplete_goes_to_the_user_and_uses_no_round(w):
         w.log("decision", about=f"incomplete {name}", answer="yes", words="read again")
         assert w.state().readings == [name]
     w.verdict(name, PASS)
-    assert at(w, "start", "unload_r1_seeds12") and ng.State(w.facts).rounds["unload"] == 1
+    assert at(w, "start", "unload_r1_seeds12") and ng.State(w.facts, None).rounds["unload"] == 1
 
 
 def test_a_code_fix_reruns_every_arm_elsewhere(w):
@@ -345,8 +345,8 @@ def test_a_code_fix_reruns_every_arm_elsewhere(w):
 
 
 # --- section 10 ----------------------------------------------------------------------------------
-@pytest.mark.parametrize("win, said", [(True, "faster than the script"),
-                                       (False, "not shown to be faster")])
+@pytest.mark.parametrize("win, said", [(True, ng.FASTER),
+                                       (False, ng.NOT_FASTER)])
 def test_the_chain_passes(w, win, said):
     place(unload(w))
     w.verdict("chain_u1_p1", PASS, win=win)
@@ -372,7 +372,7 @@ def test_v42s_place_is_named(w, verdict):
 
 
 def test_section_10s_words_are_the_texts():
-    for x in ("faster than the script", "not shown to be faster",
+    for x in (ng.FASTER, ng.NOT_FASTER,
               "Missed: each skill passed alone, the chain did not",
               "Missed: the learned unload passed, the place did not", ng.V42_NOTE, *ng.ALWAYS_SAID,
               "missed, out of time", "missed, stopped early after N rounds"):

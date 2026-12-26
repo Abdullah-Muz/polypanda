@@ -72,10 +72,12 @@ def write_sets(root: Path, which=None) -> None:
 
 # --- result files ----------------------------------------------------------------------------
 def good_row(rd, d: dict, time_s: float = 12.0) -> dict:
-    r = {**d, "success": True, "failure": None, "stage": None, "time_s": time_s,
+    """A success of `time_s` in all: 4 s a stage, the last one the rest."""
+    r = {**d, "success": True, "failure": None, "stage": None, "time_s": round(time_s, 3),
          "true_mm": [0.5, 0.0, -1.0], "belief_mm": [0.0, 0.0, -1.2]}
     for st in rd.stages:
-        r[st] = {"success": True, "failure": None, "time_s": 5.0, "peak_force": 9.0}
+        r[st] = {"success": True, "failure": None, "time_s": 4.0, "peak_force": 9.0}
+    r[rd.stages[-1]]["time_s"] = round(time_s - 4.0 * (len(rd.stages) - 1), 3)
     if "unload" in rd.stages:
         r |= {"stats": {"grip_requests": 1, "first_request_accepted": 1}, "grips": []}
     return r
@@ -87,13 +89,15 @@ def fail(r: dict, stage: str = "place", kind: str = "not_seated") -> dict:
     r[stage] |= {"success": False, "failure": kind}
     for later in ("unload", "present", "place")[("unload", "present", "place").index(stage) + 1:]:
         r.pop(later, None)
+    r["time_s"] = round(sum(r[st]["time_s"] for st in ("unload", "present", "place") if st in r), 3)
     return r
 
 
 class World:
     """A made-up checkout after some of the readings."""
 
-    def __init__(self, root: Path, sets=()) -> None:
+    def __init__(self, root: Path, sets=(), commit: str = COMMIT) -> None:
+        self.commit = commit                               # (every job's and file's)
         self.root, self.results, self.runs = root, root / ng.RESULTS, root / "runs"
         if sets:
             write_sets(root, sets)
@@ -109,15 +113,17 @@ class World:
         return ng.Facts(self.events)
 
     def state(self, now: float = 0.0, **kw):
-        return ng.State(self.facts, now=now, **kw).next()
+        """What section 4 has come to, the made-up verdicts trusted."""
+        return ng.State(self.facts, None, now=now, **kw).next()
 
-    def start(self, job: str, commit: str = COMMIT, t: float = 0.0) -> None:
-        self.log("start", job=job, step="?", commit=commit, t=t, pid=1)
+    def start(self, job: str, commit: str | None = None, t: float = 0.0) -> None:
+        self.log("start", job=job, step="?", commit=commit or self.commit, t=t, pid=1)
 
     def end(self, job: str, outcome: str, hours: float = 1.0, **kw) -> None:
         self.log("end", job=job, outcome=outcome, hours=hours, **kw)
 
-    def job(self, job: str, outcome: str, hours: float = 1.0, commit: str = COMMIT, **kw) -> None:
+    def job(self, job: str, outcome: str, hours: float = 1.0, commit: str | None = None,
+            **kw) -> None:
         self.start(job, commit)
         self.end(job, outcome, hours, **kw)
 
@@ -128,6 +134,8 @@ class World:
         for f in ("final_model.zip", "final_vecnormalize.pkl", "env_config.yaml"):
             (d / f).write_text(f"{run} {f}")
         more = {"models": ng.model_record(d)} if outcome == "finished" else {}
+        if self.facts.sets_lock is None and (f := self.root / SETS_MOD.LOCK).exists():
+            self.log("launch", step="?", jobs=[run], sets_lock=ng.sha256(f))
         self.job(run, outcome, hours, **more)
 
     def verdict(self, name: str, verdict: str, **kw) -> None:
@@ -168,7 +176,7 @@ class World:
                 "models": {k: ng.model_record(self.runs / r) for k, r in rd.runs(arm).items()},
                 "grip_rule": None if rd.kind == "rule_off" or "unload" not in rd.stages
                 else dict(ng.GRIP_RULE),
-                "judge": "render" if "present" in rd.stages else None, "git": COMMIT,
+                "judge": "render" if "present" in rd.stages else None, "git": self.commit,
                 "changed_code": [], "rehearsal": False, "stand_in": False, **over}
 
     def folder(self, name: str) -> Path:
@@ -187,19 +195,27 @@ class World:
         if crashes:
             (d / f"{arm}.crashes.jsonl").write_text(
                 "".join(json.dumps({"i": i, "error": "x"}) + "\n" for i in crashes))
+        self.note(name, arm)
+        return d / f"{arm}.json"
+
+    def note(self, name: str, arm: str) -> None:
+        """The files as they are now are what the arm's job left, by the ledger."""
         job = self.facts.job(name, arm)
         if self.facts.last(job) is None:
             self.job(job, "done", 0.1)
-        return d / f"{arm}.json"
+        self.facts.last(job)["end"]["files"] = ng.arm_files(self.folder(name), arm)
+
+    def edit(self, name: str, arm: str, change, noted: bool = True) -> None:
+        """Change a finished arm's file and its part file alike; `noted`: the ledger's hashes too,
+        so that only the change itself can be seen."""
+        f = self.folder(name) / f"{arm}.json"
+        d = json.loads(f.read_text())
+        change(d)
+        f.write_text(json.dumps(d))
+        f.with_name(f"{arm}.part.jsonl").write_text(
+            "".join(json.dumps(x) + "\n" for x in (d["header"], *d["rows"])))
+        if noted:
+            self.note(name, arm)
 
     def read(self, name: str) -> dict:
         return ng.read(name, self.facts, root=self.root)
-
-
-def edit(path: Path, change) -> None:
-    """Change a finished arm's file and its part file alike: only the change itself can be seen."""
-    d = json.loads(path.read_text())
-    change(d)
-    path.write_text(json.dumps(d))
-    path.with_name(path.name.replace(".json", ".part.jsonl")).write_text(
-        "".join(json.dumps(x) + "\n" for x in (d["header"], *d["rows"])))
