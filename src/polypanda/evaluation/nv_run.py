@@ -46,6 +46,10 @@ PLACE_KEYS = (*vc.PLACE_KEYS, "peak_arm_force")
 STEP5_TAG = 732                            # step 5's place draws: a stream of their own
 
 
+class _Again(Exception):
+    """An episode that has already raised twice: not tried a third time."""
+
+
 class EpisodeCrash(RuntimeError):
     """An episode raised; it is noted, and the same command tries it again."""
 
@@ -316,19 +320,25 @@ def read_part(path: Path, header: dict) -> list[dict]:
     return lines[1:]
 
 
+def raised(path: Path, i: int) -> int:
+    """How often episode i has raised."""
+    return sum(x["i"] == i for x in ng.crash_notes(path))
+
+
 def note_crash(path: Path, i: int, e: Exception) -> int:
     """How often episode i has raised, this time included."""
     with open(path, "a", encoding="utf-8") as f:
         f.write(json.dumps({"i": i, "error": f"{type(e).__name__}: {e}"}) + "\n")
         f.flush()
         os.fsync(f.fileno())
-    return sum(x["i"] == i for x in ng.crash_notes(path))
+    return raised(path, i)
 
 
 def run_arm(rd: ng.Reading, arm: str, todo: list[dict], header: dict, out_dir: Path, make_rig,
-            log=print) -> list[dict]:
+            log=print, outcomes: bool = False) -> list[dict]:
     """The arm's rows, continuing its part file if there is one, and `<arm>.json` when all are
-    done. EpisodeCrash: an episode raised for the first time."""
+    done. EpisodeCrash: an episode raised for the first time. `log` gets the progress only, unless
+    a rehearsal asks for the `outcomes`: a real test's are first seen when it is read."""
     header = json.loads(json.dumps(header))
     out_dir.mkdir(parents=True, exist_ok=True)
     with open(out_dir / f"{arm}.lock", "w") as lock:
@@ -345,7 +355,7 @@ def run_arm(rd: ng.Reading, arm: str, todo: list[dict], header: dict, out_dir: P
             write_once(part, json.dumps(header) + "\n")
         if not finished(rd, rows, todo, header["n"]):
             _run(rd, arm, todo, rows, header["n"], part, out_dir / f"{arm}.crashes.jsonl",
-                 make_rig, log)
+                 make_rig, log, outcomes)
         text = json.dumps({"header": header, "rows": rows}, indent=1)
         if done.exists():
             if done.read_text(encoding="utf-8") != text:
@@ -357,17 +367,19 @@ def run_arm(rd: ng.Reading, arm: str, todo: list[dict], header: dict, out_dir: P
     return rows
 
 
-def _run(rd, arm, todo, rows, n, part, notes, make_rig, log) -> None:
+def _run(rd, arm, todo, rows, n, part, notes, make_rig, log, outcomes) -> None:
     rig, t0 = make_rig(), time.time()
     try:
         with open(part, "a", encoding="utf-8") as f:
             while not finished(rd, rows, todo, n):
                 d, bad = todo[len(rows)], False
                 try:                                       # (a NaN in a row raises here too)
+                    if raised(notes, d["i"]) >= CRASHES:   # (killed before its row was written)
+                        raise _Again
                     r = episode(rd, rig, d, sum(bool(x.get("counted")) for x in rows))
                     line = json.dumps(r, default=float, allow_nan=False)
                 except Exception as e:
-                    if note_crash(notes, d["i"], e) < CRASHES:
+                    if not isinstance(e, _Again) and note_crash(notes, d["i"], e) < CRASHES:
                         raise EpisodeCrash(f"episode {d['i']}: {type(e).__name__}: {e}") from e
                     r, bad = crashed(rd, d), True
                     line = json.dumps(r)
@@ -375,8 +387,9 @@ def _run(rd, arm, todo, rows, n, part, notes, make_rig, log) -> None:
                 f.flush()
                 os.fsync(f.fileno())
                 rows.append(json.loads(line))
-                log(f"{arm} {r['i']} {'ok' if r['success'] else r['stage']} {r['failure'] or ''} "
-                    f"{time.time() - t0:.0f}s")
+                told = f"{'ok' if r['success'] else r['stage']} {r['failure'] or ''}"
+                log(f"{arm}: {len(rows)} episodes, {time.time() - t0:.0f}s"
+                    + (f", {r['i']} {told}" if outcomes else ""))
                 if bad:                                    # a fresh env for the episodes after it
                     rig.close()
                     rig = make_rig()

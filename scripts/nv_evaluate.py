@@ -10,8 +10,9 @@ reading the ledger does not know. The same command continues an interrupted one.
   python scripts/nv_evaluate.py step5_r1 --arm seed0 --rehearsal --seed0 990000 --n 4 --count 3 \\
       --unload script --place script --out-dir <...>
 
-A rehearsal reads only a rehearsal set, or seeds in 990000-999999; anything may stand in for the
-learned skills (`--unload`, `--place`); the reader never gives it a verdict.
+A rehearsal reads only a rehearsal set, or seeds in 990000-999999; an older run or the script stands
+in for the learned skills (`--unload`, `--place`), never a new one's own run; the reader never gives
+it a verdict. A real run prints its progress only: its results are first seen when it is read.
 
 Exit: 0 done, 2 refused, 3 an episode raised (run it again: it tries that episode once more)."""
 
@@ -76,6 +77,8 @@ def rehearsal_problems(rd: ng.Reading, a) -> list[str]:
             bad.append(f"this reading runs seeds: --seed0, all in {lo}-{hi}, no --set")
     want = {"unload": "unload" in rd.stages, "place": "place" in rd.stages}
     for part, needed in want.items():
+        if (why := ng.rehearsal_run_problem(getattr(a, part))) is not None:
+            bad.append(why)
         if (getattr(a, part) is not None) != (needed and a.arm != ng.SCRIPT):
             bad.append(f"--{part}: " + ("name what stands in for it" if needed
                                         else "this arm has none"))
@@ -176,16 +179,17 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = ng.folder(rd.name, attempt, results.expanduser().resolve())
     try:
         rows = nv_run.run_arm(rd, a.arm, todo, header, out_dir, rig,
-                              log=lambda s: print(s, flush=True))
+                              log=lambda s: print(s, flush=True), outcomes=a.rehearsal)
     except ValueError as e:
         print(f"REFUSE: {e}")
         return 2
     except nv_run.EpisodeCrash as e:
         print(f"CRASHED: {e}\nNothing is lost; the same command tries that episode once more")
         return 3
-    print(f"{sum(not r['success'] for r in ng.counted(rd, rows))} failures of "
-          f"{len(ng.counted(rd, rows))}{' (REHEARSAL)' if a.rehearsal else ''} -> "
-          f"{out_dir / a.arm}.json")
+    if a.rehearsal:
+        k = ng.counted(rd, rows)
+        print(f"{sum(not r['success'] for r in k)} failures of {len(k)} (REHEARSAL)")
+    print(f"done: {len(rows)} episodes -> {out_dir / a.arm}.json")
     return 0
 
 
