@@ -23,9 +23,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+import subprocess
+import sys
 from pathlib import Path
 
-from polypanda.evaluation import nv_seeds
+from polypanda.evaluation import nv_seeds, v44_sets
 
 ROOT = Path(__file__).resolve().parents[3]
 PREREG = "docs/nv_preregistration.md"          # the approved text, read at HEAD
@@ -43,7 +46,7 @@ EPISODE_KEYS = {"unload": {"i", "unload", "present_seed"},
                 "chain": {"i", "unload", "present_seed", "place"}}
 
 
-# --- names, seeds, files ---------------------------------------------------------------------------
+# --- names, seeds, files ----------------------------------------------------------
 def set_name(kind: str, copy: str) -> str:
     if copy not in COPIES.get(kind, ()):
         raise ValueError(f"no set {kind!r} {copy!r}")
@@ -79,7 +82,7 @@ def group_of(kind: str, i: int, n: int) -> str:
     return "corner" if i < n - n_flipped(n) else "flipped_bin"
 
 
-# --- reading one -----------------------------------------------------------------------------------
+# --- reading one ----------------------------------------------------------
 def set_problems(data: dict, kind: str, copy: str, rehearsal: bool = False) -> list[str]:
     """Why `data` is not the set (kind, copy), or not a rehearsal of it (empty: it is)."""
     name, bad = set_name(kind, copy), []
@@ -135,3 +138,169 @@ def lock_problems(path: str | Path, name: str, lock: str | Path = ROOT / LOCK) -
     if want is None:
         return [f"{name}: not in {lock}"]
     return [] if sha256_file(path) == want else [f"{path}: its sha256 is not {name}'s in {lock}"]
+
+
+# --- the approved text -------------------------------------------------------------------------
+TABLE = {"Unload gate": "unload", "Place, normal": "place_normal",
+         "Place, corners and bin": "place_corners", "Chain": "chain"}
+ROW = re.compile(r"^\|\s*(?P<what>[^|]+?)\s*\|\s*(?P<n>[\d,]+)\s*\|[^|]*\|\s*(?P<first>\d{8})"
+                 r"(?:\s*[-–]\s*(?P<last>\d{3}))?\s*\|", re.M)
+
+
+def text_problems(text: str) -> list[str]:
+    """Why `text` is not the approved pre-registration these sets belong to (empty: it is): a
+    DRAFT mark, no approval line first (v44_sets.prereg_problems), or a table of the sets
+    (section 8) that gives another size or seed."""
+    bad = v44_sets.prereg_problems(text)
+    if re.search(r"\bthis is a draft\b", text, re.I):
+        bad.append("it still says that it is a draft")
+    rows = {TABLE[m["what"]]: m for m in ROW.finditer(text) if m["what"] in TABLE}
+    for kind, copies in COPIES.items():
+        m, seeds = rows.get(kind), [set_seed(kind, c) for c in copies]
+        if m is None:
+            bad.append(f"no row for {kind} in its table of the sets")
+            continue
+        first = int(m["first"])
+        last = first if m["last"] is None else first - first % 1000 + int(m["last"])
+        got = (int(m["n"].replace(",", "")), list(range(first, last + 1)))
+        if got != (SIZES[kind], seeds):
+            bad.append(f"{kind}: the text has {got[0]} episodes on seeds {got[1]}, the code "
+                       f"{SIZES[kind]} on {seeds}")
+    return bad
+
+
+def text_at_head(root: Path = ROOT) -> str:
+    """The pre-registration at HEAD, "" if there is none."""
+    r = subprocess.run(["git", "-C", str(root), "show", f"HEAD:{PREREG}"], capture_output=True,
+                       text=True, encoding="utf-8")
+    return r.stdout if r.returncode == 0 else ""
+
+
+# --- the draws ---------------------------------------------------------------------------------
+NOISE = {"unload": ("noise", "noise_present"), "place_normal": ("noise",),
+         "place_corners": ("noise",), "chain": ("noise_unload", "noise_present", "noise_place")}
+
+
+def collisions() -> list[str]:
+    """Noise seeds and derived hand-off seeds that two of these sets, or one of them and one of
+    v4.4's, share (empty: none). Known from the set seeds alone, before any draw."""
+    seen = {x: s for x, s in v44_sets.set_noise_seeds()} | v44_sets.handoff_seeds()
+    out = []
+    for kind, copy in all_sets():
+        name, seed = set_name(kind, copy), set_seed(kind, copy)
+        new = [(x, f"{name}/{s}") for s in NOISE[kind]
+               for x in v44_sets.noise_seeds(seed, f"{name}/{s}", SIZES[kind])]
+        if kind.startswith("place"):
+            new.append((handoff_seed(kind, copy, seed), f"{name}/handoffs"))
+        for x, stream in new:
+            if x in seen:
+                out.append(f"{stream} and {seen[x]}: the same seed {x}")
+            seen[x] = stream
+    return out
+
+
+def handoff_seed(kind: str, copy: str, seed: int) -> int:
+    """The --seed scripts/make_cell_place_handoffs.py makes a place set's hand-offs with."""
+    return v44_sets.derived_seed(seed, f"{set_name(kind, copy)}/handoffs")
+
+
+def camera_errors_mm() -> list[list[float]]:
+    """[pads, height] mm, true minus believed, of v4.2's 600 scripted training hand-offs."""
+    from polypanda.environments.cell_place import load_handoffs
+    return _window().errors_from_pool(load_handoffs(ROOT / ERRORS_POOL))
+
+
+def _window():
+    """probes/window_place_check.py, whose told places and errors the corner sets take over."""
+    if str(ROOT / "probes") not in sys.path:
+        sys.path.insert(0, str(ROOT / "probes"))
+    import window_place_check
+    return window_place_check
+
+
+def enough_handoffs(kind: str, n: int, handoffs: list[dict]) -> bool:
+    if kind == "place_normal":
+        return len(handoffs) >= n
+    from polypanda.environments.cell_place import flipped_handoff
+    m = n_flipped(n)
+    return len(handoffs) >= n - m and sum(map(flipped_handoff, handoffs)) >= m
+
+
+def draw_episodes(kind: str, copy: str, seed: int, n: int,
+                  handoffs: list[dict] | None = None) -> list[dict]:
+    """The n episodes of the set (kind, copy) under `seed`; a place set's `handoffs` are its own
+    scripted ones (`handoff_seed`), in order."""
+    name = set_name(kind, copy)
+
+    def noise(stream):
+        return v44_sets.noise_seeds(seed, f"{name}/{stream}", n)
+    if kind in ("unload", "chain"):
+        U = _unload_episodes(seed, f"{name}/{'episodes' if kind == 'unload' else 'unload'}", n)
+        nu = noise("noise" if kind == "unload" else "noise_unload")
+        eps = [{"i": i, "unload": {**U[i], "noise_seed": nu[i]}, "present_seed": s}
+               for i, s in enumerate(noise("noise_present"))]
+        if kind == "chain":
+            P, npl = _place_targets(seed, f"{name}/place", [None] * n), noise("noise_place")
+            for i, e in enumerate(eps):
+                e["place"] = {**P[i], "noise_seed": npl[i]}
+        return eps
+    if handoffs is None or not enough_handoffs(kind, n, handoffs):
+        raise ValueError(f"{name}: too few scripted hand-offs for {n} episodes")
+    groups = [group_of(kind, i, n) for i in range(n)]
+    P = _place_targets(seed, f"{name}/episodes",
+                       [("fail_bin", None) if g == "flipped_bin" else None for g in groups])
+    from polypanda.environments.cell_place import flipped_handoff
+    turned = iter([h for h in handoffs if flipped_handoff(h)])
+    errors = camera_errors_mm() if kind == "place_corners" else None
+    eps, first_flipped = [], n - n_flipped(n)
+    for i, ns in enumerate(noise("noise")):
+        e = {"i": i, "group": groups[i]}
+        h = next(turned) if groups[i] == "flipped_bin" else handoffs[i]
+        if kind == "place_corners":
+            k = i - first_flipped if groups[i] == "flipped_bin" else i
+            pick = v44_sets.episode_rng(seed, f"{name}/errors", i).integers(len(errors))
+            e |= {"told_mm": list(CORNERS_MM[k % len(CORNERS_MM)]),
+                  "error_mm": list(errors[int(pick)])}
+            h = _window().told_handoff(h, e["told_mm"], e["error_mm"])
+        eps.append({**e, "place": {**P[i], "handoff": h, "noise_seed": ns}})
+    return eps
+
+
+def _unload_episodes(seed: int, stream: str, n: int) -> list[dict]:
+    from polypanda.environments.cell_unload import CellUnloadEnv
+    env = CellUnloadEnv(v44_sets.unload_config(False))
+    try:
+        return v44_sets.draw_unload_episodes(env, seed, stream, n)
+    finally:
+        env.close()
+
+
+def _place_targets(seed: int, stream: str, where: list) -> list[dict]:
+    """A place episode without its hand-off for each entry of `where`: a (target, pocket), or
+    None for the 13 targets in turn."""
+    from polypanda.environments.cell_place import CellPlaceEnv
+    env = CellPlaceEnv(v44_sets.place_config(False))
+    env.pool = [{"i": None}]                      # (the env's own hand-off draw is discarded)
+    out, turn = [], v44_sets.PLACE_TARGETS
+    try:
+        for i, w in enumerate(where):
+            ep = env.draw_episode(v44_sets.episode_rng(seed, stream, i),
+                                  *(turn[i % len(turn)] if w is None else w))
+            ep.pop("handoff")
+            out.append(ep)
+    finally:
+        env.close()
+    return out
+
+
+def make_set(kind: str, copy: str, episodes: list[dict], seed: int, rehearsal: bool, git: str,
+             script_sha256: str) -> dict:
+    """The set file's content, checked as `load_set` checks it."""
+    data = {"name": set_name(kind, copy), "kind": kind, "copy": copy, "set_seed": seed,
+            "n": len(episodes), "rehearsal": bool(rehearsal), "git": git,
+            "script_sha256": script_sha256, "episodes": episodes}
+    data = json.loads(json.dumps(data))
+    bad = set_problems(data, kind, copy, rehearsal)
+    if bad:
+        raise ValueError("; ".join(bad))
+    return data
