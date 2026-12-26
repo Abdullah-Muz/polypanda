@@ -88,7 +88,7 @@ All limits use what the cell believes.
 - **Step 5's hand-offs:** unload seed *s* on training-stream episodes, in order, until 200 are presented. Only the place's failures count.
 - **The new place:** 1M steps from scratch on v4.2's recipe, with v4.4's bin fix and new hand-offs **[A]**. The 600 hand-offs **[J]**: 300 scripted ones, moved to told heights of −2.7 to +0.5 mm and pads of ±1.5 mm with W3's errors, and 300 rolled out from the locked unload (100 a seed), which bring in twist.
 - **The continue check only saves compute.** It judges one seed, not the recipe. The place's check uses hand-offs from its training pool in fresh episodes.
-- **W3 did not stand, so step 5 always goes to step 6.** v4.2's place is not tried again, and no sets are drawn for it (20261302 and 20261305 stay unused).
+- **W3 did not stand, so step 5 always goes to step 6.** v4.2's place is not tried again (the rows about it in sections 4, 9 and 10 no longer apply), and no sets are drawn for it (20261302 and 20261305 stay unused).
 
 ## 5. Gates and final tests [A]
 
@@ -122,7 +122,7 @@ Final checkpoint, deterministic, once per seed, on sets drawn before any trainin
 
 - **At most two rounds per skill [A].** v4.2's place is not a round.
 - **The chain test runs once.** A miss brings no retraining.
-- **A near miss is a miss.** No bar is relaxed, no used set reused.
+- **A near miss is a miss.** No bar is relaxed, and no used set is reused (except to finish a crashed test, section 8).
 - **Round 2 keeps round 1's configs and adds the one change named here.** If it does better, we do not claim that the change was the reason.
 
 | Skill | Round 1 failed because | Round 2's one change |
@@ -148,7 +148,7 @@ After a skill's last round, work stops. The fallback is the scripted centring ne
 
 - **Training crash** (a WSL restart included): rerun from scratch with the same seed and config. Never resumed. A second crash of the same run goes to you.
 - **Test crash:** rerun the same command at the same commit. Recorded episodes stand and only the missing ones run. An episode whose own code raises twice counts as a failure.
-- **A test needs a code fix:** you decide. This is only for a test that could not finish because it crashed, never for one whose arms all finished. If you approve it, every arm of that test reruns from the start on the same set. The earlier attempt's counts go into the ledger with your decision and are reported.
+- **A test needs a code fix:** you decide. This is only for a test that could not finish because it crashed, never for one whose arms all finished. A test you stop by hand is not a crash. If you approve it, every arm of that test reruns from the start on the same set. The earlier attempt's counts go into the ledger with your decision and are reported.
 - **A test that has crashed twice** goes to you before it is started again.
 - **INCOMPLETE** (missing or wrong inputs): no verdict, no round used. Fix the inputs and read again. A second INCOMPLETE goes to you.
 - **Nothing is rerun because of its result,** and every crash is logged.
