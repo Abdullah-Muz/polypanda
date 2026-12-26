@@ -250,13 +250,19 @@ def test_a_round_trains_on_one_config_and_a_test_stays_at_its_commit(p, capsys):
     assert any("not as at" in x for x in L.config_problems("nv_unload_r1_seed1", p, facts))
 
 
-def pool(p, w: World, u: int = 1, **over) -> None:
-    """The hand-off builder's file for the unload of round `u`, committed and approved."""
+def pool(p, w: World, u: int = 1, noted: bool = True, **over) -> None:
+    """The hand-off builder's file for the unload of round `u`, committed and approved; `noted`: the
+    ledger has its job and its hash."""
     f = p.root / L.POOL_FILE
     f.parent.mkdir(parents=True, exist_ok=True)
     sha = [w.facts.trained(f"nv_unload_r{u}_seed{s}")["models"]["model_sha256"] for s in ng.SEEDS]
     f.write_text(json.dumps({"rehearsal": False, "round": u, "handoffs": [], "rollouts": {
         f"seed{s}": {"final_model.zip": x} for s, x in enumerate(sha)}, **over}))
+    if noted:
+        p.ledger.append("start", job="place_pool", step="place_pool", kind="pool", commit="c",
+                        t=0.0, pid=1, born="", boot="")
+        p.ledger.append("end", job="place_pool", outcome="done", hours=0.0,
+                        files={f.name: ng.sha256(f)})
     regit(p)
 
 
@@ -288,7 +294,7 @@ def test_a_new_place_trains_only_on_the_locked_unloads_hand_offs(p, capsys):
     w.job("place_pool", "done")
     _known(p, w)
     assert L.start("place_r1_seed0", p, True) == 2         # no file
-    assert "not the hand-off builder's" in capsys.readouterr().out
+    assert "not the file its builder left" in capsys.readouterr().out
     pool(p, w, 2)
     assert L.start("place_r1_seed0", p, True) == 0
     for wrong in ({"round": 1}, {"rehearsal": True},

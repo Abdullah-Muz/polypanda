@@ -527,7 +527,7 @@ def cli(tmp_path, monkeypatch):
     monkeypatch.setattr(mod, "ROOT", tmp_path)
     monkeypatch.setattr(mod.ng, "tip_path", lambda: tmp_path / "tip.json")
     monkeypatch.setattr(mod.ng, "code_state", lambda r: {"commit": COMMIT, "changed_code": []})
-    monkeypatch.setattr(mod, "text_problems", lambda root: [])     # (tests/test_nv_review.py's)
+    monkeypatch.setattr(mod, "text_problems", lambda *a: [])     # (tests/test_nv_review.py's)
     return mod
 
 

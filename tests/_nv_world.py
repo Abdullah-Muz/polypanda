@@ -101,7 +101,7 @@ class World:
         self.root, self.results, self.runs = root, root / ng.RESULTS, root / "runs"
         if sets:
             write_sets(root, sets)
-        self.events: list[dict] = []
+        self.events: list[dict] = [{"n": 0, "event": "opened", "rehearsal": False}]
 
     # the ledger, in memory
     def log(self, event: str, **kw) -> dict:
@@ -117,7 +117,13 @@ class World:
         return ng.State(self.facts, None, now=now, **kw).next()
 
     def start(self, job: str, commit: str | None = None, t: float = 0.0) -> None:
-        self.log("start", job=job, step="?", commit=commit or self.commit, t=t, pid=1)
+        """A launch and its one job; the first training notes the sets' lock."""
+        f = self.root / SETS_MOD.LOCK
+        lock = {"sets_lock": ng.sha256(f)} if job.startswith("nv_") and f.exists() \
+            and self.facts.sets_lock is None else {}
+        e = self.log("launch", step="?", jobs=[job], prereg=self.commit, **lock)
+        self.log("start", job=job, step="?", commit=commit or self.commit, t=t, pid=1,
+                 launch=e["n"])
 
     def end(self, job: str, outcome: str, hours: float = 1.0, **kw) -> None:
         self.log("end", job=job, outcome=outcome, hours=hours, **kw)
@@ -134,8 +140,6 @@ class World:
         for f in ("final_model.zip", "final_vecnormalize.pkl", "env_config.yaml"):
             (d / f).write_text(f"{run} {f}")
         more = {"models": ng.model_record(d)} if outcome == "finished" else {}
-        if self.facts.sets_lock is None and (f := self.root / SETS_MOD.LOCK).exists():
-            self.log("launch", step="?", jobs=[run], sets_lock=ng.sha256(f))
         self.job(run, outcome, hours, **more)
 
     def verdict(self, name: str, verdict: str, **kw) -> None:

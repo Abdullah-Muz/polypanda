@@ -173,7 +173,8 @@ def test_a_real_reading_needs_the_text_the_commit_and_the_ledger(tmp_path):
     ok, good = {"commit": COMMIT, "changed_code": []}, approved()
 
     def why(commit=COMMIT, state=ok, text=good):
-        return E.real_problems(rd, "seed0", commit, state, ng.Facts(led.events()), text)
+        return E.real_problems(rd, "seed0", commit, state, ng.Facts(led.events()), text,
+                               tmp_path)
     assert any("nv_launch.py starts it" in x for x in why())
     led.append("start", job="continue_unload_r1/seed0", commit=COMMIT, t=0)
     assert why() == []
@@ -181,7 +182,8 @@ def test_a_real_reading_needs_the_text_the_commit_and_the_ledger(tmp_path):
     assert why(text=approved().replace("| 600 | 21 |", "| 600 | 30 |"))
     assert why(commit="b" * 40) and why(commit=None) and why(commit=COMMIT[:12])
     assert why(state={**ok, "changed_code": ["src/x"]}) and why(state={**ok, "changed_code": None})
-    led.append("end", job="continue_unload_r1/seed0", outcome="crashed", hours=0)
+    led.append("end", job="continue_unload_r1/seed0", outcome="crashed", hours=0,
+               files={})
     assert why()
     led.append("start", job="continue_unload_r1/seed0", commit="b" * 40, t=0)
     assert any("stays at one commit" in x for x in why())

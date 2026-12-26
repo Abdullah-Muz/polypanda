@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import shutil
+import time
 
 import pytest
 import test_nv_launch as tl
@@ -126,6 +127,7 @@ def crash(w: World, name: str, arm: str, rows: int = 0, n_fail: int = 0, end: st
     (d / f"{arm}.part.jsonl").write_text("".join(json.dumps(x) + "\n" for x in (
         w.header(name, arm), *w.rows(name, arm, n_fail)[:rows])))
     w.job(w.facts.job(name, arm), end, 0.1)
+    w.note(name, arm)
 
 
 @pytest.mark.parametrize("last", ["finished", "crashed once, then finished", "stopped", "running",
@@ -142,9 +144,11 @@ def test_3_no_fix_for_a_test_that_did_not_crash_and_stay_unfinished(real, capsys
     if last == "crashed after its last episode":
         (w.folder(GATE) / "seed2.json").unlink()
         w.job(f"{GATE}/seed2", "crashed")
+        w.note(GATE, "seed2")
     if last == "stopped":
         (w.folder(GATE) / "seed2.json").unlink()
         w.job(f"{GATE}/seed2", "stopped_by_user")
+        w.note(GATE, "seed2")
     if last == "running":
         w.start(f"{GATE}/seed2")
     save(real, w)
@@ -623,3 +627,292 @@ def test_a_failed_row_keeps_its_time_and_the_reader_takes_it():
     from _nv_world import good_row
     r = fail(good_row(rd, {"i": 0}), "present", "not_seen")
     assert r["time_s"] == 8.0 and ng.row_problem(rd, r) is None
+
+
+# --- the second look -----------------------------------------------------------------------------
+def unreadable(w: World, name: str = GATE, n_fail: int = 0) -> None:
+    """All arms finished, but the runner left out what the reader needs: a fault, no crash."""
+    for arm in ng.reading(name).arms:
+        rows = w.rows(name, arm, n_fail)
+        rows[-1].pop("stats")
+        w.write(name, arm, rows)
+
+
+def go_on(p) -> World:
+    """The world as the real ledger has it now, at HEAD; `add` puts what follows into the ledger."""
+    w = World(p.root, commit=git(p.root, "rev-parse", "HEAD"))
+    w.events = ledger(p)
+    return w
+
+
+def add(p, w: World) -> None:
+    for e in w.events[len(ledger(p)):]:
+        p.ledger.append(e["event"], **{"kind": "test", "boot": "", "born": "",
+                                       **{k: v for k, v in e.items() if k not in ("n", "event")}})
+
+
+FIX = ("decide", f"code_fix {GATE}", "yes", "--words", "the runner left out a field")
+
+
+@pytest.mark.parametrize("k, verdict", [(0, PASS), (11, FAIL)])
+def test_s1_a_finished_test_nobody_can_read_is_fixed_and_ends_in_a_verdict(real, capsys, k,
+                                                                           verdict):
+    w = world(real, "nv_unload_r1", "continue_unload_r1")
+    unreadable(w, n_fail=7)
+    save(real, w)
+    assert INCOMPLETE in cli(capsys, "read", GATE)[1]
+    rc, out = cli(capsys, *FIX)
+    assert rc == 2 and "read INCOMPLETE twice" in out      # (once is not enough)
+    assert INCOMPLETE in cli(capsys, "read", GATE)[1]
+    assert f"code_fix {GATE}" in cli(capsys, "status")[1]
+    assert cli(capsys, *FIX)[0] == 0
+    d = ledger(real)[-1]
+    assert [x["failures"] for x in d["earlier"].values()] == [7, 7, 7]
+    assert cli(capsys, *FIX)[0] == 2                       # (the new attempt has not run)
+    (real.root / "notes.txt").write_text("the fix")
+    regit(real)
+    assert L.start("unload_r1_gate", real, True) == 0
+    w = go_on(real)
+    finish(w, GATE, None, seed2=k)
+    assert w.folder(GATE).name == f"{GATE}.fix2"
+    add(real, w)
+    rc, out = cli(capsys, "read", GATE)
+    assert rc == 0 and f"{GATE}: {verdict}" in out
+    assert cli(capsys, *FIX)[0] == 2
+    if verdict == PASS:
+        assert L.start("place_pool", real, True) == 0
+
+
+@pytest.mark.parametrize("verdict, k", [(PASS, 0), (FAIL, 40)])
+def test_s1_never_for_a_test_that_was_read(real, capsys, verdict, k):
+    w = world(real, "nv_unload_r1", "continue_unload_r1")
+    finish(w, GATE, None, seed0=k)
+    bad = {"reading": GATE, "attempt": 1, "verdict": INCOMPLETE}
+    w.log("reading", **bad)                                # (its inputs were wrong twice at first)
+    w.log("reading", **bad)
+    save(real, w)
+    rc, out = cli(capsys, *FIX)
+    assert rc == 2 and "can be read now" in out            # nor for one that could be
+    cli(capsys, "decide", f"incomplete {GATE}", "yes", "--words", "the inputs are right again")
+    assert f"{GATE}: {verdict}" in cli(capsys, "read", GATE)[1]
+    rc, out = cli(capsys, *FIX)
+    assert rc == 2 and f"it was read: {verdict}" in out.replace("was read", "it was read", 1)
+
+
+def test_s1_nor_on_files_that_were_changed(real, capsys):
+    w = world(real, "nv_unload_r1", "continue_unload_r1")
+    finish(w, GATE, None, seed0=40)
+    save(real, w)
+    w.edit(GATE, "seed0", lambda d: d["rows"].pop(), noted=False)          # (made unreadable)
+    for _ in range(2):
+        assert INCOMPLETE in cli(capsys, "read", GATE)[1]
+    rc, out = cli(capsys, *FIX)
+    assert rc == 2 and "changed since its job ended" in out
+
+
+@pytest.mark.parametrize("go", [False, True])
+def test_s2_a_bar_changed_in_the_code_and_the_text_together(real, capsys, monkeypatch, go):
+    w = world(real, "nv_unload_r1", "continue_unload_r1")
+    finish(w, GATE, None, seed0=40)
+    save(real, w)
+    monkeypatch.setitem(ng.RULES["bars"]["unload"], "max", 100)
+    f, row = real.root / nv_sets.PREREG, "| Unload, including the presentation | 565 | {} |"
+    f.write_text(f.read_text().replace(row.format(10), row.format(100)))
+    c = tl.commit(real.root)
+    if go:
+        real.go.write_text(f"prereg {c}\ncode {c}\n")
+    rc, out = cli(capsys, "read", GATE)
+    assert rc == 2 and "is not the text gate_unload_r1 was launched under" in out
+
+
+def test_s2_other_commits_since_the_launch_do_not_matter(real, capsys):
+    w = world(real, "nv_unload_r1", "continue_unload_r1")
+    finish(w, GATE, None)
+    save(real, w)
+    (real.root / "notes.txt").write_text("x")
+    regit(real)
+    assert f"{GATE}: PASS" in cli(capsys, "read", GATE)[1]
+
+
+class Killed(BaseException):
+    pass
+
+
+def run(p, w: World, arm: str, good: list[dict], stop_at: int | None = None) -> None:
+    """The real runner on made-up episodes, `stop_at`: the machine goes down there."""
+    rd, d = ng.reading(GATE), p.results / GATE
+
+    class Rig:
+        def close(self):
+            pass
+
+    def episode(rd, rig, d, k):
+        if d["i"] == stop_at:
+            raise Killed
+        return good[d["i"]]
+    old, nv_run.episode = nv_run.episode, episode
+    eps = json.loads(ng.set_file(rd, p.root).read_text())["episodes"]
+    try:
+        nv_run.run_arm(rd, arm, nv_run.plan(rd, arm, eps), w.header(GATE, arm), d, Rig,
+                       log=lambda s: None)
+    except Killed:
+        pass
+    finally:
+        nv_run.episode = old
+
+
+def started(p, arm: str, launch: int) -> None:
+    """A job whose machine is gone."""
+    p.ledger.append("start", job=f"{GATE}/{arm}", step="unload_r1_gate", kind="test", config=None,
+                    launch=launch, commit=git(p.root, "rev-parse", "HEAD"), pid=1, born="0",
+                    boot="another", t=time.time() - 60, log="")
+
+
+def last_launch(p) -> int:
+    return [e["n"] for e in ledger(p) if e["event"] == "launch"][-1]
+
+
+def runner_says(p, arm: str) -> list[str]:
+    """What the runner itself refuses once the launcher has noted a start."""
+    facts, head = ng.Facts(ledger(p)), git(p.root, "rev-parse", "HEAD")
+    return EV.real_problems(ng.reading(GATE), arm, head, {"commit": head, "changed_code": []},
+                            facts, nv_sets.text_at_head(p.root), p.results)
+
+
+@pytest.mark.parametrize("changed", ["part", "notes", None])
+def test_s3_a_restart_in_the_middle_resumes_unless_a_file_was_changed(real, capsys, changed):
+    """One arm finished but not noted, one half done, one not started; then on to the verdict."""
+    w = world(real, "nv_unload_r1", "continue_unload_r1")
+    save(real, w)
+    launch = last_launch(real)
+    good = {a: w.rows(GATE, a, 40 if a == "seed1" and changed else 0)
+            for a in ng.reading(GATE).arms}
+    started(real, "seed0", launch)
+    started(real, "seed1", launch)
+    run(real, w, "seed0", good["seed0"])
+    run(real, w, "seed1", good["seed1"], stop_at=300)
+    part = real.results / GATE / "seed1.part.jsonl"
+    with open(part, "a") as f:
+        f.write('{"i": 300, "succ')                        # (cut off in the middle of a row)
+    L.current_facts(real, write=True)                      # the next command notes both ends
+    ends = {e["job"]: e for e in ledger(real) if e["event"] == "end"}
+    assert ends[f"{GATE}/seed0"]["outcome"] == "done"
+    assert ends[f"{GATE}/seed1"]["outcome"] == "crashed" and ends[f"{GATE}/seed1"]["files"] == {
+        part.name: ng.sha256(part)}
+    if changed == "part":                                  # 40 failures edited away
+        part.write_text("".join(json.dumps(x) + "\n" for x in (
+            w.header(GATE, "seed1"), *w.rows(GATE, "seed1")[:300])))
+    elif changed == "notes":
+        (part.parent / "seed1.crashes.jsonl").write_text('{"i": 300, "error": "x"}\n')
+    capsys.readouterr()
+    rc = L.start("unload_r1_gate", real, True)
+    out = capsys.readouterr().out
+    started(real, "seed1", launch)
+    if changed:
+        assert rc == 2 and "changed since its job ended" in out
+        assert any("changed since its job ended" in x for x in runner_says(real, "seed1"))
+        return
+    assert rc == 0, out
+    assert runner_says(real, "seed1") == []
+    started(real, "seed2", launch)
+    for a in ("seed1", "seed2"):
+        run(real, w, a, good[a])
+    L.current_facts(real, write=True)
+    assert f"{GATE}: PASS" in cli(capsys, "read", GATE)[1]
+
+
+@pytest.mark.parametrize("edited", [True, False])
+def test_s3_a_finished_file_is_rebuilt_only_from_its_own_part(real, capsys, edited):
+    w = world(real, "nv_unload_r1", "continue_unload_r1")
+    save(real, w)
+    launch, bad = last_launch(real), w.rows(GATE, "seed0", 40)
+    for a in ng.reading(GATE).arms:
+        started(real, a, launch)
+        run(real, w, a, bad)
+    L.current_facts(real, write=True)
+    done = real.results / GATE / "seed0.json"
+    was = done.read_bytes()
+    done.unlink()                                          # lost, or on purpose
+    if edited:
+        done.with_name("seed0.part.jsonl").write_text("".join(json.dumps(x) + "\n" for x in (
+            w.header(GATE, "seed0"), *w.rows(GATE, "seed0"))))
+    assert INCOMPLETE in cli(capsys, "read", GATE)[1]      # (then it may be finished again)
+    assert L.start("unload_r1_gate", real, True) == (2 if edited else 0)
+    started(real, "seed0", launch)
+    assert bool(runner_says(real, "seed0")) is edited
+    if not edited:
+        run(real, w, "seed0", bad)
+        L.current_facts(real, write=True)
+        assert done.read_bytes() == was
+        assert f"{GATE}: FAIL" in cli(capsys, "read", GATE)[1]
+
+
+@pytest.mark.parametrize("edited", [True, False])
+def test_s4_the_places_hand_offs_are_the_ones_their_builder_left(real, capsys, edited):
+    w = world(real, "nv_unload_r1", "continue_unload_r1", GATE)
+    save(real, w)
+    tl.pool(real, w, 1)
+    if edited:
+        tl.pool(real, w, 1, noted=False, handoffs=[1])
+    assert L.start("place_r1_seed0", real, True) == (2 if edited else 0)
+    assert ("not the file its builder left" in capsys.readouterr().out) is edited
+
+
+def test_s4_the_builders_end_carries_the_hash_even_if_nobody_saw_it(real):
+    save(real, world(real, "nv_unload_r1", "continue_unload_r1", GATE))
+    real.ledger.append("start", job="place_pool", step="place_pool", kind="pool", launch=0,
+                       config=None, commit="c", pid=1, born="0", boot="another", t=time.time())
+    f = real.root / L.POOL_FILE
+    f.parent.mkdir(parents=True)
+    f.write_text("{}")
+    e = L.current_facts(real, write=True).last("place_pool")["end"]
+    assert (e["outcome"], e["files"]) == ("done", {f.name: ng.sha256(f)})
+
+
+@pytest.mark.parametrize("first", [True, False])
+def test_s5_a_cut_off_last_line_says_what_to_do_and_that_works(real, capsys, monkeypatch, first):
+    """The machine goes down inside the write: the tip knows of the line, half of it is there."""
+    led = real.ledger
+    if not first:
+        save(real, world(real, "nv_unload_r1_seed0"))
+    n, remember, calls = len(led.events()) if not first else 0, ng.Ledger._remember, []
+
+    def down(self, last, then):
+        calls.append(1)
+        if len(calls) == 2:
+            raise Killed
+        remember(self, last, then)
+    monkeypatch.setattr(ng.Ledger, "_remember", down)
+    with pytest.raises(Killed):
+        led.append("note", words="x")
+    monkeypatch.setattr(ng.Ledger, "_remember", remember)
+    raw = led.path.read_bytes()
+    led.path.write_bytes(raw[:-20])
+    ways = (lambda: CLI.main(["status"]),
+            lambda: CLI.main(["decide", "stop", "yes", "--words", "x"]),
+            lambda: L.start("unload_r1_seed0", real, True))
+    for way in ways:
+        capsys.readouterr()
+        assert way() == 2
+        out = capsys.readouterr().out
+        assert f"line {n + 1}, is cut off" in out and "Remove that one partial line by hand" in out
+    raw = led.path.read_bytes()
+    led.path.write_bytes(raw[:raw.rfind(b"\n") + 1])       # what the message says
+    assert len(led.events()) == n
+    assert CLI.main(["decide", "stop", "yes", "--words", "x"]) == 0
+    assert ledger(real)[-1]["about"] == "stop"
+
+
+def test_s5_a_whole_line_taken_away_is_still_refused(real, capsys):
+    save(real, world(real, "nv_unload_r1_seed0"))
+    lines = real.ledger.path.read_text().splitlines(keepends=True)
+    real.ledger.path.write_text("".join(lines[:-1]))
+    assert cli(capsys, "status")[0] == 2
+
+
+def test_the_new_jobs_are_counted_by_v44s_own_patterns():
+    """src/polypanda/training/v44_jobs.py is pinned (tests/test_v44_code5.py): the names fit it."""
+    from polypanda.training import v44_jobs
+    for x in ("evaluate_nv.py gate_unload_r1", "make_nv_place_pool.py --round 1", "train.py"):
+        cmd = f"/x/polypanda/.venv/bin/python -u scripts/{x}"
+        assert len(v44_jobs.jobs([v44_jobs.Proc(9, 1, cmd, "/x/polypanda")])) == 1, x
