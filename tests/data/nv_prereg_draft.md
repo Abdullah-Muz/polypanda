@@ -7,6 +7,8 @@
 **Terms**
 
 - **Failure:** any failed step, the skill's 15 s limit, or a contact over 50 N, for policy and script alike. An unload includes the scripted presentation after it.
+- **Contact:** the force the task measures at the tester's nest or at the tray or bin. The arm itself touching a tester is not judged; it is reported.
+- **Script:** v4.2's speed-matched scripted unload and place, the unload under section 2's grip rule and aimed as in W2.
 - **Reader:** one committed script that reads the result files and prints PASS, FAIL or INCOMPLETE. It decides every rule below, except where the text says "you decide".
 - **Hour:** a process-hour. Two jobs side by side for an hour count as two.
 
@@ -25,7 +27,7 @@ All limits use what the cell believes.
 
 | Check | When the fingers start to close | Before the module is held |
 |---|---|---|
-| Height along the fingers | −1.5 to −0.8 mm **[W1, measured]** | −2.2 to 0 mm |
+| Height along the fingers | −1.5 to −0.8 mm **[W1]** | −2.2 to 0 mm |
 | Offset along the pads | ±1 mm | ±1 mm |
 | Hand turn against the commanded turn | ±1.5° | ±2° |
 | Hand speed | at most 15 mm/s | not checked |
@@ -34,7 +36,7 @@ All limits use what the cell believes.
 - **If the hold check fails:** the fingers reopen, and no new grip starts for 12 steps **[J]**.
 - **Same rule in training, evaluation and the chain.** Training starts that already hold a module aim at −1.15 mm and pass the same check.
 - **Three extra inputs:** height, pad and turn error from the window's centre, in units of 1 mm, 1 mm and 1°, clipped at ±5 **[J]**. The clip also keeps the running input scale from hiding them: 1 mm is always at least 0.2 of it, against about 0.01 before.
-- **No limit changes from here on.**
+- **You chose the −1.5 to −0.8 mm window after the first one failed its check** (section 3). It then passed on fresh seeds. No limit changes from here on.
 
 ## 3. Week 1: measurements, before approval
 
@@ -85,8 +87,8 @@ All limits use what the cell believes.
 
 - **Step 5's hand-offs:** unload seed *s* on training-stream episodes, in order, until 200 are presented. Only the place's failures count.
 - **The new place:** 1M steps from scratch on v4.2's recipe, with v4.4's bin fix and new hand-offs **[A]**. The 600 hand-offs **[J]**: 300 scripted ones, moved to told heights of −2.7 to +0.5 mm and pads of ±1.5 mm with W3's errors, and 300 rolled out from the locked unload (100 a seed), which bring in twist.
-- **The continue check only saves compute.** It judges one seed, not the recipe.
-- **W3 did not stand, so step 5 always goes to step 6.** v4.2's place is not tried again, and its copies of the sets (section 8) are not drawn.
+- **The continue check only saves compute.** It judges one seed, not the recipe. The place's check uses hand-offs from its training pool in fresh episodes.
+- **W3 did not stand, so step 5 always goes to step 6.** v4.2's place is not tried again, and no sets are drawn for it (20261302 and 20261305 stay unused).
 
 ## 5. Gates and final tests [A]
 
@@ -111,9 +113,9 @@ Final checkpoint, deterministic, once per seed, on sets drawn before any trainin
 | W3 | 1 / 2 / 3 % | 91.7 / 44.4 / 11.2 % | 77.1 / 8.8 / 0.1 % |
 | Continue check | 1 / 2 / 3 % | 98.4 / 78.7 / 44.3 % | not used |
 
-- **With every part at its target** (1, 1, 2 and 2.5 %), everything passes about 65 % of the time, or 63 % with the bin bar.
+- **With every part at its target** (1, 1, 2 and 2.5 %), every gate and the chain pass about 65 % of the time, or 63 % with the bin bar. With the two continue checks as well it is about 63 and 61 %.
 - **Passing the skill gates does not promise the chain.** With 1.5 % failures in each skill, all three seeds pass the chain 53 % of the time.
-- **A win** also needs the learned chain's paired median time to be at least 0.5 s shorter than the scripted chain's, its 95 % interval below zero.
+- **A win** also needs the learned chain's paired median time to be at least 0.5 s shorter than the scripted chain's, its 95 % interval below zero. The time is read on the episodes both chains complete. It covers the unload, the presentation and the place, without the rail drive from the camera to the tray.
 - **No bar:** the scripted chain on the same episodes, and McNemar's test against it.
 
 ## 6. Rounds
@@ -126,14 +128,14 @@ Final checkpoint, deterministic, once per seed, on sets drawn before any trainin
 | Skill | Round 1 failed because | Round 2's one change |
 |---|---|---|
 | Unload | It stalled: the 2M stop, or at least half the failures in the reading that failed it are `not_held` | Training starts with a wider window (start −3.2 to 0 mm, hold −3.2 to +1 mm) and narrows to section 2's **by 1.5M steps [J]**, before the 2M stop is read. Evaluation always uses section 2 |
-| Unload | Anything else | None, unless you approve one named change **[D3]** |
+| Unload | Anything else | None, unless you approve one named change **[D3]**. It gets its own config, committed and named in the ledger before training |
 | Place | Any reason | The x/y position inputs get a fixed scale of 15 mm **[J]** |
 
 After a skill's last round, work stops. The fallback is the scripted centring nest under its own plan, or a reported miss **[A]**.
 
 ## 7. Stopping
 
-- **The 2M stop [A; changed, D4]:** an unload run stops if its validations at 1.9M **and** 2.0M both pass fewer than 45 of 60. The approved rule reads 2.0M only.
+- **The 2M stop [A; changed, D4]** (these validations judge the unload alone, without the presentation)**:** an unload run stops if its validations at 1.9M **and** 2.0M both pass fewer than 45 of 60. The approved rule reads 2.0M only.
 - **The 85-hour limit [A]:** a step starts only if the hours used plus its charge in section 9 are at most 85. A running step may finish. Crashed runs count. If the limit blocks a step, the result is "missed, out of time".
 - **Slow training:** if unload seed 0 takes over 8 h, you decide before seeds 1 and 2 start.
 - **You may stop at any time, for any reason.** Then:
@@ -146,15 +148,16 @@ After a skill's last round, work stops. The fallback is the scripted centring ne
 
 - **Training crash** (a WSL restart included): rerun from scratch with the same seed and config. Never resumed. A second crash of the same run goes to you.
 - **Test crash:** rerun the same command at the same commit. Recorded episodes stand and only the missing ones run. An episode whose own code raises twice counts as a failure.
-- **A test needs a code fix:** you decide. If you approve it, every arm of that test reruns from the start, and both versions are reported.
+- **A test needs a code fix:** you decide. This is only for a test that could not finish because it crashed, never for one whose arms all finished. If you approve it, every arm of that test reruns from the start on the same set. The earlier attempt's counts go into the ledger with your decision and are reported.
+- **A test that has crashed twice** goes to you before it is started again.
 - **INCOMPLETE** (missing or wrong inputs): no verdict, no round used. Fix the inputs and read again. A second INCOMPLETE goes to you.
 - **Nothing is rerun because of its result,** and every crash is logged.
 
 | Set | Episodes | Copies | Set seeds |
 |---|---|---|---|
 | Unload gate | 565 | 2, one per round | 20261300-301 |
-| Place, normal | 565 | 3: v4.2's place and two rounds | 20261302-304 |
-| Place, corners and bin | 435 | 3 | 20261305-307 |
+| Place, normal | 565 | 2, one per round | 20261303-304 |
+| Place, corners and bin | 435 | 2, one per round | 20261306-307 |
 | Chain | 600 | 1 | 20261308 |
 
 | Reset seeds | Use |
@@ -166,7 +169,7 @@ After a skill's last round, work stops. The fallback is the scripted centring ne
 | 813000-813899 | Step 5, up to 300 a seed. Fewer than 200 presented is INCOMPLETE |
 | 820000-829999 | The new place's training hand-offs |
 
-On 2026-12-25 I searched the code, config, doc and test text (not JSON) of all 268 branch refs. No reset seed here is used, and 20261300 appears only in one test's sample text. **Search again just before the draw.** v4.4's unopened final sets stay closed.
+On 2026-12-26 the code, config, doc and test text (not JSON) of all local branches was searched. Outside these tools, the seeds above appear only as sample numbers in tests. **Search again just before the draw.** v4.4's unopened final sets stay closed.
 
 ## 9. Compute (process-hours)
 
@@ -190,7 +193,7 @@ On 2026-12-25 I searched the code, config, doc and test text (not JSON) of all 2
 
 | Result | Headline |
 |---|---|
-| Every gate and the chain pass, with the time win | Section 1's claim, and "faster than the script" |
+| Every gate and the chain pass, with the time win | Section 1's claim, and "faster than the scripted chain under the same grip rule" |
 | The same, no time win | Section 1's claim, and "not shown to be faster" |
 | Both skills pass, the chain misses | "Missed: each skill passed alone, the chain did not", with counts per seed |
 | Only the unload passes | "Missed: the learned unload passed, the place did not". Neither is adopted |
@@ -229,11 +232,14 @@ If the place is v4.2's, the headline says "v4.2's learned place, unchanged".
 - **Half-turned bin modules (24) [P]:** told at the four corners, 6 each. W3 spread them over the window, so this is harder.
 - **"Normal" place hand-offs [P]:** v4.2's plain script, without the grip rule.
 - **The place's 300 moved hand-offs [P]:** heights and pads spread evenly over their ranges.
-- **The place's inputs [P]:** v4.2's recipe, so without v4.4's extra limit on the height input. Training covers more than the window.
-- **The scripted chain [P]:** runs under the same grip rule, aimed as in W2, on the same episodes as the learned chain.
+- **The place's inputs [P]:** v4.2's recipe: the believed offset along the pads is clipped to its training range, and the height is not. Training covers more than the window.
+- **The scripted chain [P]:** as "Script" is defined above, on the same episodes as the learned chain.
 - **The time win [P]:** each of the three seeds must show it.
-- **Time and force limits [P]:** more than 15.0 s is a failure even if the module ends in place. Contact means the forces the task measures at the nest or tray; the arm touching a tester is reported.
+- **Time limit [P]:** more than 15.0 s is a failure even if the module ends in place.
 - **"At least half are `not_held`" [P]:** counted over all three gate seeds together.
 - **Step 7 [P]:** both place gates are read before the step is decided.
-- **Hours [P]:** the hand-off builder and the rule-off reading have no charge, but their real hours count. A crashed training's rerun must fit the 85 hours like any other step. A half-finished test may finish.
-- **A training that ends without matching this text [P]** (wrong steps, seed, commit or config, or missing validations) goes to you.
+- **Hours [P]:** the hand-off builder has no charge, but its real hours count. The rule-off reading decides nothing, so it neither counts towards the 85 hours nor is blocked by them; its hours are reported. A crashed training's rerun must fit the 85 hours like any other step. A half-finished test may finish.
+- **A training that ends without matching this text [P]** (wrong steps, seed, commit or config, or missing validations) goes to you: rerun or stop. It is never kept.
+- **Configs [P]:** every training config is the one committed with this text. A round 2 change you name is the only exception.
+- **Half-turned bin count [P]:** always reported beside the pass, because a place that fails 10 % of them still meets the bar 56 % of the time.
+- **Order that outsiders can check [P]:** this text, the tools and week 1's commits are pushed to GitHub before any training starts.
