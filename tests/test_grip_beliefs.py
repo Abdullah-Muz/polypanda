@@ -5,6 +5,10 @@ belief, not the module's true place."""
 
 from __future__ import annotations
 
+import importlib
+import json
+import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -202,6 +206,52 @@ def test_a_learned_grips_belief_is_seen_from_the_pose_its_env_gives():
             np.testing.assert_array_equal(ctl.in_hand[cube.body].offset, now.offset)
     finally:
         cell.close()
+
+
+def test_the_chain_probe_passes_on_the_pose_a_learned_grip_gives(monkeypatch, tmp_path):
+    """probes/c7_place_pocket4.py `chain` replaces TestCellController.grasped for its shift: a
+    learned grip hands it the pose too (`_on_attach`), and the belief is the one the cell alone
+    would record. No simulator: the shift is a stand-in making one learned grip, with a pose and
+    then with none (an unload's)."""
+    from polypanda.control import sensing
+    from polypanda.evaluation import test_cell as shift
+    root = Path(__file__).resolve().parents[1]
+    monkeypatch.syspath_prepend(str(root / "probes"))
+    monkeypatch.setattr(sys, "path", list(sys.path))     # (the probe adds scripts/ to it)
+    probe = importlib.import_module("c7_place_pocket4")
+    original = TestCellController.grasped
+    cube = SimpleNamespace(body=0)
+    R = np.diag([1.0, -1.0, -1.0])                       # the hand pointing down
+    now, start = np.array([0.5, 0.1, 0.30]), np.array([0.49, 0.1, 0.28])
+    centre = start + R @ np.array([0.002, 0.0, 0.004])
+    beliefs = []
+
+    def run_shift(**kw):
+        ctl = TestCellController.__new__(TestCellController)
+        ctl.in_hand, ctl.grip_aims = {}, {}
+        ctl.arm = SimpleNamespace(tcp_site=0)
+        ctl.d = SimpleNamespace(site_xpos=now[None], site_xmat=R.reshape(1, 9), qpos=np.zeros(1),
+                                time=0.0)
+        ctl.cell = SimpleNamespace(module_of=lambda c: 3, rail=SimpleNamespace(joint_qpos=0))
+        for pose in ((start, R), None):
+            with ctl.grip_aim(cube, lambda pose=pose: (centre, 0.3, pose)):
+                ctl._on_attach(cube)
+                beliefs.append(ctl.in_hand[cube.body].offset)
+        return {"doors": []}
+
+    monkeypatch.setattr(shift, "run_shift", run_shift)
+    monkeypatch.setattr(sensing, "in_hand_truth", lambda ctl, part: InHand(np.zeros(3), 0.0))
+    monkeypatch.setattr(probe.vc, "resolve", lambda *a, **k: None)
+    monkeypatch.setattr(probe.vc, "run_kwargs", lambda *a, **k: {})
+    monkeypatch.setattr(probe.vc, "build_kwargs", lambda kw: kw)
+    out = tmp_path / "chain.json"
+    probe.chain(SimpleNamespace(cell="standin", n=1, seed=0, visit_times=None, out=out))
+    np.testing.assert_allclose(beliefs[0], [0.002, 0.0, 0.004], atol=1e-12)   # from the pose
+    np.testing.assert_allclose(beliefs[1], R.T @ (centre - now), atol=1e-12)  # the TCP now
+    log = json.loads(out.read_text())["log"]
+    assert [(e["event"], e["module"]) for e in log] == [("grasped", 3)] * 2
+    assert log[0]["belief_err_mm"] == [-2.0, 0.0, -4.0]
+    assert TestCellController.grasped is original
 
 
 class _LiftWhileClosing(ScriptedPickPolicy):

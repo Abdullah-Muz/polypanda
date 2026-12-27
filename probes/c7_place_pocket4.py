@@ -225,8 +225,8 @@ def chain(a) -> None:
             log.append(e)
         return o_unload(self, cube, name, pull, seen)
 
-    def grasped(self, cube, centre, faces):
-        o_grasped(self, cube, centre, faces)
+    def grasped(self, cube, centre, faces, tcp_pose=None):
+        o_grasped(self, cube, centre, faces, tcp_pose)
         b = self.in_hand[cube.body]
         t = in_hand_truth(self, cube)
         log.append({"t": round(self.now, 2), "event": "grasped",
