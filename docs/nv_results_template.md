@@ -13,11 +13,11 @@ result was read is a change, and is reported as one. -->
 
 - **Simulation only.** No real robot was used.
 - **The rule does part of the centring.** The grip rule refuses grips the cell believes are off centre and holds the hand still for the 0.6 s of closing. It cannot see an error in the cell's own belief.
-- **The presentation is scripted.** Only the unload and the place are learned (pure PPO, training seeds 0, 1 and 2).
+- **The presentation is scripted.** The parts to be learned are the unload and the place: pure PPO, training seeds 0, 1 and 2, seed *s* of one always with seed *s* of the other.
 - **The chain bar (21 of 600) is looser than v4.4's (15 of 1,200).**
 - **Nothing here shows that the full cell got better.** In v4.3's finals the all-RL cells lost 40 of 540 modules, 8 of them at the place.
 
-The rules were fixed before any training: [the pre-registration](nv_preregistration.md). A failure is any failed step, more than 15 s for a skill, or a contact over 50 N, for the policy and the script alike. Every seed must pass. Intervals are exact 95 % intervals.
+The rules were fixed before any training: [the pre-registration](nv_preregistration.md). A failure is any failed step, more than 15 s for a skill, or a contact over 50 N, for the policy and the script alike. An unload includes the scripted presentation after it. Every seed must pass. Intervals are 95 %: exact ones for failures, a paired bootstrap of 10,000 resamples for time differences.
 
 ## What was tried
 
@@ -30,6 +30,8 @@ The rules were fixed before any training: [the pre-registration](nv_preregistrat
 {{chain}}
 
 ## Every gate and check, per seed
+
+By the rules, the gates and the chain run once per seed, with the final checkpoint and no random actions, on test sets drawn before any training. The continue checks use 200 fresh training episodes. Any exception is listed under "Every change, crash and INCOMPLETE".
 
 {{gates}}
 
@@ -81,7 +83,7 @@ The rules were fixed before any training: [the pre-registration](nv_preregistrat
 
 **The learned chain is {{speed}}.** Its paired median time difference was {{medians}}, with every 95 % interval below zero. The bar was at least 0.5 s shorter for every seed.
 
-Every gate and the chain passed for all three seeds, after {{rounds_used}}. Chain failures of 600, at most 21 allowed: {{failures}}. The scripted chain failed {{script}} on the same episodes (no bar).
+The unload and the place that were kept passed all their gates and the chain, for all three seeds. Rounds used: {{rounds_used}}. {{failed}} Chain failures of 600, at most 21 allowed: {{failures}}. The scripted chain failed {{script}} on the same episodes (no bar).
 <!-- /block -->
 
 <!-- block: headline.pass_not_faster -->
@@ -89,19 +91,19 @@ Every gate and the chain passed for all three seeds, after {{rounds_used}}. Chai
 
 **The learned chain is {{speed}}.** It was compared with the scripted chain under the same grip rule. The bar was a paired median at least 0.5 s shorter, with its 95 % interval below zero, for every seed. The differences were {{medians}}. Not met by: {{no_win}}.
 
-Every gate and the chain passed for all three seeds, after {{rounds_used}}. Chain failures of 600, at most 21 allowed: {{failures}}. The scripted chain failed {{script}} on the same episodes (no bar).
+The unload and the place that were kept passed all their gates and the chain, for all three seeds. Rounds used: {{rounds_used}}. {{failed}} Chain failures of 600, at most 21 allowed: {{failures}}. The scripted chain failed {{script}} on the same episodes (no bar).
 <!-- /block -->
 
 <!-- block: headline.chain_miss -->
-**Missed: each skill passed alone, the chain did not.** Chain failures of 600, at most 21 allowed for each seed: {{failures}}. The scripted chain failed {{script}} on the same episodes (no bar).
+**Missed: each skill passed alone, the chain did not.** Neither skill is adopted. Chain failures of 600, at most 21 allowed for each seed: {{failures}}. The scripted chain failed {{script}} on the same episodes (no bar).
 
-The goal was a learned unload that hands modules to a learned place, and this result does not support that claim. The chain test runs once: a miss brings no retraining and no second test. Rounds used: {{rounds_used}}.
+The goal was a learned unload that hands modules to a learned place, and this result does not support that claim. The chain test runs once: a miss brings no retraining and no second test. Rounds used: {{rounds_used}}. {{failed}}
 <!-- /block -->
 
 <!-- block: headline.place_miss -->
 **Missed: the learned unload passed, the place did not.** Neither is adopted.
 
-The goal was a learned unload that hands modules to a learned place. The place failed in {{place_rounds}}, the most the rules allow, so the chain was never tested and work on it stops here. Rounds used: {{rounds_used}}.
+The goal was a learned unload that hands modules to a learned place. The place failed in {{place_rounds}}, the most the rules allow, so the chain was never tested and work on it stops here. Rounds used: {{rounds_used}}. {{failed}}
 <!-- /block -->
 
 <!-- block: headline.unload_miss -->
@@ -111,15 +113,15 @@ The goal was a learned unload that hands modules to a learned place. The unload 
 <!-- /block -->
 
 <!-- block: headline.out_of_time -->
-**Missed, out of time.** {{hours_used}} of the 85 process-hours were used, and the next step's charge did not fit ({{why}}).
+**Missed, out of time.** Neither skill is adopted. {{hours_used}} process-hours were used, the limit is 85, and the next step's charge did not fit ({{why}}).
 
-The goal was a learned unload that hands modules to a learned place, and this result does not support that claim. {{passed}} Running out of time is a miss, not a pass that was cut short. Rounds begun: {{rounds_used}}.
+The goal was a learned unload that hands modules to a learned place, and this result does not support that claim. {{passed}} {{failed}} Running out of time is a miss, not a pass that was cut short. Rounds begun: {{rounds_used}}.
 <!-- /block -->
 
 <!-- block: headline.stopped -->
-**{{headline_words}}.** I stopped the work on {{date}}. The reason in the ledger: "{{words}}"
+**{{headline_words}}.** Neither skill is adopted. I stopped the work on {{date}}. The reason in the ledger: "{{words}}"
 
-The goal was a learned unload that hands modules to a learned place, and this result does not support that claim. Read before the stop: {{read_before}}. {{passed}} The rules allow a stop at any time and count it as a miss. Rounds begun: {{rounds_used}}. Jobs stopped part-way are not read as results, and test sets not opened by then stay unopened.
+The goal was a learned unload that hands modules to a learned place, and this result does not support that claim. Read before the stop: {{read_before}}. {{passed}} {{failed}} The rules allow a stop at any time and count it as a miss. Rounds begun: {{rounds_used}}. Jobs stopped part-way are not read as results, and test sets not opened by then stay unopened.
 <!-- /block -->
 
 <!-- block: headline.interim -->
@@ -142,6 +144,14 @@ No gate or check had passed.
 What had passed: {{list}}.
 <!-- /block -->
 
+<!-- block: failed.none -->
+No round had failed.
+<!-- /block -->
+
+<!-- block: failed.some -->
+What failed on the way: {{list}}.
+<!-- /block -->
+
 <!-- block: before -->
 ### Before the rules were approved
 
@@ -149,7 +159,7 @@ What had passed: {{list}}.
 |---|---|
 | The grip rule with the scripted unload, first run | **Missed.** Refused: normal 9 of 200 (2.1–8.4 %), low edge 5 of 100 (1.6–11.3 %), high edge 0 of 100 (0.0–3.6 %), at most 3 each. Failed: none |
 | The same with a new start window (−1.5 to −0.8 mm), fresh seeds | **Passed.** Refused: 0 of 200 (0.0–1.8 %), 0 of 100 and 0 of 100 (0.0–3.6 % each). Failed: none |
-| v4.2's learned place across the grip window | **Missed.** Failures of 300, at most 5 each: seed 0 19 (3.9–9.7 %), seed 1 6 (0.7–4.3 %), seed 2 1 (0.0–1.8 %) |
+| v4.2's learned place across the grip window | **Missed.** Failures of 300, at most 5 each: seed 0: 19 (3.9–9.7 %), seed 1: 6 (0.7–4.3 %), seed 2: 1 (0.0–1.8 %). Half-turned bin modules, run beside them and not judged: 8, 1 and 0 of 24 failed |
 
 - **I changed the start window after seeing the first run's miss.** No limit of the grip rule changed after the approval.
 - **v4.2's place does not stand on this window,** as expected, so it was not tried again and the rules go straight to a new place. That is not one of the place's two rounds.
@@ -176,7 +186,7 @@ What had passed: {{list}}.
 <!-- block: unload.check_fail -->
 ### Unload, round {{round}}: failed its continue check
 
-{{change}}Seed 0 finished its 4M steps and then failed {{check}} fresh episodes, at most 5 allowed. Seeds 1 and 2 did not train. The check judges one seed, not the recipe. {{stall}}
+{{change}}Seed 0 finished its 4M steps and then failed {{check}} in its continue check, on fresh training episodes (at most 5 allowed). Seeds 1 and 2 did not train. The check judges one seed, not the recipe. {{stall}}
 <!-- /block -->
 
 <!-- block: unload.gate_fail -->
@@ -192,11 +202,11 @@ What had passed: {{list}}.
 <!-- /block -->
 
 <!-- block: stall.yes -->
-{{held}} of the {{lost}} failures were `not_held`, at least half, so the round counts as a stall.
+{{held}} of the {{lost}} failures were `not_held` (the module was not in the hand at the end), at least half, so the round counts as a stall.
 <!-- /block -->
 
 <!-- block: stall.no -->
-{{held}} of the {{lost}} failures were `not_held`, under half, so the round does not count as a stall.
+{{held}} of the {{lost}} failures were `not_held` (the module was not in the hand at the end), under half, so the round does not count as a stall.
 <!-- /block -->
 
 <!-- block: unload.change_stall -->
@@ -230,7 +240,7 @@ One of two rounds was used: round 1 failed without a stall, and I named no chang
 <!-- block: place.check_fail -->
 ### New place, round {{round}}: failed its continue check
 
-{{change}}Seed 0 finished its 1M steps and then failed {{check}} fresh episodes, at most 5 allowed. Seeds 1 and 2 did not train. The check judges one seed, not the recipe.
+{{change}}Seed 0 finished its 1M steps and then failed {{check}} in its continue check, on fresh episodes with hand-offs from its training pool (at most 5 allowed). Seeds 1 and 2 did not train. The check judges one seed, not the recipe.
 <!-- /block -->
 
 <!-- block: place.gate_fail -->
@@ -273,7 +283,7 @@ Not yet.
 <!-- /block -->
 
 <!-- block: chain.unfinished -->
-**Not finished, so not read as a result.** There is no number for the chain, for its time, or for the scripts beside the learned skills.
+**Started, but it has no verdict, so nothing of it is read as a result.** There is no number for the chain, for its time, or for the scripts beside the learned skills.
 <!-- /block -->
 
 <!-- block: chain.read -->
@@ -303,7 +313,11 @@ Not owed: it is run after an unload gate has been read, and none was.
 <!-- /block -->
 
 <!-- block: ruleoff.read -->
-The first 200 episodes of the gate's set, the same policies, the rule switched off. It has no bar and decides nothing. The gate itself has 565 episodes, so compare rates, not counts. The rule's counters do not run while it is off, so there are no grip requests to report here.
+The first 200 episodes of the gate's set, the same policies, the rule switched off. It has no bar and decides nothing. The gate itself has 565 episodes, so compare rates, not counts.
+
+- **Off:** the limits along the pads and on the hand's turn, the still hand while closing, and the check before the module is held.
+- **Not off:** a grip may start only from −5 to +20 mm in height (v4.2's window) and with the hand at 15 mm/s or slower.
+- **Not counted:** grip requests and refusals. The rule's counters do not run while it is off.
 
 {{table}}
 <!-- /block -->
@@ -329,7 +343,7 @@ The script runs beside the learned skills only in the chain test, which has no r
 <!-- /block -->
 
 <!-- block: offsets.intro -->
-The module's place in the hand, in mm, as minimum / 10 % / median / 90 % / maximum. "Error" is the size of true minus believed, as median / 90 % / maximum. The grip rule sees only the believed offset.
+The module's place in the hand, in mm, as minimum / 10 % / median / 90 % / maximum. "Error" is the size of true minus believed, as median / 90 % / maximum. The grip rule sees only the believed offset. "Pads" is along the finger pads, "height" along the fingers.
 <!-- /block -->
 
 <!-- block: offsets.none -->
@@ -337,11 +351,11 @@ No reading with an unload was made.
 <!-- /block -->
 
 <!-- block: forces.intro -->
-Largest contact per episode, in N, as 90 % / maximum over the episodes. The limit is 50 N at the tester's nest, the tray or the bin. Contact of the arm itself with a tester is not judged, only reported; the place does not measure it.
+Largest contact per episode, in N, as 90 % / maximum over the episodes. The limit is 50 N at the tester's nest, the tray or the bin. "The arm itself" is contact of the arm, not the module: in the unload with a tester, in the place with the tray, the bin, the modules beside the target or the bench. It is not judged, only reported. The scripted place does not measure it.
 <!-- /block -->
 
 <!-- block: spreads.done -->
-The running spread each policy divides its inputs by, in mm. A wide spread makes a small error look small. In a place of round 2 it is fixed at 15 mm by design. The table has the first and last checkpoint of each run and the range over all of them; every checkpoint is in [{{file}}]({{file}}).
+The running spread each policy divides its inputs by, in mm. A wide spread makes a small error look small. In a place of round 2 it is fixed at 15 mm by design. The table has the first and last checkpoint of each run's last attempt and the range over all of them; every checkpoint is in [{{file}}]({{file}}).
 
 {{table}}
 <!-- /block -->
@@ -387,7 +401,7 @@ In mm, from the input scale saved beside each checkpoint. Results: [{{file}}]({{
 <!-- /block -->
 
 <!-- block: hours -->
-{{used}} process-hours of 85, with 2 for the measurements before the approval. The rule-off reading decides nothing and is not counted: {{apart}} h.
+{{used}} process-hours used; the limit is 85. This counts 2 for the measurements before the approval. The rule-off reading decides nothing and is not counted: {{apart}} h.
 <!-- /block -->
 
 <!-- block: sources -->
@@ -395,6 +409,7 @@ In mm, from the input scale saved beside each checkpoint. Results: [{{file}}]({{
 
 - **Ledger:** `results/nv/ledger.jsonl`, {{lines}} lines, sha256 `{{ledger_sha}}`. Each line carries the hash of the line before it.
 - **Rules:** `docs/nv_preregistration.md`, sha256 `{{text_sha}}`.
+- **Wording:** `{{template}}`, sha256 `{{template_sha}}`, for every outcome.
 - **Tests ran at commit** {{commits}}.
 - Every verdict above was read again from its files when this page was filled, and gave the same.
 <!-- /block -->

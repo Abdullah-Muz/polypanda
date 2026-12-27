@@ -10,12 +10,13 @@ this script picks the blocks the ledger calls for and copies the numbers into th
 The outcome is the reader's own (polypanda.evaluation.nv_gates.State); no verdict is made here.
 Every verdict in the ledger is read again from its files, and all of it must come out the same.
 
-**It refuses** (exit 2, nothing written): a ledger that was changed; rules that have not ended (use
+**It refuses** (exit 2, nothing written): a ledger that was changed, or whose tip file is gone; a
+reading with a second verdict after its PASS or FAIL; rules that have not ended (use
 --interim, whose page says "No result yet"); a job still running; a rule-off reading that is owed
-(it may be listed as not run only after an early stop); a spread file that is missing or leaves out
-a checkpoint; any number that is not there; a placeholder left over; a missed result with a claim
-in it. It never fills in a number of its own. Home folders and e-mail addresses are cut out of
-quoted words; read the quotes before publishing all the same."""
+(it may be listed as not run only after an early stop); a spread file that is missing, older than
+its run or without a checkpoint; any number that is not there; a placeholder left over; a missed
+result with a claim in it. It never fills in a number of its own. Home folders and e-mail
+addresses are cut out of quoted words; read the quotes before publishing all the same."""
 
 from __future__ import annotations
 
@@ -137,7 +138,7 @@ class Filler:
                  template: Path, interim: bool, out_name: str = "nv_results.md") -> None:
         self.root, self.runs, self.spreads_dir = root, runs, spreads
         self.interim, self.out_name = interim, out_name
-        self.t = Template(template)
+        self.t, self.template = Template(template), template
         self.ledger = root / ng.RESULTS / "ledger.jsonl"
         self.text = root / nv_sets.PREREG
         words = self.text.read_text(encoding="utf-8") if self.text.is_file() else ""
@@ -145,6 +146,8 @@ class Filler:
             raise Refuse(f"{nv_sets.PREREG}: {'; '.join(bad[:3])}")
         if not self.ledger.is_file():
             raise Refuse(f"no ledger at {self.ledger}")
+        if tip is None or not tip.is_file():
+            raise Refuse(f"no {tip}: without it, lines cut off the ledger's end go unseen")
         self.facts = ng.Facts(ng.Ledger(self.ledger, tip).events())
         self.got = self._verified()
         # (every verdict it builds on was just read again)
@@ -157,6 +160,8 @@ class Filler:
             if ng.reading(name).kind == "step5" or name.endswith("v42"):
                 raise Refuse(f"{name}: v4.2's place did not stand, so the rules never reach this "
                              "reading and no wording is ready for it")
+            if any(e["verdict"] != ng.INCOMPLETE for e in self.facts.verdicts[name][:-1]):
+                raise Refuse(f"{name}: read again after its verdict. The rules read it once")
             if not self.facts.read_out(name):
                 continue
             e = self.facts.readings(name)[-1]
@@ -196,6 +201,9 @@ class Filler:
         return {a: (need(g, "failures"), need(g, "n")) for a in ng.reading(name).arms
                 for g in [need(self.got, name, "reported", a, f"group {ng.FLIPPED}")]}
 
+    def turned_of(self, name: str) -> str:
+        return ", ".join(f"{arm_label(a)}: {k}" for a, (k, _) in self.turned(name).items())
+
     def over(self, *names: str) -> str:
         """The seeds over a bar."""
         out = []
@@ -230,8 +238,12 @@ class Filler:
                                               (f"gate_place_normal_r{r}",
                                                f"gate_place_corners_r{r}"))):
             if n in self.got:
-                out.append(f"{label(n).capitalize()}: {self.verdict(n)} ({self.fails(n)}; at most "
-                           f"{self.bar(n)['max']} of {self.bar(n)['n']}).")
+                b, said = self.bar(n), self.fails(n)
+                said = f"failures: {said}; at most {b['max']} of {b['n']} each"
+                if "max_flipped" in b:
+                    said += (f"; half-turned bin modules among them: {self.turned_of(n)}; at most "
+                             f"{b['max_flipped']} of {b['n_flipped']} each")
+                out.append(f"{label(n).capitalize()}: {self.verdict(n)} ({said}).")
             elif n in {j.partition("/")[0].partition(".fix")[0] for j in self.facts.jobs}:
                 out.append(f"{label(n).capitalize()}: started, no verdict.")
         return " ".join(out)
@@ -253,8 +265,8 @@ class Filler:
         run = ng.run_name("unload", r, seed)
         a, b = (need({run: self.end("unload", r, seed)}, run, "validations", str(t))
                 for t in ng.RULES["stop"]["at"])
-        return (f"seed {seed} passed {a[0]} of {a[1]} validations at 1.9M steps and {b[0]} of "
-                f"{b[1]} at 2.0M")
+        return (f"seed {seed} passed {a[0]} of {a[1]} validation episodes at 1.9M steps and "
+                f"{b[0]} of {b[1]} at 2.0M")
 
     def unload_round(self, r: int) -> str:
         chk, gate = f"continue_unload_r{r}", f"gate_unload_r{r}"
@@ -295,8 +307,7 @@ class Filler:
         if all(g in self.got for g in gates):
             v = [self.verdict(g) for g in gates]
             x |= {"normal": self.fails(gates[0]), "corners": self.fails(gates[1]),
-                  "turned": ", ".join(f"{arm_label(a)}: {k}" for a, (k, _) in
-                                      self.turned(gates[1]).items())}
+                  "turned": self.turned_of(gates[1])}
             if ng.FAIL not in v:
                 return self.t.fill("place.pass", **x)
             return self.t.fill("place.gate_fail", normal_verdict=v[0], corners_verdict=v[1],
@@ -362,12 +373,24 @@ class Filler:
         return self.t.fill("passed.some", list=", ".join(map(label, names))) if names else \
             self.t.fill("passed.none")
 
+    def failed(self) -> str:
+        """Every 2M stop and every FAIL, in order: a pass or a miss never hides them."""
+        out = []
+        for sk in ("unload", "place"):
+            for r in (1, 2):
+                if any((self.end(sk, r, s) or {}).get("outcome") == "stopped_2M" for s in ng.SEEDS):
+                    out.append(f"{sk} round {r} (the 2M stop)")
+                out += [label(n) for n in self.judged() if self.verdict(n) == ng.FAIL and
+                        (ng.reading(n).skill, ng.reading(n).round) == (sk, r)]
+        return self.t.fill("failed.some", list=", ".join(out)) if out else \
+            self.t.fill("failed.none")
+
     def headline(self) -> str:
         n = self.next
         if n.do != "done":
             return self.no_result()
         r, said = n.result, need(n.result, "headline")
-        x = {"headline_words": said, "rounds_used": self.used()}
+        x = {"headline_words": said, "rounds_used": self.used(), "failed": self.failed()}
         if (c := self.chain_name) is not None and (not r["missed"] or "the chain did not" in said):
             learned = [a for a in ng.reading(c).arms if a != ng.SCRIPT]
             x |= {"failures": self.fails(c), "script": self.rate(c, ng.SCRIPT)}
@@ -440,7 +463,7 @@ class Filler:
         if not rows:
             return self.t.fill("gates.none"), ""
         return table(["Test", "Arm", "Failures (95 % interval)", "Half-turned that failed",
-                      "Most allowed", "The test's verdict"], rows), \
+                      "Most allowed", "Verdict of the test, all seeds together"], rows), \
             self.t.fill("gates.turned_note") if turned else ""
 
     def ruleoff(self) -> str:
@@ -460,6 +483,15 @@ class Filler:
             out.append(self.t.fill("ruleoff.not_run" if early else "ruleoff.interim", which=which))
         return "\n\n".join(out) or self.t.fill("ruleoff.none")
 
+    def counted(self, n: str, a: str) -> None:
+        """Refused unless every episode that ran has every grip counter: the reader adds a missing
+        one as 0."""
+        f = ng.folder(n, self.facts.attempt(n), self.root / ng.RESULTS) / f"{a}.json"
+        for r in ng.load_json(f)["rows"]:
+            if r.get("failure") != "crashed" and (
+                    lost := [c for _, c in GRIPS if c not in (r.get("stats") or {})]):
+                raise Refuse(f"{n}, {a}, episode {r['i']}: no count of {', '.join(lost)}")
+
     def grips(self) -> str:
         rows = []
         for n in self.judged():
@@ -469,6 +501,7 @@ class Filler:
                     rows.append([self.name(n), arm_label(a), "none recorded",
                                  *[""] * len(GRIPS)])
                     continue
+                self.counted(n, a)
                 k = need(self.got, n, "reported", a, "grips", "episodes")
                 rows.append([self.name(n), arm_label(a), k, *(
                     f"{need(g, c)} ({need(g, c) / k:.2f})" for _, c in GRIPS)])
@@ -491,7 +524,8 @@ class Filler:
             for a in arms:
                 self.kinds_of(c, a)
             ks = sorted({k for v in every.values() for k in v})
-            out.append("**The chain, beside the script**\n\n" + (table(
+            out.append("**The chain, beside the script** (failures of "
+                       f"{self.bar(c)['n']} episodes each)\n\n" + (table(
                 ["Stage: failure", *map(arm_label, arms)],
                 [[k, *(every[a].get(k, 0) for a in arms)] for k in ks]) if ks else
                 "No episode failed in any arm."))
@@ -532,9 +566,11 @@ class Filler:
                     if st not in ng.reading(n).stages or \
                             f"{st}_peak_force_n" not in r and self.all_failed(n, a):
                         continue
+                    # (the scripted place never runs the code that measures the arm: its 0 is none)
+                    measured = st == "unload" or a != ng.SCRIPT
                     rows.append([self.name(n), arm_label(a), st, *(
                         " / ".join(num(need(r, f"{st}_{k}_n", q)) for q in ("p90", "max"))
-                        if k == "peak_force" or st == "unload" else "not measured"
+                        if k == "peak_force" or measured else "not measured"
                         for k in ("peak_force", "peak_arm_force"))])
         return self.t.fill("forces.intro") + "\n\n" + table(
             ["Test", "Arm", "Skill", "Contact", "The arm itself"], rows) if rows else \
@@ -553,6 +589,9 @@ class Filler:
         if f is None or not f.is_file():
             raise Refuse(f"no spread of the x/y inputs for {run}: save `python scripts/nv_gates.py "
                          f"spread {d}` as <dir>/{run}.txt and give --spreads <dir>")
+        if f.stat().st_mtime < max(p.stat().st_mtime for p in (
+                *(d / "checkpoints").glob("*.pkl"), *d.glob("final_vecnormalize.pkl"))):
+            raise Refuse(f"{f}: older than {run}'s checkpoints (another attempt's?): save it again")
         try:
             got = [(k, json.loads(v)) for k, v in (x.split(" ", 1) for x in
                                                    f.read_text(encoding="utf-8").splitlines())]
@@ -610,29 +649,38 @@ class Filler:
         return table(["Run", "Attempt", "Ended", "Hours", "Validation at 1.9M", "at 2.0M", "Note"],
                      rows) if rows else "No run was started."
 
+    def raised(self) -> list[str]:
+        """The episodes whose code raised, in every attempt of every test, read or not."""
+        out, results = [], self.root / ng.RESULTS
+        for job in (j for j in self.facts.jobs if "/" in j):
+            d, arm = job.split("/")
+            n, _, k = d.partition(".fix")
+            end = self.facts.last(job)["end"]
+            if bad := ng.kept_problems(n, arm, end, int(k or 1), results):
+                raise Refuse("; ".join(bad))
+            per = [x["i"] for x in ng.crash_notes(results / f"{job}.crashes.jsonl")]
+            out += [f"{label(n)[0].upper()}{label(n)[1:]}{f' (attempt {k})' if k else ''}, "
+                    f"{arm_label(arm)}, episode {i}: raised {nth(per.count(i), 'time')}"
+                    for i in sorted(set(per))]
+        return out
+
     def events(self) -> str:
         f, decisions = self.facts, []
         for d in f.decisions:
             x = f"{day(d)}, `{need(d, 'about')}`: {need(d, 'answer')}. \"" \
                 f"{self.quote(need(d, 'words'))}\""
             if d["about"].startswith("code_fix "):
-                x += " The attempt it replaced: " + ", ".join(
-                    f"{arm_label(a)} {need(v, 'failures')} failures in {need(v, 'episodes')} "
-                    f"episodes, {nth(need(v, 'crash_notes'), 'crash note')}"
+                x += " The attempt it replaced: " + "; ".join(
+                    f"{arm_label(a)}: {nth(need(v, 'failures'), 'failure')} in "
+                    f"{nth(need(v, 'episodes'), 'episode')}, "
+                    f"{nth(need(v, 'crash_notes'), 'crash note')}"
                     for a, v in need(d, "earlier").items()) + "."
             decisions.append(x)
         ended = [(job, k, a["end"]) for job, tries in f.jobs.items()
                  for k, a in enumerate(tries, 1) if a["end"] is not None
                  and a["end"]["outcome"] not in ("finished", "done", "stopped_2M")]
-        raised = []
-        for n, r in self.got.items():
-            for a, notes in need(r, "crashes").items():
-                per = [x["i"] for x in notes]
-                raised += [f"{self.name(n)}, {arm_label(a)}, episode {i}: raised "
-                           f"{per.count(i)} time{'' if per.count(i) == 1 else 's'}"
-                           for i in sorted(set(per))]
         return self.t.fill(
-            "events", decisions=bullets(decisions), raised=bullets(raised),
+            "events", decisions=bullets(decisions), raised=bullets(self.raised()),
             notes=bullets([f"{day(e)}: \"{self.quote(need(e, 'words'))}\"" for e in f.events
                            if e["event"] == "note"]),
             crashes=bullets([f"{day(e)}, `{job}`, attempt {k}: {e['outcome']} after "
@@ -666,6 +714,7 @@ class Filler:
             sources=self.t.fill(
                 "sources", marker=MARKER, lines=len(self.facts.events),
                 ledger_sha=ng.sha256(self.ledger), text_sha=ng.sha256(self.text),
+                template=f"docs/{self.template.name}", template_sha=ng.sha256(self.template),
                 commits=", ".join(f"`{c}`" for c in commits) or "none: no test was read"))
         page, other = (re.sub(r"\n{3,}", "\n\n", x).strip() + "\n" if x else "" for x in
                        (page, other))

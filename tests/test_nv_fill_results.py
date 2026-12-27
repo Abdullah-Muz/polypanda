@@ -4,6 +4,7 @@ the real reader, and the refusals. No physics, no real result, no evaluation set
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -11,6 +12,8 @@ import sys
 
 import pytest
 from _nv_world import ROOT, World, ng, script
+
+from polypanda.evaluation import v44_gates as vg
 
 F = script("nv_fill_results")
 PASS, FAIL, INCOMPLETE = "PASS", "FAIL", "INCOMPLETE"
@@ -29,9 +32,12 @@ class Project(World):
 
     def rows(self, name: str, arm: str, *args, **kw) -> list[dict]:
         out = super().rows(name, arm, *args, **kw)
-        for r in out:                                      # (the unload env measures it, always)
+        for r in out:                                      # (the envs measure these, always)
             if "unload" in r:
                 r["unload"]["peak_arm_force"] = 1.5
+                r["stats"] = {**dict.fromkeys(ng.GRIP_COUNTS, 0), **r["stats"]}
+            if "place" in r:                               # (0.0: never touched by the script)
+                r["place"]["peak_arm_force"] = 0.0 if arm == ng.SCRIPT else 2.5
         return out
 
     def trained(self, run: str, outcome: str = "finished", hours: float = 2.0) -> None:
@@ -147,7 +153,9 @@ def test_the_wordings_numbers_are_the_rules():
                  f"Chain failures of {b['chain']['n']}, at most {b['chain']['max']} allowed",
                  f"at most {b['continue']['max']} allowed",
                  f"fewer than {ng.RULES['stop']['need']} of {ng.RULES['stop']['of']}",
-                 f"of the {ng.RULES['max_h']:g} process-hours",
+                 f"process-hours were used, the limit is {ng.RULES['max_h']:g},",
+                 f"with the hand at {1000 * ng.GRIP_RULE['grip_speed']:g} mm/s or slower",
+                 f"bootstrap of {vg.BOOT_N:,} resamples",
                  f"The first {ng.RULES['rule_off_n']} episodes"):
         assert want in t, want
     assert {b[k]["max"] for k in ("continue",)} == {5} and b["place_normal"]["n"] == 565
@@ -174,7 +182,8 @@ def test_the_unload_fails_twice_at_the_2m_stop(w):
     t = page(w)
     no_claim(t)
     assert "Missed (2 rounds used). The learned unload did not pass, and neither skill is" in t
-    assert "Unload, round 1: failed at the 2M stop Seed 0 passed 30 of 60 validations at 1.9M" in t
+    assert ("Unload, round 1: failed at the 2M stop Seed 0 passed 30 of 60 validation episodes at "
+            "1.9M steps and 44 of 60 at 2.0M") in t
     assert "Unload, round 2: failed at the 2M stop" in t and "seed 2 passed 30 of 60" in t
     assert "Seed 1 had already finished." in t and "wider grip window" in t
     assert "5 of 200 (0.8–5.7 %)" in t and "Not owed" in t and "Not run. There is no number" in t
@@ -189,7 +198,8 @@ def test_the_unload_fails_its_checks(w):
     assert "Missed (2 rounds used)" in t
     for r, k in ((1, 7), (2, 8)):
         assert f"Unload, round {r}: failed its continue check" in t
-        assert f"{k} of the {k} failures were `not_held`, at least half" in t
+        assert f"{k} of the {k} failures were `not_held` (the module was not in the hand at the " \
+            "end), at least half" in t
     assert "A new place trains only after the unload has passed its gate, and it did not." in t
 
 
@@ -208,7 +218,8 @@ def test_the_unload_fails_its_gate_without_a_stall(w, named):
     t = page(w)
     no_claim(t)
     assert "Unload, round 1: failed its gate" in t and "Over the bar: seed 1, seed 2." in t
-    assert "0 of the 41 failures were `not_held`, under half" in t
+    assert "0 of the 41 failures were `not_held` (the module was not in the hand at the " \
+        "end), under half" in t
     if named:
         assert "Missed (2 rounds used)" in t and 'before training: "try X" Its configs are' in t
         assert "does not show that the change was the reason" in t and "wider grip" not in t
@@ -250,7 +261,8 @@ def test_the_chain_misses(w, seed0):
     w.tested("chain_u1_p1", FAIL, seed0=seed0, script=2)
     t = page(w)
     no_claim(t)
-    assert "Missed: each skill passed alone, the chain did not." in t
+    assert "Missed: each skill passed alone, the chain did not. Neither skill is adopted." in t
+    assert "No round had failed." in t
     assert f"at most 21 allowed for each seed: seed 0: {seed0}, seed 1: 0, seed 2: 0." in t
     assert "2 of 600 (0.0–1.2 %)" in t and "no speed is claimed" in t
     assert "| place: damage |" in t                        # (by stage, beside the script's)
@@ -269,7 +281,7 @@ def test_the_chain_passes(w, script_s, faster):
     else:
         assert f"The learned chain is {ng.NOT_FASTER}." in t and ng.FASTER not in t
         assert "Not met by: seed 0, seed 1, seed 2." in t
-    assert "1 unload round and 1 place round" in t and "21 of 600" in t
+    assert "1 unload round and 1 place round. No round had failed." in t and "21 of 600" in t
     assert F.of(99, 200, ng.interval(99, 200)) in t        # (the rule switched off)
 
 
@@ -278,7 +290,8 @@ def test_out_of_time(w):
     w.job("place_pool", "done", 75.0)
     t = page(w)
     no_claim(t)
-    assert "Missed, out of time." in t and "of the 85 process-hours were used" in t
+    assert "Missed, out of time. Neither skill is adopted. " in t
+    assert "process-hours were used, the limit is 85, and" in t
     assert "place_r1_seed0:" in t and "are over 85 h" in t
     assert "What had passed: unload round 1's continue check, unload round 1's gate." in t
     assert "the work ended before a new place began training" in t
@@ -297,7 +310,7 @@ def test_out_of_time_in_the_middle_of_a_round(w, skill):
     no_claim(t)
     name = "Unload" if skill == "unload" else "New place"
     assert f"{name}, round 1: not finished This round has no verdict. Trained to the end: " in t
-    assert f"{skill} round 1's continue check: PASS (seed 0: ".lower() in t.lower()
+    assert f"{skill} round 1's continue check: PASS (failures: seed 0: ".lower() in t.lower()
     assert "Not run. There is no number for the chain" in t
 
 
@@ -319,7 +332,8 @@ def test_stopped_early_in_the_chain_test_gives_no_number(w):
     w.end("chain_u1_p1/seed0", "stopped_by_user", 0.5)
     t = page(w)
     no_claim(t)
-    assert "Missed, stopped early after 2 rounds." in t and "Not finished, so not read" in t
+    assert "Missed, stopped early after 2 rounds." in t and "Started, but it has no verdict" in t
+    assert "after 2 rounds. Neither skill is adopted." in t
 
 
 def test_stopped_early_with_the_owed_reading_not_run(w):
@@ -334,6 +348,88 @@ def test_stopped_early_with_the_owed_reading_not_run(w):
     assert '"enough \\| see ~/notes, [address]"' in t
     assert "Read before the stop: unload round 1's continue check (PASS)" in t
     assert "`place_pool`, attempt 1: stopped_by_user after 0.50 h" in t
+
+
+def failed_gate(w: Project) -> None:
+    """The unload's first round, failed at its gate by a stall."""
+    w.trained("nv_unload_r1_seed0")
+    w.tested("continue_unload_r1", seed0=2)
+    for s in (1, 2):
+        w.trained(f"nv_unload_r1_seed{s}")
+    w.tested("gate_unload_r1", FAIL, {"kind": "not_held"}, seed0=30)
+    w.tested("ruleoff_unload_r1", ng.READ)
+
+
+def test_a_pass_after_a_failed_round_does_not_say_that_every_gate_passed(w):
+    failed_gate(w)
+    w.unload(2)
+    w.place()
+    w.tested("chain_u2_p1", seed0=21, script=30)
+    t = page(w)
+    assert ng.CLAIM in t and "Every gate and the chain passed" not in t
+    assert "2 unload rounds and 1 place round. What failed on the way: unload round 1's gate." in t
+
+
+def test_out_of_time_says_what_had_failed_too(w):
+    failed_gate(w)
+    w.job("place_pool", "done", 90.0)
+    t = page(w)
+    no_claim(t)
+    assert "What had passed: unload round 1's continue check. What failed on the way: unload " \
+        "round 1's gate." in t
+    assert "of the 85" not in t                            # (98.40 of the 85 were used)
+
+
+def test_the_arms_own_contact_is_the_learned_places_number_and_never_the_scripts_zero(w):
+    w.unload()
+    w.place()
+    w.tested("chain_u1_p1")
+    t = page(w)
+    assert "| The chain test | seed 0 | place | 9 / 9 | 2.5 / 2.5 |" in t
+    assert "| Place round 1's corner gate | seed 2 | place | 9 / 9 | 2.5 / 2.5 |" in t
+    assert "| The chain test | script | place | 9 / 9 | not measured |" in t
+    assert "| The chain test | script | unload | 9 / 9 | 1.5 / 1.5 |" in t
+
+
+def test_what_stays_on_with_the_rule_off_is_the_envs():
+    from polypanda.environments.cell_unload import CellUnloadConfig
+    a = CellUnloadConfig.from_yaml(ROOT / "configs" / "nv_unload_r1.yaml").action
+    off, t = a.without_grip_rule(), F.TEMPLATE.read_text(encoding="utf-8")
+    assert not off.grip_rule and off.grip_pad is None
+    assert f"from −{-1000 * off.grip_low:g} to +{1000 * off.grip_high:g} mm in height" in t
+    assert f"with the hand at {1000 * off.grip_speed:g} mm/s or slower" in t
+
+
+def test_an_episode_that_raised_in_a_test_never_read_is_listed(w, capsys):
+    w.unload()
+    w.place(upto="seeds")
+    w.start("gate_place_normal_r1/seed0")
+    d = w.folder("gate_place_normal_r1")
+    d.mkdir(parents=True)
+    notes = d / "seed0.crashes.jsonl"
+    notes.write_text(json.dumps({"i": 3, "error": "x"}) + "\n")
+    w.end("gate_place_normal_r1/seed0", "crashed", 0.5, files=ng.arm_files(d, "seed0"))
+    w.log("decision", about="stop", answer="yes", words="enough")
+    assert "Place round 1's normal gate, seed 0, episode 3: raised 1 time" in page(w)
+    (w.root / "docs" / "nv_results.md").unlink()
+    notes.unlink()
+    refused(w, capsys, "changed since its job ended")
+
+
+def test_an_unfinished_round_gives_the_half_turned_count_beside_a_failed_corner_gate(w):
+    from _nv_world import fail
+    w.unload()
+    w.place(upto="seeds")
+    name = "gate_place_corners_r1"
+    for arm in ng.reading(name).arms:
+        rows = w.rows(name, arm)
+        w.write(name, arm, [fail(r) if arm == "seed2" and r["i"] >= len(rows) - 3 else r
+                            for r in rows])
+    w.log("reading", **json.loads(json.dumps(w.read(name))))
+    w.log("decision", about="stop", answer="yes", words="enough")
+    t = page(w)
+    assert "corner gate: FAIL (failures: seed 0: 0, seed 1: 0, seed 2: 3; at most 14 of 435 each;" \
+        " half-turned bin modules among them: seed 0: 0, seed 1: 0, seed 2: 3; at most 2 of 24" in t
 
 
 # --- before the end ------------------------------------------------------------------------------
@@ -391,7 +487,7 @@ def test_every_crash_change_and_fix_is_listed(w):
     w.trained("nv_unload_r2_seed0", "stopped_2M")
     t = page(w)
     assert "`nv_unload_r1_seed0`, attempt 1: crashed after 1.50 h" in t
-    assert "seed 0 1 failures in 199 episodes, 2 crash notes." in t and '"a note"' in t
+    assert "seed 0: 1 failure in 199 episodes, 2 crash notes." in t and '"a note"' in t
     assert "episode 3: raised 2 times" in t and "episode 7: raised 1 time" in t
     assert t.count("unload round 1's continue check, attempt 1: ") == 2
     assert "Unload round 1's continue check (attempt 2)" in t
@@ -413,6 +509,42 @@ def test_a_rule_off_reading_that_is_owed_is_asked_for(w, capsys):
     w.job("place_pool", "done", 75.0)
     w.save()
     refused(w, capsys, "the reading with the rule off is owed (unload round 1)")
+
+
+def test_a_second_verdict_is_refused(done, capsys):
+    """A FAIL whose files were made again and read as a PASS."""
+    name = "continue_unload_r1"
+    done.write(name, "seed0", done.rows(name, "seed0", 2))
+    r = done.read(name)
+    assert r["verdict"] == PASS
+    done.log("reading", **json.loads(json.dumps(r)))
+    done.save()
+    refused(done, capsys, "read again after its verdict")
+
+
+def test_a_ledger_without_its_tip_is_refused(done, capsys):
+    """Its last lines could be gone, and the lines left would still follow one another."""
+    done.save()
+    f = done.results / "ledger.jsonl"
+    f.write_text("".join(f.read_text().splitlines(True)[:-1]))
+    refused(done, capsys, "put back to an earlier state")
+    (done.root / "tip.json").unlink()
+    refused(done, capsys, "tip.json")
+
+
+def test_a_grip_count_the_run_never_kept_is_not_a_zero(done, capsys):
+    done.edit("continue_unload_r1", "seed0",
+              lambda d: d["rows"][50]["stats"].pop("refused_yaw"))
+    e = next(e for e in done.events if e["event"] == "reading")
+    e["files"] = json.loads(json.dumps(done.read("continue_unload_r1")["files"]))
+    done.save()
+    refused(done, capsys, "episode 50: no count of refused_yaw")
+
+
+def test_spreads_older_than_the_run_are_refused(done, capsys):
+    done.save()
+    os.utime(done.root / "spreads" / "nv_unload_r1_seed0.txt", (1, 1))
+    refused(done, capsys, "older than nv_unload_r1_seed0's checkpoints")
 
 
 @pytest.mark.parametrize("key", ["rate_95", "failure_kinds", "grips", "off_mm",
