@@ -5,6 +5,7 @@ whose rows the reader must accept."""
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
 import pytest
 from _nv_world import COMMIT, SEEDS_MOD, approved, make_set, ng, script
@@ -41,6 +42,22 @@ def test_the_texts_limits_hold_for_policy_and_script(time_s, force, failure):
     assert (out["success"], out["failure"]) == (failure is None, failure)
     lost = {"success": False, "failure": "jammed", "time_s": 16.0, "peak_force": 60.0}
     assert nv_run.limited(lost) == lost
+
+
+@pytest.mark.parametrize("rule", [True, False])
+def test_a_grip_counter_the_env_does_not_keep_is_not_a_zero(rule):
+    """With the rule off the env keeps only grip_moving; the others were summed to 0."""
+    rig, rows = nv_run.Rig.__new__(nv_run.Rig), []
+    kept = ng.GRIP_COUNTS if rule else ("grip_moving",)
+    for i in range(3):
+        rig.uenv = SimpleNamespace(stats={"peak_force": 1.0, **dict.fromkeys(kept, i)})
+        out = rig._unload_record({"success": True, "time_s": 4.0, "peak_force": 9.0})
+        rows.append({"i": i, "success": True, "failure": None, "stage": None, "time_s": 4.0,
+                     "unload": out, **rig.grips})
+    rd = ng.reading("gate_unload_r1" if rule else "ruleoff_unload_r1")
+    got = ng.report(rd, json.loads(json.dumps(rows)))["grips"]
+    assert got.pop("episodes") == 3 and set(got) == set(ng.GRIP_COUNTS)
+    assert got == {c: 3 if c in kept else None for c in ng.GRIP_COUNTS}
 
 
 # --- files, resuming, crashes --------------------------------------------------------------------

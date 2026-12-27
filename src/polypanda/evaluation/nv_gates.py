@@ -986,9 +986,10 @@ def report(rd: Reading, all_rows: list[dict]) -> dict:
                                                     for r in both)
                                          for ax, j in (("pads", 0), ("height", 2))}
     stats = [r["stats"] for r in all_rows if r.get("stats")]
-    if stats:
-        out["grips"] = {"episodes": len(stats),
-                        **{c: sum(s.get(c, 0) for s in stats) for c in GRIP_COUNTS}}
+    if stats:                                              # (null: not counted, never a 0)
+        out["grips"] = {"episodes": len(stats), **{
+            c: None if any(s.get(c) is None for s in stats) else sum(s[c] for s in stats)
+            for c in GRIP_COUNTS}}
     return out
 
 

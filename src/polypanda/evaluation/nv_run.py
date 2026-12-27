@@ -145,8 +145,10 @@ class Rig(vc.ChainRunner):
 
     # --- the stages (ChainRunner.episode and .unload_outcome call these) ------------------
     def _unload_record(self, out: dict) -> dict:
-        self.grips = {"stats": {k: int(self.uenv.stats[k]) for k in ng.GRIP_COUNTS
-                                if k in self.uenv.stats}, "grips": out.get("grips", [])}
+        # (with the rule off the env keeps only grip_moving: a counter it does not keep is null)
+        st = self.uenv.stats
+        self.grips = {"stats": {k: int(st[k]) if k in st else None for k in ng.GRIP_COUNTS},
+                      "grips": out.get("grips", [])}
         return limited({k: out.get(k) for k in UNLOAD_KEYS})
 
     def unload(self, ep: dict) -> dict:
