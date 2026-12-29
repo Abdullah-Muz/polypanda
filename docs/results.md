@@ -2,12 +2,15 @@
 
 This page has the full result tables for every release, oldest first, with the misses and the dated corrections. The [README](../README.md) is the short version.
 
-**The latest final test, v4.3:** the learned scheduler **missed its target**, to be as good as the best of seven hand-written rules in every cell. With 45 s tests all three seeds miss; with longer tests and retests, seeds 0 and 2 tie and seed 1 misses. Averaged over the cells, every seed is within 0.5 % of those rules, and behind them. This is judged in a model of the cell.
+**The latest final test, a third attempt at the learned unload:** **missed.** The learned unload passed its gate (0 / 0 / 2 failures of 565, at most 10 each), but only with a scripted grip rule. The new place failed its gates in both allowed rounds, in two of three seeds each time. Neither is adopted, and the chain was never tested. [Every number](nv_results.md)
+
+**The last release's final test, v4.3:** the learned scheduler **missed its target**, to be as good as the best of seven hand-written rules in every cell. With 45 s tests all three seeds miss; with longer tests and retests, seeds 0 and 2 tie and seed 1 misses. Averaged over the cells, every seed is within 0.5 % of those rules, and behind them. This is judged in a model of the cell.
 
 **The whole cell, v4.2:** on six held-out shifts, the cell with the learned pick, insertion, door and place judged **63.7 / 66.2 / 66.2 modules per hour** (training seeds 0 / 1 / 2) against **54.7** for the fully scripted cell. The main misses are seed 0's pick (the insertion failed from 10 of its grasps, against 2 of the script's), seed 1's 14 untested modules against 4, the force targets (the learned pick and place press 1.7–1.9 times as hard as their scripts), and no gain shown over the cell with only v4.1's learned skills.
 
 | Release | What was tested |
 |---|---|
+| After v4.4 | [A learned unload and a learned place, third attempt](nv_results.md): missed. The unload passed its gate with a scripted grip rule, the place failed its gates in both rounds, and neither is adopted |
 | v4.4 | [A more tolerant place, for a learned unload](v4_4_summary.md): missed at its pilot check, no final test, no model |
 | v4.3 | [A learned scheduler for the test cell](#v43-a-learned-scheduler-for-the-test-cell), in a model of the cell and in physics |
 | v4.2 | [The test cell's remaining motion jobs](#v42-the-test-cells-remaining-motion-jobs): [place](#place-into-a-tray-pocket-pure-ppo), [pick](#pick-from-the-belt-for-insertion-pure-ppo), [unload](#unload-from-the-nest-not-locked-scripted), [presentation](#presentation-to-the-vision-camera-stopped-scripted), [the whole cell](#the-cell-part-iii-1) |

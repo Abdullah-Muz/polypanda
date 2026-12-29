@@ -29,7 +29,7 @@ Targets were committed before the training they judge, and each final test was r
 - **Pick, seed 0:** it held every module, but the insertion failed from 10 of its 300 grasps, against 2 of the script's.
 - **Source of the cell's gain:** I can't credit the pick and place with it. With only the insertion and door learned, the cell reaches 56.4 / 67.7 / 62.9 modules per hour. Adding the other two changes that by +7.3 / −1.5 / +3.3, within the noise of six shifts. A [planning flaw found later](docs/readme_v4_2_full.md#limitations) makes this less certain for seeds 0 and 1.
 - **Reliability in the cell:** seed 1 left 14 modules untested, against 4 for the scripted cell. The learned cells also needed an operator 15 / 2 / 11 times and slammed a door 39 / 1 / 12 times; the scripted cell did neither.
-- **Still scripted:** unloading a tester and showing a module to the camera, which failed to learn. A [second attempt at the unload](docs/v4_4_summary.md) stopped after two of three allowed rounds, because the new place it needed failed both pilot checks. The unload was never trained.
+- **Still scripted:** unloading a tester and showing a module to the camera, which failed to learn. A [second attempt at the unload](docs/v4_4_summary.md) stopped after two of three allowed rounds, because the new place it needed failed both pilot checks; the unload was never trained. In a [third attempt](docs/nv_results.md), the learned unload passed its test, but only with a scripted rule that decides when it may grip. The place it needed failed in two of three seeds, so neither is used.
 - **Learned scheduler:** it [missed its target](docs/v4_3_summary.md) of matching the best of seven hand-written rules. In the simulated robot cell, two of three seeds were 9.4 % and 4.6 % slower than a simple rule. The results above use a scripted scheduler.
 
 ## How it works
@@ -110,8 +110,7 @@ MUJOCO_GL=egl uv run python scripts/evaluate_pick_policy_dev.py runs/cell_pick_r
 | v4.2 | Learned pick and place | [Results above](docs/v4_2_targets.md) |
 | v4.3 | Learned scheduler | [Target missed](docs/v4_3_summary.md) |
 | v4.4 | Second attempt at the unload | [Target missed; stopped early, no model released](docs/v4_4_summary.md) |
-
-Planned next: a learned place and unload working as one chain.
+| After v4.4 | Third attempt: an unload and a new place | [Target missed: the unload passed, the place did not](docs/nv_results.md); no release |
 
 ## More
 
