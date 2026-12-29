@@ -536,7 +536,8 @@ def test_a_grip_count_the_run_never_kept_is_not_a_zero(done, capsys):
     done.edit("continue_unload_r1", "seed0",
               lambda d: d["rows"][50]["stats"].pop("refused_yaw"))
     e = next(e for e in done.events if e["event"] == "reading")
-    e["files"] = json.loads(json.dumps(done.read("continue_unload_r1")["files"]))
+    again = json.loads(json.dumps(done.read("continue_unload_r1")))
+    e["files"], e["reported"] = again["files"], again["reported"]
     done.save()
     refused(done, capsys, "episode 50: no count of refused_yaw")
 
