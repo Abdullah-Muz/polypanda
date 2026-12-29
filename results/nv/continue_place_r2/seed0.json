@@ -1,0 +1,7633 @@
+{
+ "header": {
+  "reading": "continue_place_r2",
+  "skill": "place",
+  "round": 2,
+  "arm": "seed0",
+  "attempt": 1,
+  "set": null,
+  "set_sha256": null,
+  "seeds": [
+   812600,
+   812799
+  ],
+  "n": 200,
+  "models": {
+   "place": {
+    "run": "nv_place_r2_seed0",
+    "which": "final",
+    "model_sha256": "cbd9dc0e969c92c1e58266abeac6edbe2fde61a2267d13d321bc6288a5934e69",
+    "vecnormalize_sha256": "f98546a590a25321f7d0fd16c85d21ee9079af5ca68d9f8229f0acbcee390f99",
+    "env_config_sha256": "b151e707c88dc320a1a6e7183941ea6dabb898d52ae8b234be3d0bab05d606d0"
+   }
+  },
+  "grip_rule": null,
+  "judge": null,
+  "git": "b34d60d11babe888da5ba6f798bb43de93f3cb75",
+  "changed_code": [],
+  "rehearsal": false,
+  "stand_in": false
+ },
+ "rows": [
+  {
+   "i": 0,
+   "reset_seed": 812600,
+   "episode_sha": "e22b08712e79925b",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.85,
+    "steps": 57,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.85,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -0.52,
+    -0.002,
+    -2.037
+   ],
+   "belief_mm": [
+    -0.131,
+    0.0,
+    -1.777
+   ],
+   "handed_mm": [
+    -0.131,
+    0.0,
+    -1.777
+   ]
+  },
+  {
+   "i": 1,
+   "reset_seed": 812601,
+   "episode_sha": "89d2205847ba797f",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 24.659,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "rework_tray",
+   "pocket": 0,
+   "true_mm": [
+    0.873,
+    0.008,
+    -2.245
+   ],
+   "belief_mm": [
+    0.425,
+    0.0,
+    -2.129
+   ],
+   "handed_mm": [
+    0.425,
+    0.0,
+    -2.129
+   ]
+  },
+  {
+   "i": 2,
+   "reset_seed": 812602,
+   "episode_sha": "22e2c768fc5443cf",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 7.438,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "pass_tray",
+   "pocket": 6,
+   "true_mm": [
+    0.005,
+    -0.026,
+    -1.199
+   ],
+   "belief_mm": [
+    -0.147,
+    0.0,
+    -1.118
+   ],
+   "handed_mm": [
+    -0.147,
+    0.0,
+    -1.118
+   ]
+  },
+  {
+   "i": 3,
+   "reset_seed": 812603,
+   "episode_sha": "d369f0d7b0c7acbe",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 3.824,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "pass_tray",
+   "pocket": 4,
+   "true_mm": [
+    0.489,
+    -0.034,
+    -0.922
+   ],
+   "belief_mm": [
+    1.225,
+    0.0,
+    -0.913
+   ],
+   "handed_mm": [
+    1.225,
+    0.0,
+    -0.913
+   ]
+  },
+  {
+   "i": 4,
+   "reset_seed": 812604,
+   "episode_sha": "0e8a5c1cdad84ba9",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 20.83,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "pass_tray",
+   "pocket": 5,
+   "true_mm": [
+    1.088,
+    -0.012,
+    -0.934
+   ],
+   "belief_mm": [
+    0.178,
+    0.0,
+    -1.113
+   ],
+   "handed_mm": [
+    0.178,
+    0.0,
+    -1.113
+   ]
+  },
+  {
+   "i": 5,
+   "reset_seed": 812605,
+   "episode_sha": "bef22b6f8871e067",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.9,
+    "steps": 58,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.9,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -0.668,
+    -0.006,
+    -0.822
+   ],
+   "belief_mm": [
+    0.027,
+    0.0,
+    -0.957
+   ],
+   "handed_mm": [
+    0.027,
+    0.0,
+    -0.957
+   ]
+  },
+  {
+   "i": 6,
+   "reset_seed": 812606,
+   "episode_sha": "52bb312562bc77ef",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 22.605,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "pass_tray",
+   "pocket": 4,
+   "true_mm": [
+    -0.175,
+    -0.031,
+    -0.581
+   ],
+   "belief_mm": [
+    0.075,
+    0.0,
+    -0.593
+   ],
+   "handed_mm": [
+    0.075,
+    0.0,
+    -0.593
+   ]
+  },
+  {
+   "i": 7,
+   "reset_seed": 812607,
+   "episode_sha": "f3c3ce1c6919638d",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.5,
+    "steps": 90,
+    "peak_force": 12.834,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.5,
+   "where": "pass_tray",
+   "pocket": 3,
+   "true_mm": [
+    0.399,
+    0.019,
+    -1.417
+   ],
+   "belief_mm": [
+    0.238,
+    0.0,
+    -1.468
+   ],
+   "handed_mm": [
+    0.238,
+    0.0,
+    -1.468
+   ]
+  },
+  {
+   "i": 8,
+   "reset_seed": 812608,
+   "episode_sha": "fb75833d32362046",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 13.571,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "rework_tray",
+   "pocket": 0,
+   "true_mm": [
+    -1.54,
+    0.001,
+    -0.959
+   ],
+   "belief_mm": [
+    -0.239,
+    0.0,
+    -0.855
+   ],
+   "handed_mm": [
+    -0.239,
+    0.0,
+    -0.855
+   ]
+  },
+  {
+   "i": 9,
+   "reset_seed": 812609,
+   "episode_sha": "7d1b5f8645de3657",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 11.32,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "rework_tray",
+   "pocket": 3,
+   "true_mm": [
+    -1.273,
+    -0.022,
+    -1.799
+   ],
+   "belief_mm": [
+    -0.885,
+    0.0,
+    -1.895
+   ],
+   "handed_mm": [
+    -0.885,
+    0.0,
+    -1.895
+   ]
+  },
+  {
+   "i": 10,
+   "reset_seed": 812610,
+   "episode_sha": "d1bbfb21c78ec979",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.95,
+    "steps": 59,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.95,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    0.26,
+    -0.004,
+    -0.896
+   ],
+   "belief_mm": [
+    0.04,
+    0.0,
+    -0.982
+   ],
+   "handed_mm": [
+    0.04,
+    0.0,
+    -0.982
+   ]
+  },
+  {
+   "i": 11,
+   "reset_seed": 812611,
+   "episode_sha": "3ae1fcade422f45c",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 26.599,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "rework_tray",
+   "pocket": 0,
+   "true_mm": [
+    -0.363,
+    0.025,
+    -1.301
+   ],
+   "belief_mm": [
+    -0.343,
+    0.0,
+    -1.397
+   ],
+   "handed_mm": [
+    -0.343,
+    0.0,
+    -1.397
+   ]
+  },
+  {
+   "i": 12,
+   "reset_seed": 812612,
+   "episode_sha": "c8c51e1f1676d559",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.5,
+    "steps": 90,
+    "peak_force": 25.515,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.5,
+   "where": "pass_tray",
+   "pocket": 0,
+   "true_mm": [
+    0.954,
+    0.013,
+    -1.755
+   ],
+   "belief_mm": [
+    -0.051,
+    0.0,
+    -1.522
+   ],
+   "handed_mm": [
+    -0.051,
+    0.0,
+    -1.522
+   ]
+  },
+  {
+   "i": 13,
+   "reset_seed": 812613,
+   "episode_sha": "0a2112c1206db91e",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.5,
+    "steps": 90,
+    "peak_force": 29.249,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.5,
+   "where": "pass_tray",
+   "pocket": 7,
+   "true_mm": [
+    -1.517,
+    -0.023,
+    -0.735
+   ],
+   "belief_mm": [
+    -1.145,
+    0.0,
+    -0.668
+   ],
+   "handed_mm": [
+    -1.145,
+    0.0,
+    -0.668
+   ]
+  },
+  {
+   "i": 14,
+   "reset_seed": 812614,
+   "episode_sha": "e4b720678de3b9d5",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.85,
+    "steps": 57,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.85,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    2.067,
+    -0.009,
+    -1.891
+   ],
+   "belief_mm": [
+    0.059,
+    0.0,
+    -1.716
+   ],
+   "handed_mm": [
+    0.059,
+    0.0,
+    -1.716
+   ]
+  },
+  {
+   "i": 15,
+   "reset_seed": 812615,
+   "episode_sha": "35c8d9d72e7e97d9",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.2,
+    "steps": 84,
+    "peak_force": 27.959,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.2,
+   "where": "pass_tray",
+   "pocket": 1,
+   "true_mm": [
+    -1.954,
+    0.026,
+    -2.045
+   ],
+   "belief_mm": [
+    -0.487,
+    0.0,
+    -1.721
+   ],
+   "handed_mm": [
+    -0.487,
+    0.0,
+    -1.721
+   ]
+  },
+  {
+   "i": 16,
+   "reset_seed": 812616,
+   "episode_sha": "740f15701c5844a2",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.9,
+    "steps": 58,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.9,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -1.271,
+    -0.002,
+    -1.169
+   ],
+   "belief_mm": [
+    0.118,
+    0.0,
+    -1.098
+   ],
+   "handed_mm": [
+    0.118,
+    0.0,
+    -1.098
+   ]
+  },
+  {
+   "i": 17,
+   "reset_seed": 812617,
+   "episode_sha": "2f9c3f426dcbde15",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.5,
+    "steps": 90,
+    "peak_force": 16.088,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.5,
+   "where": "pass_tray",
+   "pocket": 0,
+   "true_mm": [
+    -0.88,
+    0.021,
+    -1.934
+   ],
+   "belief_mm": [
+    -0.215,
+    0.0,
+    -1.991
+   ],
+   "handed_mm": [
+    -0.215,
+    0.0,
+    -1.991
+   ]
+  },
+  {
+   "i": 18,
+   "reset_seed": 812618,
+   "episode_sha": "d55aba6f46ab07bc",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 6.989,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "pass_tray",
+   "pocket": 6,
+   "true_mm": [
+    -0.229,
+    -0.021,
+    -0.947
+   ],
+   "belief_mm": [
+    1.415,
+    0.0,
+    -0.999
+   ],
+   "handed_mm": [
+    1.415,
+    0.0,
+    -0.999
+   ]
+  },
+  {
+   "i": 19,
+   "reset_seed": 812619,
+   "episode_sha": "df7e2186bbf0078f",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.45,
+    "steps": 89,
+    "peak_force": 24.507,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.45,
+   "where": "rework_tray",
+   "pocket": 0,
+   "true_mm": [
+    0.612,
+    0.011,
+    -2.607
+   ],
+   "belief_mm": [
+    0.975,
+    0.0,
+    -2.332
+   ],
+   "handed_mm": [
+    0.975,
+    0.0,
+    -2.332
+   ]
+  },
+  {
+   "i": 20,
+   "reset_seed": 812620,
+   "episode_sha": "889f1bbc36d38018",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 19.29,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "pass_tray",
+   "pocket": 0,
+   "true_mm": [
+    1.387,
+    0.01,
+    -2.032
+   ],
+   "belief_mm": [
+    0.965,
+    0.0,
+    -1.927
+   ],
+   "handed_mm": [
+    0.965,
+    0.0,
+    -1.927
+   ]
+  },
+  {
+   "i": 21,
+   "reset_seed": 812621,
+   "episode_sha": "bbb3f2a1b1891619",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 22.298,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "pass_tray",
+   "pocket": 4,
+   "true_mm": [
+    -1.097,
+    -0.023,
+    -0.735
+   ],
+   "belief_mm": [
+    -0.234,
+    0.0,
+    -0.835
+   ],
+   "handed_mm": [
+    -0.234,
+    0.0,
+    -0.835
+   ]
+  },
+  {
+   "i": 22,
+   "reset_seed": 812622,
+   "episode_sha": "ee56c259a70c1291",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.45,
+    "steps": 89,
+    "peak_force": 21.43,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.45,
+   "where": "pass_tray",
+   "pocket": 7,
+   "true_mm": [
+    0.755,
+    -0.028,
+    -2.654
+   ],
+   "belief_mm": [
+    1.185,
+    0.0,
+    -2.62
+   ],
+   "handed_mm": [
+    1.185,
+    0.0,
+    -2.62
+   ]
+  },
+  {
+   "i": 23,
+   "reset_seed": 812623,
+   "episode_sha": "70e0da6fb07494ef",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 24.101,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "rework_tray",
+   "pocket": 3,
+   "true_mm": [
+    1.279,
+    -0.022,
+    -1.827
+   ],
+   "belief_mm": [
+    0.043,
+    0.0,
+    -1.667
+   ],
+   "handed_mm": [
+    0.043,
+    0.0,
+    -1.667
+   ]
+  },
+  {
+   "i": 24,
+   "reset_seed": 812624,
+   "episode_sha": "80eeb42e0b6fd051",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.45,
+    "steps": 89,
+    "peak_force": 10.456,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.45,
+   "where": "pass_tray",
+   "pocket": 4,
+   "true_mm": [
+    -1.935,
+    -0.016,
+    0.345
+   ],
+   "belief_mm": [
+    -0.965,
+    0.0,
+    0.431
+   ],
+   "handed_mm": [
+    -0.965,
+    0.0,
+    0.431
+   ]
+  },
+  {
+   "i": 25,
+   "reset_seed": 812625,
+   "episode_sha": "c802f8089d1939d5",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.2,
+    "steps": 84,
+    "peak_force": 5.857,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.2,
+   "where": "rework_tray",
+   "pocket": 1,
+   "true_mm": [
+    -1.025,
+    0.022,
+    -1.596
+   ],
+   "belief_mm": [
+    -0.845,
+    0.0,
+    -1.5
+   ],
+   "handed_mm": [
+    -0.845,
+    0.0,
+    -1.5
+   ]
+  },
+  {
+   "i": 26,
+   "reset_seed": 812626,
+   "episode_sha": "b4a8d417491965e8",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.5,
+    "steps": 90,
+    "peak_force": 12.058,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.5,
+   "where": "pass_tray",
+   "pocket": 0,
+   "true_mm": [
+    -1.032,
+    0.022,
+    -1.46
+   ],
+   "belief_mm": [
+    -0.03,
+    0.0,
+    -1.353
+   ],
+   "handed_mm": [
+    -0.03,
+    0.0,
+    -1.353
+   ]
+  },
+  {
+   "i": 27,
+   "reset_seed": 812627,
+   "episode_sha": "be11a2ae6077483c",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 3.0,
+    "steps": 60,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 3.0,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -0.662,
+    0.002,
+    -0.815
+   ],
+   "belief_mm": [
+    -1.175,
+    0.0,
+    -0.924
+   ],
+   "handed_mm": [
+    -1.175,
+    0.0,
+    -0.924
+   ]
+  },
+  {
+   "i": 28,
+   "reset_seed": 812628,
+   "episode_sha": "3310366b5d9705e6",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 8.209,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "rework_tray",
+   "pocket": 3,
+   "true_mm": [
+    -0.768,
+    -0.019,
+    -1.604
+   ],
+   "belief_mm": [
+    -0.275,
+    0.0,
+    -1.745
+   ],
+   "handed_mm": [
+    -0.275,
+    0.0,
+    -1.745
+   ]
+  },
+  {
+   "i": 29,
+   "reset_seed": 812629,
+   "episode_sha": "26f9cb86fff0b58d",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.95,
+    "steps": 59,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.95,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -2.466,
+    -0.012,
+    -1.635
+   ],
+   "belief_mm": [
+    -1.445,
+    0.0,
+    -1.66
+   ],
+   "handed_mm": [
+    -1.445,
+    0.0,
+    -1.66
+   ]
+  },
+  {
+   "i": 30,
+   "reset_seed": 812630,
+   "episode_sha": "0c9f6fd3190d5ba5",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.9,
+    "steps": 58,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.9,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -0.063,
+    -0.004,
+    -1.271
+   ],
+   "belief_mm": [
+    -0.001,
+    0.0,
+    -1.268
+   ],
+   "handed_mm": [
+    -0.001,
+    0.0,
+    -1.268
+   ]
+  },
+  {
+   "i": 31,
+   "reset_seed": 812631,
+   "episode_sha": "51c99c137a610c24",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 11.618,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "pass_tray",
+   "pocket": 5,
+   "true_mm": [
+    0.202,
+    -0.027,
+    -1.001
+   ],
+   "belief_mm": [
+    0.117,
+    0.0,
+    -1.011
+   ],
+   "handed_mm": [
+    0.117,
+    0.0,
+    -1.011
+   ]
+  },
+  {
+   "i": 32,
+   "reset_seed": 812632,
+   "episode_sha": "8866093e5eb30ea3",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 17.663,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "pass_tray",
+   "pocket": 7,
+   "true_mm": [
+    -0.524,
+    -0.019,
+    -1.062
+   ],
+   "belief_mm": [
+    -0.102,
+    0.0,
+    -1.01
+   ],
+   "handed_mm": [
+    -0.102,
+    0.0,
+    -1.01
+   ]
+  },
+  {
+   "i": 33,
+   "reset_seed": 812633,
+   "episode_sha": "492758a748fd937a",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 15.431,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "pass_tray",
+   "pocket": 7,
+   "true_mm": [
+    0.514,
+    -0.025,
+    -0.462
+   ],
+   "belief_mm": [
+    0.011,
+    0.0,
+    -0.643
+   ],
+   "handed_mm": [
+    0.011,
+    0.0,
+    -0.643
+   ]
+  },
+  {
+   "i": 34,
+   "reset_seed": 812634,
+   "episode_sha": "8c21bfb26a644b0f",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.95,
+    "steps": 59,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.95,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    0.072,
+    -0.003,
+    -1.045
+   ],
+   "belief_mm": [
+    -0.381,
+    0.0,
+    -1.03
+   ],
+   "handed_mm": [
+    -0.381,
+    0.0,
+    -1.03
+   ]
+  },
+  {
+   "i": 35,
+   "reset_seed": 812635,
+   "episode_sha": "171a7dfd720383e6",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.55,
+    "steps": 91,
+    "peak_force": 18.898,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.55,
+   "where": "pass_tray",
+   "pocket": 3,
+   "true_mm": [
+    -1.08,
+    0.012,
+    -0.605
+   ],
+   "belief_mm": [
+    -0.282,
+    0.0,
+    -0.674
+   ],
+   "handed_mm": [
+    -0.282,
+    0.0,
+    -0.674
+   ]
+  },
+  {
+   "i": 36,
+   "reset_seed": 812636,
+   "episode_sha": "bd6edb633d799c3e",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.3,
+    "steps": 86,
+    "peak_force": 33.885,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.3,
+   "where": "pass_tray",
+   "pocket": 2,
+   "true_mm": [
+    0.58,
+    0.013,
+    -1.089
+   ],
+   "belief_mm": [
+    0.186,
+    0.0,
+    -0.991
+   ],
+   "handed_mm": [
+    0.186,
+    0.0,
+    -0.991
+   ]
+  },
+  {
+   "i": 37,
+   "reset_seed": 812637,
+   "episode_sha": "13c40474d7e5f57f",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 22.161,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "pass_tray",
+   "pocket": 6,
+   "true_mm": [
+    1.011,
+    -0.023,
+    0.08
+   ],
+   "belief_mm": [
+    0.995,
+    0.0,
+    0.089
+   ],
+   "handed_mm": [
+    0.995,
+    0.0,
+    0.089
+   ]
+  },
+  {
+   "i": 38,
+   "reset_seed": 812638,
+   "episode_sha": "a9c3f2b7834a0726",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.25,
+    "steps": 85,
+    "peak_force": 28.302,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.25,
+   "where": "rework_tray",
+   "pocket": 0,
+   "true_mm": [
+    -0.122,
+    0.023,
+    -1.214
+   ],
+   "belief_mm": [
+    -0.16,
+    0.0,
+    -1.24
+   ],
+   "handed_mm": [
+    -0.16,
+    0.0,
+    -1.24
+   ]
+  },
+  {
+   "i": 39,
+   "reset_seed": 812639,
+   "episode_sha": "fe875178c5ba867e",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.55,
+    "steps": 91,
+    "peak_force": 28.866,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.55,
+   "where": "pass_tray",
+   "pocket": 6,
+   "true_mm": [
+    -1.736,
+    -0.008,
+    -1.826
+   ],
+   "belief_mm": [
+    -0.765,
+    0.0,
+    -1.863
+   ],
+   "handed_mm": [
+    -0.765,
+    0.0,
+    -1.863
+   ]
+  },
+  {
+   "i": 40,
+   "reset_seed": 812640,
+   "episode_sha": "5ef70bdf1f758256",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.6,
+    "steps": 92,
+    "peak_force": 19.095,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.6,
+   "where": "rework_tray",
+   "pocket": 2,
+   "true_mm": [
+    -0.952,
+    -0.037,
+    -0.893
+   ],
+   "belief_mm": [
+    0.032,
+    0.0,
+    -0.886
+   ],
+   "handed_mm": [
+    0.032,
+    0.0,
+    -0.886
+   ]
+  },
+  {
+   "i": 41,
+   "reset_seed": 812641,
+   "episode_sha": "b5f87c6478a16d4c",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.25,
+    "steps": 85,
+    "peak_force": 22.962,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.25,
+   "where": "rework_tray",
+   "pocket": 1,
+   "true_mm": [
+    -1.319,
+    0.024,
+    -1.017
+   ],
+   "belief_mm": [
+    -0.435,
+    0.0,
+    -0.753
+   ],
+   "handed_mm": [
+    -0.435,
+    0.0,
+    -0.753
+   ]
+  },
+  {
+   "i": 42,
+   "reset_seed": 812642,
+   "episode_sha": "ec35e52a2adbf92d",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 3.1,
+    "steps": 62,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 3.1,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -2.212,
+    0.006,
+    0.431
+   ],
+   "belief_mm": [
+    -0.685,
+    0.0,
+    0.409
+   ],
+   "handed_mm": [
+    -0.685,
+    0.0,
+    0.409
+   ]
+  },
+  {
+   "i": 43,
+   "reset_seed": 812643,
+   "episode_sha": "4722e77767cad490",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 23.236,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "rework_tray",
+   "pocket": 3,
+   "true_mm": [
+    0.847,
+    -0.024,
+    0.07
+   ],
+   "belief_mm": [
+    0.845,
+    0.0,
+    0.111
+   ],
+   "handed_mm": [
+    0.845,
+    0.0,
+    0.111
+   ]
+  },
+  {
+   "i": 44,
+   "reset_seed": 812644,
+   "episode_sha": "383ab866e095fe76",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 15.223,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "pass_tray",
+   "pocket": 6,
+   "true_mm": [
+    -0.751,
+    -0.025,
+    -1.389
+   ],
+   "belief_mm": [
+    -0.082,
+    0.0,
+    -1.446
+   ],
+   "handed_mm": [
+    -0.082,
+    0.0,
+    -1.446
+   ]
+  },
+  {
+   "i": 45,
+   "reset_seed": 812645,
+   "episode_sha": "6c78e9add2c66194",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.25,
+    "steps": 85,
+    "peak_force": 23.004,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.25,
+   "where": "pass_tray",
+   "pocket": 3,
+   "true_mm": [
+    0.897,
+    0.008,
+    -2.104
+   ],
+   "belief_mm": [
+    1.015,
+    0.0,
+    -2.119
+   ],
+   "handed_mm": [
+    1.015,
+    0.0,
+    -2.119
+   ]
+  },
+  {
+   "i": 46,
+   "reset_seed": 812646,
+   "episode_sha": "9c8130e3aa5621c1",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.55,
+    "steps": 91,
+    "peak_force": 22.663,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.55,
+   "where": "pass_tray",
+   "pocket": 3,
+   "true_mm": [
+    -0.686,
+    0.007,
+    -0.81
+   ],
+   "belief_mm": [
+    0.065,
+    0.0,
+    -0.925
+   ],
+   "handed_mm": [
+    0.065,
+    0.0,
+    -0.925
+   ]
+  },
+  {
+   "i": 47,
+   "reset_seed": 812647,
+   "episode_sha": "9b13a4bbc9678a5e",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.45,
+    "steps": 89,
+    "peak_force": 4.637,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.45,
+   "where": "pass_tray",
+   "pocket": 3,
+   "true_mm": [
+    0.151,
+    0.009,
+    0.265
+   ],
+   "belief_mm": [
+    0.905,
+    0.0,
+    0.335
+   ],
+   "handed_mm": [
+    0.905,
+    0.0,
+    0.335
+   ]
+  },
+  {
+   "i": 48,
+   "reset_seed": 812648,
+   "episode_sha": "27bb851436e8559b",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.5,
+    "steps": 90,
+    "peak_force": 25.222,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.5,
+   "where": "pass_tray",
+   "pocket": 7,
+   "true_mm": [
+    0.353,
+    -0.026,
+    -2.334
+   ],
+   "belief_mm": [
+    0.205,
+    0.0,
+    -2.439
+   ],
+   "handed_mm": [
+    0.205,
+    0.0,
+    -2.439
+   ]
+  },
+  {
+   "i": 49,
+   "reset_seed": 812649,
+   "episode_sha": "313d269dac302968",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.2,
+    "steps": 84,
+    "peak_force": 4.454,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.2,
+   "where": "rework_tray",
+   "pocket": 0,
+   "true_mm": [
+    -0.694,
+    0.024,
+    -1.712
+   ],
+   "belief_mm": [
+    -0.275,
+    0.0,
+    -1.745
+   ],
+   "handed_mm": [
+    -0.275,
+    0.0,
+    -1.745
+   ]
+  },
+  {
+   "i": 50,
+   "reset_seed": 812650,
+   "episode_sha": "5f13536dd79bdac3",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 6.6,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "pass_tray",
+   "pocket": 6,
+   "true_mm": [
+    0.002,
+    -0.029,
+    -0.871
+   ],
+   "belief_mm": [
+    0.545,
+    0.0,
+    -0.881
+   ],
+   "handed_mm": [
+    0.545,
+    0.0,
+    -0.881
+   ]
+  },
+  {
+   "i": 51,
+   "reset_seed": 812651,
+   "episode_sha": "6739ee1051ac54f8",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.95,
+    "steps": 59,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.95,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    1.231,
+    -0.0,
+    -1.339
+   ],
+   "belief_mm": [
+    0.005,
+    0.0,
+    -1.351
+   ],
+   "handed_mm": [
+    0.005,
+    0.0,
+    -1.351
+   ]
+  },
+  {
+   "i": 52,
+   "reset_seed": 812652,
+   "episode_sha": "801303463c1e0d5b",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.65,
+    "steps": 93,
+    "peak_force": 21.733,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.65,
+   "where": "pass_tray",
+   "pocket": 2,
+   "true_mm": [
+    -2.568,
+    0.003,
+    -1.427
+   ],
+   "belief_mm": [
+    0.015,
+    0.0,
+    -1.308
+   ],
+   "handed_mm": [
+    0.015,
+    0.0,
+    -1.308
+   ]
+  },
+  {
+   "i": 53,
+   "reset_seed": 812653,
+   "episode_sha": "cbeccfd105cc77ee",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 16.852,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "pass_tray",
+   "pocket": 5,
+   "true_mm": [
+    -1.352,
+    -0.016,
+    -1.779
+   ],
+   "belief_mm": [
+    -0.875,
+    0.0,
+    -1.756
+   ],
+   "handed_mm": [
+    -0.875,
+    0.0,
+    -1.756
+   ]
+  },
+  {
+   "i": 54,
+   "reset_seed": 812654,
+   "episode_sha": "7aa4bc63d838a899",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 3.676,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "rework_tray",
+   "pocket": 3,
+   "true_mm": [
+    0.523,
+    -0.026,
+    -0.971
+   ],
+   "belief_mm": [
+    0.118,
+    0.0,
+    -0.992
+   ],
+   "handed_mm": [
+    0.118,
+    0.0,
+    -0.992
+   ]
+  },
+  {
+   "i": 55,
+   "reset_seed": 812655,
+   "episode_sha": "0c262fe0c716780d",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.2,
+    "steps": 84,
+    "peak_force": 15.92,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.2,
+   "where": "pass_tray",
+   "pocket": 1,
+   "true_mm": [
+    -1.032,
+    0.022,
+    -1.46
+   ],
+   "belief_mm": [
+    0.083,
+    0.0,
+    -1.401
+   ],
+   "handed_mm": [
+    0.083,
+    0.0,
+    -1.401
+   ]
+  },
+  {
+   "i": 56,
+   "reset_seed": 812656,
+   "episode_sha": "7e4fcc1f41fdd8d8",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 3.0,
+    "steps": 60,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 3.0,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -2.163,
+    0.0,
+    -0.557
+   ],
+   "belief_mm": [
+    -1.005,
+    0.0,
+    -0.38
+   ],
+   "handed_mm": [
+    -1.005,
+    0.0,
+    -0.38
+   ]
+  },
+  {
+   "i": 57,
+   "reset_seed": 812657,
+   "episode_sha": "be7527f3cdb214ed",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.5,
+    "steps": 90,
+    "peak_force": 20.227,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.5,
+   "where": "pass_tray",
+   "pocket": 0,
+   "true_mm": [
+    -0.474,
+    0.021,
+    -1.376
+   ],
+   "belief_mm": [
+    -0.292,
+    0.0,
+    -1.489
+   ],
+   "handed_mm": [
+    -0.292,
+    0.0,
+    -1.489
+   ]
+  },
+  {
+   "i": 58,
+   "reset_seed": 812658,
+   "episode_sha": "a023aa0ce3a0a678",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.3,
+    "steps": 86,
+    "peak_force": 28.369,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.3,
+   "where": "pass_tray",
+   "pocket": 3,
+   "true_mm": [
+    0.799,
+    -0.002,
+    -1.241
+   ],
+   "belief_mm": [
+    0.559,
+    0.0,
+    -0.99
+   ],
+   "handed_mm": [
+    0.559,
+    0.0,
+    -0.99
+   ]
+  },
+  {
+   "i": 59,
+   "reset_seed": 812659,
+   "episode_sha": "33c720c332dabd6c",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.55,
+    "steps": 91,
+    "peak_force": 24.519,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.55,
+   "where": "pass_tray",
+   "pocket": 5,
+   "true_mm": [
+    -0.585,
+    -0.017,
+    0.528
+   ],
+   "belief_mm": [
+    -1.075,
+    0.0,
+    0.495
+   ],
+   "handed_mm": [
+    -1.075,
+    0.0,
+    0.495
+   ]
+  },
+  {
+   "i": 60,
+   "reset_seed": 812660,
+   "episode_sha": "add37ba09d3a0a96",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.45,
+    "steps": 89,
+    "peak_force": 20.117,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.45,
+   "where": "rework_tray",
+   "pocket": 3,
+   "true_mm": [
+    0.399,
+    -0.023,
+    -0.152
+   ],
+   "belief_mm": [
+    -1.285,
+    0.0,
+    -0.092
+   ],
+   "handed_mm": [
+    -1.285,
+    0.0,
+    -0.092
+   ]
+  },
+  {
+   "i": 61,
+   "reset_seed": 812661,
+   "episode_sha": "7894bc867883079e",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.6,
+    "steps": 92,
+    "peak_force": 22.42,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.6,
+   "where": "pass_tray",
+   "pocket": 0,
+   "true_mm": [
+    1.311,
+    0.005,
+    -1.124
+   ],
+   "belief_mm": [
+    0.159,
+    0.0,
+    -1.105
+   ],
+   "handed_mm": [
+    0.159,
+    0.0,
+    -1.105
+   ]
+  },
+  {
+   "i": 62,
+   "reset_seed": 812662,
+   "episode_sha": "008605936d57eb2e",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 3.0,
+    "steps": 60,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 3.0,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -0.12,
+    0.004,
+    -1.083
+   ],
+   "belief_mm": [
+    1.445,
+    0.0,
+    -1.18
+   ],
+   "handed_mm": [
+    1.445,
+    0.0,
+    -1.18
+   ]
+  },
+  {
+   "i": 63,
+   "reset_seed": 812663,
+   "episode_sha": "2880cb9908f99400",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 7.734,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "pass_tray",
+   "pocket": 5,
+   "true_mm": [
+    -2.28,
+    0.0,
+    -1.35
+   ],
+   "belief_mm": [
+    -1.405,
+    0.0,
+    -1.361
+   ],
+   "handed_mm": [
+    -1.405,
+    0.0,
+    -1.361
+   ]
+  },
+  {
+   "i": 64,
+   "reset_seed": 812664,
+   "episode_sha": "db9856d43e8ba113",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.95,
+    "steps": 59,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.95,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    1.09,
+    -0.0,
+    -0.539
+   ],
+   "belief_mm": [
+    0.585,
+    0.0,
+    -0.465
+   ],
+   "handed_mm": [
+    0.585,
+    0.0,
+    -0.465
+   ]
+  },
+  {
+   "i": 65,
+   "reset_seed": 812665,
+   "episode_sha": "26ee745aebc8cc72",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.95,
+    "steps": 59,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.95,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    0.799,
+    0.001,
+    0.023
+   ],
+   "belief_mm": [
+    0.845,
+    0.0,
+    0.111
+   ],
+   "handed_mm": [
+    0.845,
+    0.0,
+    0.111
+   ]
+  },
+  {
+   "i": 66,
+   "reset_seed": 812666,
+   "episode_sha": "2dcdafa44cad3dd0",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.9,
+    "steps": 58,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.9,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    0.019,
+    -0.007,
+    -0.903
+   ],
+   "belief_mm": [
+    0.545,
+    0.0,
+    -0.881
+   ],
+   "handed_mm": [
+    0.545,
+    0.0,
+    -0.881
+   ]
+  },
+  {
+   "i": 67,
+   "reset_seed": 812667,
+   "episode_sha": "df1afa98e3f00484",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.2,
+    "steps": 84,
+    "peak_force": 8.417,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.2,
+   "where": "pass_tray",
+   "pocket": 2,
+   "true_mm": [
+    -0.192,
+    0.017,
+    -1.18
+   ],
+   "belief_mm": [
+    -0.033,
+    0.0,
+    -1.3
+   ],
+   "handed_mm": [
+    -0.033,
+    0.0,
+    -1.3
+   ]
+  },
+  {
+   "i": 68,
+   "reset_seed": 812668,
+   "episode_sha": "7f8b990ede277f40",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.9,
+    "steps": 58,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.9,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -1.632,
+    -0.007,
+    -1.02
+   ],
+   "belief_mm": [
+    -0.705,
+    0.0,
+    -0.903
+   ],
+   "handed_mm": [
+    -0.705,
+    0.0,
+    -0.903
+   ]
+  },
+  {
+   "i": 69,
+   "reset_seed": 812669,
+   "episode_sha": "98c06f8938757f1a",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 9.203,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "rework_tray",
+   "pocket": 1,
+   "true_mm": [
+    -0.867,
+    0.022,
+    0.017
+   ],
+   "belief_mm": [
+    -1.125,
+    0.0,
+    0.271
+   ],
+   "handed_mm": [
+    -1.125,
+    0.0,
+    0.271
+   ]
+  },
+  {
+   "i": 70,
+   "reset_seed": 812670,
+   "episode_sha": "f5a8a0dbd8cac5ed",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 23.359,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "rework_tray",
+   "pocket": 2,
+   "true_mm": [
+    -0.762,
+    -0.018,
+    -1.605
+   ],
+   "belief_mm": [
+    -0.275,
+    0.0,
+    -1.745
+   ],
+   "handed_mm": [
+    -0.275,
+    0.0,
+    -1.745
+   ]
+  },
+  {
+   "i": 71,
+   "reset_seed": 812671,
+   "episode_sha": "6c368e1cc99746d2",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.9,
+    "steps": 58,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.9,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    1.502,
+    -0.006,
+    -2.339
+   ],
+   "belief_mm": [
+    1.115,
+    0.0,
+    -2.236
+   ],
+   "handed_mm": [
+    1.115,
+    0.0,
+    -2.236
+   ]
+  },
+  {
+   "i": 72,
+   "reset_seed": 812672,
+   "episode_sha": "5c26e06aa1ec6a7c",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 19.393,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "rework_tray",
+   "pocket": 3,
+   "true_mm": [
+    -1.125,
+    -0.022,
+    -1.35
+   ],
+   "belief_mm": [
+    0.083,
+    0.0,
+    -1.401
+   ],
+   "handed_mm": [
+    0.083,
+    0.0,
+    -1.401
+   ]
+  },
+  {
+   "i": 73,
+   "reset_seed": 812673,
+   "episode_sha": "7928e5e377f4cb28",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.95,
+    "steps": 59,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.95,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    0.166,
+    -0.003,
+    -1.394
+   ],
+   "belief_mm": [
+    -0.232,
+    0.0,
+    -1.316
+   ],
+   "handed_mm": [
+    -0.232,
+    0.0,
+    -1.316
+   ]
+  },
+  {
+   "i": 74,
+   "reset_seed": 812674,
+   "episode_sha": "d12248bd5c7f1c16",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 3.883,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "pass_tray",
+   "pocket": 6,
+   "true_mm": [
+    -0.329,
+    -0.023,
+    -1.317
+   ],
+   "belief_mm": [
+    -0.168,
+    0.0,
+    -1.188
+   ],
+   "handed_mm": [
+    -0.168,
+    0.0,
+    -1.188
+   ]
+  },
+  {
+   "i": 75,
+   "reset_seed": 812675,
+   "episode_sha": "425ea195ba85e354",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.9,
+    "steps": 58,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.9,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    1.148,
+    0.006,
+    -0.721
+   ],
+   "belief_mm": [
+    1.125,
+    0.0,
+    -0.433
+   ],
+   "handed_mm": [
+    1.125,
+    0.0,
+    -0.433
+   ]
+  },
+  {
+   "i": 76,
+   "reset_seed": 812676,
+   "episode_sha": "92a409349f45b41a",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.85,
+    "steps": 57,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.85,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -1.585,
+    -0.006,
+    -1.494
+   ],
+   "belief_mm": [
+    0.063,
+    0.0,
+    -1.438
+   ],
+   "handed_mm": [
+    0.063,
+    0.0,
+    -1.438
+   ]
+  },
+  {
+   "i": 77,
+   "reset_seed": 812677,
+   "episode_sha": "0d43e90a8b829055",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.55,
+    "steps": 91,
+    "peak_force": 19.629,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.55,
+   "where": "rework_tray",
+   "pocket": 1,
+   "true_mm": [
+    -0.617,
+    0.015,
+    -1.143
+   ],
+   "belief_mm": [
+    0.209,
+    0.0,
+    -1.237
+   ],
+   "handed_mm": [
+    0.209,
+    0.0,
+    -1.237
+   ]
+  },
+  {
+   "i": 78,
+   "reset_seed": 812678,
+   "episode_sha": "7c69094b29a7e2a4",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.25,
+    "steps": 85,
+    "peak_force": 20.103,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.25,
+   "where": "rework_tray",
+   "pocket": 1,
+   "true_mm": [
+    -1.515,
+    0.031,
+    -1.871
+   ],
+   "belief_mm": [
+    -0.27,
+    0.0,
+    -1.664
+   ],
+   "handed_mm": [
+    -0.27,
+    0.0,
+    -1.664
+   ]
+  },
+  {
+   "i": 79,
+   "reset_seed": 812679,
+   "episode_sha": "a1f2243885d4fbc1",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 23.601,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "pass_tray",
+   "pocket": 5,
+   "true_mm": [
+    -0.443,
+    -0.029,
+    -0.793
+   ],
+   "belief_mm": [
+    -0.577,
+    0.0,
+    -0.807
+   ],
+   "handed_mm": [
+    -0.577,
+    0.0,
+    -0.807
+   ]
+  },
+  {
+   "i": 80,
+   "reset_seed": 812680,
+   "episode_sha": "5eab85c207adb2b8",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 18.104,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "rework_tray",
+   "pocket": 3,
+   "true_mm": [
+    0.587,
+    -0.027,
+    -0.784
+   ],
+   "belief_mm": [
+    -0.915,
+    0.0,
+    -0.657
+   ],
+   "handed_mm": [
+    -0.915,
+    0.0,
+    -0.657
+   ]
+  },
+  {
+   "i": 81,
+   "reset_seed": 812681,
+   "episode_sha": "3b84e75e2ef12e0b",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 15.357,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "rework_tray",
+   "pocket": 2,
+   "true_mm": [
+    -1.019,
+    -0.033,
+    -1.231
+   ],
+   "belief_mm": [
+    -0.057,
+    0.0,
+    -1.239
+   ],
+   "handed_mm": [
+    -0.057,
+    0.0,
+    -1.239
+   ]
+  },
+  {
+   "i": 82,
+   "reset_seed": 812682,
+   "episode_sha": "38a96dc1e0b2fa47",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.55,
+    "steps": 91,
+    "peak_force": 23.694,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.55,
+   "where": "rework_tray",
+   "pocket": 0,
+   "true_mm": [
+    2.103,
+    0.006,
+    -1.469
+   ],
+   "belief_mm": [
+    0.125,
+    0.0,
+    -1.201
+   ],
+   "handed_mm": [
+    0.125,
+    0.0,
+    -1.201
+   ]
+  },
+  {
+   "i": 83,
+   "reset_seed": 812683,
+   "episode_sha": "2773532ce9f4b944",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.5,
+    "steps": 90,
+    "peak_force": 7.268,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.5,
+   "where": "pass_tray",
+   "pocket": 0,
+   "true_mm": [
+    0.68,
+    0.014,
+    -0.618
+   ],
+   "belief_mm": [
+    1.345,
+    0.0,
+    -0.679
+   ],
+   "handed_mm": [
+    1.345,
+    0.0,
+    -0.679
+   ]
+  },
+  {
+   "i": 84,
+   "reset_seed": 812684,
+   "episode_sha": "f22aa316992ae9da",
+   "success": false,
+   "failure": "not_released",
+   "stage": "place",
+   "place": {
+    "success": false,
+    "failure": "not_released",
+    "seated": false,
+    "released": false,
+    "hand_up": true,
+    "time_s": 15.0,
+    "steps": 300,
+    "peak_force": 26.956,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 15.0,
+   "where": "pass_tray",
+   "pocket": 7,
+   "true_mm": [
+    -2.392,
+    -0.01,
+    -0.959
+   ],
+   "belief_mm": [
+    -0.255,
+    0.0,
+    -0.97
+   ],
+   "handed_mm": [
+    -0.255,
+    0.0,
+    -0.97
+   ]
+  },
+  {
+   "i": 85,
+   "reset_seed": 812685,
+   "episode_sha": "18dee7b95e2132d2",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 18.841,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "rework_tray",
+   "pocket": 1,
+   "true_mm": [
+    -1.12,
+    0.022,
+    -0.284
+   ],
+   "belief_mm": [
+    0.655,
+    0.0,
+    -0.316
+   ],
+   "handed_mm": [
+    0.655,
+    0.0,
+    -0.316
+   ]
+  },
+  {
+   "i": 86,
+   "reset_seed": 812686,
+   "episode_sha": "d569fa0e4dd26958",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.9,
+    "steps": 58,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.9,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    0.731,
+    -0.012,
+    -2.542
+   ],
+   "belief_mm": [
+    0.185,
+    0.0,
+    -2.481
+   ],
+   "handed_mm": [
+    0.185,
+    0.0,
+    -2.481
+   ]
+  },
+  {
+   "i": 87,
+   "reset_seed": 812687,
+   "episode_sha": "92dff4a97d1e790b",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 25.536,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "pass_tray",
+   "pocket": 5,
+   "true_mm": [
+    0.251,
+    -0.026,
+    -1.339
+   ],
+   "belief_mm": [
+    0.188,
+    0.0,
+    -1.304
+   ],
+   "handed_mm": [
+    0.188,
+    0.0,
+    -1.304
+   ]
+  },
+  {
+   "i": 88,
+   "reset_seed": 812688,
+   "episode_sha": "b6225f6332157abb",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 17.829,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "rework_tray",
+   "pocket": 2,
+   "true_mm": [
+    -1.599,
+    -0.01,
+    -1.673
+   ],
+   "belief_mm": [
+    -0.555,
+    0.0,
+    -1.831
+   ],
+   "handed_mm": [
+    -0.555,
+    0.0,
+    -1.831
+   ]
+  },
+  {
+   "i": 89,
+   "reset_seed": 812689,
+   "episode_sha": "e87feab73d809c89",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.95,
+    "steps": 59,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.95,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    0.557,
+    -0.002,
+    -0.997
+   ],
+   "belief_mm": [
+    0.323,
+    0.0,
+    -1.023
+   ],
+   "handed_mm": [
+    0.323,
+    0.0,
+    -1.023
+   ]
+  },
+  {
+   "i": 90,
+   "reset_seed": 812690,
+   "episode_sha": "4171c4409f8a60f1",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 20.455,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "rework_tray",
+   "pocket": 2,
+   "true_mm": [
+    0.407,
+    -0.025,
+    -1.515
+   ],
+   "belief_mm": [
+    -0.075,
+    0.0,
+    -1.276
+   ],
+   "handed_mm": [
+    -0.075,
+    0.0,
+    -1.276
+   ]
+  },
+  {
+   "i": 91,
+   "reset_seed": 812691,
+   "episode_sha": "ccbad426822c54c3",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 7.882,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "pass_tray",
+   "pocket": 6,
+   "true_mm": [
+    -0.051,
+    -0.026,
+    -0.805
+   ],
+   "belief_mm": [
+    -0.485,
+    0.0,
+    -0.785
+   ],
+   "handed_mm": [
+    -0.485,
+    0.0,
+    -0.785
+   ]
+  },
+  {
+   "i": 92,
+   "reset_seed": 812692,
+   "episode_sha": "8cb944f72a09dd08",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 20.063,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "rework_tray",
+   "pocket": 3,
+   "true_mm": [
+    0.395,
+    -0.024,
+    -0.972
+   ],
+   "belief_mm": [
+    0.301,
+    0.0,
+    -1.007
+   ],
+   "handed_mm": [
+    0.301,
+    0.0,
+    -1.007
+   ]
+  },
+  {
+   "i": 93,
+   "reset_seed": 812693,
+   "episode_sha": "c140835441b9bf02",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.95,
+    "steps": 59,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.95,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -0.304,
+    0.0,
+    -0.263
+   ],
+   "belief_mm": [
+    0.405,
+    0.0,
+    -0.231
+   ],
+   "handed_mm": [
+    0.405,
+    0.0,
+    -0.231
+   ]
+  },
+  {
+   "i": 94,
+   "reset_seed": 812694,
+   "episode_sha": "ed20339c70cf0547",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.5,
+    "steps": 90,
+    "peak_force": 19.011,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.5,
+   "where": "pass_tray",
+   "pocket": 0,
+   "true_mm": [
+    -0.449,
+    0.027,
+    -1.857
+   ],
+   "belief_mm": [
+    -0.255,
+    0.0,
+    -1.524
+   ],
+   "handed_mm": [
+    -0.255,
+    0.0,
+    -1.524
+   ]
+  },
+  {
+   "i": 95,
+   "reset_seed": 812695,
+   "episode_sha": "8d091df33e0b614a",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.25,
+    "steps": 85,
+    "peak_force": 21.19,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.25,
+   "where": "pass_tray",
+   "pocket": 3,
+   "true_mm": [
+    0.506,
+    0.008,
+    -0.825
+   ],
+   "belief_mm": [
+    -0.11,
+    0.0,
+    -0.961
+   ],
+   "handed_mm": [
+    -0.11,
+    0.0,
+    -0.961
+   ]
+  },
+  {
+   "i": 96,
+   "reset_seed": 812696,
+   "episode_sha": "01b3d25e056dfd3c",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.25,
+    "steps": 85,
+    "peak_force": 22.912,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.25,
+   "where": "rework_tray",
+   "pocket": 1,
+   "true_mm": [
+    -2.325,
+    0.023,
+    -1.699
+   ],
+   "belief_mm": [
+    -1.445,
+    0.0,
+    -1.66
+   ],
+   "handed_mm": [
+    -1.445,
+    0.0,
+    -1.66
+   ]
+  },
+  {
+   "i": 97,
+   "reset_seed": 812697,
+   "episode_sha": "e094b1e29a82c7a5",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 21.976,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "pass_tray",
+   "pocket": 2,
+   "true_mm": [
+    0.805,
+    0.016,
+    0.231
+   ],
+   "belief_mm": [
+    -0.085,
+    0.0,
+    0.388
+   ],
+   "handed_mm": [
+    -0.085,
+    0.0,
+    0.388
+   ]
+  },
+  {
+   "i": 98,
+   "reset_seed": 812698,
+   "episode_sha": "3a314693de9b15c2",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.3,
+    "steps": 86,
+    "peak_force": 22.788,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.3,
+   "where": "pass_tray",
+   "pocket": 1,
+   "true_mm": [
+    -0.829,
+    0.011,
+    -1.081
+   ],
+   "belief_mm": [
+    -0.385,
+    0.0,
+    -0.796
+   ],
+   "handed_mm": [
+    -0.385,
+    0.0,
+    -0.796
+   ]
+  },
+  {
+   "i": 99,
+   "reset_seed": 812699,
+   "episode_sha": "a1a82ba2801f6816",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.25,
+    "steps": 85,
+    "peak_force": 16.215,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.25,
+   "where": "pass_tray",
+   "pocket": 3,
+   "true_mm": [
+    -0.162,
+    0.007,
+    -1.833
+   ],
+   "belief_mm": [
+    -1.245,
+    0.0,
+    -1.671
+   ],
+   "handed_mm": [
+    -1.245,
+    0.0,
+    -1.671
+   ]
+  },
+  {
+   "i": 100,
+   "reset_seed": 812700,
+   "episode_sha": "c443c2a9530dd75a",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.3,
+    "steps": 86,
+    "peak_force": 25.744,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.3,
+   "where": "rework_tray",
+   "pocket": 0,
+   "true_mm": [
+    -2.688,
+    0.042,
+    -2.892
+   ],
+   "belief_mm": [
+    -0.985,
+    0.0,
+    -2.631
+   ],
+   "handed_mm": [
+    -0.985,
+    0.0,
+    -2.631
+   ]
+  },
+  {
+   "i": 101,
+   "reset_seed": 812701,
+   "episode_sha": "ba7eac64049418f8",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.5,
+    "steps": 90,
+    "peak_force": 28.097,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.5,
+   "where": "pass_tray",
+   "pocket": 4,
+   "true_mm": [
+    -1.602,
+    -0.021,
+    0.072
+   ],
+   "belief_mm": [
+    -0.255,
+    0.0,
+    0.1
+   ],
+   "handed_mm": [
+    -0.255,
+    0.0,
+    0.1
+   ]
+  },
+  {
+   "i": 102,
+   "reset_seed": 812702,
+   "episode_sha": "854fa58a620b52ed",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 3.05,
+    "steps": 61,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 3.05,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    0.356,
+    0.0,
+    0.203
+   ],
+   "belief_mm": [
+    -0.195,
+    0.0,
+    0.121
+   ],
+   "handed_mm": [
+    -0.195,
+    0.0,
+    0.121
+   ]
+  },
+  {
+   "i": 103,
+   "reset_seed": 812703,
+   "episode_sha": "812fb01ba48aae49",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.9,
+    "steps": 58,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.9,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    0.386,
+    -0.008,
+    -2.76
+   ],
+   "belief_mm": [
+    -0.005,
+    0.0,
+    -2.695
+   ],
+   "handed_mm": [
+    -0.005,
+    0.0,
+    -2.695
+   ]
+  },
+  {
+   "i": 104,
+   "reset_seed": 812704,
+   "episode_sha": "af2423669fae1014",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.3,
+    "steps": 86,
+    "peak_force": 32.231,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.3,
+   "where": "pass_tray",
+   "pocket": 2,
+   "true_mm": [
+    0.601,
+    0.017,
+    -1.519
+   ],
+   "belief_mm": [
+    0.084,
+    0.0,
+    -1.325
+   ],
+   "handed_mm": [
+    0.084,
+    0.0,
+    -1.325
+   ]
+  },
+  {
+   "i": 105,
+   "reset_seed": 812705,
+   "episode_sha": "444641ee4d265534",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.5,
+    "steps": 90,
+    "peak_force": 25.092,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.5,
+   "where": "rework_tray",
+   "pocket": 3,
+   "true_mm": [
+    2.015,
+    -0.032,
+    -1.361
+   ],
+   "belief_mm": [
+    0.125,
+    0.0,
+    -1.201
+   ],
+   "handed_mm": [
+    0.125,
+    0.0,
+    -1.201
+   ]
+  },
+  {
+   "i": 106,
+   "reset_seed": 812706,
+   "episode_sha": "93dd780a38ac45da",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.45,
+    "steps": 89,
+    "peak_force": 22.65,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.45,
+   "where": "pass_tray",
+   "pocket": 3,
+   "true_mm": [
+    -0.32,
+    0.011,
+    -1.286
+   ],
+   "belief_mm": [
+    0.029,
+    0.0,
+    -1.225
+   ],
+   "handed_mm": [
+    0.029,
+    0.0,
+    -1.225
+   ]
+  },
+  {
+   "i": 107,
+   "reset_seed": 812707,
+   "episode_sha": "4aac07c0fc5067b8",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 23.774,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "rework_tray",
+   "pocket": 3,
+   "true_mm": [
+    1.317,
+    -0.041,
+    -1.596
+   ],
+   "belief_mm": [
+    0.435,
+    0.0,
+    -1.575
+   ],
+   "handed_mm": [
+    0.435,
+    0.0,
+    -1.575
+   ]
+  },
+  {
+   "i": 108,
+   "reset_seed": 812708,
+   "episode_sha": "d34bbfad8704aafb",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.25,
+    "steps": 85,
+    "peak_force": 18.984,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.25,
+   "where": "rework_tray",
+   "pocket": 1,
+   "true_mm": [
+    -0.077,
+    0.017,
+    -1.267
+   ],
+   "belief_mm": [
+    -0.855,
+    0.0,
+    -1.148
+   ],
+   "handed_mm": [
+    -0.855,
+    0.0,
+    -1.148
+   ]
+  },
+  {
+   "i": 109,
+   "reset_seed": 812709,
+   "episode_sha": "ab25a555caf5762c",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.2,
+    "steps": 84,
+    "peak_force": 22.193,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.2,
+   "where": "pass_tray",
+   "pocket": 1,
+   "true_mm": [
+    -0.65,
+    0.022,
+    -1.491
+   ],
+   "belief_mm": [
+    -0.539,
+    0.0,
+    -1.337
+   ],
+   "handed_mm": [
+    -0.539,
+    0.0,
+    -1.337
+   ]
+  },
+  {
+   "i": 110,
+   "reset_seed": 812710,
+   "episode_sha": "e1b1ec1b40f7aeb6",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.95,
+    "steps": 59,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.95,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -0.001,
+    -0.0,
+    -0.908
+   ],
+   "belief_mm": [
+    0.22,
+    0.0,
+    -1.095
+   ],
+   "handed_mm": [
+    0.22,
+    0.0,
+    -1.095
+   ]
+  },
+  {
+   "i": 111,
+   "reset_seed": 812711,
+   "episode_sha": "a1fd003f7c872345",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.3,
+    "steps": 86,
+    "peak_force": 18.695,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.3,
+   "where": "pass_tray",
+   "pocket": 0,
+   "true_mm": [
+    0.847,
+    0.014,
+    -2.259
+   ],
+   "belief_mm": [
+    1.395,
+    0.0,
+    -2.151
+   ],
+   "handed_mm": [
+    1.395,
+    0.0,
+    -2.151
+   ]
+  },
+  {
+   "i": 112,
+   "reset_seed": 812712,
+   "episode_sha": "7d11198c92d39085",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.85,
+    "steps": 57,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.85,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    0.011,
+    0.003,
+    -2.026
+   ],
+   "belief_mm": [
+    0.052,
+    0.0,
+    -1.651
+   ],
+   "handed_mm": [
+    0.052,
+    0.0,
+    -1.651
+   ]
+  },
+  {
+   "i": 113,
+   "reset_seed": 812713,
+   "episode_sha": "ca52f8c283ee12bb",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.3,
+    "steps": 86,
+    "peak_force": 22.483,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.3,
+   "where": "pass_tray",
+   "pocket": 3,
+   "true_mm": [
+    0.587,
+    0.006,
+    -0.998
+   ],
+   "belief_mm": [
+    1.225,
+    0.0,
+    -0.913
+   ],
+   "handed_mm": [
+    1.225,
+    0.0,
+    -0.913
+   ]
+  },
+  {
+   "i": 114,
+   "reset_seed": 812714,
+   "episode_sha": "4d7c8da56f5696ea",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.75,
+    "steps": 95,
+    "peak_force": 24.698,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.75,
+   "where": "rework_tray",
+   "pocket": 2,
+   "true_mm": [
+    0.58,
+    -0.028,
+    -1.587
+   ],
+   "belief_mm": [
+    0.313,
+    0.0,
+    -1.482
+   ],
+   "handed_mm": [
+    0.313,
+    0.0,
+    -1.482
+   ]
+  },
+  {
+   "i": 115,
+   "reset_seed": 812715,
+   "episode_sha": "5c2198bf0dc88c8b",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.2,
+    "steps": 84,
+    "peak_force": 9.777,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.2,
+   "where": "pass_tray",
+   "pocket": 3,
+   "true_mm": [
+    1.4,
+    0.027,
+    -2.689
+   ],
+   "belief_mm": [
+    1.405,
+    0.0,
+    -2.524
+   ],
+   "handed_mm": [
+    1.405,
+    0.0,
+    -2.524
+   ]
+  },
+  {
+   "i": 116,
+   "reset_seed": 812716,
+   "episode_sha": "9aeb37d395135a09",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 21.637,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "rework_tray",
+   "pocket": 1,
+   "true_mm": [
+    0.812,
+    0.021,
+    0.232
+   ],
+   "belief_mm": [
+    -0.085,
+    0.0,
+    0.388
+   ],
+   "handed_mm": [
+    -0.085,
+    0.0,
+    0.388
+   ]
+  },
+  {
+   "i": 117,
+   "reset_seed": 812717,
+   "episode_sha": "525f53d318ff9f8f",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.9,
+    "steps": 58,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.9,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    0.112,
+    -0.001,
+    -2.131
+   ],
+   "belief_mm": [
+    0.945,
+    0.0,
+    -2.087
+   ],
+   "handed_mm": [
+    0.945,
+    0.0,
+    -2.087
+   ]
+  },
+  {
+   "i": 118,
+   "reset_seed": 812718,
+   "episode_sha": "25675dd7b34888b0",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 25.538,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "rework_tray",
+   "pocket": 2,
+   "true_mm": [
+    0.592,
+    -0.019,
+    -1.646
+   ],
+   "belief_mm": [
+    0.605,
+    0.0,
+    -1.383
+   ],
+   "handed_mm": [
+    0.605,
+    0.0,
+    -1.383
+   ]
+  },
+  {
+   "i": 119,
+   "reset_seed": 812719,
+   "episode_sha": "dd18507fe27811c2",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 21.774,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "rework_tray",
+   "pocket": 3,
+   "true_mm": [
+    0.532,
+    -0.026,
+    -0.815
+   ],
+   "belief_mm": [
+    1.025,
+    0.0,
+    -0.828
+   ],
+   "handed_mm": [
+    1.025,
+    0.0,
+    -0.828
+   ]
+  },
+  {
+   "i": 120,
+   "reset_seed": 812720,
+   "episode_sha": "dadfccb5659cf5f0",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.45,
+    "steps": 89,
+    "peak_force": 24.027,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.45,
+   "where": "pass_tray",
+   "pocket": 3,
+   "true_mm": [
+    -0.549,
+    0.013,
+    -1.136
+   ],
+   "belief_mm": [
+    0.209,
+    0.0,
+    -1.237
+   ],
+   "handed_mm": [
+    0.209,
+    0.0,
+    -1.237
+   ]
+  },
+  {
+   "i": 121,
+   "reset_seed": 812721,
+   "episode_sha": "41c82ee8c7339d4b",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.45,
+    "steps": 89,
+    "peak_force": 22.854,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.45,
+   "where": "pass_tray",
+   "pocket": 3,
+   "true_mm": [
+    -0.618,
+    -0.0,
+    -1.362
+   ],
+   "belief_mm": [
+    -0.076,
+    0.0,
+    -1.206
+   ],
+   "handed_mm": [
+    -0.076,
+    0.0,
+    -1.206
+   ]
+  },
+  {
+   "i": 122,
+   "reset_seed": 812722,
+   "episode_sha": "dd3fb2eac7fcac28",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.5,
+    "steps": 90,
+    "peak_force": 22.098,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.5,
+   "where": "pass_tray",
+   "pocket": 7,
+   "true_mm": [
+    -1.254,
+    -0.021,
+    -0.171
+   ],
+   "belief_mm": [
+    0.655,
+    0.0,
+    -0.316
+   ],
+   "handed_mm": [
+    0.655,
+    0.0,
+    -0.316
+   ]
+  },
+  {
+   "i": 123,
+   "reset_seed": 812723,
+   "episode_sha": "030f3db93a30dc53",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 3.0,
+    "steps": 60,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 3.0,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    1.201,
+    0.002,
+    -0.089
+   ],
+   "belief_mm": [
+    0.295,
+    0.0,
+    -0.06
+   ],
+   "handed_mm": [
+    0.295,
+    0.0,
+    -0.06
+   ]
+  },
+  {
+   "i": 124,
+   "reset_seed": 812724,
+   "episode_sha": "5311dabb7da0ca85",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.5,
+    "steps": 90,
+    "peak_force": 29.559,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.5,
+   "where": "pass_tray",
+   "pocket": 0,
+   "true_mm": [
+    -2.176,
+    0.003,
+    -0.942
+   ],
+   "belief_mm": [
+    -1.235,
+    0.0,
+    -0.807
+   ],
+   "handed_mm": [
+    -1.235,
+    0.0,
+    -0.807
+   ]
+  },
+  {
+   "i": 125,
+   "reset_seed": 812725,
+   "episode_sha": "fcd7f8a2d7623ebe",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 17.041,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "rework_tray",
+   "pocket": 3,
+   "true_mm": [
+    1.616,
+    -0.009,
+    -0.892
+   ],
+   "belief_mm": [
+    0.123,
+    0.0,
+    -1.012
+   ],
+   "handed_mm": [
+    0.123,
+    0.0,
+    -1.012
+   ]
+  },
+  {
+   "i": 126,
+   "reset_seed": 812726,
+   "episode_sha": "b38443665bd48063",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 27.017,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "rework_tray",
+   "pocket": 0,
+   "true_mm": [
+    -2.285,
+    0.036,
+    -0.193
+   ],
+   "belief_mm": [
+    -1.325,
+    0.0,
+    -0.081
+   ],
+   "handed_mm": [
+    -1.325,
+    0.0,
+    -0.081
+   ]
+  },
+  {
+   "i": 127,
+   "reset_seed": 812727,
+   "episode_sha": "8270917dbef9d41d",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 19.054,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "rework_tray",
+   "pocket": 2,
+   "true_mm": [
+    -0.662,
+    -0.02,
+    -1.009
+   ],
+   "belief_mm": [
+    0.088,
+    0.0,
+    -1.038
+   ],
+   "handed_mm": [
+    0.088,
+    0.0,
+    -1.038
+   ]
+  },
+  {
+   "i": 128,
+   "reset_seed": 812728,
+   "episode_sha": "a7258b88c0e088ce",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 3.05,
+    "steps": 61,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 3.05,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -0.611,
+    0.002,
+    0.354
+   ],
+   "belief_mm": [
+    0.105,
+    0.0,
+    0.42
+   ],
+   "handed_mm": [
+    0.105,
+    0.0,
+    0.42
+   ]
+  },
+  {
+   "i": 129,
+   "reset_seed": 812729,
+   "episode_sha": "b36c45d60ade8ac5",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.55,
+    "steps": 91,
+    "peak_force": 17.806,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.55,
+   "where": "pass_tray",
+   "pocket": 3,
+   "true_mm": [
+    -0.534,
+    0.006,
+    -0.854
+   ],
+   "belief_mm": [
+    0.027,
+    0.0,
+    -0.957
+   ],
+   "handed_mm": [
+    0.027,
+    0.0,
+    -0.957
+   ]
+  },
+  {
+   "i": 130,
+   "reset_seed": 812730,
+   "episode_sha": "a435a432c6596c80",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.5,
+    "steps": 90,
+    "peak_force": 6.006,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.5,
+   "where": "pass_tray",
+   "pocket": 0,
+   "true_mm": [
+    -0.233,
+    0.02,
+    -0.613
+   ],
+   "belief_mm": [
+    0.625,
+    0.0,
+    -0.615
+   ],
+   "handed_mm": [
+    0.625,
+    0.0,
+    -0.615
+   ]
+  },
+  {
+   "i": 131,
+   "reset_seed": 812731,
+   "episode_sha": "40376f41d6df0ece",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.95,
+    "steps": 59,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.95,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -0.905,
+    -0.003,
+    -0.914
+   ],
+   "belief_mm": [
+    0.03,
+    0.0,
+    -0.904
+   ],
+   "handed_mm": [
+    0.03,
+    0.0,
+    -0.904
+   ]
+  },
+  {
+   "i": 132,
+   "reset_seed": 812732,
+   "episode_sha": "1e2f65d34ece71f1",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 8.138,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "rework_tray",
+   "pocket": 2,
+   "true_mm": [
+    -0.561,
+    -0.026,
+    -0.811
+   ],
+   "belief_mm": [
+    -0.184,
+    0.0,
+    -0.844
+   ],
+   "handed_mm": [
+    -0.184,
+    0.0,
+    -0.844
+   ]
+  },
+  {
+   "i": 133,
+   "reset_seed": 812733,
+   "episode_sha": "00c4adf895559792",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.3,
+    "steps": 86,
+    "peak_force": 29.501,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.3,
+   "where": "pass_tray",
+   "pocket": 1,
+   "true_mm": [
+    0.229,
+    0.018,
+    -1.343
+   ],
+   "belief_mm": [
+    0.293,
+    0.0,
+    -1.208
+   ],
+   "handed_mm": [
+    0.293,
+    0.0,
+    -1.208
+   ]
+  },
+  {
+   "i": 134,
+   "reset_seed": 812734,
+   "episode_sha": "aa50babe518d9c70",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.3,
+    "steps": 86,
+    "peak_force": 8.783,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.3,
+   "where": "rework_tray",
+   "pocket": 0,
+   "true_mm": [
+    -0.917,
+    0.011,
+    -0.862
+   ],
+   "belief_mm": [
+    -0.057,
+    0.0,
+    -0.824
+   ],
+   "handed_mm": [
+    -0.057,
+    0.0,
+    -0.824
+   ]
+  },
+  {
+   "i": 135,
+   "reset_seed": 812735,
+   "episode_sha": "c605fad6477946d8",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.95,
+    "steps": 59,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.95,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    1.18,
+    -0.005,
+    -1.09
+   ],
+   "belief_mm": [
+    0.244,
+    0.0,
+    -1.1
+   ],
+   "handed_mm": [
+    0.244,
+    0.0,
+    -1.1
+   ]
+  },
+  {
+   "i": 136,
+   "reset_seed": 812736,
+   "episode_sha": "ec562e7eaeec9f14",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.3,
+    "steps": 86,
+    "peak_force": 21.223,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.3,
+   "where": "rework_tray",
+   "pocket": 1,
+   "true_mm": [
+    -1.172,
+    0.025,
+    -0.54
+   ],
+   "belief_mm": [
+    -0.485,
+    0.0,
+    -0.412
+   ],
+   "handed_mm": [
+    -0.485,
+    0.0,
+    -0.412
+   ]
+  },
+  {
+   "i": 137,
+   "reset_seed": 812737,
+   "episode_sha": "e37862eb64a8857a",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 26.051,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "rework_tray",
+   "pocket": 1,
+   "true_mm": [
+    0.241,
+    0.016,
+    -1.976
+   ],
+   "belief_mm": [
+    0.085,
+    0.0,
+    -1.841
+   ],
+   "handed_mm": [
+    0.085,
+    0.0,
+    -1.841
+   ]
+  },
+  {
+   "i": 138,
+   "reset_seed": 812738,
+   "episode_sha": "27bc4869141bd028",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 23.75,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "pass_tray",
+   "pocket": 0,
+   "true_mm": [
+    -0.34,
+    0.019,
+    -2.151
+   ],
+   "belief_mm": [
+    -0.945,
+    0.0,
+    -2.14
+   ],
+   "handed_mm": [
+    -0.945,
+    0.0,
+    -2.14
+   ]
+  },
+  {
+   "i": 139,
+   "reset_seed": 812739,
+   "episode_sha": "70222e98c411712f",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.9,
+    "steps": 58,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.9,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -0.82,
+    -0.009,
+    -2.09
+   ],
+   "belief_mm": [
+    -1.165,
+    0.0,
+    -2.055
+   ],
+   "handed_mm": [
+    -1.165,
+    0.0,
+    -2.055
+   ]
+  },
+  {
+   "i": 140,
+   "reset_seed": 812740,
+   "episode_sha": "a59a1556dfac82d5",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.5,
+    "steps": 90,
+    "peak_force": 22.061,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.5,
+   "where": "pass_tray",
+   "pocket": 7,
+   "true_mm": [
+    -0.752,
+    -0.02,
+    -1.125
+   ],
+   "belief_mm": [
+    -0.375,
+    0.0,
+    -1.142
+   ],
+   "handed_mm": [
+    -0.375,
+    0.0,
+    -1.142
+   ]
+  },
+  {
+   "i": 141,
+   "reset_seed": 812741,
+   "episode_sha": "d8b56cf601199ba7",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 10.206,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "pass_tray",
+   "pocket": 7,
+   "true_mm": [
+    0.292,
+    -0.025,
+    -1.494
+   ],
+   "belief_mm": [
+    0.915,
+    0.0,
+    -1.415
+   ],
+   "handed_mm": [
+    0.915,
+    0.0,
+    -1.415
+   ]
+  },
+  {
+   "i": 142,
+   "reset_seed": 812742,
+   "episode_sha": "78a056b2c82636a5",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 16.957,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "pass_tray",
+   "pocket": 4,
+   "true_mm": [
+    -0.194,
+    -0.033,
+    -0.702
+   ],
+   "belief_mm": [
+    0.008,
+    0.0,
+    -0.895
+   ],
+   "handed_mm": [
+    0.008,
+    0.0,
+    -0.895
+   ]
+  },
+  {
+   "i": 143,
+   "reset_seed": 812743,
+   "episode_sha": "609e2aef876118f9",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.25,
+    "steps": 85,
+    "peak_force": 18.584,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.25,
+   "where": "rework_tray",
+   "pocket": 0,
+   "true_mm": [
+    -0.94,
+    0.024,
+    -0.726
+   ],
+   "belief_mm": [
+    -0.009,
+    0.0,
+    -0.729
+   ],
+   "handed_mm": [
+    -0.009,
+    0.0,
+    -0.729
+   ]
+  },
+  {
+   "i": 144,
+   "reset_seed": 812744,
+   "episode_sha": "652ae8e54edc0ee3",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.25,
+    "steps": 85,
+    "peak_force": 15.905,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.25,
+   "where": "pass_tray",
+   "pocket": 1,
+   "true_mm": [
+    -0.496,
+    0.025,
+    -0.326
+   ],
+   "belief_mm": [
+    -1.115,
+    0.0,
+    -0.167
+   ],
+   "handed_mm": [
+    -1.115,
+    0.0,
+    -0.167
+   ]
+  },
+  {
+   "i": 145,
+   "reset_seed": 812745,
+   "episode_sha": "b43d8ce0828427c1",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.25,
+    "steps": 85,
+    "peak_force": 20.297,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.25,
+   "where": "rework_tray",
+   "pocket": 1,
+   "true_mm": [
+    0.17,
+    0.015,
+    -0.906
+   ],
+   "belief_mm": [
+    0.305,
+    0.0,
+    -0.572
+   ],
+   "handed_mm": [
+    0.305,
+    0.0,
+    -0.572
+   ]
+  },
+  {
+   "i": 146,
+   "reset_seed": 812746,
+   "episode_sha": "0bacee181b3286e0",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 22.541,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "pass_tray",
+   "pocket": 4,
+   "true_mm": [
+    0.964,
+    -0.036,
+    -1.014
+   ],
+   "belief_mm": [
+    0.1,
+    0.0,
+    -1.072
+   ],
+   "handed_mm": [
+    0.1,
+    0.0,
+    -1.072
+   ]
+  },
+  {
+   "i": 147,
+   "reset_seed": 812747,
+   "episode_sha": "78deea4e5008bfaf",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 4.242,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "pass_tray",
+   "pocket": 4,
+   "true_mm": [
+    -0.936,
+    -0.024,
+    -0.15
+   ],
+   "belief_mm": [
+    0.375,
+    0.0,
+    -0.209
+   ],
+   "handed_mm": [
+    0.375,
+    0.0,
+    -0.209
+   ]
+  },
+  {
+   "i": 148,
+   "reset_seed": 812748,
+   "episode_sha": "8ec0eadd30711232",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.9,
+    "steps": 58,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.9,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    0.06,
+    0.0,
+    -1.94
+   ],
+   "belief_mm": [
+    -0.262,
+    0.0,
+    -1.709
+   ],
+   "handed_mm": [
+    -0.262,
+    0.0,
+    -1.709
+   ]
+  },
+  {
+   "i": 149,
+   "reset_seed": 812749,
+   "episode_sha": "5661849e141a9b3b",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.9,
+    "steps": 58,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.9,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -0.683,
+    -0.003,
+    -1.375
+   ],
+   "belief_mm": [
+    -0.021,
+    0.0,
+    -1.347
+   ],
+   "handed_mm": [
+    -0.021,
+    0.0,
+    -1.347
+   ]
+  },
+  {
+   "i": 150,
+   "reset_seed": 812750,
+   "episode_sha": "9b18e89ad721c11e",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 16.95,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "pass_tray",
+   "pocket": 6,
+   "true_mm": [
+    -0.708,
+    -0.024,
+    -1.008
+   ],
+   "belief_mm": [
+    -0.363,
+    0.0,
+    -0.912
+   ],
+   "handed_mm": [
+    -0.363,
+    0.0,
+    -0.912
+   ]
+  },
+  {
+   "i": 151,
+   "reset_seed": 812751,
+   "episode_sha": "b715c45c0be19328",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.9,
+    "steps": 58,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.9,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    0.116,
+    -0.002,
+    -1.034
+   ],
+   "belief_mm": [
+    0.117,
+    0.0,
+    -1.011
+   ],
+   "handed_mm": [
+    0.117,
+    0.0,
+    -1.011
+   ]
+  },
+  {
+   "i": 152,
+   "reset_seed": 812752,
+   "episode_sha": "86361c524bb9933d",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 6.38,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "pass_tray",
+   "pocket": 6,
+   "true_mm": [
+    2.04,
+    -0.036,
+    -0.267
+   ],
+   "belief_mm": [
+    1.275,
+    0.0,
+    -0.401
+   ],
+   "handed_mm": [
+    1.275,
+    0.0,
+    -0.401
+   ]
+  },
+  {
+   "i": 153,
+   "reset_seed": 812753,
+   "episode_sha": "975e86fc2d2808b8",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 31.923,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "rework_tray",
+   "pocket": 1,
+   "true_mm": [
+    0.673,
+    0.013,
+    0.059
+   ],
+   "belief_mm": [
+    0.355,
+    0.0,
+    0.281
+   ],
+   "handed_mm": [
+    0.355,
+    0.0,
+    0.281
+   ]
+  },
+  {
+   "i": 154,
+   "reset_seed": 812754,
+   "episode_sha": "f656a5151ed91b05",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.25,
+    "steps": 85,
+    "peak_force": 27.118,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.25,
+   "where": "rework_tray",
+   "pocket": 0,
+   "true_mm": [
+    -2.32,
+    0.034,
+    -1.307
+   ],
+   "belief_mm": [
+    -0.424,
+    0.0,
+    -1.198
+   ],
+   "handed_mm": [
+    -0.424,
+    0.0,
+    -1.198
+   ]
+  },
+  {
+   "i": 155,
+   "reset_seed": 812755,
+   "episode_sha": "d79f74f8a423b70a",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.45,
+    "steps": 89,
+    "peak_force": 20.985,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.45,
+   "where": "rework_tray",
+   "pocket": 2,
+   "true_mm": [
+    -0.675,
+    -0.014,
+    -0.998
+   ],
+   "belief_mm": [
+    -0.675,
+    0.0,
+    -0.956
+   ],
+   "handed_mm": [
+    -0.675,
+    0.0,
+    -0.956
+   ]
+  },
+  {
+   "i": 156,
+   "reset_seed": 812756,
+   "episode_sha": "f00486fb53ce907a",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.85,
+    "steps": 57,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.85,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -1.375,
+    -0.005,
+    -2.837
+   ],
+   "belief_mm": [
+    -0.665,
+    0.0,
+    -2.663
+   ],
+   "handed_mm": [
+    -0.665,
+    0.0,
+    -2.663
+   ]
+  },
+  {
+   "i": 157,
+   "reset_seed": 812757,
+   "episode_sha": "b2e225c87728fad6",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 27.848,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "pass_tray",
+   "pocket": 0,
+   "true_mm": [
+    0.509,
+    0.011,
+    -1.338
+   ],
+   "belief_mm": [
+    -0.144,
+    0.0,
+    -1.355
+   ],
+   "handed_mm": [
+    -0.144,
+    0.0,
+    -1.355
+   ]
+  },
+  {
+   "i": 158,
+   "reset_seed": 812758,
+   "episode_sha": "712bf9a0bbd26849",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 17.744,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "rework_tray",
+   "pocket": 2,
+   "true_mm": [
+    -2.347,
+    -0.015,
+    -0.977
+   ],
+   "belief_mm": [
+    -0.255,
+    0.0,
+    -0.97
+   ],
+   "handed_mm": [
+    -0.255,
+    0.0,
+    -0.97
+   ]
+  },
+  {
+   "i": 159,
+   "reset_seed": 812759,
+   "episode_sha": "f182669de7a000f1",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 19.262,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "rework_tray",
+   "pocket": 3,
+   "true_mm": [
+    1.64,
+    0.001,
+    -0.894
+   ],
+   "belief_mm": [
+    0.123,
+    0.0,
+    -1.012
+   ],
+   "handed_mm": [
+    0.123,
+    0.0,
+    -1.012
+   ]
+  },
+  {
+   "i": 160,
+   "reset_seed": 812760,
+   "episode_sha": "26f64169d69b679a",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 18.445,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "pass_tray",
+   "pocket": 4,
+   "true_mm": [
+    -3.164,
+    -0.01,
+    -0.967
+   ],
+   "belief_mm": [
+    -1.265,
+    0.0,
+    -1.137
+   ],
+   "handed_mm": [
+    -1.265,
+    0.0,
+    -1.137
+   ]
+  },
+  {
+   "i": 161,
+   "reset_seed": 812761,
+   "episode_sha": "6bac89d33f3bd2ff",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.4,
+    "steps": 88,
+    "peak_force": 20.75,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.4,
+   "where": "rework_tray",
+   "pocket": 2,
+   "true_mm": [
+    -0.145,
+    -0.02,
+    -0.575
+   ],
+   "belief_mm": [
+    1.165,
+    0.0,
+    -0.636
+   ],
+   "handed_mm": [
+    1.165,
+    0.0,
+    -0.636
+   ]
+  },
+  {
+   "i": 162,
+   "reset_seed": 812762,
+   "episode_sha": "d5ba1c5ced443976",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.25,
+    "steps": 85,
+    "peak_force": 19.481,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.25,
+   "where": "pass_tray",
+   "pocket": 3,
+   "true_mm": [
+    0.28,
+    0.007,
+    -1.105
+   ],
+   "belief_mm": [
+    0.315,
+    0.0,
+    -0.977
+   ],
+   "handed_mm": [
+    0.315,
+    0.0,
+    -0.977
+   ]
+  },
+  {
+   "i": 163,
+   "reset_seed": 812763,
+   "episode_sha": "7e859308adc02b85",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.2,
+    "steps": 84,
+    "peak_force": 4.783,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.2,
+   "where": "pass_tray",
+   "pocket": 2,
+   "true_mm": [
+    -0.645,
+    0.015,
+    -1.485
+   ],
+   "belief_mm": [
+    -0.082,
+    0.0,
+    -1.446
+   ],
+   "handed_mm": [
+    -0.082,
+    0.0,
+    -1.446
+   ]
+  },
+  {
+   "i": 164,
+   "reset_seed": 812764,
+   "episode_sha": "7bd663658120b5e2",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.8,
+    "steps": 96,
+    "peak_force": 21.201,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.8,
+   "where": "pass_tray",
+   "pocket": 5,
+   "true_mm": [
+    1.375,
+    -0.032,
+    -0.965
+   ],
+   "belief_mm": [
+    -0.051,
+    0.0,
+    -0.986
+   ],
+   "handed_mm": [
+    -0.051,
+    0.0,
+    -0.986
+   ]
+  },
+  {
+   "i": 165,
+   "reset_seed": 812765,
+   "episode_sha": "1f0beb6a62034b4d",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.2,
+    "steps": 84,
+    "peak_force": 3.703,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.2,
+   "where": "pass_tray",
+   "pocket": 1,
+   "true_mm": [
+    -1.22,
+    0.026,
+    -0.961
+   ],
+   "belief_mm": [
+    0.024,
+    0.0,
+    -0.9
+   ],
+   "handed_mm": [
+    0.024,
+    0.0,
+    -0.9
+   ]
+  },
+  {
+   "i": 166,
+   "reset_seed": 812766,
+   "episode_sha": "496382519781da41",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.3,
+    "steps": 86,
+    "peak_force": 7.084,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.3,
+   "where": "pass_tray",
+   "pocket": 5,
+   "true_mm": [
+    0.007,
+    -0.029,
+    -0.873
+   ],
+   "belief_mm": [
+    0.545,
+    0.0,
+    -0.881
+   ],
+   "handed_mm": [
+    0.545,
+    0.0,
+    -0.881
+   ]
+  },
+  {
+   "i": 167,
+   "reset_seed": 812767,
+   "episode_sha": "82ff6da728b7960b",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 3.0,
+    "steps": 60,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 3.0,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -0.459,
+    -0.003,
+    -1.474
+   ],
+   "belief_mm": [
+    -0.348,
+    0.0,
+    -1.383
+   ],
+   "handed_mm": [
+    -0.348,
+    0.0,
+    -1.383
+   ]
+  },
+  {
+   "i": 168,
+   "reset_seed": 812768,
+   "episode_sha": "6683ef3052446a13",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.2,
+    "steps": 84,
+    "peak_force": 6.812,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.2,
+   "where": "pass_tray",
+   "pocket": 2,
+   "true_mm": [
+    -1.013,
+    0.021,
+    -1.398
+   ],
+   "belief_mm": [
+    -0.254,
+    0.0,
+    -1.263
+   ],
+   "handed_mm": [
+    -0.254,
+    0.0,
+    -1.263
+   ]
+  },
+  {
+   "i": 169,
+   "reset_seed": 812769,
+   "episode_sha": "7bb0f7f3d0f8fcdf",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 20.137,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "pass_tray",
+   "pocket": 4,
+   "true_mm": [
+    0.562,
+    -0.035,
+    -1.108
+   ],
+   "belief_mm": [
+    0.137,
+    0.0,
+    -1.129
+   ],
+   "handed_mm": [
+    0.137,
+    0.0,
+    -1.129
+   ]
+  },
+  {
+   "i": 170,
+   "reset_seed": 812770,
+   "episode_sha": "ca7666cf3fb80f2e",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.3,
+    "steps": 86,
+    "peak_force": 17.892,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.3,
+   "where": "rework_tray",
+   "pocket": 0,
+   "true_mm": [
+    0.306,
+    0.015,
+    -1.356
+   ],
+   "belief_mm": [
+    0.004,
+    0.0,
+    -1.263
+   ],
+   "handed_mm": [
+    0.004,
+    0.0,
+    -1.263
+   ]
+  },
+  {
+   "i": 171,
+   "reset_seed": 812771,
+   "episode_sha": "f6f6f04c5b0ce232",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.85,
+    "steps": 57,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.85,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -1.422,
+    0.003,
+    -1.257
+   ],
+   "belief_mm": [
+    0.197,
+    0.0,
+    -1.198
+   ],
+   "handed_mm": [
+    0.197,
+    0.0,
+    -1.198
+   ]
+  },
+  {
+   "i": 172,
+   "reset_seed": 812772,
+   "episode_sha": "5ebf318fb6213161",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 4.573,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "rework_tray",
+   "pocket": 3,
+   "true_mm": [
+    0.301,
+    -0.024,
+    -0.458
+   ],
+   "belief_mm": [
+    0.285,
+    0.0,
+    -0.444
+   ],
+   "handed_mm": [
+    0.285,
+    0.0,
+    -0.444
+   ]
+  },
+  {
+   "i": 173,
+   "reset_seed": 812773,
+   "episode_sha": "911cc4c8f628631b",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.25,
+    "steps": 85,
+    "peak_force": 20.149,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.25,
+   "where": "rework_tray",
+   "pocket": 0,
+   "true_mm": [
+    -0.474,
+    0.025,
+    -1.758
+   ],
+   "belief_mm": [
+    -0.445,
+    0.0,
+    -1.541
+   ],
+   "handed_mm": [
+    -0.445,
+    0.0,
+    -1.541
+   ]
+  },
+  {
+   "i": 174,
+   "reset_seed": 812774,
+   "episode_sha": "48e8ba39aed8101d",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.45,
+    "steps": 89,
+    "peak_force": 19.191,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.45,
+   "where": "rework_tray",
+   "pocket": 3,
+   "true_mm": [
+    -0.827,
+    -0.025,
+    -0.778
+   ],
+   "belief_mm": [
+    -0.057,
+    0.0,
+    -0.824
+   ],
+   "handed_mm": [
+    -0.057,
+    0.0,
+    -0.824
+   ]
+  },
+  {
+   "i": 175,
+   "reset_seed": 812775,
+   "episode_sha": "dd7e37c3ed16f07d",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.3,
+    "steps": 86,
+    "peak_force": 19.647,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.3,
+   "where": "rework_tray",
+   "pocket": 0,
+   "true_mm": [
+    0.373,
+    0.019,
+    -1.169
+   ],
+   "belief_mm": [
+    0.298,
+    0.0,
+    -1.251
+   ],
+   "handed_mm": [
+    0.298,
+    0.0,
+    -1.251
+   ]
+  },
+  {
+   "i": 176,
+   "reset_seed": 812776,
+   "episode_sha": "283637636ad56ccb",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.5,
+    "steps": 90,
+    "peak_force": 17.363,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.5,
+   "where": "pass_tray",
+   "pocket": 0,
+   "true_mm": [
+    -0.141,
+    0.02,
+    -1.201
+   ],
+   "belief_mm": [
+    -0.16,
+    0.0,
+    -1.24
+   ],
+   "handed_mm": [
+    -0.16,
+    0.0,
+    -1.24
+   ]
+  },
+  {
+   "i": 177,
+   "reset_seed": 812777,
+   "episode_sha": "64fb5c03a655c655",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.2,
+    "steps": 84,
+    "peak_force": 19.91,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.2,
+   "where": "rework_tray",
+   "pocket": 0,
+   "true_mm": [
+    -1.526,
+    0.031,
+    -1.387
+   ],
+   "belief_mm": [
+    -0.775,
+    0.0,
+    -1.223
+   ],
+   "handed_mm": [
+    -0.775,
+    0.0,
+    -1.223
+   ]
+  },
+  {
+   "i": 178,
+   "reset_seed": 812778,
+   "episode_sha": "37f50dbad8dc8e9a",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 3.1,
+    "steps": 62,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 3.1,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -0.807,
+    -0.002,
+    -0.149
+   ],
+   "belief_mm": [
+    -0.655,
+    0.0,
+    0.132
+   ],
+   "handed_mm": [
+    -0.655,
+    0.0,
+    0.132
+   ]
+  },
+  {
+   "i": 179,
+   "reset_seed": 812779,
+   "episode_sha": "2fe47d4476b347b5",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.25,
+    "steps": 85,
+    "peak_force": 23.522,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.25,
+   "where": "pass_tray",
+   "pocket": 2,
+   "true_mm": [
+    0.717,
+    0.01,
+    -1.051
+   ],
+   "belief_mm": [
+    0.323,
+    0.0,
+    -1.023
+   ],
+   "handed_mm": [
+    0.323,
+    0.0,
+    -1.023
+   ]
+  },
+  {
+   "i": 180,
+   "reset_seed": 812780,
+   "episode_sha": "21980d369a9cf510",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.5,
+    "steps": 90,
+    "peak_force": 3.638,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.5,
+   "where": "pass_tray",
+   "pocket": 3,
+   "true_mm": [
+    0.425,
+    0.003,
+    -0.928
+   ],
+   "belief_mm": [
+    0.04,
+    0.0,
+    -0.982
+   ],
+   "handed_mm": [
+    0.04,
+    0.0,
+    -0.982
+   ]
+  },
+  {
+   "i": 181,
+   "reset_seed": 812781,
+   "episode_sha": "10954a67d8d1ada6",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 20.234,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "pass_tray",
+   "pocket": 6,
+   "true_mm": [
+    0.668,
+    -0.03,
+    -1.416
+   ],
+   "belief_mm": [
+    -0.043,
+    0.0,
+    -1.371
+   ],
+   "handed_mm": [
+    -0.043,
+    0.0,
+    -1.371
+   ]
+  },
+  {
+   "i": 182,
+   "reset_seed": 812782,
+   "episode_sha": "8899d59e7b448483",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.55,
+    "steps": 91,
+    "peak_force": 24.928,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.55,
+   "where": "pass_tray",
+   "pocket": 6,
+   "true_mm": [
+    0.426,
+    -0.025,
+    -0.159
+   ],
+   "belief_mm": [
+    -1.285,
+    0.0,
+    -0.092
+   ],
+   "handed_mm": [
+    -1.285,
+    0.0,
+    -0.092
+   ]
+  },
+  {
+   "i": 183,
+   "reset_seed": 812783,
+   "episode_sha": "689bc93651748283",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.9,
+    "steps": 58,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.9,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -1.978,
+    -0.001,
+    -1.165
+   ],
+   "belief_mm": [
+    -0.076,
+    0.0,
+    -1.203
+   ],
+   "handed_mm": [
+    -0.076,
+    0.0,
+    -1.203
+   ]
+  },
+  {
+   "i": 184,
+   "reset_seed": 812784,
+   "episode_sha": "7357d8c0bc56b0ee",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.95,
+    "steps": 59,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.95,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -0.322,
+    -0.001,
+    -0.795
+   ],
+   "belief_mm": [
+    0.395,
+    0.0,
+    -0.775
+   ],
+   "handed_mm": [
+    0.395,
+    0.0,
+    -0.775
+   ]
+  },
+  {
+   "i": 185,
+   "reset_seed": 812785,
+   "episode_sha": "a2f529267e5a5040",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 23.495,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "pass_tray",
+   "pocket": 2,
+   "true_mm": [
+    1.137,
+    0.012,
+    -0.43
+   ],
+   "belief_mm": [
+    0.865,
+    0.0,
+    -0.188
+   ],
+   "handed_mm": [
+    0.865,
+    0.0,
+    -0.188
+   ]
+  },
+  {
+   "i": 186,
+   "reset_seed": 812786,
+   "episode_sha": "4e585038492cdf81",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.45,
+    "steps": 89,
+    "peak_force": 32.49,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.45,
+   "where": "pass_tray",
+   "pocket": 0,
+   "true_mm": [
+    -0.762,
+    -0.004,
+    -0.863
+   ],
+   "belief_mm": [
+    0.203,
+    0.0,
+    -0.871
+   ],
+   "handed_mm": [
+    0.203,
+    0.0,
+    -0.871
+   ]
+  },
+  {
+   "i": 187,
+   "reset_seed": 812787,
+   "episode_sha": "1b002da02f0f08fc",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 24.082,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "rework_tray",
+   "pocket": 0,
+   "true_mm": [
+    0.395,
+    0.015,
+    -1.431
+   ],
+   "belief_mm": [
+    -0.077,
+    0.0,
+    -1.372
+   ],
+   "handed_mm": [
+    -0.077,
+    0.0,
+    -1.372
+   ]
+  },
+  {
+   "i": 188,
+   "reset_seed": 812788,
+   "episode_sha": "44b068968811c034",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.5,
+    "steps": 90,
+    "peak_force": 26.175,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.5,
+   "where": "rework_tray",
+   "pocket": 3,
+   "true_mm": [
+    1.558,
+    -0.026,
+    -1.193
+   ],
+   "belief_mm": [
+    -0.213,
+    0.0,
+    -1.421
+   ],
+   "handed_mm": [
+    -0.213,
+    0.0,
+    -1.421
+   ]
+  },
+  {
+   "i": 189,
+   "reset_seed": 812789,
+   "episode_sha": "0321af7d07070fb9",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 2.95,
+    "steps": 59,
+    "peak_force": 0.0,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 2.95,
+   "where": "fail_bin",
+   "pocket": null,
+   "true_mm": [
+    -0.083,
+    -0.001,
+    -1.413
+   ],
+   "belief_mm": [
+    -0.375,
+    0.0,
+    -1.393
+   ],
+   "handed_mm": [
+    -0.375,
+    0.0,
+    -1.393
+   ]
+  },
+  {
+   "i": 190,
+   "reset_seed": 812790,
+   "episode_sha": "181052298d5f23c3",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.6,
+    "steps": 92,
+    "peak_force": 19.577,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.6,
+   "where": "pass_tray",
+   "pocket": 3,
+   "true_mm": [
+    0.942,
+    0.006,
+    -0.854
+   ],
+   "belief_mm": [
+    0.635,
+    0.0,
+    -0.689
+   ],
+   "handed_mm": [
+    0.635,
+    0.0,
+    -0.689
+   ]
+  },
+  {
+   "i": 191,
+   "reset_seed": 812791,
+   "episode_sha": "9f149e9c2a4f41c0",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.5,
+    "steps": 90,
+    "peak_force": 19.277,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.5,
+   "where": "pass_tray",
+   "pocket": 4,
+   "true_mm": [
+    -1.434,
+    -0.027,
+    -1.542
+   ],
+   "belief_mm": [
+    -0.565,
+    0.0,
+    -1.553
+   ],
+   "handed_mm": [
+    -0.565,
+    0.0,
+    -1.553
+   ]
+  },
+  {
+   "i": 192,
+   "reset_seed": 812792,
+   "episode_sha": "8cc676c62c3bb67a",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.45,
+    "steps": 89,
+    "peak_force": 22.889,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.45,
+   "where": "rework_tray",
+   "pocket": 2,
+   "true_mm": [
+    0.029,
+    -0.024,
+    -1.414
+   ],
+   "belief_mm": [
+    -0.216,
+    0.0,
+    -1.393
+   ],
+   "handed_mm": [
+    -0.216,
+    0.0,
+    -1.393
+   ]
+  },
+  {
+   "i": 193,
+   "reset_seed": 812793,
+   "episode_sha": "e119c1eeae83f22e",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.45,
+    "steps": 89,
+    "peak_force": 25.845,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.45,
+   "where": "pass_tray",
+   "pocket": 5,
+   "true_mm": [
+    1.404,
+    -0.012,
+    -2.586
+   ],
+   "belief_mm": [
+    1.405,
+    0.0,
+    -2.524
+   ],
+   "handed_mm": [
+    1.405,
+    0.0,
+    -2.524
+   ]
+  },
+  {
+   "i": 194,
+   "reset_seed": 812794,
+   "episode_sha": "3bc66ec26b4e0542",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 3.206,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "pass_tray",
+   "pocket": 1,
+   "true_mm": [
+    -1.458,
+    0.03,
+    0.237
+   ],
+   "belief_mm": [
+    0.335,
+    0.0,
+    0.324
+   ],
+   "handed_mm": [
+    0.335,
+    0.0,
+    0.324
+   ]
+  },
+  {
+   "i": 195,
+   "reset_seed": 812795,
+   "episode_sha": "61c096e9664dd86b",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.2,
+    "steps": 84,
+    "peak_force": 21.675,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.2,
+   "where": "pass_tray",
+   "pocket": 3,
+   "true_mm": [
+    -1.002,
+    0.016,
+    -2.315
+   ],
+   "belief_mm": [
+    -0.745,
+    0.0,
+    -2.183
+   ],
+   "handed_mm": [
+    -0.745,
+    0.0,
+    -2.183
+   ]
+  },
+  {
+   "i": 196,
+   "reset_seed": 812796,
+   "episode_sha": "832e221a7558ca42",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.35,
+    "steps": 87,
+    "peak_force": 16.03,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.35,
+   "where": "pass_tray",
+   "pocket": 7,
+   "true_mm": [
+    1.059,
+    -0.022,
+    -1.782
+   ],
+   "belief_mm": [
+    -0.048,
+    0.0,
+    -1.542
+   ],
+   "handed_mm": [
+    -0.048,
+    0.0,
+    -1.542
+   ]
+  },
+  {
+   "i": 197,
+   "reset_seed": 812797,
+   "episode_sha": "2ed2ccbff2245066",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.45,
+    "steps": 89,
+    "peak_force": 19.044,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.45,
+   "where": "rework_tray",
+   "pocket": 3,
+   "true_mm": [
+    -0.631,
+    -0.017,
+    -1.682
+   ],
+   "belief_mm": [
+    -0.345,
+    0.0,
+    -1.681
+   ],
+   "handed_mm": [
+    -0.345,
+    0.0,
+    -1.681
+   ]
+  },
+  {
+   "i": 198,
+   "reset_seed": 812798,
+   "episode_sha": "02baee97a7c96ca5",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.25,
+    "steps": 85,
+    "peak_force": 14.654,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.25,
+   "where": "rework_tray",
+   "pocket": 0,
+   "true_mm": [
+    -1.035,
+    0.021,
+    -1.458
+   ],
+   "belief_mm": [
+    0.083,
+    0.0,
+    -1.401
+   ],
+   "handed_mm": [
+    0.083,
+    0.0,
+    -1.401
+   ]
+  },
+  {
+   "i": 199,
+   "reset_seed": 812799,
+   "episode_sha": "fadbba1c1d8a8055",
+   "success": true,
+   "failure": null,
+   "stage": null,
+   "place": {
+    "success": true,
+    "failure": null,
+    "seated": true,
+    "released": true,
+    "hand_up": true,
+    "time_s": 4.45,
+    "steps": 89,
+    "peak_force": 32.31,
+    "knocked": 0,
+    "peak_arm_force": 0.0
+   },
+   "time_s": 4.45,
+   "where": "pass_tray",
+   "pocket": 0,
+   "true_mm": [
+    0.774,
+    0.014,
+    -1.312
+   ],
+   "belief_mm": [
+    1.455,
+    0.0,
+    -1.265
+   ],
+   "handed_mm": [
+    1.455,
+    0.0,
+    -1.265
+   ]
+  }
+ ]
+}
