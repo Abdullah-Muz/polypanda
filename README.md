@@ -4,9 +4,9 @@
 
 A Franka Panda on a rail serves three testers: it picks sensor modules from a belt, inserts each into a tight test nest, works the testers' lids and drawers, and sorts the tested modules. Four of these skills are learned with PPO and compared with scripts written for the same jobs, on the same held-out episodes.
 
-![The learned pick and place beside the scripted ones, in real time](docs/figures/v4_2_learned_vs_scripted.gif)
+![The same 30-module shift run by the learned cell and by the scripted cell, side by side](docs/figures/cell_learned_vs_scripted.gif)
 
-*Pick and place, learned (left) and scripted (right), in real time. [Full video](https://github.com/Abdullah-Muz/polypanda/releases/tag/v4.2)*
+*The first 10 minutes of the same shift at 48× speed: four learned skills (left), all scripted (right). This is one development shift; the results below come from six held-out shifts. [Pick and place in real time](docs/figures/v4_2_learned_vs_scripted.gif)*
 
 **With the four learned skills, the cell tests 16–21 % more modules per hour than the fully scripted cell, for all three training seeds.** The learned insertion seats 99.7 % of modules, against 80.5 % for its script. Three of the four skills missed their force targets; the learned pick and place press 1.7–1.9× harder than their scripts.
 
@@ -26,11 +26,11 @@ Targets were committed before the training they judge, and each final test was r
 
 ### Misses and caveats
 
-- **Pick, seed 0:** it held every module, but the insertion failed from 10 of its 300 grasps, against 2 of the script's.
-- **Source of the cell's gain:** I can't credit the pick and place with it. With only the insertion and door learned, the cell reaches 56.4 / 67.7 / 62.9 modules per hour. Adding the other two changes that by +7.3 / −1.5 / +3.3, within the noise of six shifts. A [planning flaw found later](docs/readme_v4_2_full.md#limitations) makes this less certain for seeds 0 and 1.
-- **Reliability in the cell:** seed 1 left 14 modules untested, against 4 for the scripted cell. The learned cells also needed an operator 15 / 2 / 11 times and slammed a door 39 / 1 / 12 times; the scripted cell did neither.
-- **Still scripted:** unloading a tester and showing a module to the camera, which failed to learn. A [second attempt at the unload](docs/v4_4_summary.md) stopped after two of three allowed rounds, because the new place it needed failed both pilot checks; the unload was never trained. In a [third attempt](docs/nv_results.md), the learned unload passed its test, but only with a scripted rule that decides when it may grip. The place it needed failed in two of three seeds, so neither is used.
-- **Learned scheduler:** it [missed its target](docs/v4_3_summary.md) of matching the best of seven hand-written rules. In the simulated robot cell, two of three seeds were 9.4 % and 4.6 % slower than a simple rule. The results above use a scripted scheduler.
+- **The gain may not come from the pick and place.** With only the insertion and door learned, the cell reaches 56.4 / 67.7 / 62.9 modules per hour. Adding the other two changes that by +7.3 / −1.5 / +3.3, within the noise of six shifts. A [planning flaw found later](docs/readme_v4_2_full.md#limitations) makes this less certain for seeds 0 and 1.
+- **The learned cells are less reliable.** They needed an operator 15 / 2 / 11 times and slammed a door 39 / 1 / 12 times; the scripted cell did neither. Seed 1 left 14 modules untested, against 4 for the scripted cell.
+- **One pick policy hurts the insertion.** Seed 0 held every module, but the insertion failed from 10 of its 300 grasps, against 2 of the script's.
+- **Unloading and the camera check are still scripted.** Both failed to learn at first. A later unload [passed its test](docs/nv_results.md), but only with a scripted rule that decides when it may grip, and the new place it needs failed in two of three seeds. Neither is used.
+- **Scheduling is still scripted.** The learned scheduler [missed its target](docs/v4_3_summary.md) of matching the best of seven hand-written rules. In the simulated cell, two of three seeds were 9.4 % and 4.6 % slower than a simple rule.
 
 ## How it works
 
@@ -53,6 +53,10 @@ flowchart LR
 ```
 
 PPO networks run at 20 Hz on arm state, contact forces and an estimated target position. The insertion, pick and place train without demonstrations; the door starts from a cloned teacher. A compliant controller limits contact force during the learned insertion.
+
+![The learned place at four points in training: two failures, then two successes](docs/figures/place_training.gif)
+
+*The place at four points in training, on the same episode.*
 
 ## What I learned
 
@@ -109,7 +113,7 @@ MUJOCO_GL=egl uv run python scripts/evaluate_pick_policy_dev.py runs/cell_pick_r
 | v4.1 | Test cell, learned insertion and door | [Insertion time and force targets missed](docs/v4_1_targets.md) |
 | v4.2 | Learned pick and place | [Results above](docs/v4_2_targets.md) |
 | v4.3 | Learned scheduler | [Target missed](docs/v4_3_summary.md) |
-| v4.4 | Second attempt at the unload | [Target missed; stopped early, no model released](docs/v4_4_summary.md) |
+| v4.4 | Second attempt at the unload | [Target missed; the new place failed its pilot checks, so the unload was never trained](docs/v4_4_summary.md) |
 | After v4.4 | Third attempt: an unload and a new place | [Target missed: the unload passed, the place did not](docs/nv_results.md); no release |
 
 ## More
