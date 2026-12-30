@@ -1,6 +1,6 @@
 # PolyPanda: the full project page, as of v4.2
 
-*This was the README until 2026-12-22. It is kept whole, with its dated corrections and disclosures; only this note, the title and the relative links changed, and two working notes to myself were removed from its hidden comments. Its v4.3 and v4.4 rows describe the day of the release. The short version is the [README](../README.md).*
+*This was the README until 2026-12-22. It is kept whole, with its dated corrections and disclosures; only this note, the Roadmap's closing note, the title and the relative links changed, and two working notes to myself were removed from its hidden comments. Its v4.3 and v4.4 rows describe the day of the release. The short version is the [README](../README.md). The project was closed in December 2026.*
 
 **Reinforcement learning for a robot arm in a simulated electronics test cell.** A Franka Panda in MuJoCo, on a rail, tends three testers: it picks keyed sensor modules from a belt, seats them in tight test nests, opens and closes the testers, and sets each tested module in a 1 mm tray pocket or the FAIL bin. The pick, the insertion, the door and the place are learned by reinforcement learning (PPO; the door starts from a cloned teacher), and each is measured on held-out sets against a scripted controller written for the same job, on the same episodes.
 
@@ -625,6 +625,8 @@ MUJOCO_GL=egl PYTHONPATH=scripts uv run --group media python scripts/record_v42_
 <!-- Source of the v4.2 bullet on the learned pick's second try (added 2026-12-12): docs/v4_2_cell.md section 17 on v42-cell (the decision; the void first development stage's pick misses are there and in docs/results.md, labelled void, and are deliberately not quoted here), docs/v4_2_actors.md section 2 (the retry, and its dated note of 2026-12-12) and docs/v4_2_targets.md 4.2 (the one-shot: 300/300, no knocks). Noted 2026-12-18: docs/v4_2_cell.md section 20 on v42-cell withdraws section 17's explanation of the void second tries (they had been given no tester, an unreadable module's input; fixed in 2faa0e4). The bullet's knocked-module sentence is a caveat about the pick's training, not an explanation of any miss. -->
 
 ## Roadmap
+
+*Closed, December 2026: no further work is planned. The table below is kept as it stood at v4.2's release, so its last rows are out of date. Since then, v4.3 [missed its target](v4_3_summary.md), v4.4 [stopped early](v4_4_summary.md), and in a third attempt [the learned unload passed but the place did not](nv_results.md). Milestone 9's Layer 3 and the "Later" row were not built.*
 
 | Milestone | Scope | Status |
 |---|---|---|

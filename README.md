@@ -2,6 +2,8 @@
 
 **Reinforcement learning for a robot arm that runs an electronics test cell, in simulation.**
 
+> **Status: closed, December 2026.** The project is finished and no further work is planned. [v4.3](https://github.com/Abdullah-Muz/polypanda/releases/tag/v4.3) is the final release of code and models.
+
 A Franka Panda on a rail serves three testers: it picks sensor modules from a belt, inserts each into a tight test nest, works the testers' lids and drawers, and sorts the tested modules. Four of these skills are learned with PPO and compared with scripts written for the same jobs, on the same held-out episodes.
 
 ![The same 30-module shift run by the learned cell and by the scripted cell, side by side](docs/figures/cell_learned_vs_scripted.gif)

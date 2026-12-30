@@ -1,4 +1,4 @@
-# The work-order cell (Milestone 9, in progress)
+# The work-order cell (Milestone 9, done)
 
 Milestones 1–8 picked one cube and placed it on an open table in front of the robot. Milestone 9 puts the learned skills to work in a small production cell. Cubes arrive on an infeed conveyor, and the robot builds three towers to a work order shown on signs, swinging its base between stations on every cycle.
 
@@ -14,7 +14,7 @@ Milestones 1–8 picked one cube and placed it on an open table in front of the 
 | **Learned skills vs scripted cell, 200 orders** | **done: 599/600 orders (3 seeds) vs 200/200** |
 | Random arrival order with a buffer and planner (Layer 2) | **done: 595/600 orders learned (3 seeds) vs 200/200 scripted** |
 | Gentler, more precise stacking place (v2, v3) and a root-cause analysis | done: v3, aimed at the fixture |
-| Heights 5–6 stress test (Layer 3) | later; needs a higher carry posture |
+| Heights 5–6 stress test (Layer 3) | not built; would need a higher carry posture |
 
 **Headline:** grasp and place policies trained with PPO run the whole work-order cell:
 - the grasp transfers without retraining; the place was retrained with towers;

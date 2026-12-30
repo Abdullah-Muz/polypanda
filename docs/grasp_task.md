@@ -1,6 +1,6 @@
-# Grasp task (Milestone 4, in progress)
+# Grasp task (Milestone 4, done)
 
-Steps so far: 4.1 scene, 4.2 pose IK, 4.3 grasp predicate, 4.4 scripted baseline, 4.5 grasp environment for RL, 4.6 PPO grasp training with a curriculum (80.5 % held-out success over 3 seeds). Next: transport.
+Steps: 4.1 scene, 4.2 pose IK, 4.3 grasp predicate, 4.4 scripted baseline, 4.5 grasp environment for RL, 4.6 PPO grasp training with a curriculum (80.5 % held-out success over 3 seeds). [Transport](transport_task.md) came next.
 
 ## Scene (`polypanda.simulation.scenes`)
 
