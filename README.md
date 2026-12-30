@@ -6,7 +6,7 @@ A Franka Panda on a rail serves three testers: it picks sensor modules from a be
 
 ![The same 30-module shift run by the learned cell and by the scripted cell, side by side](docs/figures/cell_learned_vs_scripted.gif)
 
-*The first 10 minutes of the same shift at 48× speed: four learned skills (left), all scripted (right). This is one development shift; the results below come from six held-out shifts. [Pick and place in real time](docs/figures/v4_2_learned_vs_scripted.gif)*
+*The first 10 minutes of the same shift at 48× speed: four learned skills (left), all scripted (right). This is one development shift; the results below come from six held-out shifts. [Full 98-second film](https://github.com/Abdullah-Muz/polypanda/releases/tag/showcase-film) · [Pick and place in real time](docs/figures/v4_2_learned_vs_scripted.gif)*
 
 **With the four learned skills, the cell tests 16–21 % more modules per hour than the fully scripted cell, for all three training seeds.** The learned insertion seats 99.7 % of modules, against 80.5 % for its script. Three of the four skills missed their force targets; the learned pick and place press 1.7–1.9× harder than their scripts.
 
